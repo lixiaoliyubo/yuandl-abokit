@@ -227,7 +227,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
       <template #header>
         <div class="pane-header">
           <span class="pane-title">{{ t('pages.httpHeaders.ui.resultTitle') }}</span>
-          <el-radio-group v-model="activeGroup" size="small">
+          <el-radio-group v-model="activeGroup">
             <el-radio-button v-for="tab in GROUP_TABS" :key="tab.value" :value="tab.value">
               {{ t(tab.labelKey) }}
               <template v-if="tab.value !== 'all' && groupCounts[tab.value] > 0">{{ t('pages.httpHeaders.ui.groupCountSuffix', { count: groupCounts[tab.value] }) }}</template>

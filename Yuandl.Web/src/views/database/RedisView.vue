@@ -487,11 +487,11 @@ function ttlLabel(seconds: number): string {
             <div class="edit-form">
               <div class="form-row">
                 <span class="label">{{ t('pages.redis.key') }}</span>
-                <el-input v-model="keyDraft" size="small" />
+                <el-input v-model="keyDraft" />
               </div>
               <div class="form-row">
                 <span class="label">{{ t('pages.redis.ttlSeconds') }}</span>
-                <el-input-number v-model="ttlDraft" size="small" :min="0" :max="86400 * 365" controls-position="right" class="w-160" />
+                <el-input-number v-model="ttlDraft" :min="0" :max="86400 * 365" controls-position="right" class="w-160" />
               </div>
               <div class="hint">{{ t('pages.redis.editHint') }}</div>
               <div class="code-wrap edit-value">

@@ -9,6 +9,7 @@ import App from '@/App.vue'
 import router from '@/router'
 import { useThemeStore } from '@/stores/theme'
 import { vDropLoad } from '@/directives/dropLoad'
+import { installButtonRipple } from '@/utils/buttonRipple'
 import { installDesktopShell } from '@/composables/desktopShell'
 import i18n from '@/locales'
 
@@ -18,6 +19,10 @@ const app = createApp(App)
 // 🔴 必须在挂载前装配 —— 它要在 CodeMirror、Element Plus 各自的事件处理之前
 //    抢到 capture 阶段的滚轮与按键。
 installDesktopShell()
+
+// 按钮点击涟漪（WPF Ripple 语义：点击点起、1.2s ease-in 生长、松开后淡出）。
+// 全局 document 级监听，组件侧零改动；样式见 _fluent.scss `.yd-ripple`。
+installButtonRipple()
 
 // 「拖入文件载入」通用指令（文本工具页根容器上一行接入）
 app.directive('drop-load', vDropLoad)

@@ -268,7 +268,7 @@ async function copy(code: string): Promise<void> {
     <el-card shadow="never" class="bar">
       <div class="bar-row">
         <span class="lb">{{ t('pages.lintConfig.stack') }}</span>
-        <el-radio-group v-model="stack" size="small">
+        <el-radio-group v-model="stack">
           <el-radio-button value="vue">Vue 3 + TS</el-radio-button>
           <el-radio-button value="react">React + TS</el-radio-button>
           <el-radio-button value="node">Node + TS</el-radio-button>
@@ -278,19 +278,19 @@ async function copy(code: string): Promise<void> {
 
       <div class="bar-row">
         <span class="lb">{{ t('pages.lintConfig.quote') }}</span>
-        <el-radio-group v-model="singleQuote" size="small">
+        <el-radio-group v-model="singleQuote">
           <el-radio-button :value="true">{{ t('pages.lintConfig.single') }}</el-radio-button>
           <el-radio-button :value="false">{{ t('pages.lintConfig.double') }}</el-radio-button>
         </el-radio-group>
 
         <span class="lb">{{ t('pages.lintConfig.semicolon') }}</span>
-        <el-radio-group v-model="semi" size="small">
+        <el-radio-group v-model="semi">
           <el-radio-button :value="false">{{ t('pages.lintConfig.semiOff') }}</el-radio-button>
           <el-radio-button :value="true">{{ t('pages.lintConfig.semiOn') }}</el-radio-button>
         </el-radio-group>
 
         <span class="lb">{{ t('pages.lintConfig.arrowParens') }}</span>
-        <el-radio-group v-model="arrowParens" size="small">
+        <el-radio-group v-model="arrowParens">
           <el-radio-button value="always">always</el-radio-button>
           <el-radio-button value="avoid">avoid</el-radio-button>
         </el-radio-group>
@@ -298,7 +298,7 @@ async function copy(code: string): Promise<void> {
 
       <div class="bar-row">
         <span class="lb">{{ t('pages.lintConfig.indent') }}</span>
-        <el-radio-group v-model="indent" size="small">
+        <el-radio-group v-model="indent">
           <el-radio-button value="2">2</el-radio-button>
           <el-radio-button value="4">4</el-radio-button>
           <el-radio-button value="tab">tab</el-radio-button>
@@ -307,7 +307,6 @@ async function copy(code: string): Promise<void> {
         <span class="lb">{{ t('pages.lintConfig.printWidth') }}</span>
         <el-input-number
           v-model="printWidth"
-          size="small"
           :min="60"
           :max="160"
           :step="10"
@@ -316,19 +315,19 @@ async function copy(code: string): Promise<void> {
         />
 
         <span class="lb">{{ t('pages.lintConfig.trailingComma') }}</span>
-        <el-select v-model="trailingComma" size="small" class="sel">
+        <el-select v-model="trailingComma" class="sel">
           <el-option label="all" value="all" />
           <el-option label="es5" value="es5" />
           <el-option label="none" value="none" />
         </el-select>
 
         <span class="lb">{{ t('pages.lintConfig.endOfLine') }}</span>
-        <el-select v-model="endOfLine" size="small" class="sel">
+        <el-select v-model="endOfLine" class="sel">
           <el-option label="lf" value="lf" />
           <el-option label="crlf" value="crlf" />
         </el-select>
 
-        <el-checkbox v-model="withVscode" size="small">{{ t('pages.lintConfig.withVscode') }}</el-checkbox>
+        <el-checkbox v-model="withVscode">{{ t('pages.lintConfig.withVscode') }}</el-checkbox>
       </div>
     </el-card>
 

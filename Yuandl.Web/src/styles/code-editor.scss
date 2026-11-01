@@ -25,7 +25,9 @@
     //    归零后 cm-editor 跟随容器宽度，超长行由 .cm-scroller 横向滚动承载。
     min-width: 0;
     height: 100%;
-    background: transparent;
+    // 🔴 编辑器底 = 输入井（--yd-input-well）：用户要求（2026-11-01）带语法高亮的
+    //    **-editor 背景不得与卡片/页面同色。原先 transparent 会透出卡片面。
+    background: var(--yd-input-well);
     color: var(--el-text-color-primary);
     font-family: var(--el-font-family-mono, monospace);
     font-size: var(--yd-font-xs);
@@ -52,7 +54,7 @@
   }
 
   .cm-gutters {
-    background: var(--el-fill-color-lighter);
+    background: var(--yd-table-stripe);
     color: var(--el-text-color-placeholder);
     border-right: 1px solid var(--el-border-color-lighter);
     user-select: none;

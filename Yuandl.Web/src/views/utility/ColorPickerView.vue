@@ -526,7 +526,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   flex-direction: column;
   height: 100%;
   overflow: auto;
-  background-color: var(--el-fill-color-blank);
+  background-color: var(--yd-surface);
   border: 1px solid var(--el-border-color-lighter);
 }
 

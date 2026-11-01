@@ -286,7 +286,7 @@ function sharePercent(bytes: number): string {
             {{ t('pages.bundleAnalyzer.stopScan') }}
           </el-button>
           <span v-if="!fileBridgeAvailable" class="warn-text">{{ t('pages.bundleAnalyzer.noNative') }}</span>
-          <el-radio-group v-model="groupMode" size="small" class="group-switch">
+          <el-radio-group v-model="groupMode" class="group-switch">
             <el-radio-button value="dir">{{ t('pages.bundleAnalyzer.byDir') }}</el-radio-button>
             <el-radio-button value="ext">{{ t('pages.bundleAnalyzer.byExt') }}</el-radio-button>
           </el-radio-group>

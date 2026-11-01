@@ -171,11 +171,11 @@ async function runUndo(): Promise<void> {
               <el-button size="small" :icon="FolderOpened" @click="pickFolder">{{ t('pages.batchRename.pickFolder') }}</el-button>
             </div>
             <div class="row">
-              <el-checkbox v-model="includeSubfolders" size="small">{{ t('pages.batchRename.includeSubfolders') }}</el-checkbox>
+              <el-checkbox v-model="includeSubfolders">{{ t('pages.batchRename.includeSubfolders') }}</el-checkbox>
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.batchRename.searchPattern') }}</span>
-              <el-input v-model="searchPattern" size="small" :placeholder="t('pages.batchRename.searchPatternHint')" class="grow" />
+              <el-input v-model="searchPattern" :placeholder="t('pages.batchRename.searchPatternHint')" class="grow" />
             </div>
           </div>
         </el-card>
@@ -188,28 +188,28 @@ async function runUndo(): Promise<void> {
             <div class="row row-top">
               <span class="lb">{{ t('pages.batchRename.ruleFind') }}</span>
               <div class="grow grid2">
-                <el-input v-model="find" size="small" :placeholder="t('pages.batchRename.find')" />
-                <el-input v-model="replace" size="small" :placeholder="t('pages.batchRename.replace')" />
+                <el-input v-model="find" :placeholder="t('pages.batchRename.find')" />
+                <el-input v-model="replace" :placeholder="t('pages.batchRename.replace')" />
               </div>
             </div>
             <div class="row">
-              <el-checkbox v-model="useRegex" size="small">{{ t('pages.batchRename.useRegex') }}</el-checkbox>
+              <el-checkbox v-model="useRegex">{{ t('pages.batchRename.useRegex') }}</el-checkbox>
             </div>
 
             <el-divider class="divider" />
 
             <div class="row">
               <span class="lb">{{ t('pages.batchRename.ruleNumber') }}</span>
-              <el-checkbox v-model="numberEnable" size="small">{{ t('pages.batchRename.numberEnable') }}</el-checkbox>
+              <el-checkbox v-model="numberEnable">{{ t('pages.batchRename.numberEnable') }}</el-checkbox>
             </div>
             <template v-if="numberEnable">
               <div class="row row-indent">
                 <span class="lb lb-sm">{{ t('pages.batchRename.numberStart') }}</span>
-                <el-input-number v-model="numberStart" :min="0" size="small" controls-position="right" class="num" />
+                <el-input-number v-model="numberStart" :min="0" controls-position="right" class="num" />
                 <span class="lb lb-sm">{{ t('pages.batchRename.numberStep') }}</span>
-                <el-input-number v-model="numberStep" :min="1" size="small" controls-position="right" class="num" />
+                <el-input-number v-model="numberStep" :min="1" controls-position="right" class="num" />
                 <span class="lb lb-sm">{{ t('pages.batchRename.numberDigits') }}</span>
-                <el-input-number v-model="numberDigits" :min="3" :max="8" size="small" controls-position="right" class="num" />
+                <el-input-number v-model="numberDigits" :min="3" :max="8" controls-position="right" class="num" />
               </div>
               <div class="row row-indent">
                 <span class="hint">{{ t('pages.batchRename.numberHint') }}</span>
@@ -220,17 +220,17 @@ async function runUndo(): Promise<void> {
 
             <div class="row">
               <span class="lb">{{ t('pages.batchRename.ruleDate') }}</span>
-              <el-checkbox v-model="dateEnable" size="small">{{ t('pages.batchRename.dateEnable') }}</el-checkbox>
+              <el-checkbox v-model="dateEnable">{{ t('pages.batchRename.dateEnable') }}</el-checkbox>
             </div>
             <template v-if="dateEnable">
               <div class="row row-indent">
-                <el-input v-model="datePattern" size="small" class="grow" />
+                <el-input v-model="datePattern" class="grow" />
               </div>
               <div class="row row-indent">
                 <span class="hint">{{ t('pages.batchRename.dateHint') }}</span>
               </div>
               <div class="row row-indent">
-                <el-checkbox v-model="exifEnable" size="small">{{ t('pages.batchRename.exifEnable') }}</el-checkbox>
+                <el-checkbox v-model="exifEnable">{{ t('pages.batchRename.exifEnable') }}</el-checkbox>
               </div>
             </template>
 
@@ -238,14 +238,14 @@ async function runUndo(): Promise<void> {
 
             <div class="row">
               <span class="lb">{{ t('pages.batchRename.ruleCase') }}</span>
-              <el-radio-group v-model="caseMode" size="small">
+              <el-radio-group v-model="caseMode">
                 <el-radio-button value="none">{{ t('pages.batchRename.caseNone') }}</el-radio-button>
                 <el-radio-button value="upper">{{ t('pages.batchRename.caseUpper') }}</el-radio-button>
                 <el-radio-button value="lower">{{ t('pages.batchRename.caseLower') }}</el-radio-button>
               </el-radio-group>
             </div>
             <div class="row">
-              <el-checkbox v-model="sanitizeIllegal" size="small">{{ t('pages.batchRename.sanitizeIllegal') }}</el-checkbox>
+              <el-checkbox v-model="sanitizeIllegal">{{ t('pages.batchRename.sanitizeIllegal') }}</el-checkbox>
             </div>
           </div>
 

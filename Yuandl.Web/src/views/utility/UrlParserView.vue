@@ -318,13 +318,11 @@ function setHost(value: string): void {
             <div class="field-row">
               <el-input
                 v-model="username"
-                size="small"
                 class="w-140"
                 :placeholder="t('pages.urlParser.usernamePlaceholder')"
               />
               <el-input
                 v-model="password"
-                size="small"
                 class="w-140"
                 :placeholder="t('pages.urlParser.passwordPlaceholder')"
                 show-password
@@ -345,7 +343,6 @@ function setHost(value: string): void {
             <div class="field-row">
               <el-input
                 v-model="port"
-                size="small"
                 class="w-120"
                 :placeholder="
                   defaultPort
@@ -360,11 +357,11 @@ function setHost(value: string): void {
           </el-descriptions-item>
 
           <el-descriptions-item :label="t('pages.urlParser.path')">
-            <el-input v-model="path" size="small" placeholder="/api/v1/users" />
+            <el-input v-model="path" placeholder="/api/v1/users" />
           </el-descriptions-item>
 
           <el-descriptions-item :label="t('pages.urlParser.hash')">
-            <el-input v-model="hash" size="small" :placeholder="t('pages.urlParser.hashPlaceholder')" />
+            <el-input v-model="hash" :placeholder="t('pages.urlParser.hashPlaceholder')" />
           </el-descriptions-item>
         </el-descriptions>
 
@@ -412,8 +409,8 @@ function setHost(value: string): void {
             {{ t('pages.urlParser.duplicateKeys', { keys: dupKeys.join(listSeparator) }) }}
           </el-tag>
           <span class="spacer" />
-          <el-checkbox v-model="options.encodeQuery" size="small">{{ t('pages.urlParser.encode') }}</el-checkbox>
-          <el-checkbox v-model="options.bareEmptyValue" size="small">{{
+          <el-checkbox v-model="options.encodeQuery">{{ t('pages.urlParser.encode') }}</el-checkbox>
+          <el-checkbox v-model="options.bareEmptyValue">{{
             t('pages.urlParser.bareEmptyValue')
           }}</el-checkbox>
         </div>
@@ -449,7 +446,7 @@ function setHost(value: string): void {
       <div class="block-header">
         <span class="block-title">{{ t('pages.urlParser.rebuildTitle') }}</span>
         <span class="block-actions">
-          <el-checkbox v-model="options.encodePath" size="small">{{ t('pages.urlParser.encodePath') }}</el-checkbox>
+          <el-checkbox v-model="options.encodePath">{{ t('pages.urlParser.encodePath') }}</el-checkbox>
           <el-button size="small" text :disabled="!built" :icon="CopyDocument" @click="copyText(built, 'URL')">{{
             t('pages.urlParser.copyUrl')
           }}</el-button>

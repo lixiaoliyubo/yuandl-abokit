@@ -115,7 +115,7 @@ function methodTint(entry: ApiHistoryEntry): string {
         clearable
         class="history__search"
       />
-      <el-checkbox v-model="onlyFailures" size="small">{{
+      <el-checkbox v-model="onlyFailures">{{
         t('pages.apiClientHistory.chkOnlyFailures')
       }}</el-checkbox>
       <span class="history__stats">

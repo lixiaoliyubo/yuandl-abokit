@@ -483,7 +483,6 @@ watch(activeKey, resetForm, { immediate: true })
             <span>{{ t('pages.gitCommand.listTitle') }}</span>
             <el-input
               v-model="keyword"
-              size="small"
               :prefix-icon="Search"
               :placeholder="t('pages.gitCommand.search')"
               class="search"

@@ -212,9 +212,9 @@ usePageTask({
       </div>
       <div class="heartbeat-bar">
         <el-checkbox v-model="heartbeatEnabled" :disabled="connected" @change="restartHeartbeat">{{ t('pages.wsDebug.heartbeat') }}</el-checkbox>
-        <el-input-number v-model="heartbeatIntervalSec" :min="1" :max="600" size="small" :disabled="connected" />
+        <el-input-number v-model="heartbeatIntervalSec" :min="1" :max="600" :disabled="connected" />
         <span>{{ t('pages.wsDebug.heartbeatPayload') }}</span>
-        <el-input v-model="heartbeatText" size="small" class="hb-input" />
+        <el-input v-model="heartbeatText" class="hb-input" />
       </div>
     </el-card>
 
@@ -223,8 +223,8 @@ usePageTask({
         <div class="card-head">
           <span>{{ t('pages.wsDebug.timeline', { count: messages.length }) }}</span>
           <div class="head-ops">
-            <el-checkbox v-model="hexView" size="small">{{ t('pages.wsDebug.hexView') }}</el-checkbox>
-            <el-checkbox v-model="autoScroll" size="small">{{ t('pages.wsDebug.autoScroll') }}</el-checkbox>
+            <el-checkbox v-model="hexView">{{ t('pages.wsDebug.hexView') }}</el-checkbox>
+            <el-checkbox v-model="autoScroll">{{ t('pages.wsDebug.autoScroll') }}</el-checkbox>
             <el-button :icon="Delete" text size="small" @click="clearMessages">{{ t('pages.wsDebug.clear') }}</el-button>
           </div>
         </div>

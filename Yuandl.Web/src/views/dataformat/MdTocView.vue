@@ -161,14 +161,14 @@ function clearInput(): void {
     <el-card shadow="never" class="bar">
       <div class="bar-row">
         <span class="bar-label">{{ t('pages.mdToc.maxDepth') }}</span>
-        <el-select v-model="maxDepth" size="small" style="width: 110px">
+        <el-select v-model="maxDepth" style="width: 110px">
           <el-option :label="t('pages.mdToc.depthAll')" :value="0" />
           <el-option v-for="d in 6" :key="d" :label="`H1 - H${d}`" :value="d" />
         </el-select>
 
-        <el-checkbox v-model="ordered" size="small">{{ t('pages.mdToc.ordered') }}</el-checkbox>
-        <el-checkbox v-model="withAnchor" size="small">{{ t('pages.mdToc.withAnchor') }}</el-checkbox>
-        <el-checkbox v-model="wrap" size="small">{{ t('pages.mdToc.wrapTitle') }}</el-checkbox>
+        <el-checkbox v-model="ordered">{{ t('pages.mdToc.ordered') }}</el-checkbox>
+        <el-checkbox v-model="withAnchor">{{ t('pages.mdToc.withAnchor') }}</el-checkbox>
+        <el-checkbox v-model="wrap">{{ t('pages.mdToc.wrapTitle') }}</el-checkbox>
 
         <el-tag size="small" effect="plain" class="count">
           {{ t('pages.mdToc.titleCount', { count: visibleHeadings.length }) }}

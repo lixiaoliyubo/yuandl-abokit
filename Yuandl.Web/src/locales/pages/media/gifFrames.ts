@@ -88,7 +88,7 @@ const en: PageMessages<typeof zh> = {
   rangeTo: 'To frame',
   rangeToHint: '0 = last frame',
   outputDir: 'Output folder',
-  outputDirHint: 'Leave blank to write into “<name>_frames” next to the GIF',
+  outputDirHint: 'Leave blank to write into “＜name＞_frames” next to the GIF',
   pickOutputDir: 'Pick folder',
   split: 'Export frames',
   splitting: 'Exporting…',

@@ -272,7 +272,6 @@ onMounted(() => {
                 <div class="head-right">
                   <el-input
                     v-model="processKeyword"
-                    size="small"
                     class="filter-input"
                     :placeholder="t('pages.handles.filterPath')"
                     clearable

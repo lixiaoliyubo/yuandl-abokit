@@ -164,9 +164,9 @@ function copyAll(): void {
           class="flex-1"
           :placeholder="t('pages.regexCodegen.sampleTextPlaceholder')"
         />
-        <el-checkbox v-model="options.allMatches" size="small">{{ t('pages.regexCodegen.allMatches') }}</el-checkbox>
-        <el-checkbox v-model="options.patternOnly" size="small">{{ t('pages.regexCodegen.patternOnly') }}</el-checkbox>
-        <el-checkbox v-model="options.convertNamedGroups" size="small">
+        <el-checkbox v-model="options.allMatches">{{ t('pages.regexCodegen.allMatches') }}</el-checkbox>
+        <el-checkbox v-model="options.patternOnly">{{ t('pages.regexCodegen.patternOnly') }}</el-checkbox>
+        <el-checkbox v-model="options.convertNamedGroups">
           {{ t('pages.regexCodegen.convertNamedGroups') }}
         </el-checkbox>
       </div>

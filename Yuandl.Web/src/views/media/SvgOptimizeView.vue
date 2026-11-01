@@ -197,20 +197,19 @@ async function saveOutput(): Promise<void> {
                 :max="5"
                 :step="1"
                 step-strictly
-                size="small"
                 controls-position="right"
                 class="num"
               />
               <span class="hint">{{ t('pages.svgOptimize.precisionHint') }}</span>
             </div>
             <div class="row">
-              <el-checkbox v-model="multipass" size="small">{{ t('pages.svgOptimize.multipass') }}</el-checkbox>
+              <el-checkbox v-model="multipass">{{ t('pages.svgOptimize.multipass') }}</el-checkbox>
             </div>
             <div class="row">
-              <el-checkbox v-model="pretty" size="small">{{ t('pages.svgOptimize.pretty') }}</el-checkbox>
+              <el-checkbox v-model="pretty">{{ t('pages.svgOptimize.pretty') }}</el-checkbox>
             </div>
             <div class="row">
-              <el-checkbox v-model="removeDimensions" size="small">{{ t('pages.svgOptimize.removeDimensions') }}</el-checkbox>
+              <el-checkbox v-model="removeDimensions">{{ t('pages.svgOptimize.removeDimensions') }}</el-checkbox>
             </div>
           </div>
           <div class="optimize-bar">

@@ -110,10 +110,14 @@ export const menuGroups: readonly MenuGroupDef[] = [
       // E70B = Edit（铅笔）：签发器"写 token"语义
       { route: "/encoding/jwt-issue", icon: "E70B" },
       { route: "/encoding/char-code", icon: "E943" },
+      // E8EF 复用（Calculator 计算器）：Unicode 码位口径换算语义
+      { route: "/encoding/unicode-convert", icon: "E8EF" },
       { route: "/encoding/fix", icon: "E895" },
       // E8F1 = 并排两块（对照）：批量分段探测的"逐段对照"语义
       { route: "/encoding/detect", icon: "E8F1" },
       { route: "/encoding/certificate", icon: "E72E", hostOnly: true },
+      // E7EF = Admin（盾牌）：签发与信任管理属于"管理员动作"语义
+      { route: "/encoding/dev-cert", icon: "E7EF", hostOnly: true },
       // E662 = Key（钥匙）：签名/密钥语义
       { route: "/encoding/signature", icon: "E662" },
       // ED14 = QRCode 字形
@@ -186,6 +190,16 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/dataformat/css-layout", icon: "ECAA" },
       // E9A6 复用（相框取景角）：阴影与圆角都是"边缘效果"语义
       { route: "/dataformat/box-shadow", icon: "E9A6" },
+      // E7A8 = Crop（裁剪）：形状裁剪语义
+      { route: "/dataformat/clip-path", icon: "E7A8" },
+      // E706 = Brightness（亮度）：磨砂玻璃"透光"语义
+      { route: "/dataformat/glass", icon: "E706" },
+      // E9A6 复用（相框取景角）：文字阴影与阴影生成同属"边缘效果"语义
+      { route: "/dataformat/text-shadow", icon: "E9A6" },
+      // E790 复用（Color 调色板）：调色板就是配色本身
+      { route: "/dataformat/palette", icon: "E790" },
+      // ECAA 复用（Layout 拼块）：按钮是界面控件拼块语义
+      { route: "/dataformat/css-button", icon: "ECAA" },
       // E8E5 = Page（单页文档）：HTML 文档转 Markdown 语义
       { route: "/dataformat/html-to-md", icon: "E8E5" },
       // E8E9 = Document（文档）：Markdown 转 Word 文档语义
@@ -427,6 +441,11 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/management/handles", icon: "E71B", hostOnly: true },
       // E8F1 = Branch（分支）：依赖树的分叉结构语义
       { route: "/management/dep-tree", icon: "E8F1", hostOnly: true },
+      { route: "/management/assembly-inspect", icon: "E7B8", hostOnly: true },
+      // E72E 复用（Lock）：防火墙"访问控制"语义
+      { route: "/management/firewall", icon: "E72E", hostOnly: true },
+      // E7F4 复用（NetworkServer）：IIS 站点/应用池"服务器节点"语义
+      { route: "/management/iis", icon: "E7F4", hostOnly: true },
       // E72E = Lock：敏感信息"泄露/防护"语义
       { route: "/management/secret-scan", icon: "E72E", hostOnly: true },
       // E916 = Stopwatch（秒表）：多份日志同轴对齐语义

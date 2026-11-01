@@ -306,9 +306,9 @@ function formatSize(bytes: number): string {
           </div>
 
           <div class="row">
-            <el-checkbox v-model="recursive" size="small">{{ t('pages.fileTime.recursive') }}</el-checkbox>
+            <el-checkbox v-model="recursive">{{ t('pages.fileTime.recursive') }}</el-checkbox>
             <span class="k">{{ t('pages.fileTime.pattern') }}</span>
-            <el-input v-model="pattern" size="small" class="pattern-input" placeholder="*" />
+            <el-input v-model="pattern" class="pattern-input" placeholder="*" />
           </div>
         </el-card>
 
@@ -320,7 +320,7 @@ function formatSize(bytes: number): string {
             </div>
           </template>
 
-          <el-radio-group v-model="mode" size="small" class="mode-group" @change="invalidate">
+          <el-radio-group v-model="mode" class="mode-group" @change="invalidate">
             <el-radio-button value="set">{{ t('pages.fileTime.modeSet') }}</el-radio-button>
             <el-radio-button value="offset">{{ t('pages.fileTime.modeOffset') }}</el-radio-button>
           </el-radio-group>
@@ -330,7 +330,6 @@ function formatSize(bytes: number): string {
             <el-date-picker
               v-model="targetLocal"
               type="datetime"
-              size="small"
               class="time-picker"
               :placeholder="t('pages.fileTime.targetTimePlaceholder')"
               @change="invalidate"
@@ -341,12 +340,11 @@ function formatSize(bytes: number): string {
             <span class="k">{{ t('pages.fileTime.offset') }}</span>
             <el-input-number
               v-model="offsetAmount"
-              size="small"
               :step="1"
               class="offset-input"
               @change="invalidate"
             />
-            <el-select v-model="offsetUnit" size="small" class="unit-select" @change="invalidate">
+            <el-select v-model="offsetUnit" class="unit-select" @change="invalidate">
               <el-option :label="t('pages.fileTime.unitMinute')" value="minute" />
               <el-option :label="t('pages.fileTime.unitHour')" value="hour" />
               <el-option :label="t('pages.fileTime.unitDay')" value="day" />
@@ -356,7 +354,7 @@ function formatSize(bytes: number): string {
 
           <div class="row">
             <span class="k">{{ t('pages.fileTime.targetsLabel') }}</span>
-            <el-checkbox-group v-model="targets" size="small" @change="invalidate">
+            <el-checkbox-group v-model="targets" @change="invalidate">
               <el-checkbox value="created">{{ t('pages.fileTime.targetCreated') }}</el-checkbox>
               <el-checkbox value="modified">{{ t('pages.fileTime.targetModified') }}</el-checkbox>
               <el-checkbox value="accessed">{{ t('pages.fileTime.targetAccessed') }}</el-checkbox>

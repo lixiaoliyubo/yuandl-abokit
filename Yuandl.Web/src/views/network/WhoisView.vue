@@ -109,7 +109,7 @@ const expiryText = computed(() => {
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
         <el-button type="primary" :loading="loading" :icon="Search" @click="run">{{ t('pages.whois.query') }}</el-button>
-        <el-radio-group v-model="viewMode" size="small">
+        <el-radio-group v-model="viewMode">
           <el-radio-button value="parsed">{{ t('pages.whois.viewParsed') }}</el-radio-button>
           <el-radio-button value="raw">{{ t('pages.whois.viewRaw') }}</el-radio-button>
         </el-radio-group>

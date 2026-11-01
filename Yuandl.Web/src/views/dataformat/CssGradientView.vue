@@ -50,12 +50,29 @@ interface Preset {
 }
 
 const PRESETS: Preset[] = [
+  // —— 双色线性 ——
   { nameKey: 'pages.cssGradient.presetBluePurple', kind: 'linear', angle: 135, stops: [['#409EFF', 0], ['#8B5CF6', 100]] },
   { nameKey: 'pages.cssGradient.presetSunset', kind: 'linear', angle: 120, stops: [['#FF7E5F', 0], ['#FEB47B', 100]] },
   { nameKey: 'pages.cssGradient.presetAurora', kind: 'linear', angle: 160, stops: [['#00C9FF', 0], ['#92FE9D', 100]] },
+  { nameKey: 'pages.cssGradient.presetGrayscale', kind: 'linear', angle: 180, stops: [['#F5F7FA', 0], ['#C3CFE2', 100]] },
+  { nameKey: 'pages.cssGradient.presetEmerald', kind: 'linear', angle: 120, stops: [['#0BA360', 0], ['#3CBA92', 100]] },
+  { nameKey: 'pages.cssGradient.presetOcean', kind: 'linear', angle: 135, stops: [['#1A2980', 0], ['#26D0CE', 100]] },
+  { nameKey: 'pages.cssGradient.presetMango', kind: 'linear', angle: 120, stops: [['#FFE259', 0], ['#FFA751', 100]] },
+  { nameKey: 'pages.cssGradient.presetGrape', kind: 'linear', angle: 135, stops: [['#654EA3', 0], ['#EAAFC8', 100]] },
+  { nameKey: 'pages.cssGradient.presetCandy', kind: 'linear', angle: 90, stops: [['#FF9A9E', 0], ['#FECFEF', 100]] },
+  { nameKey: 'pages.cssGradient.presetMint', kind: 'linear', angle: 90, stops: [['#A8FF78', 0], ['#78FFD6', 100]] },
+  { nameKey: 'pages.cssGradient.presetFire', kind: 'linear', angle: 90, stops: [['#F12711', 0], ['#F5AF19', 100]] },
+  { nameKey: 'pages.cssGradient.presetSky', kind: 'linear', angle: 180, stops: [['#2980B9', 0], ['#6DD5FA', 100]] },
+  { nameKey: 'pages.cssGradient.presetVine', kind: 'linear', angle: 135, stops: [['#134E5E', 0], ['#71B280', 100]] },
+  { nameKey: 'pages.cssGradient.presetDusk', kind: 'linear', angle: 135, stops: [['#2C3E50', 0], ['#FD746C', 100]] },
+  { nameKey: 'pages.cssGradient.presetRoyal', kind: 'linear', angle: 135, stops: [['#141E30', 0], ['#243B55', 100]] },
+  { nameKey: 'pages.cssGradient.presetSakura', kind: 'linear', angle: 135, stops: [['#FBC2EB', 0], ['#A6C1EE', 100]] },
+  // —— 多色 / 径向 / 圆锥 ——
+  { nameKey: 'pages.cssGradient.presetIndigo', kind: 'linear', angle: 135, stops: [['#3A1C71', 0], ['#D76D77', 50], ['#FFAF7B', 100]] },
+  { nameKey: 'pages.cssGradient.presetPurpleHaze', kind: 'radial', angle: 0, stops: [['#7F00FF', 0], ['#E100FF', 100]] },
   { nameKey: 'pages.cssGradient.presetDeepSea', kind: 'radial', angle: 0, stops: [['#2E3192', 0], ['#1BFFFF', 100]] },
   { nameKey: 'pages.cssGradient.presetNeon', kind: 'conic', angle: 0, stops: [['#FDEB71', 0], ['#F8D800', 25], ['#F76B1C', 50], ['#AB1CE9', 75], ['#FDEB71', 100]] },
-  { nameKey: 'pages.cssGradient.presetGrayscale', kind: 'linear', angle: 180, stops: [['#F5F7FA', 0], ['#C3CFE2', 100]] },
+  { nameKey: 'pages.cssGradient.presetSpectrum', kind: 'conic', angle: 0, stops: [['#FF4040', 0], ['#FFC82E', 25], ['#3DBB4A', 50], ['#2E7CFF', 75], ['#B04CE0', 90], ['#FF4040', 100]] },
 ]
 
 /** 应用预设。 */
@@ -116,7 +133,7 @@ async function copy(text: string): Promise<void> {
   <div class="grad-page">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-radio-group v-model="kind" size="small">
+        <el-radio-group v-model="kind">
           <el-radio-button value="linear">{{ t('pages.cssGradient.kindLinear') }}</el-radio-button>
           <el-radio-button value="radial">{{ t('pages.cssGradient.kindRadial') }}</el-radio-button>
           <el-radio-button value="conic">{{ t('pages.cssGradient.kindConic') }}</el-radio-button>

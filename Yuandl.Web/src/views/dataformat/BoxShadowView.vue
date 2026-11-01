@@ -278,7 +278,7 @@ async function copyCss(): Promise<void> {
             <div v-for="(layer, index) in layers" :key="layer.id" class="layer">
               <div class="layer-header">
                 <span class="layer-title">{{ t('pages.boxShadow.layer', { index: index + 1 }) }}</span>
-                <el-switch v-model="layer.inset" size="small" :active-text="t('pages.boxShadow.inset')" />
+                <el-switch v-model="layer.inset" :active-text="t('pages.boxShadow.inset')" />
                 <el-button
                   class="layer-remove"
                   size="small"
@@ -294,23 +294,23 @@ async function copyCss(): Promise<void> {
               <div class="layer-grid">
                 <label class="field">
                   <span class="field-label">{{ t('pages.boxShadow.offsetX') }}</span>
-                  <el-input-number v-model="layer.x" :step="1" controls-position="right" size="small" />
+                  <el-input-number v-model="layer.x" :step="1" controls-position="right" />
                 </label>
                 <label class="field">
                   <span class="field-label">{{ t('pages.boxShadow.offsetY') }}</span>
-                  <el-input-number v-model="layer.y" :step="1" controls-position="right" size="small" />
+                  <el-input-number v-model="layer.y" :step="1" controls-position="right" />
                 </label>
                 <label class="field">
                   <span class="field-label">{{ t('pages.boxShadow.blur') }}</span>
-                  <el-input-number v-model="layer.blur" :min="0" :step="1" controls-position="right" size="small" />
+                  <el-input-number v-model="layer.blur" :min="0" :step="1" controls-position="right" />
                 </label>
                 <label class="field">
                   <span class="field-label">{{ t('pages.boxShadow.spread') }}</span>
-                  <el-input-number v-model="layer.spread" :step="1" controls-position="right" size="small" />
+                  <el-input-number v-model="layer.spread" :step="1" controls-position="right" />
                 </label>
                 <label class="field field-color">
                   <span class="field-label">{{ t('pages.boxShadow.color') }}</span>
-                  <el-color-picker v-model="layer.color" show-alpha size="small" />
+                  <el-color-picker v-model="layer.color" show-alpha />
                 </label>
               </div>
             </div>
@@ -321,7 +321,7 @@ async function copyCss(): Promise<void> {
           <div class="section">
             <div class="section-header">
               <span class="section-title">{{ t('pages.boxShadow.radiusTitle') }}</span>
-              <el-radio-group v-model="radiusMode" size="small">
+              <el-radio-group v-model="radiusMode">
                 <el-radio-button value="uniform">{{ t('pages.boxShadow.modeUniform') }}</el-radio-button>
                 <el-radio-button value="ellipse">{{ t('pages.boxShadow.modeEllipse') }}</el-radio-button>
                 <el-radio-button value="circle">{{ t('pages.boxShadow.modeCircle') }}</el-radio-button>
@@ -331,7 +331,7 @@ async function copyCss(): Promise<void> {
 
             <div v-if="radiusMode === 'uniform'" class="field field-inline">
               <span class="field-label">{{ t('pages.boxShadow.uniformRadius') }}</span>
-              <el-slider v-model="uniformRadius" :min="0" :max="120" show-input size="small" />
+              <el-slider v-model="uniformRadius" :min="0" :max="120" show-input />
             </div>
 
             <div v-else-if="radiusMode === 'ellipse'" class="corner-grid">
@@ -342,7 +342,6 @@ async function copyCss(): Promise<void> {
                   :min="0"
                   :max="200"
                   :step="1"
-                  size="small"
                   controls-position="right"
                 />
                 <el-input-number
@@ -350,7 +349,6 @@ async function copyCss(): Promise<void> {
                   :min="0"
                   :max="200"
                   :step="1"
-                  size="small"
                   controls-position="right"
                 />
                 <span class="corner-hint">
@@ -367,7 +365,7 @@ async function copyCss(): Promise<void> {
           <div class="section">
             <div class="section-header">
               <span class="section-title">{{ t('pages.boxShadow.outlineTitle') }}</span>
-              <el-radio-group v-model="outline.style" size="small" :disabled="!outlineEnabled">
+              <el-radio-group v-model="outline.style" :disabled="!outlineEnabled">
                 <el-radio-button v-for="item in outlineStyles" :key="item" :value="item">
                   {{ t(`pages.boxShadow.style${item.charAt(0).toUpperCase()}${item.slice(1)}`) }}
                 </el-radio-button>
@@ -378,15 +376,15 @@ async function copyCss(): Promise<void> {
             <div class="outline-grid">
               <label class="field">
                 <span class="field-label">{{ t('pages.boxShadow.outlineWidth') }}</span>
-                <el-input-number v-model="outline.width" :min="0" :max="12" :step="1" size="small" controls-position="right" />
+                <el-input-number v-model="outline.width" :min="0" :max="12" :step="1" controls-position="right" />
               </label>
               <label class="field">
                 <span class="field-label">{{ t('pages.boxShadow.outlineOffset') }}</span>
-                <el-input-number v-model="outline.offset" :min="-12" :max="24" :step="1" size="small" controls-position="right" />
+                <el-input-number v-model="outline.offset" :min="-12" :max="24" :step="1" controls-position="right" />
               </label>
               <label class="field field-color">
                 <span class="field-label">{{ t('pages.boxShadow.color') }}</span>
-                <el-color-picker v-model="outline.color" show-alpha size="small" />
+                <el-color-picker v-model="outline.color" show-alpha />
               </label>
             </div>
           </div>
@@ -552,7 +550,7 @@ async function copyCss(): Promise<void> {
   padding: 10px 12px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
 }
 
 .layer-header {

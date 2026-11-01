@@ -527,7 +527,7 @@ onBeforeUnmount(() => {
 
           <div class="field-row">
             <span class="label">{{ t('pages.favicon.prefixLabel') }}</span>
-            <el-input v-model="prefix" size="small" class="prefix-input" />
+            <el-input v-model="prefix" class="prefix-input" />
           </div>
           <div class="hint">{{ t('pages.favicon.prefixHint') }}</div>
         </div>
@@ -536,7 +536,7 @@ onBeforeUnmount(() => {
       <div class="options">
         <div class="option-block">
           <span class="label">{{ t('pages.favicon.sizesLabel') }}</span>
-          <el-checkbox-group v-model="pngSizes" size="small" class="check-group">
+          <el-checkbox-group v-model="pngSizes" class="check-group">
             <el-checkbox v-for="size in PNG_SIZES" :key="size" :value="size">
               {{ size }}
             </el-checkbox>
@@ -546,7 +546,7 @@ onBeforeUnmount(() => {
 
         <div class="option-block">
           <span class="label">{{ t('pages.favicon.icoLabel') }}</span>
-          <el-checkbox-group v-model="icoSizes" size="small" class="check-group">
+          <el-checkbox-group v-model="icoSizes" class="check-group">
             <el-checkbox v-for="size in ICO_SIZES" :key="size" :value="size">
               {{ size }}
             </el-checkbox>
@@ -556,7 +556,7 @@ onBeforeUnmount(() => {
 
         <div class="option-block">
           <span class="label">{{ t('pages.favicon.paddingLabel') }}</span>
-          <el-radio-group v-model="padding" size="small">
+          <el-radio-group v-model="padding">
             <el-radio-button v-for="item in PADDING_OPTIONS" :key="item" :value="item">
               {{ item }}%
             </el-radio-button>
@@ -566,7 +566,7 @@ onBeforeUnmount(() => {
 
         <div class="option-block">
           <span class="label">{{ t('pages.favicon.backgroundLabel') }}</span>
-          <el-radio-group v-model="background" size="small">
+          <el-radio-group v-model="background">
             <el-radio-button value="transparent">
               {{ t('pages.favicon.backgroundTransparent') }}
             </el-radio-button>
@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
         <template #header>
           <div class="card-head">
             <span class="card-title">{{ t('pages.favicon.codeTitle') }}</span>
-            <el-radio-group v-model="activeCode" size="small" class="code-tabs">
+            <el-radio-group v-model="activeCode" class="code-tabs">
               <el-radio-button value="manifest">manifest</el-radio-button>
               <el-radio-button value="html">HTML</el-radio-button>
             </el-radio-group>

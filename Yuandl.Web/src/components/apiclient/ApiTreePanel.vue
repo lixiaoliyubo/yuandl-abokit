@@ -439,7 +439,6 @@ function onDrop(
         v-model="filterText"
         :placeholder="t('pages.apiClientTree.placeholderFilter')"
         clearable
-        size="small"
       />
       <div class="tree-actions">
         <!-- 空库时右键菜单无对象可点，必须有一个显式入口，否则新建不出第一个工作区 -->

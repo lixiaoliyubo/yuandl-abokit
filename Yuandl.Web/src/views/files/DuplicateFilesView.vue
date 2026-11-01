@@ -482,10 +482,10 @@ function copyPaths(): void {
         <span class="field-hint">{{
           t("pages.duplicateFiles.minSizeHint")
         }}</span>
-        <el-checkbox v-model="includeEmpty" size="small">{{
+        <el-checkbox v-model="includeEmpty">{{
           t("pages.duplicateFiles.includeEmpty")
         }}</el-checkbox>
-        <el-checkbox v-model="skipSystemDirs" size="small">{{
+        <el-checkbox v-model="skipSystemDirs">{{
           t("pages.duplicateFiles.skipSystemDirs")
         }}</el-checkbox>
       </div>
@@ -618,12 +618,11 @@ function copyPaths(): void {
       <div class="list-toolbar">
         <el-input
           v-model="keyword"
-          size="small"
           :placeholder="t('pages.duplicateFiles.filterPlaceholder')"
           clearable
           class="w-220"
         />
-        <el-select v-model="sortBy" size="small" class="w-140">
+        <el-select v-model="sortBy" class="w-140">
           <el-option
             :label="t('pages.duplicateFiles.sortByReclaimable')"
             value="reclaimable"

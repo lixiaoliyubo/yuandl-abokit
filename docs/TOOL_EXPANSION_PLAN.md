@@ -577,3 +577,60 @@ src/
 - **OCR 已被明确裁掉**（原 PaddleOCRSharp，router 有记录），相关候选不再恢复。
 - 数据库管理已覆盖 **SQLite 文件浏览**；截图页已覆盖**贴图**场景。
 - 由此得出第八批结论：真正缺口集中在「**现有页缺最后一块能力**」（PATH 只检不修、进程缺父进程/启动时间、Mock 只能造假数据不能转发改写等），而非新页面。
+
+---
+
+## 附录 B：工具候选池（2026-10-31 起）
+
+> 记录方式：外部工具站（IT-Tools / DevToys / fly63）逐轮比对后的候选与结论。
+> **否决的候选也保留**，附理由，避免后续重复评估。
+
+### B.1 已否决：查询型小工具（第一批，2026-10-31）
+
+比对 IT-Tools（30k+ star）与 DevToys 的热门榜后，筛出的 ULID/NanoID、Slugify、User-Agent 解析、按键码查询、Basic Auth 生成器、Emoji 选择器、NATO 字母表、WiFi 二维码、YAML↔TOML 等。
+
+**否决理由**：项目已有 206 个工具页，这类「查一下就关」的工具边际价值接近零 —— 用户打开浏览器三秒就能解决，放进工具箱只增加菜单负担。**结论：除非有明确的宿主联动场景（如 Basic Auth 直接注入 ApiClient），否则不再考虑纯查询型新增。**
+
+### B.2 候选池 A：省时型重工具（2026-10-31，待评估）
+
+判断标准改为「**能省下一小时**」：跨语言、跨文件、跨格式的重复搬运劳动。
+
+| # | 工具 | 现状核实 | 实现路径 | 复杂度 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| B-1 | **C# 源码 ↔ TypeScript 类型互转** | `JsonToCode` 只认 JSON→C# 单向；`SqlToEntity` 是 SQL DDL→实体。**C# 源码方向完全空白** | 纯前端轻量解析（class/record/属性/nullable/泛型/枚举 + `[JsonPropertyName]`）；反向出 POCO | M | 待评估 |
+| B-2 | **截图 / 图片 OCR 取字** | 原 PaddleOCRSharp 链路已裁（`ScreenCutView.vue` 注释留存） | 改用 **`Windows.Media.Ocr`**（WinRT，系统自带语言包，零第三方依赖、离线、不增包体） | M | 待评估·**与 A.1 定案冲突，见 B.4** |
+| B-3 | **PDF 加水印 / 导出图片** | `PdfToolbox` 仅合并/拆分/删页/旋转/重排 | 水印用 `pdf-lib` `drawText` + 旋转 + 透明度 + 平铺网格；导出图片用 `pdfjs-dist` 渲染 | M | 待评估 |
+| B-4 | **跨文件批量查找替换** | `FileSearch` 只搜不改；`TextReplace` 仅单段文本 | 正则/字面量 → 全量命中列表 → diff 预览 → 执行 + 备份清单 → 可撤销 | M | 待评估 |
+| B-5 | **图片批量水印 / 批处理** | `ImageSplice` 是长图拼接；`ImageConvert`/`ImageCompress` 均单张 | 宿主目录遍历 + Canvas 批量渲染（文字/图片水印、九宫格定位、透明度、缩放） | M | 待评估 |
+| B-6 | **字幕工具箱**（SRT/VTT/ASS） | `FFConverter` 只做视频转码，**无任何字幕能力** | 纯前端解析器 + 时间轴平移/缩放/双语合并 | S-M | 待评估 |
+| B-7 | **Excel ↔ 数据库双向** | 有 `Excel` 转换、有 `SqlIn`，**未打通** | 字段映射 + 自动建表 + 批量插入；反向导出带格式 Excel | L | 待评估 |
+
+### B.3 候选池 B：宿主独占的调试运维面（2026-10-31，待评估）
+
+在线工具站做不了、只有桌面端能吃的场景。
+
+| # | 工具 | 现状核实 | 实现路径 | 复杂度 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| B-8 | **gRPC 调试器** | `gRPC` 仅在 ApiClient 的 content-type 文案出现，**无调试能力**；`protobuf` 0 命中 | `.proto` 导入（`protobufjs` 浏览器端解析）→ 动态构造请求 → 一元/流式调用；.NET 后端标配 | L | 待评估 |
+| B-9 | **Docker 容器管理台** | 只有 Compose 模板生成，`docker ps/logs` 0 命中 | 宿主调 `docker` CLI（沿 `ProcessRunner` 范式）：列表/启停/日志流/exec/资源占用 | M-L | 待评估 |
+| B-10 | **IIS 站点 / 应用池管理** | 仅在进程名与日志文案里出现，**无管理能力** | `Microsoft.Web.Administration`（官方 nupkg 解出 netstandard1.5，`libs/` 直引）；站点/应用池启停回收；未装 IIS 降级引导 | M | ✅ 已实施（`/management/iis`；本机未装 IIS，降级路径已验证） |
+| B-11 | **.NET 依赖冲突分析** | `project.assets.json` / `deps.json` **0 命中** | 解析 assets 文件 → 版本树 + 冲突高亮（同一包多版本被提升到不同层级） | M | 待评估 |
+| B-12 | **数据库执行计划可视化** | `explain` 只在 AI SQL 优化页的提示词里出现 | 宿主执行 `EXPLAIN` → 树形/图形化展示（MySQL/SQL Server/PG 三种格式归一） | M-L | 待评估 |
+
+### B.3.1 候选池 C：工程环境与运行时（2026-10-31，第三轮）
+
+判断标准：「**只有桌面端能做，且每天都用**」。在线工具站因沙箱边界无法提供同类能力。
+
+| # | 工具 | 现状核实 | 实现路径 | 复杂度 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| B-13 | **本地开发证书颁发中心** | `Certificate` 只解析/巡检、`Signature` 只签验，**无签发能力** | `CertificateRequest` 自签根 CA + 签发多 SAN 服务器证书；`X509Store` 装信任；导出 PFX/CER/PEM | M | ✅ 已实施（`/encoding/dev-cert`） |
+| B-14 | **Windows 防火墙规则管理** | 系统组有服务/计划任务/注册表/启动项，**无防火墙** | `HNetCfg.FwPolicy2` COM（dynamic IDispatch 晚绑定）：状态卡 + 规则筛选/启停/删除 + 新建端口规则；写需管理员 | M | ✅ 已实施（`/management/firewall`） |
+| B-15 | **.NET 程序集查看器** | 完全没有 | 共享框架自带 `System.Reflection.Metadata`（PEReader + MetadataReader）直读元数据，不加载不执行；目标框架 + 引用 + 类型树 + 特性 | M | ✅ 已实施（`/management/assembly-inspect`） |
+
+### B.4 ⚠️ 冲突项：OCR（需用户裁决）
+
+附录 A.1 的定案是「**OCR 已被明确裁掉，相关候选不再恢复**」，原因是 PaddleOCRSharp 体积大（模型数百 MB）且随 OpenCV 摄像头链路一并删除。
+
+但 B-2 提出的替代路径与之不同：**`Windows.Media.Ocr` 是系统自带 API**，无需任何第三方包或模型文件，随 Windows 语言包走，离线可用，宿主侧增量约几十 KB。
+
+**因此不算「恢复老方案」，而是「换一条零依赖的实现路径」**。是否解除 A.1 的封禁，需用户明确表态；未表态前保持「待评估」不实施。

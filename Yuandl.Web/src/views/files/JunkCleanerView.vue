@@ -835,7 +835,7 @@ usePageTask({
               }}</span>
               <el-link
                 type="primary"
-                :underline="false"
+                underline="never"
                 @click="onToggleSelectAll"
                 >{{ t("pages.junkCleaner.toggleAll") }}</el-link
               >
@@ -1057,11 +1057,11 @@ usePageTask({
               <div class="head-links">
                 <el-link
                   type="primary"
-                  :underline="false"
+                  underline="never"
                   @click="toggleAllResults"
                   >{{ t("pages.junkCleaner.toggleAll") }}</el-link
                 >
-                <el-link type="primary" :underline="false" @click="onScan">{{
+                <el-link type="primary" underline="never" @click="onScan">{{
                   t("pages.junkCleaner.btnRescan")
                 }}</el-link>
               </div>

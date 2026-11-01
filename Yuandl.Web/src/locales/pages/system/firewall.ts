@@ -1,0 +1,161 @@
+/**
+ * Firewall 页的词条（中文 / English 成对）。
+ * `PageMessages<typeof zh>` 在编译期保证 en 与 zh 同构。
+ * 🔴 词条里不要裸写保留字符（@、{、|）：需要时按项目约定转义。
+ */
+import type { PageMessages } from '../../catalog-types/types'
+
+const zh = {
+  hostUnavailable: '宿主不可用，无法管理本机防火墙',
+
+  // ---- 状态卡 ----
+  statusCard: '配置文件状态',
+  profileDomain: '域网络',
+  profilePrivate: '专用网络',
+  profilePublic: '公用网络',
+  firewallOn: '防火墙已启用',
+  firewallOff: '防火墙已关闭',
+  inboundDefault: '默认入站',
+  outboundDefault: '默认出站',
+  blockAll: '阻止所有入站',
+  actionAllow: '允许',
+  actionBlock: '阻止',
+  activeNow: '当前活动',
+  ruleCountLabel: '规则总数',
+
+  // ---- 列表 ----
+  listCard: '规则列表',
+  searchPlaceholder: '按名称 / 程序 / 端口 / 组名筛选',
+  directionAll: '全部方向',
+  directionIn: '入站',
+  directionOut: '出站',
+  actionAll: '全部动作',
+  protocolAll: '全部协议',
+  enabledOnly: '只看启用',
+  refresh: '刷新',
+  create: '新建端口规则',
+  colName: '名称',
+  colGroup: '组',
+  colProtocol: '协议',
+  colPorts: '本地端口',
+  colApp: '程序',
+  colDirection: '方向',
+  colAction: '动作',
+  colStatus: '状态',
+  colOps: '操作',
+  profileAll: '全部配置文件',
+  sameNameHint: '同名规则 {count} 条，删除会一并移除',
+  truncatedHint: '结果已按上限截断（命中 {total} 条规则中的部分）',
+  empty: '没有匹配的规则',
+  loadFailed: '加载失败',
+
+  // ---- 行操作 ----
+  toggleEnable: '启用规则',
+  toggleDisable: '停用规则',
+  delete: '删除',
+  confirmDeleteTitle: '删除防火墙规则',
+  confirmDelete: '将按名字删除规则「{name}」{extra}，此操作直接作用于系统防火墙。确定继续？',
+  confirmDeleteSameName: '（含同名规则共 {count} 条，将一并删除）',
+  confirmed: '确认',
+
+  // ---- 新建弹窗 ----
+  createTitle: '新建端口规则',
+  fieldName: '规则名称',
+  fieldNamePlaceholder: '如：我的开发端口放行',
+  fieldDescription: '描述（可选）',
+  fieldProtocol: '协议',
+  fieldPorts: '本地端口',
+  fieldPortsPlaceholder: '8080 或 8000-8100 或 80,443',
+  fieldDirection: '方向',
+  fieldAction: '动作',
+  createConfirm: '创建',
+  createCancel: '取消',
+  created: '规则已创建',
+
+  // ---- 通用 ----
+  enabled: '已启用',
+  disabled: '已停用',
+  toggledOn: '规则已启用',
+  toggledOff: '规则已停用',
+  deleted: '已删除 {count} 条规则',
+  adminRequiredHint: '写操作需要管理员权限；当前会话以普通权限运行，只能查看。',
+  anyPort: '全部端口',
+  anyApp: '不限程序',
+}
+
+const en: PageMessages<typeof zh> = {
+  hostUnavailable: 'Host unavailable; the local firewall cannot be managed',
+
+  statusCard: 'Profile Status',
+  profileDomain: 'Domain network',
+  profilePrivate: 'Private network',
+  profilePublic: 'Public network',
+  firewallOn: 'Firewall enabled',
+  firewallOff: 'Firewall disabled',
+  inboundDefault: 'Default inbound',
+  outboundDefault: 'Default outbound',
+  blockAll: 'Block all inbound',
+  actionAllow: 'Allow',
+  actionBlock: 'Block',
+  activeNow: 'Active now',
+  ruleCountLabel: 'Total rules',
+
+  listCard: 'Rules',
+  searchPlaceholder: 'Filter by name / app / port / group',
+  directionAll: 'All directions',
+  directionIn: 'Inbound',
+  directionOut: 'Outbound',
+  actionAll: 'All actions',
+  protocolAll: 'All protocols',
+  enabledOnly: 'Enabled only',
+  refresh: 'Refresh',
+  create: 'New port rule',
+  colName: 'Name',
+  colGroup: 'Group',
+  colProtocol: 'Protocol',
+  colPorts: 'Local ports',
+  colApp: 'Program',
+  colDirection: 'Direction',
+  colAction: 'Action',
+  colStatus: 'Status',
+  colOps: 'Actions',
+  profileAll: 'All profiles',
+  sameNameHint: '{count} rules share this name; deleting removes them all',
+  truncatedHint: 'Results truncated at the limit (partial match of {total} rules)',
+  empty: 'No matching rules',
+  loadFailed: 'Load failed',
+
+  toggleEnable: 'Enable rule',
+  toggleDisable: 'Disable rule',
+  delete: 'Delete',
+  confirmDeleteTitle: 'Delete firewall rule',
+  confirmDelete:
+    'This deletes rule "{name}" {extra} directly from the system firewall. Continue?',
+  confirmDeleteSameName: '({count} rules share this name and will all be deleted)',
+  confirmed: 'Confirm',
+
+  createTitle: 'New Port Rule',
+  fieldName: 'Rule name',
+  fieldNamePlaceholder: 'e.g. Allow my dev port',
+  fieldDescription: 'Description (optional)',
+  fieldProtocol: 'Protocol',
+  fieldPorts: 'Local ports',
+  fieldPortsPlaceholder: '8080 or 8000-8100 or 80,443',
+  fieldDirection: 'Direction',
+  fieldAction: 'Action',
+  createConfirm: 'Create',
+  createCancel: 'Cancel',
+  created: 'Rule created',
+
+  enabled: 'Enabled',
+  disabled: 'Disabled',
+  toggledOn: 'Rule enabled',
+  toggledOff: 'Rule disabled',
+  deleted: 'Deleted {count} rules',
+  adminRequiredHint:
+    'Write operations require administrator rights; this session runs unprivileged and can only view.',
+  anyPort: 'All ports',
+  anyApp: 'Any program',
+}
+
+export default { zh, en }

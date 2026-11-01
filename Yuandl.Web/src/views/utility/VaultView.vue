@@ -316,12 +316,11 @@ onMounted(() => {
     >
       <el-form label-width="90px" label-position="right">
         <el-form-item :label="t('pages.vault.fieldName')" required>
-          <el-input v-model="form.name" size="small" :placeholder="t('pages.vault.namePlaceholder')" maxlength="100" />
+          <el-input v-model="form.name" :placeholder="t('pages.vault.namePlaceholder')" maxlength="100" />
         </el-form-item>
         <el-form-item :label="t('pages.vault.fieldKind')">
           <el-select
             v-model="form.kind"
-            size="small"
             class="full"
             :placeholder="t('pages.vault.kindPlaceholder')"
             allow-create
@@ -341,10 +340,10 @@ onMounted(() => {
           />
         </el-form-item>
         <el-form-item :label="t('pages.vault.fieldTags')">
-          <el-input v-model="form.tags" size="small" :placeholder="t('pages.vault.tagsPlaceholder')" maxlength="200" />
+          <el-input v-model="form.tags" :placeholder="t('pages.vault.tagsPlaceholder')" maxlength="200" />
         </el-form-item>
         <el-form-item :label="t('pages.vault.fieldNote')">
-          <el-input v-model="form.note" size="small" :placeholder="t('pages.vault.notePlaceholder')" maxlength="500" />
+          <el-input v-model="form.note" :placeholder="t('pages.vault.notePlaceholder')" maxlength="500" />
         </el-form-item>
       </el-form>
       <div class="dialog-hint">{{ t('pages.vault.dialogHint') }}</div>

@@ -33,6 +33,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- B-10 IIS 管理：官方 nupkg 解出的 netstandard1.5 版本，本地直引（本机 restore 恒失败，不走 PackageReference）。
+         来源：api.nuget.org/v3-flatcontainer/microsoft.web.administration/11.1.0 -->
+    <Reference Include="Microsoft.Web.Administration">
+      <HintPath>libs\Microsoft.Web.Administration.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Yuandl.Services.Desktop" />
     <InternalsVisibleTo Include="Yuandl.DevTools" />
     <InternalsVisibleTo Include="Yuandl.DevTools.Tests" />

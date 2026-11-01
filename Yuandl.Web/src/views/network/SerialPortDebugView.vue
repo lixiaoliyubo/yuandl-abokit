@@ -95,7 +95,8 @@ const txText = ref("");
 /** 发送文件路径 */
 const filePath = ref("");
 
-const rxBox = ref<HTMLTextAreaElement | null>(null);
+// el-input（textarea 形态）实例（只用到暴露的内部原生 textarea）
+const rxBox = ref<{ textarea: HTMLTextAreaElement } | null>(null);
 
 const portCount = computed(() => state.ports.length);
 
@@ -145,8 +146,9 @@ function stopAutoSend(): void {
 /** 接收区贴底 */
 async function scrollRxToEnd(): Promise<void> {
   await nextTick();
-  if (rxBox.value) {
-    rxBox.value.scrollTop = rxBox.value.scrollHeight;
+  const native = rxBox.value?.textarea;
+  if (native) {
+    native.scrollTop = native.scrollHeight;
   }
 }
 
@@ -531,7 +533,6 @@ function onAutoSendChange(checked: boolean): void {
               class="port-select"
               :disabled="state.open"
               :placeholder="t('pages.serialPortDebug.noPortPlaceholder')"
-              size="small"
             >
               <el-option
                 v-for="item in state.ports"
@@ -548,7 +549,6 @@ function onAutoSendChange(checked: boolean): void {
               v-model="state.form.baudRate"
               class="port-select"
               :disabled="state.open"
-              size="small"
             >
               <el-option
                 v-for="item in state.baudRates"
@@ -565,7 +565,6 @@ function onAutoSendChange(checked: boolean): void {
               v-model="state.form.parity"
               class="port-select"
               :disabled="state.open"
-              size="small"
             >
               <el-option
                 v-for="item in state.parities"
@@ -582,7 +581,6 @@ function onAutoSendChange(checked: boolean): void {
               v-model="state.form.dataBits"
               class="port-select"
               :disabled="state.open"
-              size="small"
             >
               <el-option
                 v-for="item in state.dataBitsOptions"
@@ -599,7 +597,6 @@ function onAutoSendChange(checked: boolean): void {
               v-model="state.form.stopBits"
               class="port-select"
               :disabled="state.open"
-              size="small"
             >
               <el-option
                 v-for="item in state.stopBitsOptions"
@@ -687,7 +684,6 @@ function onAutoSendChange(checked: boolean): void {
             <el-input
               v-model="state.form.autoTxTime"
               class="period-input"
-              size="small"
               :disabled="state.form.autoSending"
             />
           </div>
@@ -695,21 +691,25 @@ function onAutoSendChange(checked: boolean): void {
         </el-card>
       </aside>
 
-      <!-- 右列：接收区 + 发送区 -->
+      <!-- 右列：接收区 + 发送区（el-input type=textarea，根节点即 .el-textarea） -->
       <section class="main">
-        <textarea
+        <el-input
           ref="rxBox"
           v-model="rxText"
+          type="textarea"
           class="rx-box"
           readonly
+          resize="none"
           spellcheck="false"
           :placeholder="t('pages.serialPortDebug.rxPlaceholder')"
         />
 
         <div class="tx-area">
-          <textarea
+          <el-input
             v-model="txText"
+            type="textarea"
             class="tx-box"
+            resize="none"
             spellcheck="false"
             :placeholder="t('pages.serialPortDebug.txPlaceholder')"
             :disabled="txLocked"
@@ -865,32 +865,29 @@ function onAutoSendChange(checked: boolean): void {
   min-height: 0;
 }
 
+// 收发区已从原生 textarea 换成 el-textarea（用户 2026-11-01：全站禁用原生
+// textarea，统一走全局输入控件层 —— 井色背景 / 焦点画环动画由全局层提供）。
+// class 落在 .el-textarea 容器上，内部样式 :deep 下探。
 .rx-box,
 .tx-box {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 4px;
-  background: var(--el-fill-color-blank);
-  color: var(--el-text-color-primary);
-  font-family: Consolas, "Cascadia Mono", monospace;
-  font-size: var(--yd-font-xs);
-  line-height: 1.55;
-  resize: none;
+  :deep(.el-textarea__inner) {
+    height: 100%;
+    min-height: 0;
+    padding: 10px 12px;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: var(--yd-font-xs);
+    line-height: 1.55;
+  }
 }
 
 .rx-box {
   flex: 1;
   min-height: 160px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 
-.rx-box:focus,
-.tx-box:focus {
-  border-color: var(--el-color-primary);
-  outline: none;
+  :deep(.el-textarea__inner) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 
 .tx-area {

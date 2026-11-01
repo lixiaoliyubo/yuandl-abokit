@@ -513,7 +513,7 @@ function describeCause(cause: unknown): string {
         {{ t("pages.portManager.autoRefresh") }}
       </el-checkbox>
 
-      <el-radio-group v-model="state.viewMode" size="small" class="view-switch">
+      <el-radio-group v-model="state.viewMode" class="view-switch">
         <el-radio-button value="port">{{
           t("pages.portManager.viewPort")
         }}</el-radio-button>

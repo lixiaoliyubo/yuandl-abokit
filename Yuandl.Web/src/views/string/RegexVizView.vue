@@ -110,6 +110,18 @@ const presets = computed(() =>
 
 const hasPattern = computed(() => pattern.value.trim().length > 0)
 
+/**
+ * 当前输入框里的表达式是否正好等于某个「常用正则」。
+ *
+ * 🔴 用户 2026-11-01：这排按钮点哪个就只能有一个生效，用户需要一眼看出「现在这个
+ *    表达式是我刚点了哪个按钮」——所以匹配到的那颗按钮要有 active 态。
+ *    用「值相等」而不是「记住最后点击的下标」：用户手改输入框内容后 active 会自然消失，
+ *    不会出现「按钮高亮但表达式已经不是它」的假象。
+ */
+function isActivePreset(p: { pattern: string }): boolean {
+  return hasPattern.value && pattern.value.trim() === p.pattern
+}
+
 /** 复制模式。 */
 async function copyPattern(): Promise<void> {
   try {
@@ -142,6 +154,8 @@ async function copyPattern(): Promise<void> {
           :key="i"
           size="small"
           text
+          class="preset-btn"
+          :class="{ 'is-preset-active': isActivePreset(p) }"
           :title="p.pattern"
           @click="applyExample(p)"
         >
@@ -169,7 +183,7 @@ async function copyPattern(): Promise<void> {
     <el-card v-else-if="layout" shadow="never" class="diagram-card">
       <div class="diagram-toolbar">
         <span class="label">{{ t('pages.regexViz.zoom') }}</span>
-        <el-radio-group v-model="zoom" size="small">
+        <el-radio-group v-model="zoom">
           <el-radio-button :value="0.75">75%</el-radio-button>
           <el-radio-button :value="1">100%</el-radio-button>
           <el-radio-button :value="1.25">125%</el-radio-button>
@@ -228,6 +242,21 @@ async function copyPattern(): Promise<void> {
 .presets-label {
   font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
+}
+
+/**
+ * 常用正则的 active 态（用户 2026-11-01 第 4 条）。
+ *
+ * 🔴 这排按钮是「单选」语义，但视觉上是 text 按钮 —— 不标出当前用的是哪一条，
+ *    用户看不出输入框里的表达式来自哪次点击。
+ *    加 `.presets` 前缀是为了压过 EP `.el-button.is-text:not(.is-disabled):hover`（0,4,0）。
+ */
+.presets .preset-btn.is-preset-active,
+.presets .preset-btn.is-preset-active:hover,
+.presets .preset-btn.is-preset-active:focus {
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  font-weight: 600;
 }
 
 .legend {

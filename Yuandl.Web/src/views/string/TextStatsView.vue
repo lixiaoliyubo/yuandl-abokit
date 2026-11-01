@@ -187,7 +187,7 @@ function loadSample() {
           </div>
 
           <div class="report-bar">
-            <el-radio-group v-model="exportFormat" size="small">
+            <el-radio-group v-model="exportFormat">
               <el-radio-button v-for="f in FORMATS" :key="f.key" :value="f.key">{{ t(f.labelKey) }}</el-radio-button>
             </el-radio-group>
             <el-button size="small" type="primary" plain :icon="CopyDocument" @click="copyReport">{{ t('pages.textStats.copyReport') }}</el-button>

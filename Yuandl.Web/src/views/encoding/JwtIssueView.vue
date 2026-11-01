@@ -335,7 +335,7 @@ watch(algorithm, (next) => {
         <div class="section">
           <div class="section-head">
             <span class="section-title">{{ t('pages.jwtIssue.algorithm') }}</span>
-            <el-select v-model="algorithm" size="small" class="algo-select">
+            <el-select v-model="algorithm" class="algo-select">
               <el-option-group
                 v-for="group in ALGORITHM_GROUPS"
                 :key="group.labelKey"
@@ -371,22 +371,21 @@ watch(algorithm, (next) => {
             <span class="section-title">{{ t('pages.jwtIssue.claimsTitle') }}</span>
           </div>
           <div class="claim-grid">
-            <el-input v-model="claimIssuer" size="small" clearable :placeholder="t('pages.jwtIssue.claimIssuer')" />
-            <el-input v-model="claimSubject" size="small" clearable :placeholder="t('pages.jwtIssue.claimSubject')" />
-            <el-input v-model="claimAudience" size="small" clearable :placeholder="t('pages.jwtIssue.claimAudience')" />
-            <el-input v-model="claimKid" size="small" clearable :placeholder="t('pages.jwtIssue.claimKid')" />
+            <el-input v-model="claimIssuer" clearable :placeholder="t('pages.jwtIssue.claimIssuer')" />
+            <el-input v-model="claimSubject" clearable :placeholder="t('pages.jwtIssue.claimSubject')" />
+            <el-input v-model="claimAudience" clearable :placeholder="t('pages.jwtIssue.claimAudience')" />
+            <el-input v-model="claimKid" clearable :placeholder="t('pages.jwtIssue.claimKid')" />
             <div class="expiry">
               <span class="expiry-label">{{ t('pages.jwtIssue.claimExpires') }}</span>
               <el-input-number
                 v-model="expiryAmount"
-                size="small"
                 :min="1"
                 :max="525600"
                 :disabled="expiryUnit === 'never'"
                 controls-position="right"
                 class="expiry-amount"
               />
-              <el-select v-model="expiryUnit" size="small" class="expiry-unit">
+              <el-select v-model="expiryUnit" class="expiry-unit">
                 <el-option
                   v-for="unit in EXPIRY_UNITS"
                   :key="unit"
@@ -421,7 +420,6 @@ watch(algorithm, (next) => {
             v-model="secret"
             type="password"
             show-password
-            size="small"
             :placeholder="t('pages.jwtIssue.secretPlaceholder')"
           />
           <template v-else>

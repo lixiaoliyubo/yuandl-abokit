@@ -243,7 +243,7 @@ async function copyCss(): Promise<void> {
   <div class="layout-page">
     <el-card shadow="never" class="bar">
       <div class="bar-row">
-        <el-radio-group v-model="mode" size="small">
+        <el-radio-group v-model="mode">
           <el-radio-button value="flex">{{ t('pages.cssLayout.modeFlex') }}</el-radio-button>
           <el-radio-button value="grid">{{ t('pages.cssLayout.modeGrid') }}</el-radio-button>
         </el-radio-group>
@@ -265,13 +265,13 @@ async function copyCss(): Promise<void> {
           <div class="rows">
             <div class="row">
               <span class="lb">{{ t('pages.cssLayout.itemCount') }}</span>
-              <el-slider v-model="count" :min="1" :max="12" :step="1" show-input size="small" class="slider" />
+              <el-slider v-model="count" :min="1" :max="12" :step="1" show-input class="slider" />
             </div>
 
             <template v-if="mode === 'flex'">
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.direction') }}</span>
-                <el-select v-model="direction" size="small" class="sel">
+                <el-select v-model="direction" class="sel">
                   <el-option label="row" value="row" />
                   <el-option label="row-reverse" value="row-reverse" />
                   <el-option label="column" value="column" />
@@ -281,7 +281,7 @@ async function copyCss(): Promise<void> {
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.wrap') }}</span>
-                <el-select v-model="wrap" size="small" class="sel">
+                <el-select v-model="wrap" class="sel">
                   <el-option label="nowrap" value="nowrap" />
                   <el-option label="wrap" value="wrap" />
                   <el-option label="wrap-reverse" value="wrap-reverse" />
@@ -290,45 +290,45 @@ async function copyCss(): Promise<void> {
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.justify') }}</span>
-                <el-select v-model="justify" size="small" class="sel">
+                <el-select v-model="justify" class="sel">
                   <el-option v-for="value in JUSTIFY_OPTIONS" :key="value" :label="value" :value="value" />
                 </el-select>
               </div>
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.alignItems') }}</span>
-                <el-select v-model="alignItems" size="small" class="sel">
+                <el-select v-model="alignItems" class="sel">
                   <el-option v-for="value in ALIGN_ITEMS_OPTIONS" :key="value" :label="value" :value="value" />
                 </el-select>
               </div>
 
               <div v-if="wrap !== 'nowrap'" class="row">
                 <span class="lb">{{ t('pages.cssLayout.alignContent') }}</span>
-                <el-select v-model="alignContent" size="small" class="sel">
+                <el-select v-model="alignContent" class="sel">
                   <el-option v-for="value in ALIGN_CONTENT_OPTIONS" :key="value" :label="value" :value="value" />
                 </el-select>
               </div>
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.gap') }}</span>
-                <el-slider v-model="gap" :min="0" :max="48" :step="2" show-input size="small" class="slider" />
+                <el-slider v-model="gap" :min="0" :max="48" :step="2" show-input class="slider" />
               </div>
             </template>
 
             <template v-else>
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.columns') }}</span>
-                <el-input v-model="columns" size="small" class="text" :placeholder="t('pages.cssLayout.columnsPlaceholder')" />
+                <el-input v-model="columns" class="text" :placeholder="t('pages.cssLayout.columnsPlaceholder')" />
               </div>
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.rows') }}</span>
-                <el-input v-model="rows" size="small" class="text" :placeholder="t('pages.cssLayout.rowsPlaceholder')" />
+                <el-input v-model="rows" class="text" :placeholder="t('pages.cssLayout.rowsPlaceholder')" />
               </div>
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.autoFlow') }}</span>
-                <el-select v-model="autoFlow" size="small" class="sel">
+                <el-select v-model="autoFlow" class="sel">
                   <el-option label="row" value="row" />
                   <el-option label="column" value="column" />
                   <el-option label="row dense" value="row dense" />
@@ -338,26 +338,26 @@ async function copyCss(): Promise<void> {
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.justifyItems') }}</span>
-                <el-select v-model="justifyItems" size="small" class="sel">
+                <el-select v-model="justifyItems" class="sel">
                   <el-option v-for="value in GRID_ALIGN_OPTIONS" :key="value" :label="value" :value="value" />
                 </el-select>
               </div>
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.alignItemsGrid') }}</span>
-                <el-select v-model="gridAlignItems" size="small" class="sel">
+                <el-select v-model="gridAlignItems" class="sel">
                   <el-option v-for="value in GRID_ALIGN_OPTIONS" :key="value" :label="value" :value="value" />
                 </el-select>
               </div>
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.gapRow') }}</span>
-                <el-slider v-model="gapRow" :min="0" :max="48" :step="2" show-input size="small" class="slider" />
+                <el-slider v-model="gapRow" :min="0" :max="48" :step="2" show-input class="slider" />
               </div>
 
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.gapColumn') }}</span>
-                <el-slider v-model="gapColumn" :min="0" :max="48" :step="2" show-input size="small" class="slider" />
+                <el-slider v-model="gapColumn" :min="0" :max="48" :step="2" show-input class="slider" />
               </div>
             </template>
           </div>
@@ -378,7 +378,6 @@ async function copyCss(): Promise<void> {
                   :model-value="currentItem.spanCol"
                   :min="1"
                   :max="12"
-                  size="small"
                   controls-position="right"
                   class="num"
                   @update:model-value="setSpanCol"
@@ -390,7 +389,6 @@ async function copyCss(): Promise<void> {
                   :model-value="currentItem.spanRow"
                   :min="1"
                   :max="12"
-                  size="small"
                   controls-position="right"
                   class="num"
                   @update:model-value="setSpanRow"
@@ -406,7 +404,6 @@ async function copyCss(): Promise<void> {
                   :min="0"
                   :max="5"
                   :step="1"
-                  size="small"
                   controls-position="right"
                   class="num"
                   @update:model-value="setGrow"
@@ -414,7 +411,7 @@ async function copyCss(): Promise<void> {
               </div>
               <div class="row">
                 <span class="lb">{{ t('pages.cssLayout.basis') }}</span>
-                <el-select :model-value="currentItem.basis" size="small" class="sel" @update:model-value="setBasis">
+                <el-select :model-value="currentItem.basis" class="sel" @update:model-value="setBasis">
                   <el-option v-for="value in BASIS_OPTIONS" :key="value" :label="value" :value="value" />
                 </el-select>
               </div>
@@ -422,7 +419,7 @@ async function copyCss(): Promise<void> {
 
             <div class="row">
               <span class="lb">{{ t('pages.cssLayout.alignSelf') }}</span>
-              <el-select :model-value="currentItem.alignSelf" size="small" class="sel" @update:model-value="setAlignSelf">
+              <el-select :model-value="currentItem.alignSelf" class="sel" @update:model-value="setAlignSelf">
                 <el-option v-for="value in SELF_OPTIONS" :key="value" :label="value" :value="value" />
               </el-select>
             </div>

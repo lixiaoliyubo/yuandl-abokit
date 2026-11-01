@@ -269,6 +269,186 @@ export interface CertificateScanResult {
   scannedAtMs: number;
 }
 
+/** 开发证书摘要（`native.DevCert*` 的返回元素） */
+export interface DevCertInfoDto {
+  /** SHA-1 指纹（大写无分隔符）—— 全页按它定位证书 */
+  thumbprint: string;
+  subject: string;
+  /** 主体简单名（通常 CN），列表主列 */
+  subjectCn: string;
+  issuer: string;
+  /** 是否 CA 证书（BasicConstraints CA=true） */
+  isAuthority: boolean;
+  /** 是否带私钥（带私钥才能继续签发或导出 PFX） */
+  hasPrivateKey: boolean;
+  /** 是否已装进当前用户的「受信任的根」 */
+  isTrusted: boolean;
+  /** 生效时间（`yyyy-MM-dd HH:mm`） */
+  notBefore: string;
+  /** 到期时间（`yyyy-MM-dd HH:mm`） */
+  notAfter: string;
+  /** 距今天数：> 0 未到期，0 今天到期，< 0 已过期 */
+  daysLeft: number;
+  serialNumber: string;
+  /** 主题备用名称（DNS 与 IP 混排） */
+  san: string[];
+  /** 签名算法友好名（如 `sha256RSA`） */
+  signatureAlgorithm: string;
+  /** RSA 公钥位数，非 RSA 为 0 */
+  keySize: number;
+}
+
+/** `native.DevCertListAuthorities` / `DevCertListIssued` 结果 */
+export interface DevCertListResult {
+  items: DevCertInfoDto[];
+}
+
+/**
+ * 导出证书的格式。
+ *
+ * 🔴 **没有 `key`**：Windows 上把私钥单独导成 PKCS#8 走不通 ——
+ * `RSA.Create` 生成的 CNG 密钥导出策略为 None，经 `CopyWithPrivateKey`
+ * 组合后也不支持参数级导出（`ExportPkcs8PrivateKeyPem()` 一律抛
+ * 「不支持请求的操作」，宿主自检 `cert/export` 已实测）。私钥一律走 PFX。
+ */
+export type DevCertExportFormat = 'pfx' | 'cer' | 'pem';
+
+/** 一条程序集引用（AssemblyRef 表） */
+export interface AsmRefDto {
+  name: string;
+  version: string;
+}
+
+/** 一个类型的摘要（树形展示用） */
+export interface AsmTypeDto {
+  namespace: string;
+  name: string;
+  /** `class` / `static-class` / `interface` / `struct` / `enum` / `delegate` */
+  kind: string;
+  /** `public` / `internal` / `nested-public` / `nested-internal` */
+  visibility: string;
+  /** 基类型完整名（无基类型为空串） */
+  baseType: string;
+  methods: number;
+  fields: number;
+  properties: number;
+  events: number;
+  nested: AsmTypeDto[];
+}
+
+/** `native.AssemblyInspect` 结果 —— .NET 程序集只读解析 */
+export interface AsmInspectResultDto {
+  fileName: string;
+  fileSizeBytes: number;
+  /** `x64` / `x86` / `AnyCPU` / `AnyCPU-32bit-preferred` / `arm64` … */
+  machine: string;
+  isManaged: boolean;
+  isLibrary: boolean;
+  metadataVersion: string;
+  assemblyName: string;
+  assemblyVersion: string;
+  culture: string;
+  publicKeyToken: string;
+  fileVersion: string;
+  productVersion: string;
+  company: string;
+  product: string;
+  fileDescription: string;
+  targetFramework: string;
+  references: AsmRefDto[];
+  types: AsmTypeDto[];
+  attributes: string[];
+  typeCount: number;
+  namespaceCount: number;
+  typesTruncated: boolean;
+  elapsedMs: number;
+}
+
+/** 单个防火墙配置文件状态（`native.FwGetStatus`） */
+export interface FwProfileStatusDto {
+  enabled: boolean;
+  /** `allow` / `block` */
+  defaultInboundAction: string;
+  defaultOutboundAction: string;
+  blockAllInboundTraffic: boolean;
+}
+
+/** `native.FwGetStatus` 结果 */
+export interface FwStatusDto {
+  domain: FwProfileStatusDto;
+  private: FwProfileStatusDto;
+  public: FwProfileStatusDto;
+  /** 当前活动配置文件位掩码（1 域 / 2 专用 / 4 公用） */
+  activeProfiles: number;
+  ruleCount: number;
+}
+
+/** 单条防火墙规则（`native.FwListRules`） */
+export interface FwRuleDto {
+  key: string;
+  name: string;
+  description: string;
+  groupName: string;
+  applicationName: string;
+  serviceName: string;
+  /** 6 TCP / 17 UDP / 1 ICMPv4 / 58 ICMPv6 / 256 任意 */
+  protocol: number;
+  protocolName: string;
+  localPorts: string;
+  remotePorts: string;
+  localAddresses: string;
+  remoteAddresses: string;
+  /** `in` / `out` */
+  direction: string;
+  /** `allow` / `block` */
+  action: string;
+  enabled: boolean;
+  /** 生效配置文件位掩码 */
+  profiles: number;
+  /** 集合中同名规则数（删除按名字进行，会一并删除） */
+  sameNameCount: number;
+}
+
+/** `native.FwListRules` 结果 */
+export interface FwRulesResultDto {
+  items: FwRuleDto[];
+  total: number;
+  truncated: boolean;
+}
+
+/** 单条 IIS 站点（`native.IisGetOverview`） */
+export interface IisSiteDto {
+  id: number;
+  name: string;
+  /** `started` / `stopped` */
+  state: string;
+  appPoolName: string;
+  physicalPath: string;
+  /** `protocol://host:port` 列表 */
+  bindings: string[];
+}
+
+/** 单条 IIS 应用池（`native.IisGetOverview`） */
+export interface IisAppPoolDto {
+  name: string;
+  /** `started` / `stopped` */
+  state: string;
+  /** `v4.0` / `v2.0` / 空串 = 无托管代码 */
+  runtimeVersion: string;
+  /** `integrated` / `classic` */
+  pipelineMode: string;
+  /** `OnDemand` / `AlwaysRunning` */
+  startMode: string;
+  workerProcesses: number;
+}
+
+/** `native.IisGetOverview` 结果 */
+export interface IisOverviewDto {
+  version: string;
+  sites: IisSiteDto[];
+  appPools: IisAppPoolDto[];
+}
+
 /** 批量重命名规则链选项（`native.BatchRenamePreview/Execute` 入参） */
 export interface BatchRenameOptions {
   folder: string;

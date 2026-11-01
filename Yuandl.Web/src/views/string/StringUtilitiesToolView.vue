@@ -73,8 +73,7 @@ const selection = computed(() => computeSelectionFromLf(inputValue.value, select
 const canRestore = computed(() => backup.value.length > 0 && inputValue.value !== backup.value)
 
 /** 响应用户输入事件。 */
-function onUserInput(event: Event): void {
-  const value = (event.target as HTMLTextAreaElement).value
+function onUserInput(value: string): void {
   inputValue.value = value
   backup.value = value
 }
@@ -168,9 +167,11 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
             </span>
           </div>
         </template>
-        <textarea
+        <el-input
+          v-model="inputValue"
+          type="textarea"
           class="text-input"
-          :value="inputValue"
+          resize="none"
           :placeholder="t('pages.stringUtilitiesTool.inputPlaceholder')"
           @input="onUserInput"
           @click="updateSelection"
@@ -203,12 +204,12 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 
         <div class="dist-section">
           <div class="stats-title">{{ t('pages.stringUtilitiesTool.wordDistribution') }}</div>
-          <textarea class="dist-box" readonly :value="statistics.wordDistribution" />
+          <el-input class="dist-box" type="textarea" readonly resize="none" :model-value="statistics.wordDistribution" />
         </div>
 
         <div class="dist-section">
           <div class="stats-title">{{ t('pages.stringUtilitiesTool.charDistribution') }}</div>
-          <textarea class="dist-box" readonly :value="statistics.characterDistribution" />
+          <el-input class="dist-box" type="textarea" readonly resize="none" :model-value="statistics.characterDistribution" />
         </div>
       </el-card>
     </div>
@@ -267,18 +268,21 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   gap: 8px;
 }
 
+// 已换 el-textarea（class 落在 .el-textarea 根上），内部样式 :deep 下探；
+// 背景（输入井）与焦点画环动画由全局输入控件层提供
 .text-input {
   flex: 1;
   min-height: 240px;
-  resize: none;
-  border: none;
-  outline: none;
-  padding: 12px;
-  font-family: var(--el-font-family);
-  font-size: var(--yd-font-base);
-  line-height: 1.6;
-  color: var(--el-text-color-primary);
-  background: transparent;
+
+  :deep(.el-textarea__inner) {
+    height: 100%;
+    min-height: 0;
+    padding: 12px;
+    font-family: var(--el-font-family);
+    font-size: var(--yd-font-base);
+    line-height: 1.6;
+    color: var(--el-text-color-primary);
+  }
 }
 
 .stats-pane {
@@ -315,17 +319,19 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   font-variant-numeric: tabular-nums;
 }
 
+// 已换 el-textarea：去掉自带边框（原先是「卡边框内再套一层输入框边框」的双层边框）
 .dist-box {
   width: 100%;
   height: 96px;
-  resize: none;
-  border: 1px solid var(--el-border-color);
-  border-radius: 4px;
-  padding: 6px 8px;
-  font-size: var(--yd-font-xs);
-  line-height: 1.5;
-  font-family: var(--el-font-family);
-  color: var(--el-text-color-primary);
-  background: var(--el-fill-color-light);
+
+  :deep(.el-textarea__inner) {
+    height: 100%;
+    min-height: 0;
+    padding: 6px 8px;
+    font-size: var(--yd-font-xs);
+    line-height: 1.5;
+    font-family: var(--el-font-family);
+    color: var(--el-text-color-primary);
+  }
 }
 </style>

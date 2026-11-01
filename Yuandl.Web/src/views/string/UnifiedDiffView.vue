@@ -371,12 +371,12 @@ function offsetText(offset: number): string {
       <el-card shadow="never" class="options">
         <div class="option-row">
           <span class="field-label">{{ t('pages.unifiedDiff.oldFile') }}</span>
-          <el-input v-model="oldPath" class="w-200" size="small" placeholder="a/file.txt" />
+          <el-input v-model="oldPath" class="w-200" placeholder="a/file.txt" />
           <span class="field-label">{{ t('pages.unifiedDiff.newFile') }}</span>
-          <el-input v-model="newPath" class="w-200" size="small" placeholder="b/file.txt" />
+          <el-input v-model="newPath" class="w-200" placeholder="b/file.txt" />
           <span class="field-label">{{ t('pages.unifiedDiff.contextLines') }}</span>
-          <el-input-number v-model="contextLines" :min="0" :max="20" size="small" controls-position="right" class="w-100" />
-          <el-checkbox v-model="gitStyleHeader" size="small">{{ t('pages.unifiedDiff.gitHeader') }}</el-checkbox>
+          <el-input-number v-model="contextLines" :min="0" :max="20" controls-position="right" class="w-100" />
+          <el-checkbox v-model="gitStyleHeader">{{ t('pages.unifiedDiff.gitHeader') }}</el-checkbox>
         </div>
       </el-card>
 
@@ -429,9 +429,9 @@ function offsetText(offset: number): string {
       <el-card shadow="never" class="options">
         <div class="option-row">
           <span class="field-label">{{ t('pages.unifiedDiff.fuzz') }}</span>
-          <el-input-number v-model="applyFuzz" :min="0" :max="2000" :step="10" size="small" controls-position="right" class="w-120" />
+          <el-input-number v-model="applyFuzz" :min="0" :max="2000" :step="10" controls-position="right" class="w-120" />
           <span class="field-hint">{{ t('pages.unifiedDiff.fuzzHint') }}</span>
-          <el-checkbox v-model="applyIgnoreTrailing" size="small">{{ t('pages.unifiedDiff.ignoreTrailing') }}</el-checkbox>
+          <el-checkbox v-model="applyIgnoreTrailing">{{ t('pages.unifiedDiff.ignoreTrailing') }}</el-checkbox>
         </div>
       </el-card>
 

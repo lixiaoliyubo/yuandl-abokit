@@ -177,14 +177,14 @@ function clearAll(): void {
   <div class="clean-page">
     <el-card shadow="never">
       <div class="toolbar">
-        <el-radio-group v-model="mode" size="small">
+        <el-radio-group v-model="mode">
           <el-radio-button value="keep-basic">{{ t('pages.htmlSanitize.modeBasic') }}</el-radio-button>
           <el-radio-button value="keep-all-safe">{{ t('pages.htmlSanitize.modeKeepSafe') }}</el-radio-button>
           <el-radio-button value="text-only">{{ t('pages.htmlSanitize.modeTextOnly') }}</el-radio-button>
         </el-radio-group>
-        <el-checkbox v-model="keepLinks" size="small">{{ t('pages.htmlSanitize.keepLinks') }}</el-checkbox>
-        <el-checkbox v-model="keepImages" size="small">{{ t('pages.htmlSanitize.keepImages') }}</el-checkbox>
-        <el-checkbox v-model="stripStyle" size="small">{{ t('pages.htmlSanitize.stripStyle') }}</el-checkbox>
+        <el-checkbox v-model="keepLinks">{{ t('pages.htmlSanitize.keepLinks') }}</el-checkbox>
+        <el-checkbox v-model="keepImages">{{ t('pages.htmlSanitize.keepImages') }}</el-checkbox>
+        <el-checkbox v-model="stripStyle">{{ t('pages.htmlSanitize.stripStyle') }}</el-checkbox>
         <el-button :icon="Delete" size="small" @click="clearAll">{{ t('pages.htmlSanitize.clear') }}</el-button>
         <span class="stats">
           {{ t('pages.htmlSanitize.stats', { tags: stats.removedTags, attrs: stats.removedAttrs, urls: stats.removedUrls }) }}
@@ -207,7 +207,7 @@ function clearAll(): void {
       <el-card shadow="never" class="pane">
         <template #header>
           <div class="head">
-            <el-radio-group v-model="view" size="small">
+            <el-radio-group v-model="view">
               <el-radio-button value="html">{{ t('pages.htmlSanitize.viewHtml') }}</el-radio-button>
               <el-radio-button value="text">{{ t('pages.htmlSanitize.viewText') }}</el-radio-button>
               <el-radio-button value="md">{{ t('pages.htmlSanitize.viewMarkdown') }}</el-radio-button>

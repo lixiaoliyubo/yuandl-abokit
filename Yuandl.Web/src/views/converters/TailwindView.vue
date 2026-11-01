@@ -107,12 +107,12 @@ async function copyOutput(): Promise<void> {
   <div class="tailwind-page">
     <el-card shadow="never" class="bar">
       <div class="bar-row">
-        <el-radio-group v-model="direction" size="small">
+        <el-radio-group v-model="direction">
           <el-radio-button value="to-css">{{ t('pages.tailwind.toCss') }}</el-radio-button>
           <el-radio-button value="to-classes">{{ t('pages.tailwind.toClasses') }}</el-radio-button>
         </el-radio-group>
 
-        <el-radio-group v-if="direction === 'to-classes'" v-model="format" size="small">
+        <el-radio-group v-if="direction === 'to-classes'" v-model="format">
           <el-radio-button value="grouped">{{ t('pages.tailwind.formatGrouped') }}</el-radio-button>
           <el-radio-button value="single">{{ t('pages.tailwind.formatSingle') }}</el-radio-button>
         </el-radio-group>

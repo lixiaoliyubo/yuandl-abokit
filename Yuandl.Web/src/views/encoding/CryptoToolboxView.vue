@@ -487,7 +487,9 @@ async function doHash() {
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background-color: var(--el-fill-color-blank);
+  /* 卡片面底色用 --yd-surface（--el-fill-color-blank 语义是表单控件底，
+     暗色下会被 EP 默认值拖成不带主题色调的纯黑，见 _themes.scss html.dark 段注释） */
+  background-color: var(--yd-surface);
   border: 1px solid var(--el-border-color-lighter);
   .safe-tip {
     border-radius: 8px;

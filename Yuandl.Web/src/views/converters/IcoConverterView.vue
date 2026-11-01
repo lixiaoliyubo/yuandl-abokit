@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   border: 4px dashed var(--el-border-color);
   border-radius: 6px;
-  background-color: var(--el-fill-color-blank);
+  background-color: var(--yd-surface);
   background-image:
     linear-gradient(45deg, var(--el-fill-color) 25%, transparent 25%, transparent 75%, var(--el-fill-color) 75%),
     linear-gradient(45deg, var(--el-fill-color) 25%, transparent 25%, transparent 75%, var(--el-fill-color) 75%);

@@ -587,12 +587,23 @@ function esc(v: string): string {
   return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-/** 将导出转换为代码。 */
-function exportToCode(): void {
-  if (shapes.value.length === 0) {
-    ElMessage.warning(i18nT('pages.svgTool.canvasEmpty'))
-    return
-  }
+/**
+ * 画布是否有未同步到源码的改动。
+ *
+ * 🔴 用户 2026-11-01：在「绘制」里画完直接点「预览」看不到自己的图，必须点一次
+ *    「生成 SVG」才行 —— 因为预览读的是代码文本，代码只在导出时才重写。
+ *    这里改为**切到预览/代码前自动同步**（有改动才写），同时保留用户手改代码的权力：
+ *    只有画布真的变过（canvasDirty）才覆盖源码。
+ */
+const canvasDirty = ref(false)
+watch(shapes, () => { canvasDirty.value = true }, { deep: true })
+
+/**
+ * 把画布图形序列化成 SVG 源码；画布为空返回 null（与「导出」共用同一套生成逻辑，
+ * 避免预览看到的和导出的不是同一个字符串）。
+ */
+function buildSvgCode(): string | null {
+  if (shapes.value.length === 0) return null
   const lines = shapes.value.map((s) => {
     const common = `fill="${s.kind === 'line' || s.kind === 'path' ? 'none' : s.fill}"`
     const stroke = s.stroke && s.stroke !== 'none' ? ` stroke="${s.stroke}" stroke-width="${s.strokeWidth}"` : ''
@@ -614,11 +625,32 @@ function exportToCode(): void {
     }
   }).filter(Boolean)
 
-  code.value = `<svg xmlns="http://www.w3.org/2000/svg" width="${DRAW_SIZE}" height="${DRAW_SIZE}" viewBox="0 0 ${DRAW_SIZE} ${DRAW_SIZE}">\n`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${DRAW_SIZE}" height="${DRAW_SIZE}" viewBox="0 0 ${DRAW_SIZE} ${DRAW_SIZE}">\n`
     + lines.join('\n') + '\n</svg>'
-  activeTab.value = 'code'
-  ElMessage.success(i18nT('pages.svgTool.generatedToCode', { p0: lines.length }))
 }
+
+/** 将导出转换为代码（显式动作：跳到代码 Tab 并提示）。 */
+function exportToCode(): void {
+  const src = buildSvgCode()
+  if (!src) {
+    ElMessage.warning(i18nT('pages.svgTool.canvasEmpty'))
+    return
+  }
+  code.value = src
+  canvasDirty.value = false
+  activeTab.value = 'code'
+  ElMessage.success(i18nT('pages.svgTool.generatedToCode', { p0: shapes.value.length }))
+}
+
+/** 切到预览/代码 Tab 时先把画布同步进源码（静默：不跳 Tab、不弹提示）。 */
+watch(activeTab, (tab) => {
+  if (tab !== 'preview' && tab !== 'code') return
+  if (!canvasDirty.value) return
+  const src = buildSvgCode()
+  if (!src) return
+  code.value = src
+  canvasDirty.value = false
+})
 
 /** 清空全部。 */
 function clearAll(): void {
@@ -735,7 +767,7 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
         <div class="draw-side">
           <div class="side-block">
             <span class="side-label">{{ i18nT('pages.svgTool.tools') }}</span>
-            <el-radio-group v-model="tool" size="small" class="tool-group">
+            <el-radio-group v-model="tool" class="tool-group" size="small">
               <el-radio-button v-for="t in TOOLS" :key="t.id" :value="t.id">{{ t.label }}</el-radio-button>
             </el-radio-group>
           </div>
@@ -744,26 +776,26 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
             <span class="side-label">{{ i18nT('pages.svgTool.styles') }}</span>
             <div class="style-row">
               <span class="style-key">{{ i18nT('pages.svgTool.fill') }}</span>
-              <el-color-picker v-model="brush.fill" size="small" />
+              <el-color-picker v-model="brush.fill" />
             </div>
             <div class="style-row">
               <span class="style-key">{{ i18nT('pages.svgTool.stroke') }}</span>
-              <el-color-picker v-model="brush.stroke" size="small" />
+              <el-color-picker v-model="brush.stroke" />
             </div>
             <div class="style-row">
               <span class="style-key">{{ i18nT('pages.svgTool.strokeWidth') }}</span>
-              <el-input-number v-model="brush.strokeWidth" :min="0" :max="40" size="small" :controls="false" class="num" />
+              <el-input-number v-model="brush.strokeWidth" :min="0" :max="40" :controls="false" class="num" />
             </div>
             <div class="style-row">
               <span class="style-key">{{ i18nT('pages.svgTool.radius') }}</span>
-              <el-input-number v-model="brush.radius" :min="0" :max="120" size="small" :controls="false" class="num" />
+              <el-input-number v-model="brush.radius" :min="0" :max="120" :controls="false" class="num" />
             </div>
             <template v-if="tool === 'text'">
               <div class="style-row">
                 <span class="style-key">{{ i18nT('pages.svgTool.fontSize') }}</span>
-                <el-input-number v-model="brush.fontSize" :min="8" :max="200" size="small" :controls="false" class="num" />
+                <el-input-number v-model="brush.fontSize" :min="8" :max="200" :controls="false" class="num" />
               </div>
-              <el-input v-model="brush.text" size="small" :placeholder="i18nT('pages.svgTool.textPlaceholder')" />
+              <el-input v-model="brush.text" :placeholder="i18nT('pages.svgTool.textPlaceholder')" />
             </template>
           </div>
 
@@ -773,37 +805,37 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
             <template v-else>
               <div class="style-row">
                 <span class="style-key">X / Y</span>
-                <el-input-number :model-value="selected.x" size="small" :controls="false" class="num" @update:model-value="editSelected({ x: Number($event) })" />
-                <el-input-number :model-value="selected.y" size="small" :controls="false" class="num" @update:model-value="editSelected({ y: Number($event) })" />
+                <el-input-number :model-value="selected.x" :controls="false" class="num" @update:model-value="editSelected({ x: Number($event) })" />
+                <el-input-number :model-value="selected.y" :controls="false" class="num" @update:model-value="editSelected({ y: Number($event) })" />
               </div>
               <div class="style-row">
                 <span class="style-key">{{ i18nT('pages.svgTool.widthHeight') }}</span>
-                <el-input-number :model-value="selected.w" :min="1" size="small" :controls="false" class="num" @update:model-value="editSelected({ w: Number($event) })" />
-                <el-input-number :model-value="selected.h" :min="1" size="small" :controls="false" class="num" @update:model-value="editSelected({ h: Number($event) })" />
+                <el-input-number :model-value="selected.w" :min="1" :controls="false" class="num" @update:model-value="editSelected({ w: Number($event) })" />
+                <el-input-number :model-value="selected.h" :min="1" :controls="false" class="num" @update:model-value="editSelected({ h: Number($event) })" />
               </div>
               <div class="style-row">
                 <span class="style-key">{{ i18nT('pages.svgTool.fill') }}</span>
-                <el-color-picker :model-value="selected.fill" size="small" @update:model-value="(c: string | null) => c && editSelected({ fill: c })" />
+                <el-color-picker :model-value="selected.fill" @update:model-value="(c: string | null) => c && editSelected({ fill: c })" />
               </div>
               <div class="style-row">
                 <span class="style-key">{{ i18nT('pages.svgTool.stroke') }}</span>
-                <el-color-picker :model-value="selected.stroke" size="small" @update:model-value="(c: string | null) => c && editSelected({ stroke: c })" />
+                <el-color-picker :model-value="selected.stroke" @update:model-value="(c: string | null) => c && editSelected({ stroke: c })" />
               </div>
               <div class="style-row">
                 <span class="style-key">{{ i18nT('pages.svgTool.strokeWidth') }}</span>
-                <el-input-number :model-value="selected.strokeWidth" :min="0" :max="40" size="small" :controls="false" class="num" @update:model-value="editSelected({ strokeWidth: Number($event) })" />
+                <el-input-number :model-value="selected.strokeWidth" :min="0" :max="40" :controls="false" class="num" @update:model-value="editSelected({ strokeWidth: Number($event) })" />
               </div>
               <template v-if="selected.kind === 'text'">
-                <el-input :model-value="selected.text" size="small" @update:model-value="editSelected({ text: String($event) })" />
+                <el-input :model-value="selected.text" @update:model-value="editSelected({ text: String($event) })" />
                 <div class="style-row">
                   <span class="style-key">{{ i18nT('pages.svgTool.fontSize') }}</span>
-                  <el-input-number :model-value="selected.fontSize ?? 28" :min="8" :max="200" size="small" :controls="false" class="num" @update:model-value="editSelected({ fontSize: Number($event) })" />
+                  <el-input-number :model-value="selected.fontSize ?? 28" :min="8" :max="200" :controls="false" class="num" @update:model-value="editSelected({ fontSize: Number($event) })" />
                 </div>
               </template>
               <template v-if="selected.kind === 'rect'">
                 <div class="style-row">
                   <span class="style-key">{{ i18nT('pages.svgTool.radius') }}</span>
-                  <el-input-number :model-value="selected.radius" :min="0" :max="120" size="small" :controls="false" class="num" @update:model-value="editSelected({ radius: Number($event) })" />
+                  <el-input-number :model-value="selected.radius" :min="0" :max="120" :controls="false" class="num" @update:model-value="editSelected({ radius: Number($event) })" />
                 </div>
               </template>
               <div class="sel-ops">
@@ -920,20 +952,20 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
           <div v-else-if="inlineRender" class="inline-box" v-html="cleanCode" :style="{ width: `${300 * zoom}px` }" />
           <el-empty v-else :description="i18nT('pages.svgTool.nothingToRender')" />
         </div>
-        <div class="size-info mono dim">{{ i18nT('pages.svgTool.widthLabel') }} {{ svgSize.w }}{{ i18nT('pages.svgTool.heightLabel') }}{{ i18nT('pages.svgTool.heightAttr') }} {{ svgSize.h }} · viewBox {{ svgSize.vb }}</div>
+        <div class="size-info mono dim">{{ i18nT('pages.svgTool.widthLabel') }} {{ svgSize.w }}{{ i18nT('pages.svgTool.heightLabel') }} {{ svgSize.h }} · viewBox {{ svgSize.vb }}</div>
       </div>
 
       <!-- ======================= 代码 ======================= -->
       <div v-else @dragover.prevent @drop="dropLoad">
         <div class="code-bar">
           <span>{{ i18nT('pages.svgTool.canvas') }}</span>
-          <el-input-number v-model="editW" :min="1" :max="4096" size="small" :placeholder="i18nT('pages.svgTool.widthLabel')" :controls="false" class="dim-input" />
+          <el-input-number v-model="editW" :min="1" :max="4096" :placeholder="i18nT('pages.svgTool.widthLabel')" :controls="false" class="dim-input" />
           <span>×</span>
-          <el-input-number v-model="editH" :min="1" :max="4096" size="small" :placeholder="i18nT('pages.svgTool.heightAttr')" :controls="false" class="dim-input" />
+          <el-input-number v-model="editH" :min="1" :max="4096" :placeholder="i18nT('pages.svgTool.heightAttr')" :controls="false" class="dim-input" />
           <span class="grow" />
-          <el-color-picker v-model="replaceFill" size="small" @change="(c: string | null) => c && recolor('fill', c)" />
+          <el-color-picker v-model="replaceFill" @change="(c: string | null) => c && recolor('fill', c)" />
           <span class="dim">{{ i18nT('pages.svgTool.replaceAllFill') }}</span>
-          <el-color-picker v-model="replaceStroke" size="small" @change="(c: string | null) => c && recolor('stroke', c)" />
+          <el-color-picker v-model="replaceStroke" @change="(c: string | null) => c && recolor('stroke', c)" />
           <span class="dim">{{ i18nT('pages.svgTool.replaceAllStroke') }}</span>
         </div>
         <el-input v-model="code" type="textarea" :rows="22" class="mono" :placeholder="i18nT('pages.svgTool.svgCodePlaceholder')" spellcheck="false" />
@@ -1025,7 +1057,7 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
   padding: 10px 12px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
 }
 
 .side-label {

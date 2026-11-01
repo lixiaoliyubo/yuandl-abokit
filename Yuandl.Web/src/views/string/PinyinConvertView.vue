@@ -98,17 +98,16 @@ async function copyText(value: string): Promise<void> {
       <template #header>
         <div class="head">{{ t('pages.pinyinConvert.pinyinTitle') }}
           <div class="opts">
-            <el-radio-group v-model="toneType" size="small">
+            <el-radio-group v-model="toneType">
               <el-radio-button value="symbol">{{ t('pages.pinyinConvert.toneSymbol') }}</el-radio-button>
               <el-radio-button value="num">{{ t('pages.pinyinConvert.toneNumber') }}</el-radio-button>
               <el-radio-button value="none">{{ t('pages.pinyinConvert.toneNone') }}</el-radio-button>
             </el-radio-group>
-            <el-checkbox v-model="v" size="small">{{ t('pages.pinyinConvert.useV') }}</el-checkbox>
-            <el-checkbox v-model="firstLetter" size="small">{{ t('pages.pinyinConvert.firstLetterOnly') }}</el-checkbox>
+            <el-checkbox v-model="v">{{ t('pages.pinyinConvert.useV') }}</el-checkbox>
+            <el-checkbox v-model="firstLetter">{{ t('pages.pinyinConvert.firstLetterOnly') }}</el-checkbox>
             <el-input
               v-if="!firstLetter"
               v-model="sep"
-              size="small"
               style="width: 90px"
               :placeholder="t('pages.pinyinConvert.separatorPlaceholder')"
             />
@@ -132,7 +131,7 @@ async function copyText(value: string): Promise<void> {
     <el-card shadow="never">
       <template #header>
         <div class="head">{{ t('pages.pinyinConvert.convertTitle') }}
-          <el-select v-model="convKey" size="small" style="width: 300px">
+          <el-select v-model="convKey" style="width: 300px">
             <el-option v-for="(c, k) in CONVS" :key="k" :label="t(c.labelKey)" :value="k" />
           </el-select>
         </div>

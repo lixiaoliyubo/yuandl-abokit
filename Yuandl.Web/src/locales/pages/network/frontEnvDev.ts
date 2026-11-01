@@ -91,7 +91,7 @@ const zh = {
     },
     javaHome: {
       name: "设置 JAVA_HOME 环境变量",
-      hint: "JAVA_HOME = <Root>Android\\Java\\jdk-17",
+      hint: "JAVA_HOME = [Root]\\Android\\Java\\jdk-17",
     },
     androidEnv: {
       name: "设置 Android 相关环境变量",
@@ -230,7 +230,7 @@ const en: PageMessages<typeof zh> = {
     },
     javaHome: {
       name: "Set the JAVA_HOME environment variable",
-      hint: "JAVA_HOME = <Root>Android\\Java\\jdk-17",
+      hint: "JAVA_HOME = [Root]\\Android\\Java\\jdk-17",
     },
     androidEnv: {
       name: "Set Android environment variables",

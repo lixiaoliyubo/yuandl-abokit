@@ -478,15 +478,14 @@ const timelineText = computed(() => {
           </template>
 
           <div class="resp__tools">
-            <el-checkbox v-model="pretty" size="small">{{
+            <el-checkbox v-model="pretty">{{
               t("pages.apiClientResponse.chkPretty")
             }}</el-checkbox>
-            <el-checkbox v-model="wrap" size="small">{{
+            <el-checkbox v-model="wrap">{{
               t("pages.apiClientResponse.chkWrap")
             }}</el-checkbox>
             <el-input
               v-model="search"
-              size="small"
               :placeholder="t('pages.apiClientResponse.phSearch')"
               clearable
               class="resp__search"

@@ -156,7 +156,7 @@ function clearAll(): void {
       <template #header>
         <div class="toolbar">
           
-          <el-radio-group v-model="algo" size="small">
+          <el-radio-group v-model="algo">
             <el-radio-button value="rsa">{{ t('pages.signature.algoRsa') }}</el-radio-button>
             <el-radio-button value="ec">{{ t('pages.signature.algoEc') }}</el-radio-button>
           </el-radio-group>

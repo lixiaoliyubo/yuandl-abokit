@@ -216,7 +216,7 @@ async function copy(text: string): Promise<void> {
         </el-select>
 
         <span class="lb">{{ t('pages.mediaQuery.mode') }}</span>
-        <el-radio-group v-model="mode" size="small">
+        <el-radio-group v-model="mode">
           <el-radio-button value="mobile">{{ t('pages.mediaQuery.modeMobileFirst') }}</el-radio-button>
           <el-radio-button value="desktop">{{ t('pages.mediaQuery.modeDesktopFirst') }}</el-radio-button>
           <el-radio-button value="range">{{ t('pages.mediaQuery.modeRange') }}</el-radio-button>
@@ -244,7 +244,6 @@ async function copy(text: string): Promise<void> {
               <td>
                 <el-input
                   v-model="bp.name"
-                  size="small"
                   class="mono"
                   @change="scheme = 'custom'"
                 />
@@ -252,7 +251,6 @@ async function copy(text: string): Promise<void> {
               <td>
                 <el-input-number
                   v-model="bp.min"
-                  size="small"
                   :min="1"
                   :max="7680"
                   :step="16"
@@ -284,7 +282,7 @@ async function copy(text: string): Promise<void> {
               <span class="marker-label">{{ bp.name }}</span>
             </span>
           </div>
-          <el-slider v-model="viewport" :min="240" :max="1920" :step="10" size="small" />
+          <el-slider v-model="viewport" :min="240" :max="1920" :step="10" />
           <div class="range-text">{{ activeRangeText }}</div>
         </div>
       </el-card>

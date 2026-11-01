@@ -64,22 +64,32 @@ const totalProgress = computed(() => {
   }
 })
 
-/** 阶段主色：延迟蓝 → 下载绿 → 上传橙。 */
+/** 阶段主色（CSS 变量字符串，落到 .dial 的 --phase-* 变量上）：延迟主色 → 下载成功色 → 上传警告色。 */
 const PHASE_COLORS: Record<SpeedPhase, string> = {
-  latency: '#409eff',
-  download: '#67c23a',
-  upload: '#e6a23c',
-  done: '#67c23a',
+  latency: 'var(--el-color-primary)',
+  download: 'var(--el-color-success)',
+  upload: 'var(--el-color-warning)',
+  done: 'var(--el-color-success)',
 }
-const phaseColor = computed(() => PHASE_COLORS[phase.value])
 
-const PHASE_LABELS: Record<SpeedPhase, string> = {
-  latency: '测延迟中…',
-  download: '下载中…',
-  upload: '上传中…',
-  done: '测速完成',
+/** 渐变深端：与主色同族的 dark-2，避免写死紫色 */
+const PHASE_DEEPS: Record<SpeedPhase, string> = {
+  latency: 'var(--el-color-primary-dark-2)',
+  download: 'var(--el-color-success-dark-2)',
+  upload: 'var(--el-color-warning-dark-2)',
+  done: 'var(--el-color-success-dark-2)',
 }
-const phaseLabel = computed(() => PHASE_LABELS[phase.value])
+
+const phaseColor = computed(() => PHASE_COLORS[phase.value])
+const phaseDeep = computed(() => PHASE_DEEPS[phase.value])
+
+const PHASE_LABEL_KEYS: Record<SpeedPhase, string> = {
+  latency: 'pages.speedTest.phaseLatency',
+  download: 'pages.speedTest.phaseDownload',
+  upload: 'pages.speedTest.phaseUpload',
+  done: 'pages.speedTest.phaseDone',
+}
+const phaseLabel = computed(() => t(PHASE_LABEL_KEYS[phase.value]))
 
 /** 圆心数字：测速中显示瞬时速率；完成后显示下载速率。 */
 const centerSpeed = computed(() => {
@@ -151,10 +161,11 @@ function wavePath(y: number, amp: number, period: number): string {
   return d
 }
 
+/** 海浪：颜色走 CSS 类（主题 token），这里只留几何与动画类名 */
 const WAVES = [
-  { d: wavePath(118, 10, SIZE), cls: 'wave wave-1', fill: '#e8edf4', opacity: 0.95 },
-  { d: wavePath(133, 8, SIZE), cls: 'wave wave-2', fill: '#d8dee9', opacity: 0.85 },
-  { d: wavePath(148, 7, SIZE), cls: 'wave wave-3', fill: '#409eff', opacity: 0.18 },
+  { d: wavePath(118, 10, SIZE), cls: 'wave wave-1', opacity: 0.95 },
+  { d: wavePath(133, 8, SIZE), cls: 'wave wave-2', opacity: 0.85 },
+  { d: wavePath(148, 7, SIZE), cls: 'wave wave-3', opacity: 0.18 },
 ]
 
 /** 水位：待机时波面偏下（避开文字），随测速进度涨到最高。 */
@@ -219,10 +230,10 @@ function clearHistory(): void {
 onBeforeUnmount(() => tester.cancel())
 
 const METRIC_CARDS = computed(() => [
-  { label: '延迟', value: metrics.latencyMs ? `${metrics.latencyMs} ms` : '—', extra: metrics.latencyMs ? latencyGrade(metrics.latencyMs).label : '', color: '#409eff' },
-  { label: '抖动', value: metrics.jitterMs ? `${metrics.jitterMs} ms` : '—', extra: '', color: '#409eff' },
-  { label: '下载', value: metrics.downloadMbps ? `${metrics.downloadMbps.toFixed(2)} Mbps` : '—', extra: '', color: '#67c23a' },
-  { label: '上传', value: metrics.uploadMbps ? `${metrics.uploadMbps.toFixed(2)} Mbps` : '—', extra: '', color: '#e6a23c' },
+  { label: t('pages.speedTest.metricLatency'), value: metrics.latencyMs ? `${metrics.latencyMs} ms` : '—', extra: metrics.latencyMs ? latencyGrade(metrics.latencyMs).label : '', tone: 'primary' },
+  { label: t('pages.speedTest.metricJitter'), value: metrics.jitterMs ? `${metrics.jitterMs} ms` : '—', extra: '', tone: 'primary' },
+  { label: t('pages.speedTest.metricDownload'), value: metrics.downloadMbps ? `${metrics.downloadMbps.toFixed(2)} Mbps` : '—', extra: '', tone: 'success' },
+  { label: t('pages.speedTest.metricUpload'), value: metrics.uploadMbps ? `${metrics.uploadMbps.toFixed(2)} Mbps` : '—', extra: '', tone: 'warning' },
 ])
 </script>
 
@@ -232,6 +243,7 @@ const METRIC_CARDS = computed(() => [
       <div
         class="dial"
         :class="{ 'is-running': isRunning }"
+        :style="{ '--phase-color': phaseColor, '--phase-deep': phaseDeep }"
         role="button"
         tabindex="0"
         @click="onToggle"
@@ -241,15 +253,16 @@ const METRIC_CARDS = computed(() => [
         <span class="dial-halo" aria-hidden="true" />
         <svg :width="SIZE" :height="SIZE" :viewBox="`0 0 ${SIZE} ${SIZE}`">
           <defs>
+            <!-- 🔴 SVG 渐变色标吃不到 attribute 里的 var()，颜色统一走 class + CSS -->
             <linearGradient id="speed-arc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" :stop-color="phaseColor" />
-              <stop offset="100%" stop-color="#9033ff" />
+              <stop offset="0%" class="arc-stop-a" />
+              <stop offset="100%" class="arc-stop-b" />
             </linearGradient>
-            <!-- 白色底盘：由中心向外微微发灰，让白色圆盘在深色主题里也有边界感 -->
+            <!-- 底盘：跟随主题（浅色=白盘微灰，深色=深盘） -->
             <radialGradient id="speed-dial-bg" cx="50%" cy="45%" r="62%">
-              <stop offset="0%" stop-color="#ffffff" />
-              <stop offset="72%" stop-color="#f7f9fc" />
-              <stop offset="100%" stop-color="#eef2f7" />
+              <stop offset="0%" class="dial-stop-a" />
+              <stop offset="72%" class="dial-stop-b" />
+              <stop offset="100%" class="dial-stop-c" />
             </radialGradient>
           </defs>
 
@@ -274,9 +287,8 @@ const METRIC_CARDS = computed(() => [
                 v-for="(w, i) in WAVES"
                 :key="i"
                 :d="w.d"
-                :fill="w.fill"
-                :opacity="w.opacity"
                 :class="w.cls"
+                :opacity="w.opacity"
               />
             </g>
           </g>
@@ -288,13 +300,12 @@ const METRIC_CARDS = computed(() => [
             :cy="CENTER"
             :r="R_OUTER"
             fill="none"
-            stroke="#d8dee9"
             stroke-width="2"
             stroke-dasharray="4 10"
           />
 
           <!-- 中层：底弧 + 进度弧 -->
-          <path :d="fullArcPath" fill="none" stroke="#e8edf4" stroke-width="11" stroke-linecap="round" />
+          <path :d="fullArcPath" fill="none" class="base-arc" stroke-width="11" stroke-linecap="round" />
           <path
             v-if="totalProgress > 0.002"
             :d="arcPath"
@@ -309,10 +320,11 @@ const METRIC_CARDS = computed(() => [
           <circle
             v-for="(tick, i) in ticks"
             :key="i"
+            class="tick"
+            :class="{ 'is-lit': i < litTickIndex }"
             :cx="tick.x"
             :cy="tick.y"
             :r="i < litTickIndex ? 2.4 : 1.7"
-            :fill="i < litTickIndex ? phaseColor : '#dde3ec'"
           />
         </svg>
 
@@ -321,7 +333,7 @@ const METRIC_CARDS = computed(() => [
             {{ centerSpeed.value }}
           </div>
           <div class="dial-unit">{{ centerSpeed.unit }}</div>
-          <div class="dial-phase">{{ isRunning ? phaseLabel : result ? '点击重新测速' : '点击开始测速' }}</div>
+          <div class="dial-phase">{{ isRunning ? phaseLabel : result ? t('pages.speedTest.clickRestart') : t('pages.speedTest.clickStart') }}</div>
         </div>
       </div>
     </div>
@@ -329,7 +341,7 @@ const METRIC_CARDS = computed(() => [
     <div class="cards">
       <div v-for="card in METRIC_CARDS" :key="card.label" class="metric-card">
         <span class="metric-label">{{ card.label }}</span>
-        <span class="metric-value mono" :style="{ color: card.color }">{{ card.value }}</span>
+        <span class="metric-value mono" :class="`is-${card.tone}`">{{ card.value }}</span>
         <el-tag v-if="card.extra" size="small" effect="plain">{{ card.extra }}</el-tag>
       </div>
     </div>
@@ -387,12 +399,11 @@ const METRIC_CARDS = computed(() => [
   height: 202px;
   border-radius: 50%;
   transition: transform 0.25s ease;
-  /* 白色圆盘的立体感：外圈柔和投影 + 顶部内高光 */
+  /* 盘面跟随主题（浅色=白、深色=深），外圈柔和投影保持中性 */
   box-shadow:
-    0 8px 22px rgb(15 23 42 / 12%),
-    0 2px 5px rgb(15 23 42 / 6%),
-    inset 0 1px 0 rgb(255 255 255 / 90%);
-  background: #fff;
+    0 8px 22px rgb(15 23 42 / 18%),
+    0 2px 5px rgb(15 23 42 / 8%);
+  background: var(--el-bg-color);
 
   &:focus-visible {
     outline: 2px solid var(--el-color-primary);
@@ -412,6 +423,27 @@ const METRIC_CARDS = computed(() => [
   }
 }
 
+/* SVG 渐变色标：attribute 不解析 var()，颜色只能由 CSS 提供 */
+.arc-stop-a {
+  stop-color: var(--phase-color);
+}
+
+.arc-stop-b {
+  stop-color: var(--phase-deep);
+}
+
+.dial-stop-a {
+  stop-color: var(--el-bg-color);
+}
+
+.dial-stop-b {
+  stop-color: var(--el-fill-color-light);
+}
+
+.dial-stop-c {
+  stop-color: var(--el-fill-color);
+}
+
 /**
  * 发光环：独立的绝对定位圆，用 box-shadow 做<b>缓慢呼吸</b>。
  *
@@ -428,8 +460,8 @@ const METRIC_CARDS = computed(() => [
   opacity: 0;
   transition: opacity 0.3s ease;
   box-shadow:
-    0 0 0 1px rgb(64 158 255 / 35%),
-    0 0 14px 2px rgb(64 158 255 / 28%);
+    0 0 0 1px color-mix(in srgb, var(--el-color-primary) 35%, transparent),
+    0 0 14px 2px color-mix(in srgb, var(--el-color-primary) 28%, transparent);
 }
 
 .dial.is-running .dial-halo {
@@ -441,21 +473,36 @@ const METRIC_CARDS = computed(() => [
   0%,
   100% {
     box-shadow:
-      0 0 0 1px rgb(64 158 255 / 30%),
-      0 0 10px 1px rgb(64 158 255 / 18%);
+      0 0 0 1px color-mix(in srgb, var(--el-color-primary) 30%, transparent),
+      0 0 10px 1px color-mix(in srgb, var(--el-color-primary) 18%, transparent);
   }
 
   50% {
     box-shadow:
-      0 0 0 3px rgb(64 158 255 / 45%),
-      0 0 26px 6px rgb(64 158 255 / 34%);
+      0 0 0 3px color-mix(in srgb, var(--el-color-primary) 45%, transparent),
+      0 0 26px 6px color-mix(in srgb, var(--el-color-primary) 34%, transparent);
   }
 }
 
 .outer-ring {
+  stroke: var(--el-border-color-lighter);
   /* = SIZE / 2（以前写死 140px = 280/2，圆盘缩到 202 后必须同步，否则旋转会偏心） */
   transform-origin: 101px 101px;
   animation: dial-spin 24s linear infinite;
+}
+
+/* 底弧（进度轨道的静止部分） */
+.base-arc {
+  stroke: var(--el-border-color-extra-light);
+}
+
+/* 刻度点：未点亮走边框色，点亮走当前阶段主色 */
+.tick {
+  fill: var(--el-border-color-lighter);
+}
+
+.tick.is-lit {
+  fill: var(--phase-color);
 }
 
 .dial.is-running .outer-ring {
@@ -469,7 +516,7 @@ const METRIC_CARDS = computed(() => [
 }
 
 .arc-glow {
-  filter: drop-shadow(0 0 6px var(--el-color-primary-light-5));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--phase-color) 55%, transparent));
 }
 
 /* ── 海浪翻涌 ── */
@@ -480,15 +527,18 @@ const METRIC_CARDS = computed(() => [
 }
 
 .wave-1 {
+  fill: var(--el-fill-color-light);
   animation-duration: 16s;
 }
 
 .wave-2 {
+  fill: var(--el-fill-color);
   animation-duration: 11s;
   animation-direction: reverse;
 }
 
 .wave-3 {
+  fill: var(--el-color-primary);
   animation-duration: 8s;
 }
 
@@ -522,26 +572,25 @@ const METRIC_CARDS = computed(() => [
   pointer-events: none;
 }
 
-/* 白底上的文字一律用深色固定值：主题变量在深色主题下会变成浅色，
-   压在白色圆盘上直接看不见（这是「圆内数字消失」这类 bug 的成因）。 */
+/* 盘面文字一律走主题 token：浅色主题下是深字、深色主题自动变浅字 */
 .dial-value {
   /* 圆盘缩到 202px 后字号同比收：38 → 27，否则数字会把弧线挤满 */
   font-size: calc(var(--yd-font-base) + 13px);
   font-weight: 700;
   line-height: 1.1;
-  color: #1f2733;
+  color: var(--el-text-color-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .dial-unit {
   font-size: var(--yd-font-xs);
-  color: #7a8699;
+  color: var(--el-text-color-secondary);
 }
 
 .dial-phase {
   margin-top: 4px;
   font-size: var(--yd-font-xs);
-  color: #94a1b2;
+  color: var(--el-text-color-secondary);
 }
 
 .mono {
@@ -575,6 +624,18 @@ const METRIC_CARDS = computed(() => [
 .metric-value {
   font-size: var(--yd-font-md);
   font-weight: 600;
+
+  &.is-primary {
+    color: var(--el-color-primary);
+  }
+
+  &.is-success {
+    color: var(--el-color-success);
+  }
+
+  &.is-warning {
+    color: var(--el-color-warning);
+  }
 }
 
 .history-card {

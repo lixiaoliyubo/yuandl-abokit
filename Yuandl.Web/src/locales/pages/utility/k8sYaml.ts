@@ -111,7 +111,7 @@ const en: PageMessages<typeof zh> = {
   noteTitle: 'Notes',
   noteNamespace: 'An empty namespace is omitted, so apply uses the current context default',
   noteLabels: 'Deployment selector and pod labels both use app: name to avoid a mismatch that fails apply',
-  noteApply: 'After saving, run kubectl apply -f <file> to deploy',
+  noteApply: 'After saving, run kubectl apply -f [file] to deploy',
 }
 
 export default { zh, en }

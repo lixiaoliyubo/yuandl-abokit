@@ -656,7 +656,7 @@ async function copyCode(): Promise<void> {
 
           <div v-else class="request-body">
             <div class="field-row">
-              <el-select v-model="draft.method" size="small" class="method-select">
+              <el-select v-model="draft.method" class="method-select">
                 <el-option
                   v-for="item in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']"
                   :key="item"
@@ -664,7 +664,7 @@ async function copyCode(): Promise<void> {
                   :value="item"
                 />
               </el-select>
-              <el-input v-model="draft.url" size="small" class="url-input" spellcheck="false" />
+              <el-input v-model="draft.url" class="url-input" spellcheck="false" />
             </div>
 
             <div class="section-head">
@@ -730,7 +730,7 @@ async function copyCode(): Promise<void> {
           </div>
         </template>
 
-        <el-radio-group v-model="lang" size="small" class="lang-bar">
+        <el-radio-group v-model="lang" class="lang-bar">
           <el-radio-button v-for="item in LANGS" :key="item.key" :value="item.key">
             {{ t(item.labelKey) }}
           </el-radio-button>

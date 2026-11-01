@@ -223,7 +223,7 @@ function onSheetChange(): void {
           <div v-if="workbook" class="rows">
             <div class="row">
               <span class="lb">{{ t('pages.excel.sheet') }}</span>
-              <el-select v-model="activeSheet" size="small" class="sel" @change="onSheetChange">
+              <el-select v-model="activeSheet" class="sel" @change="onSheetChange">
                 <el-option v-for="name in sheetNames" :key="name" :label="name" :value="name" />
               </el-select>
             </div>
@@ -237,7 +237,7 @@ function onSheetChange(): void {
           <div class="rows">
             <div class="row">
               <span class="lb">{{ t('pages.excel.outputFormat') }}</span>
-              <el-radio-group v-model="outputFormat" size="small" @change="onSheetChange">
+              <el-radio-group v-model="outputFormat" @change="onSheetChange">
                 <el-radio-button value="json">JSON</el-radio-button>
                 <el-radio-button value="csv">CSV</el-radio-button>
               </el-radio-group>
@@ -251,14 +251,13 @@ function onSheetChange(): void {
                   :max="20"
                   :step="1"
                   step-strictly
-                  size="small"
                   controls-position="right"
                   class="num"
                   @change="onSheetChange"
                 />
               </div>
               <div class="row row-top">
-                <el-checkbox v-model="typeInference" size="small" @change="onSheetChange">
+                <el-checkbox v-model="typeInference" @change="onSheetChange">
                   {{ t('pages.excel.typeInference') }}
                 </el-checkbox>
               </div>

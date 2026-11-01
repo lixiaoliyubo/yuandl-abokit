@@ -204,7 +204,7 @@ function toBase64(bytes: Uint8Array): string {
           </template>
           <div class="row">
             <span class="k">{{ t('pages.mdToDocx.font') }}</span>
-            <el-select v-model="font" size="small" class="font-select">
+            <el-select v-model="font" class="font-select">
               <el-option label="微软雅黑" value="微软雅黑" />
               <el-option label="等线" value="等线" />
               <el-option label="宋体" value="宋体" />
@@ -214,11 +214,11 @@ function toBase64(bytes: Uint8Array): string {
           </div>
           <div class="row">
             <span class="k">{{ t('pages.mdToDocx.fontSize') }}</span>
-            <el-input-number v-model="fontSize" size="small" :min="8" :max="20" :step="1" class="size-input" />
+            <el-input-number v-model="fontSize" :min="8" :max="20" :step="1" class="size-input" />
             <span class="unit">pt</span>
           </div>
           <div class="row">
-            <el-checkbox v-model="titleFromHeading" size="small">{{ t('pages.mdToDocx.titleFromHeading') }}</el-checkbox>
+            <el-checkbox v-model="titleFromHeading">{{ t('pages.mdToDocx.titleFromHeading') }}</el-checkbox>
           </div>
 
           <div class="stats">

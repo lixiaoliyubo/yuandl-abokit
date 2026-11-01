@@ -248,7 +248,7 @@ function clearInput(): void {
         <div class="opts">
           <div class="opt-row">
             <span class="lb">{{ t('pages.sqlIn.separator') }}</span>
-            <el-select v-model="separator" size="small" class="sel">
+            <el-select v-model="separator" class="sel">
               <el-option :label="t('pages.sqlIn.sepNewline')" value="newline" />
               <el-option :label="t('pages.sqlIn.sepComma')" value="comma" />
               <el-option :label="t('pages.sqlIn.sepSemicolon')" value="semicolon" />
@@ -259,7 +259,6 @@ function clearInput(): void {
             <el-input
               v-if="separator === 'custom'"
               v-model="customSeparator"
-              size="small"
               class="cu"
               :placeholder="t('pages.sqlIn.sepCustomPlaceholder')"
             />
@@ -267,7 +266,7 @@ function clearInput(): void {
 
           <div class="opt-row">
             <span class="lb">{{ t('pages.sqlIn.valueType') }}</span>
-            <el-radio-group v-model="valueType" size="small">
+            <el-radio-group v-model="valueType">
               <el-radio-button value="auto">{{ t('pages.sqlIn.typeAuto') }}</el-radio-button>
               <el-radio-button value="string">{{ t('pages.sqlIn.typeString') }}</el-radio-button>
               <el-radio-button value="number">{{ t('pages.sqlIn.typeNumber') }}</el-radio-button>
@@ -275,15 +274,15 @@ function clearInput(): void {
           </div>
 
           <div class="opt-row">
-            <el-checkbox v-model="dedupe" size="small">{{ t('pages.sqlIn.dedupe') }}</el-checkbox>
-            <el-checkbox v-model="ignoreEmpty" size="small">{{ t('pages.sqlIn.ignoreEmpty') }}</el-checkbox>
+            <el-checkbox v-model="dedupe">{{ t('pages.sqlIn.dedupe') }}</el-checkbox>
+            <el-checkbox v-model="ignoreEmpty">{{ t('pages.sqlIn.ignoreEmpty') }}</el-checkbox>
           </div>
 
           <div class="opt-row">
             <span class="lb">{{ t('pages.sqlIn.column') }}</span>
-            <el-input v-model="column" size="small" class="col" placeholder="id" />
+            <el-input v-model="column" class="col" placeholder="id" />
             <span class="lb">{{ t('pages.sqlIn.table') }}</span>
-            <el-input v-model="table" size="small" class="col" :placeholder="t('pages.sqlIn.tablePlaceholder')" />
+            <el-input v-model="table" class="col" :placeholder="t('pages.sqlIn.tablePlaceholder')" />
           </div>
         </div>
       </el-card>
@@ -303,7 +302,7 @@ function clearInput(): void {
 
         <div class="opt-row formats">
           <span class="lb">{{ t('pages.sqlIn.format') }}</span>
-          <el-radio-group v-model="format" size="small" class="fmt-group">
+          <el-radio-group v-model="format" class="fmt-group">
             <el-radio-button v-for="item in FORMATS" :key="item.value" :value="item.value">
               {{ t(item.labelKey) }}
             </el-radio-button>

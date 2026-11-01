@@ -134,6 +134,26 @@ const ALLOW = new Map([
     '阴影 / 描边的默认颜色：写进用户复制的 CSS 与预览框的内联样式（生成产物 + 用户输入初值），不是本页配色；页面自身样式全部走主题 token',
   ],
   [
+    'views/dataformat/CssClipPathView.vue',
+    '阴影默认色：写进用户复制的 filter: drop-shadow(...) 与预览内联 filter（生成产物 + 用户输入初值），不是本页配色；页面自身样式全部走主题 token',
+  ],
+  [
+    'views/dataformat/CssGlassView.vue',
+    '毛玻璃生成器：玻璃底色/描边/投影是生成产物与用户输入初值；三张预览背景渐变是演示道具（展示磨砂效果必须有彩色底），均非本页界面配色',
+  ],
+  [
+    'views/dataformat/TextShadowView.vue',
+    '文字阴影默认色与预设色（霓虹/描边/长阴影/立体字）：全部写进用户复制的 text-shadow（生成产物），不是本页配色',
+  ],
+  [
+    'views/dataformat/PaletteView.vue',
+    '调色板主色初值（#409eff）：写进生成产物的输入数据；非法输入兜底色同理。页面自身样式全部走主题 token',
+  ],
+  [
+    'views/dataformat/CssButtonView.vue',
+    '按钮默认配色与五个预设配色（主题/渐变/描边/胶囊/幽灵）：全部写进用户复制的 CSS（生成产物），不是本页配色；预览文字色 var() 走 token',
+  ],
+  [
     'locales/pages/cssGradient.ts',
     '词条里的 CSS 语法示例文本（rgba() 写法说明，教学字符串，非 UI 配色）',
   ],

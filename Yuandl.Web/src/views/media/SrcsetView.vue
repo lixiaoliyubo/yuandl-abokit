@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
 
           <div class="field-row">
             <span class="label">{{ t('pages.srcset.format') }}</span>
-            <el-select v-model="format" size="small" class="sel">
+            <el-select v-model="format" class="sel">
               <el-option label="WebP" value="webp" />
               <el-option label="JPEG" value="jpeg" />
               <el-option label="PNG" value="png" />
@@ -526,7 +526,6 @@ onBeforeUnmount(() => {
               :min="40"
               :max="100"
               :step="1"
-              size="small"
               :disabled="qualityDisabled"
               class="quality"
             />
@@ -534,14 +533,14 @@ onBeforeUnmount(() => {
 
           <div class="field-row">
             <span class="label">{{ t('pages.srcset.sizesLabel') }}</span>
-            <el-input v-model="sizes" size="small" :placeholder="t('pages.srcset.sizesPlaceholder')" />
+            <el-input v-model="sizes" :placeholder="t('pages.srcset.sizesPlaceholder')" />
           </div>
         </div>
       </div>
 
       <div class="widths-row">
         <span class="label">{{ t('pages.srcset.widths') }}</span>
-        <el-checkbox-group v-model="selectedWidths" size="small" class="width-group">
+        <el-checkbox-group v-model="selectedWidths" class="width-group">
           <el-checkbox v-for="width in usableWidths" :key="width" :value="width">
             {{ width }}
           </el-checkbox>
@@ -602,7 +601,7 @@ onBeforeUnmount(() => {
     <el-card shadow="never" class="code-card">
       <template #header>
         <div class="card-head">
-          <el-radio-group v-model="activeCode" size="small">
+          <el-radio-group v-model="activeCode">
             <el-radio-button value="srcset">srcset</el-radio-button>
             <el-radio-button value="img">&lt;img&gt;</el-radio-button>
             <el-radio-button value="picture">&lt;picture&gt;</el-radio-button>

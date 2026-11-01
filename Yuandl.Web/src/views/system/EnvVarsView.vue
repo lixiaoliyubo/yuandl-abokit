@@ -738,7 +738,7 @@ async function cleanPath(): Promise<void> {
       class="list-card"
     >
       <div class="list-toolbar">
-        <el-checkbox v-model="showShadowedOnly" size="small">{{
+        <el-checkbox v-model="showShadowedOnly">{{
           t("pages.envVars.onlyShadowed")
         }}</el-checkbox>
         <span class="count-text"

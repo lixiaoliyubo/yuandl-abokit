@@ -749,7 +749,7 @@ onBeforeUnmount(async () => {
   min-height: 0;
   border: 1px solid var(--el-border-color-light);
   border-radius: 6px;
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
   overflow: hidden;
 }
 
@@ -815,7 +815,7 @@ onBeforeUnmount(async () => {
   min-height: 0;
   overflow: auto;
   padding-right: 4px;
-  background-color: var(--el-fill-color-blank);
+  background-color: var(--yd-surface);
   border: 1px solid var(--el-border-color-lighter);
 }
 

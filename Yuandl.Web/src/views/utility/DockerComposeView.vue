@@ -280,19 +280,19 @@ async function save(): Promise<void> {
           <div class="svc-grid">
             <div class="field">
               <span class="label">{{ t('pages.dockerCompose.serviceName') }}</span>
-              <el-input v-model="service.name" size="small" />
+              <el-input v-model="service.name" />
             </div>
             <div class="field">
               <span class="label">{{ t('pages.dockerCompose.image') }}</span>
-              <el-input v-model="service.image" size="small" />
+              <el-input v-model="service.image" />
             </div>
             <div class="field">
               <span class="label">{{ t('pages.dockerCompose.containerName') }}</span>
-              <el-input v-model="service.containerName" size="small" placeholder="—" />
+              <el-input v-model="service.containerName" placeholder="—" />
             </div>
             <div class="field">
               <span class="label">{{ t('pages.dockerCompose.restart') }}</span>
-              <el-select v-model="service.restart" size="small">
+              <el-select v-model="service.restart">
                 <el-option
                   v-for="item in RESTART_OPTIONS"
                   :key="item"
@@ -305,7 +305,6 @@ async function save(): Promise<void> {
               <span class="label">{{ t('pages.dockerCompose.ports') }}</span>
               <el-input
                 :model-value="listText(service.ports)"
-                size="small"
                 placeholder="3306:3306"
                 @update:model-value="(value: string) => (service.ports = splitList(value))"
               />
@@ -314,7 +313,6 @@ async function save(): Promise<void> {
               <span class="label">{{ t('pages.dockerCompose.volumes') }}</span>
               <el-input
                 :model-value="listText(service.volumes)"
-                size="small"
                 placeholder="mysql-data:/var/lib/mysql"
                 @update:model-value="(value: string) => (service.volumes = splitList(value))"
               />
@@ -332,14 +330,13 @@ async function save(): Promise<void> {
             </div>
             <div class="field wide">
               <span class="label">{{ t('pages.dockerCompose.command') }}</span>
-              <el-input v-model="service.command" size="small" placeholder="—" />
+              <el-input v-model="service.command" placeholder="—" />
             </div>
             <div class="field wide">
               <span class="label">{{ t('pages.dockerCompose.dependsOn') }}</span>
               <el-select
                 v-model="service.dependsOn"
                 multiple
-                size="small"
                 collapse-tags
                 :placeholder="'—'"
               >
@@ -353,22 +350,22 @@ async function save(): Promise<void> {
             </div>
             <div class="field wide">
               <div class="health-head">
-                <el-switch v-model="service.healthcheck.enabled" size="small" />
+                <el-switch v-model="service.healthcheck.enabled" />
                 <span class="label">{{ t('pages.dockerCompose.healthcheck') }}</span>
               </div>
               <div v-if="service.healthcheck.enabled" class="health-grid">
                 <div class="field wide">
                   <span class="label">{{ t('pages.dockerCompose.healthcheckTest') }}</span>
-                  <el-input v-model="service.healthcheck.test" size="small" />
+                  <el-input v-model="service.healthcheck.test" />
                   <div class="hint">{{ t('pages.dockerCompose.healthcheckTestHint') }}</div>
                 </div>
                 <div class="field">
                   <span class="label">{{ t('pages.dockerCompose.interval') }}</span>
-                  <el-input v-model="service.healthcheck.interval" size="small" />
+                  <el-input v-model="service.healthcheck.interval" />
                 </div>
                 <div class="field">
                   <span class="label">{{ t('pages.dockerCompose.timeout') }}</span>
-                  <el-input v-model="service.healthcheck.timeout" size="small" />
+                  <el-input v-model="service.healthcheck.timeout" />
                 </div>
                 <div class="field">
                   <span class="label">{{ t('pages.dockerCompose.retries') }}</span>
@@ -376,7 +373,6 @@ async function save(): Promise<void> {
                     v-model="service.healthcheck.retries"
                     :min="1"
                     :max="50"
-                    size="small"
                     controls-position="right"
                     class="num"
                   />

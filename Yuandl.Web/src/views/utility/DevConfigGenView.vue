@@ -136,7 +136,7 @@ async function save(): Promise<void> {
           <div class="section-title">{{ t('pages.devConfigGen.sectionGitignore') }}</div>
 
           <div class="label">{{ t('pages.devConfigGen.stacksLabel') }}</div>
-          <el-checkbox-group v-model="stacks" size="small" class="stack-group">
+          <el-checkbox-group v-model="stacks" class="stack-group">
             <el-checkbox
               v-for="group in GITIGNORE_GROUPS"
               :key="group.id"
@@ -171,7 +171,7 @@ async function save(): Promise<void> {
 
           <div class="field-row gap-top">
             <span class="label">{{ t('pages.devConfigGen.indentStyle') }}</span>
-            <el-radio-group v-model="editor.indentStyle" size="small">
+            <el-radio-group v-model="editor.indentStyle">
               <el-radio-button value="space">
                 {{ t('pages.devConfigGen.indentSpace') }}
               </el-radio-button>
@@ -185,7 +185,6 @@ async function save(): Promise<void> {
               :min="1"
               :max="8"
               :step="1"
-              size="small"
               controls-position="right"
               class="num"
             />
@@ -193,11 +192,11 @@ async function save(): Promise<void> {
 
           <div class="field-row">
             <span class="label">{{ t('pages.devConfigGen.endOfLine') }}</span>
-            <el-select v-model="editor.endOfLine" size="small" class="sel">
+            <el-select v-model="editor.endOfLine" class="sel">
               <el-option v-for="item in EOL_OPTIONS" :key="item" :label="item" :value="item" />
             </el-select>
             <span class="label">{{ t('pages.devConfigGen.charset') }}</span>
-            <el-select v-model="editor.charset" size="small" class="sel-wide">
+            <el-select v-model="editor.charset" class="sel-wide">
               <el-option
                 v-for="item in CHARSET_OPTIONS"
                 :key="item"
@@ -224,7 +223,6 @@ async function save(): Promise<void> {
               :min="0"
               :max="500"
               :step="10"
-              size="small"
               controls-position="right"
               class="num"
             />
@@ -237,7 +235,7 @@ async function save(): Promise<void> {
     <el-card shadow="never" class="out-card">
       <template #header>
         <div class="out-head">
-          <el-radio-group v-model="active" size="small">
+          <el-radio-group v-model="active">
             <el-radio-button value="gitignore">
               {{ t('pages.devConfigGen.tabGitignore') }}
             </el-radio-button>

@@ -235,7 +235,7 @@ async function copyBulk(alg: string) {
       <div class="dim tip">{{ t("pages.hashList.tip") }}</div>
     </el-card>
 
-    <el-card v-if="meta" shadow="never">
+    <el-card v-if="meta" shadow="never" class="result-card">
       <template #header>
         <div class="head">
           <span>
@@ -256,7 +256,7 @@ async function copyBulk(alg: string) {
             </el-tag>
           </span>
           <div class="ops">
-            <el-radio-group v-model="shownAlg" size="small">
+            <el-radio-group v-model="shownAlg">
               <el-radio-button v-for="a in algorithms" :key="a" :value="a">{{
                 a
               }}</el-radio-button>
@@ -303,39 +303,41 @@ async function copyBulk(alg: string) {
           {{ t("pages.hashList.moreErrors", { count: meta.errors.length }) }}
         </div>
       </el-alert>
-      <el-table
-        :data="tableRows"
-        stripe
-        size="small"
-        height="460"
-        v-loading="loading"
-      >
-        <el-table-column prop="idx" label="#" width="64" />
-        <el-table-column
-          prop="name"
-          :label="t('pages.hashList.colName')"
-          min-width="200"
-          show-overflow-tooltip
-        />
-        <el-table-column :label="t('pages.hashList.colSize')" width="100">
-          <template #default="{ row }">{{ fmtSize(row.size) }}</template>
-        </el-table-column>
-        <el-table-column prop="hash" :label="shownAlg" min-width="320">
-          <template #default="{ row }">
-            <code class="mono hash">{{ row.hash }}</code>
-          </template>
-        </el-table-column>
-        <el-table-column width="70" align="right">
-          <template #default="{ row }">
-            <el-button
-              :icon="CopyDocument"
-              text
-              size="small"
-              @click="copyHash(row)"
-            />
-          </template>
-        </el-table-column>
-      </el-table>
+      <div class="table-area">
+        <el-table
+          :data="tableRows"
+          stripe
+          size="small"
+          height="100%"
+          v-loading="loading"
+        >
+          <el-table-column prop="idx" label="#" width="64" />
+          <el-table-column
+            prop="name"
+            :label="t('pages.hashList.colName')"
+            min-width="200"
+            show-overflow-tooltip
+          />
+          <el-table-column :label="t('pages.hashList.colSize')" width="100">
+            <template #default="{ row }">{{ fmtSize(row.size) }}</template>
+          </el-table-column>
+          <el-table-column prop="hash" :label="shownAlg" min-width="320">
+            <template #default="{ row }">
+              <code class="mono hash">{{ row.hash }}</code>
+            </template>
+          </el-table-column>
+          <el-table-column width="70" align="right">
+            <template #default="{ row }">
+              <el-button
+                :icon="CopyDocument"
+                text
+                size="small"
+                @click="copyHash(row)"
+              />
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
     </el-card>
     <el-empty
       v-else-if="!loading"
@@ -349,6 +351,34 @@ async function copyBulk(alg: string) {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+
+// 选项卡固定高度，结果卡撑满剩余空间，表格在卡内自适应滚动
+.hashlist-page > .el-card:first-child {
+  flex-shrink: 0;
+}
+
+.result-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card__body) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+.table-area {
+  flex: 1;
+  min-height: 200px;
+  display: flex;
 }
 
 .head {

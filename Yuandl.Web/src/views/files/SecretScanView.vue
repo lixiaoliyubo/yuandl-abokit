@@ -252,8 +252,8 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
             clearable
             @keyup.enter="run"
           />
-          <el-checkbox v-model="recursive" size="small">{{ t('pages.secretScan.recursive') }}</el-checkbox>
-          <el-checkbox v-model="entropyDetect" size="small">{{ t('pages.secretScan.entropy') }}</el-checkbox>
+          <el-checkbox v-model="recursive">{{ t('pages.secretScan.recursive') }}</el-checkbox>
+          <el-checkbox v-model="entropyDetect">{{ t('pages.secretScan.entropy') }}</el-checkbox>
           <el-button size="small" :icon="FolderOpened" @click="pickFolder">{{ t('pages.secretScan.pick') }}</el-button>
           <el-button size="small" type="primary" :loading="loading" :icon="VideoPlay" @click="run">
             {{ t('pages.secretScan.scan') }}
@@ -347,7 +347,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
           <template #header>
             <div class="card-head">
               <span class="card-title">{{ t('pages.secretScan.findingCard') }}</span>
-              <el-radio-group v-model="severityFilter" size="small" class="sev-filter">
+              <el-radio-group v-model="severityFilter" class="sev-filter">
                 <el-radio-button value="all">{{ t('pages.secretScan.filterAll') }}</el-radio-button>
                 <el-radio-button value="high">{{ t('pages.secretScan.filterHigh') }}</el-radio-button>
                 <el-radio-button value="medium">{{ t('pages.secretScan.filterMedium') }}</el-radio-button>

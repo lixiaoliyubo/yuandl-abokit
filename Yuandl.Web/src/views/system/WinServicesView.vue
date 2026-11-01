@@ -683,7 +683,7 @@ function switchTab(name: string | number): void {
           <div class="field-hint">{{ t('pages.winServices.hintBinPath') }}</div>
         </el-form-item>
         <el-form-item :label="t('pages.winServices.labelStartMode')">
-          <el-radio-group v-model="createForm.startMode">
+          <el-radio-group v-model="createForm.startMode" class="plain-radio-group">
             <el-radio value="auto">{{ t('pages.winServices.startModeAuto') }}</el-radio>
             <el-radio value="delayed-auto">{{ t('pages.winServices.startModeDelayedAuto') }}</el-radio>
             <el-radio value="manual">{{ t('pages.winServices.startModeManual') }}</el-radio>
@@ -711,7 +711,7 @@ function switchTab(name: string | number): void {
       :title="t('pages.winServices.dialogSetStartModeTitle')"
       width="420px"
     >
-      <el-radio-group v-model="startModeValue" class="mode-group">
+      <el-radio-group v-model="startModeValue" class="mode-group plain-radio-group">
         <el-radio value="auto">{{ t('pages.winServices.startModeAuto') }}</el-radio>
         <el-radio value="delayed-auto">{{ t('pages.winServices.startModeDelayedAuto') }}</el-radio>
         <el-radio value="manual">{{ t('pages.winServices.startModeManual') }}</el-radio>
@@ -742,7 +742,7 @@ function switchTab(name: string | number): void {
           <el-input v-model="editForm.displayName" clearable />
         </el-form-item>
         <el-form-item :label="t('pages.winServices.labelStartMode')">
-          <el-radio-group v-model="editForm.startMode">
+          <el-radio-group v-model="editForm.startMode" class="plain-radio-group">
             <el-radio value="auto">{{ t('pages.winServices.startModeAuto') }}</el-radio>
             <el-radio value="delayed-auto">{{ t('pages.winServices.startModeDelayedAuto') }}</el-radio>
             <el-radio value="manual">{{ t('pages.winServices.startModeManual') }}</el-radio>

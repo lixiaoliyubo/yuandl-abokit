@@ -282,7 +282,7 @@ async function exportToHost(): Promise<void> {
     <el-card shadow="never">
       <div class="toolbar">
         <label class="pick-btn">{{ t('pages.imageSplice.addImages') }}<input type="file" accept="image/*" multiple hidden @change="onFileChange" /></label>
-        <el-radio-group v-model="layout" size="small">
+        <el-radio-group v-model="layout">
           <el-radio-button value="vertical">{{ t('pages.imageSplice.layoutVertical') }}</el-radio-button>
           <el-radio-button value="horizontal">{{ t('pages.imageSplice.layoutHorizontal') }}</el-radio-button>
           <el-radio-button value="grid">{{ t('pages.imageSplice.layoutGrid') }}</el-radio-button>

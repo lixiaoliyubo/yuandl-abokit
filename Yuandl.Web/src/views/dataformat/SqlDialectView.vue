@@ -150,7 +150,7 @@ function applyResult(): void {
         <el-checkbox v-model="options.uppercaseKeywords">{{ t('pages.sqlDialect.uppercaseKeywords') }}</el-checkbox>
         <el-checkbox v-model="options.addSemicolon">{{ t('pages.sqlDialect.addSemicolon') }}</el-checkbox>
         <span class="field-label">{{ t('pages.sqlDialect.identifierCase') }}</span>
-        <el-radio-group v-model="options.identifierCase" size="small">
+        <el-radio-group v-model="options.identifierCase">
           <el-radio-button value="keep">{{ t('pages.sqlDialect.caseKeep') }}</el-radio-button>
           <el-radio-button value="upper">{{ t('pages.sqlDialect.caseUpper') }}</el-radio-button>
           <el-radio-button value="lower">{{ t('pages.sqlDialect.caseLower') }}</el-radio-button>

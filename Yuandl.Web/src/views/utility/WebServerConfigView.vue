@@ -248,14 +248,14 @@ async function saveConfig(): Promise<void> {
         <template #header>
           <div class="toolbar">
             
-            <el-radio-group v-model="engine" size="small">
+            <el-radio-group v-model="engine">
               <el-radio-button value="nginx">Nginx</el-radio-button>
               <el-radio-button value="caddy">Caddy</el-radio-button>
             </el-radio-group>
           </div>
         </template>
 
-        <el-form label-width="140px" label-position="right" size="small">
+        <el-form label-width="140px" label-position="right">
           <el-form-item :label="t('pages.webServerConfig.domainLabel')">
             <el-input v-model="domain" :placeholder="t('pages.webServerConfig.domainPlaceholder')" />
           </el-form-item>

@@ -574,7 +574,7 @@ function onDropLoad(content: string): void {
 
         <div class="le-bar">
           <span class="le-bar-label">{{ t('pages.encodingFix.le.target') }}</span>
-          <el-radio-group v-model="leTarget" size="small">
+          <el-radio-group v-model="leTarget">
             <el-radio-button value="crlf">CRLF</el-radio-button>
             <el-radio-button value="lf">LF</el-radio-button>
             <el-radio-button value="cr">CR</el-radio-button>

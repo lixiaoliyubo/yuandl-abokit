@@ -226,7 +226,7 @@ async function saveYaml(): Promise<void> {
           <template #header>
             <span class="panel-title">{{ t('pages.k8sYaml.kinds') }}</span>
           </template>
-          <el-checkbox-group v-model="kinds" size="small" class="kind-group">
+          <el-checkbox-group v-model="kinds" class="kind-group">
             <el-checkbox v-for="kind in KINDS" :key="kind" :value="kind">{{ kind }}</el-checkbox>
           </el-checkbox-group>
         </el-card>
@@ -238,28 +238,28 @@ async function saveYaml(): Promise<void> {
           <div class="rows">
             <div class="row">
               <span class="lb">{{ t('pages.k8sYaml.name') }}</span>
-              <el-input v-model="name" size="small" />
+              <el-input v-model="name" />
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.k8sYaml.namespace') }}</span>
-              <el-input v-model="namespace" size="small" />
+              <el-input v-model="namespace" />
             </div>
             <template v-if="has('Deployment')">
               <div class="row">
                 <span class="lb">{{ t('pages.k8sYaml.image') }}</span>
-                <el-input v-model="image" size="small" />
+                <el-input v-model="image" />
               </div>
               <div class="row">
                 <span class="lb">{{ t('pages.k8sYaml.replicas') }}</span>
-                <el-input-number v-model="replicas" :min="0" :max="50" size="small" controls-position="right" class="num" />
+                <el-input-number v-model="replicas" :min="0" :max="50" controls-position="right" class="num" />
               </div>
               <div class="row">
                 <span class="lb">{{ t('pages.k8sYaml.containerPort') }}</span>
-                <el-input-number v-model="containerPort" :min="1" :max="65535" size="small" controls-position="right" class="num" />
+                <el-input-number v-model="containerPort" :min="1" :max="65535" controls-position="right" class="num" />
               </div>
               <div class="row row-top">
                 <span class="lb">{{ t('pages.k8sYaml.env') }}</span>
-                <el-input v-model="envText" type="textarea" :rows="3" size="small" :placeholder="t('pages.k8sYaml.envHint')" />
+                <el-input v-model="envText" type="textarea" :rows="3" :placeholder="t('pages.k8sYaml.envHint')" />
               </div>
             </template>
           </div>
@@ -272,7 +272,7 @@ async function saveYaml(): Promise<void> {
           <div class="rows">
             <div class="row">
               <span class="lb">{{ t('pages.k8sYaml.serviceType') }}</span>
-              <el-select v-model="serviceType" size="small" class="sel">
+              <el-select v-model="serviceType" class="sel">
                 <el-option label="ClusterIP" value="ClusterIP" />
                 <el-option label="NodePort" value="NodePort" />
                 <el-option label="LoadBalancer" value="LoadBalancer" />
@@ -280,11 +280,11 @@ async function saveYaml(): Promise<void> {
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.k8sYaml.servicePort') }}</span>
-              <el-input-number v-model="servicePort" :min="1" :max="65535" size="small" controls-position="right" class="num" />
+              <el-input-number v-model="servicePort" :min="1" :max="65535" controls-position="right" class="num" />
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.k8sYaml.targetPort') }}</span>
-              <el-input-number v-model="targetPort" :min="1" :max="65535" size="small" controls-position="right" class="num" />
+              <el-input-number v-model="targetPort" :min="1" :max="65535" controls-position="right" class="num" />
             </div>
           </div>
         </el-card>
@@ -296,15 +296,15 @@ async function saveYaml(): Promise<void> {
           <div class="rows">
             <div class="row">
               <span class="lb">{{ t('pages.k8sYaml.ingressHost') }}</span>
-              <el-input v-model="ingressHost" size="small" />
+              <el-input v-model="ingressHost" />
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.k8sYaml.ingressPath') }}</span>
-              <el-input v-model="ingressPath" size="small" />
+              <el-input v-model="ingressPath" />
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.k8sYaml.ingressBackend') }}</span>
-              <el-input v-model="ingressBackend" size="small" :placeholder="name" />
+              <el-input v-model="ingressBackend" :placeholder="name" />
             </div>
           </div>
         </el-card>
@@ -316,7 +316,7 @@ async function saveYaml(): Promise<void> {
           <div class="rows">
             <div class="row row-top">
               <span class="lb">{{ t('pages.k8sYaml.configData') }}</span>
-              <el-input v-model="configText" type="textarea" :rows="3" size="small" :placeholder="t('pages.k8sYaml.configDataHint')" />
+              <el-input v-model="configText" type="textarea" :rows="3" :placeholder="t('pages.k8sYaml.configDataHint')" />
             </div>
           </div>
         </el-card>

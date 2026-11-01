@@ -254,8 +254,8 @@ async function onKill(process: ProcessInfo): Promise<void> {
           </template>
           <div class="col-panel">
             <div class="col-title">{{ t('pages.process.columnsDiagnostic') }}</div>
-            <el-checkbox v-model="extraColumns.parent" size="small">{{ t('pages.process.colParent') }}</el-checkbox>
-            <el-checkbox v-model="extraColumns.startTime" size="small">{{ t('pages.process.colStartTime') }}</el-checkbox>
+            <el-checkbox v-model="extraColumns.parent">{{ t('pages.process.colParent') }}</el-checkbox>
+            <el-checkbox v-model="extraColumns.startTime">{{ t('pages.process.colStartTime') }}</el-checkbox>
             <div class="col-hint">{{ t('pages.process.columnsHint') }}</div>
           </div>
         </el-popover>

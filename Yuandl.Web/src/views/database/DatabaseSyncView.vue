@@ -1306,7 +1306,7 @@ usePageTask({
   flex-direction: column;
   width: 300px;
   min-height: 0;
-  background-color: var(--el-fill-color-blank);
+  background-color: var(--yd-surface);
   border: 1px solid var(--el-border-color-lighter);
 }
 

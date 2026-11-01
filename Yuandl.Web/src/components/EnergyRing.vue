@@ -45,31 +45,6 @@ function pos(deg: number): { x: number; y: number } {
 
 const headPos = computed(() => pos(headDeg.value))
 
-/** tone 对应色板（SVG 内不便用 CSS 变量的地方直接给值） */
-const palette = computed(() =>
-  props.tone === 'green'
-    ? {
-        hi: '#8ce09a',
-        lo: '#2e9e44',
-        main: '#67c23a',
-        glow: 'rgba(103, 194, 58, 0.6)',
-        track: 'rgba(103, 194, 58, 0.16)',
-        trailA: 'rgba(103, 194, 58, 0.06)',
-        trailB: 'rgba(103, 194, 58, 0.6)',
-        sweep: '#b3e19d',
-      }
-    : {
-        hi: '#53c8ff',
-        lo: '#1e6fff',
-        main: '#409eff',
-        glow: 'rgba(64, 158, 255, 0.6)',
-        track: 'rgba(64, 158, 255, 0.16)',
-        trailA: 'rgba(64, 158, 255, 0.06)',
-        trailB: 'rgba(64, 158, 255, 0.6)',
-        sweep: '#a0d8ff',
-      },
-)
-
 // ---------------------------------------------------------------------------
 // 能量粒子：生成于进度端点、沿环向后漂移（角度递减），绝不脱离轨道
 // ---------------------------------------------------------------------------
@@ -137,6 +112,16 @@ watch(
   { immediate: true },
 )
 
+/**
+ * keep-alive 停靠：页面切走（deactivated）时 rAF 循环仍会每帧空转，
+ * 是「切页偶发卡顿」的隐性来源之一 —— 停掉，激活时按 active 恢复。
+ */
+onDeactivated(() => stopLoop())
+
+onActivated(() => {
+  if (props.active) startLoop()
+})
+
 // ---------------------------------------------------------------------------
 // 完成爆闪：percentage 穿越到 100，或外部调 flash()
 // ---------------------------------------------------------------------------
@@ -181,14 +166,16 @@ defineExpose({ flash })
 
     <svg class="er-svg" viewBox="0 0 200 200">
       <defs>
+        <!-- 🔴 渐变色标不能写 var() 进 attribute（SVG 表现属性不解析 CSS 变量），
+             必须用 class + CSS 的 stop-color 属性才吃得到主题 token -->
         <linearGradient :id="`${uid}-g`" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" :stop-color="palette.hi" />
-          <stop offset="100%" :stop-color="palette.lo" />
+          <stop offset="0%" class="er-stop-hi" />
+          <stop offset="100%" class="er-stop-lo" />
         </linearGradient>
         <linearGradient :id="`${uid}-t`" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" :stop-color="palette.trailA" />
-          <stop offset="50%" :stop-color="palette.trailB" />
-          <stop offset="100%" :stop-color="palette.trailA" />
+          <stop offset="0%" class="er-stop-trail-a" />
+          <stop offset="50%" class="er-stop-trail-b" />
+          <stop offset="100%" class="er-stop-trail-a" />
         </linearGradient>
       </defs>
 
@@ -218,14 +205,7 @@ defineExpose({ flash })
       />
       <!-- 扫光：短亮弧沿轨道巡游 -->
       <g class="er-sweep">
-        <circle
-          cx="100"
-          cy="100"
-          :r="R"
-          :stroke="palette.sweep"
-          :stroke-dasharray="`${C * 0.055} ${C}`"
-          transform="rotate(-90 100 100)"
-        />
+        <circle cx="100" cy="100" :r="R" class="er-sweep-arc" :stroke-dasharray="`${C * 0.055} ${C}`" transform="rotate(-90 100 100)" />
       </g>
       <!-- 能量头（进度端点白点） -->
       <circle v-if="active" class="er-head" :cx="headPos.x" :cy="headPos.y" r="4.5" />
@@ -258,14 +238,34 @@ defineExpose({ flash })
 .energy-ring {
   position: relative;
   display: inline-flex;
-  /* 统一色调变量：外框/内盘/辉光共用，保证内外融洽 */
-  --er-main: rgb(64 158 255);
-  --er-hi: #53c8ff;
+  /* 统一色调变量：外框/内盘/辉光/进度共用 —— 全部走 EP token，深浅主题自动协调。
+     blue=主色（扫描）/ green=成功色（清理），由 is-* 类切换 */
+  --er-main: var(--el-color-primary);
+  --er-hi: var(--el-color-primary-light-5);
+  --er-lo: var(--el-color-primary-dark-2);
 }
 
 .energy-ring.is-green {
-  --er-main: rgb(103 194 58);
-  --er-hi: #8ce09a;
+  --er-main: var(--el-color-success);
+  --er-hi: var(--el-color-success-light-5);
+  --er-lo: var(--el-color-success-dark-2);
+}
+
+/* SVG 渐变色标：stop-color 只能由 CSS 提供（attribute 不解析 var()） */
+.er-stop-hi {
+  stop-color: var(--er-hi);
+}
+
+.er-stop-lo {
+  stop-color: var(--er-lo);
+}
+
+.er-stop-trail-a {
+  stop-color: color-mix(in srgb, var(--er-main) 6%, transparent);
+}
+
+.er-stop-trail-b {
+  stop-color: color-mix(in srgb, var(--er-main) 60%, transparent);
 }
 
 /* 外层光圈：单一彗星流光环（辉光呼吸 + 旋转亮弧合一），贴近进度环成整体 */
@@ -322,7 +322,7 @@ defineExpose({ flash })
   }
 }
 
-/* 内圆：柔白立体盘面，紧贴进度环内缘（环内缘约在 8.5%，留 1.5% 呼吸缝） */
+/* 内圆：盘面跟随主题（浅色=白盘，深色=深盘），与全站卡片同底色 */
 .er-inner {
   position: absolute;
   inset: 10%;
@@ -330,15 +330,15 @@ defineExpose({ flash })
   pointer-events: none;
   background: radial-gradient(
     circle at 32% 26%,
-    rgb(255 255 255 / 98%) 0%,
-    rgb(252 253 255 / 94%) 46%,
-    rgb(239 244 251 / 92%) 78%,
-    rgb(231 238 247 / 90%) 100%
+    var(--el-bg-color) 0%,
+    var(--el-bg-color) 46%,
+    var(--el-fill-color-light) 78%,
+    var(--el-fill-color) 100%
   );
   box-shadow:
     0 10px 24px color-mix(in srgb, var(--er-main) 18%, rgb(0 0 0 / 20%)),
-    inset 0 -9px 20px rgb(178 198 224 / 30%),
-    inset 0 3px 8px rgb(255 255 255 / 95%);
+    inset 0 -9px 20px color-mix(in srgb, var(--el-border-color) 35%, transparent),
+    inset 0 3px 8px color-mix(in srgb, var(--el-text-color-primary) 6%, transparent);
 }
 
 .er-svg {
@@ -378,14 +378,7 @@ defineExpose({ flash })
 .er-track {
   fill: none;
   stroke-width: 7;
-}
-
-.is-blue .er-track {
-  stroke: rgb(64 158 255 / 16%);
-}
-
-.is-green .er-track {
-  stroke: rgb(103 194 58 / 16%);
+  stroke: color-mix(in srgb, var(--er-main) 16%, transparent);
 }
 
 /* 进度拖尾：加宽 + 模糊，垫在进度弧下 */
@@ -404,14 +397,7 @@ defineExpose({ flash })
   stroke-width: 10;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.is-blue .er-progress {
-  filter: drop-shadow(0 0 7px rgb(64 158 255 / 55%));
-}
-
-.is-green .er-progress {
-  filter: drop-shadow(0 0 7px rgb(103 194 58 / 55%));
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--er-main) 55%, transparent));
 }
 
 /* 扫光短弧：运行时 2.8s/圈，闲置 7s/圈 */
@@ -424,16 +410,13 @@ defineExpose({ flash })
   animation-duration: 7s;
 }
 
-.er-sweep circle {
+.er-sweep-arc {
   fill: none;
+  stroke: var(--er-hi);
   stroke-width: 10;
   stroke-linecap: round;
   opacity: 0.85;
-  filter: drop-shadow(0 0 6px rgb(160 216 255 / 80%));
-}
-
-.is-green .er-sweep circle {
-  filter: drop-shadow(0 0 6px rgb(179 225 157 / 80%));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--er-hi) 80%, transparent));
 }
 
 @keyframes er-rot {
@@ -444,30 +427,15 @@ defineExpose({ flash })
 
 /* 能量头 */
 .er-head {
-  fill: #fff;
-}
-
-.is-blue .er-head {
-  filter: drop-shadow(0 0 8px rgb(64 158 255 / 95%));
-}
-
-.is-green .er-head {
-  filter: drop-shadow(0 0 8px rgb(103 194 58 / 95%));
+  fill: var(--el-bg-color);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--er-main) 95%, transparent));
 }
 
 /* 粒子：沿轨迹的小发光点 */
 .er-particle {
   pointer-events: none;
-}
-
-.is-blue .er-particle {
-  fill: rgb(64 158 255 / 90%);
-  filter: drop-shadow(0 0 5px rgb(83 200 255 / 90%));
-}
-
-.is-green .er-particle {
-  fill: rgb(103 194 58 / 90%);
-  filter: drop-shadow(0 0 5px rgb(140 224 154 / 90%));
+  fill: color-mix(in srgb, var(--er-main) 90%, transparent);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--er-hi) 90%, transparent));
 }
 
 /* 完成爆闪 */
@@ -481,16 +449,8 @@ defineExpose({ flash })
   position: absolute;
   inset: 4%;
   border-radius: 50%;
-  border: 2px solid;
+  border: 2px solid color-mix(in srgb, var(--er-hi) 90%, transparent);
   animation: er-shock 0.9s ease-out forwards;
-}
-
-.is-blue .er-shockwave {
-  border-color: rgb(100 200 255 / 90%);
-}
-
-.is-green .er-shockwave {
-  border-color: rgb(140 224 154 / 90%);
 }
 
 @keyframes er-shock {

@@ -22,6 +22,80 @@ const zh = {
   errors: {
     /** 参数不合法（宿主的通用入参校验码） */
     InvalidParams: "参数无效",
+    /** 生成根证书失败 */
+    CertCreateFailed: "生成根证书失败，请确认系统加密服务可用",
+    /** 签发服务器证书失败 */
+    CertIssueFailed: "签发证书失败，请检查参数后重试",
+    /** 签发者即将过期，无法覆盖申请的年限 */
+    CertIssuerExpiring: "根证书「{ca}」即将到期，无法签发更长有效期的证书",
+    /** 证书不带私钥 */
+    CertNoPrivateKey: "证书「{name}」不含私钥，无法签发或导出 PFX",
+    /** 证书不存在 */
+    CertNotFound: "未找到该证书（指纹 {thumbprint}），可能已被删除",
+    /** 目标证书不是 CA */
+    CertNotAuthority: "证书「{name}」不是 CA 证书，不能用于签发",
+    /** 证书名称为空 */
+    CertNameRequired: "请填写证书名称",
+    /** 证书名称过长 */
+    CertNameTooLong: "证书名称不能超过 {max} 个字符",
+    /** 证书名称含非法字符 */
+    CertNameInvalidChars: "证书名称不能包含逗号、等号、加号、分号或换行",
+    /** 有效期越界 */
+    CertYearsOutOfRange: "有效期需在 {min} 到 {max} 年之间",
+    /** 密钥长度不受支持 */
+    CertKeySizeUnsupported: "不支持 {value} 位的密钥，请选择 2048 / 3072 / 4096",
+    /** 域名格式非法 */
+    CertSanInvalid: "「{value}」不是合法的域名或 IP 地址",
+    /** 没有填域名 */
+    CertSanRequired: "请至少填写一个域名或 IP",
+    /** 域名过多 */
+    CertSanTooMany: "一次最多签发 {max} 个域名",
+    /** 指纹为空 */
+    CertThumbprintRequired: "缺少证书指纹",
+    /** 导出格式不支持 */
+    CertFormatUnsupported: "不支持的导出格式：{format}",
+    /** 单独导出私钥不受支持（Windows CNG 限制） */
+    CertKeyExportUnsupported: "「{name}」无法单独导出私钥（Windows 系统限制），请改导 PFX（内含私钥）",
+    /** 程序集路径为空 */
+    AsmPathEmpty: "请先选择要查看的 dll / exe 文件",
+    /** 程序集文件不存在 */
+    AsmNotFound: "文件不存在：{path}",
+    /** 不是托管程序集 */
+    AsmNotManaged: "「{name}」不是 .NET 托管程序集（或不是 PE 文件），无法解析类型与引用",
+    /** 程序集读取失败 */
+    AsmReadFailed: "解析「{name}」失败：{reason}",
+    /** 防火墙策略 COM 不可用 */
+    FirewallUnavailable: "本系统没有防火墙策略 COM（HNetCfg.FwPolicy2），无法管理防火墙",
+    /** 防火墙需要管理员 */
+    FirewallAdminRequired: "防火墙写操作需要管理员权限，请以管理员身份运行本应用",
+    /** 防火墙读策略失败 */
+    FirewallPolicyOpenFailed: "打开防火墙策略失败：{detail}",
+    /** 防火墙规则已不存在 */
+    FirewallRuleGone: "这条规则已被删除或已变更，请刷新列表",
+    /** 规则名为空 */
+    FirewallRuleNameRequired: "请填写规则名称",
+    /** 规则名已存在 */
+    FirewallRuleNameExists: "已存在同名规则「{name}」，请换一个名字",
+    /** 协议不支持 */
+    FirewallProtocolUnsupported: "不支持的协议：{protocol}（仅支持 tcp / udp）",
+    /** 端口为空 */
+    FirewallPortRequired: "请填写本地端口（支持逗号分隔与范围，如 8000-8100）",
+    /** 方向不支持 */
+    FirewallDirectionUnsupported: "不支持的方向：{direction}（仅支持 in / out）",
+    /** 动作不支持 */
+    FirewallActionUnsupported: "不支持的动作：{action}（仅支持 allow / block）",
+    /** IIS 未安装 */
+    IisNotInstalled: "本机未安装 IIS，无法管理站点与应用池",
+    /** IIS 需要管理员 */
+    IisAdminRequired: "IIS 管理需要管理员权限，请以管理员身份运行本应用",
+    /** IIS 打开失败 */
+    IisOpenFailed: "打开 IIS 配置失败：{detail}",
+    /** 站点不存在 */
+    IisSiteNotFound: "站点不存在或已被删除：{name}",
+    /** 应用池不存在 */
+    IisPoolNotFound: "应用池不存在或已被删除：{name}",
+    /** 应用池操作不支持 */
+    IisPoolActionUnsupported: "不支持的应用池操作：{action}（仅支持 start / stop / recycle）",
     /** 目标不存在 */
     NotFound: "未找到目标",
     /** 有任务正在进行 */
@@ -290,6 +364,52 @@ const en: PageMessages<typeof zh> = {
 
   errors: {
     InvalidParams: "Invalid parameters",
+    CertCreateFailed: "Failed to create the root certificate; check that the crypto service is available",
+    CertIssueFailed: "Failed to issue the certificate; verify the parameters and retry",
+    CertIssuerExpiring:
+      "The root certificate \"{ca}\" expires too soon to cover the requested period",
+    CertNoPrivateKey:
+      "The certificate \"{name}\" has no private key, so it cannot issue or export a PFX",
+    CertNotFound: "Certificate not found (thumbprint {thumbprint}); it may have been deleted",
+    CertNotAuthority: "The certificate \"{name}\" is not a CA and cannot issue certificates",
+    CertNameRequired: "Please enter a certificate name",
+    CertNameTooLong: "The certificate name cannot exceed {max} characters",
+    CertNameInvalidChars: "The name cannot contain commas, equals signs, plus signs, semicolons or newlines",
+    CertYearsOutOfRange: "Validity must be between {min} and {max} years",
+    CertKeySizeUnsupported: "{value}-bit keys are not supported; choose 2048 / 3072 / 4096",
+    CertSanInvalid: "\"{value}\" is not a valid domain or IP address",
+    CertSanRequired: "Enter at least one domain or IP",
+    CertSanTooMany: "At most {max} domains can be issued at once",
+    CertThumbprintRequired: "The certificate thumbprint is missing",
+    CertFormatUnsupported: "Unsupported export format: {format}",
+    CertKeyExportUnsupported:
+      "\"{name}\" cannot export its private key alone (a Windows limitation); export a PFX instead (it contains the key)",
+    AsmPathEmpty: "Select a dll / exe file to inspect first",
+    AsmNotFound: "File not found: {path}",
+    AsmNotManaged:
+      "\"{name}\" is not a .NET managed assembly (or not a PE file); its types and references cannot be parsed",
+    AsmReadFailed: "Failed to inspect \"{name}\": {reason}",
+    FirewallUnavailable:
+      "No firewall policy COM (HNetCfg.FwPolicy2) exists on this system; the firewall cannot be managed",
+    FirewallAdminRequired:
+      "Firewall write operations require administrator rights; please run this app as administrator",
+    FirewallPolicyOpenFailed: "Failed to open the firewall policy: {detail}",
+    FirewallRuleGone: "This rule has been deleted or changed; please refresh the list",
+    FirewallRuleNameRequired: "Please enter a rule name",
+    FirewallRuleNameExists: "A rule named \"{name}\" already exists; please pick another name",
+    FirewallProtocolUnsupported: "Unsupported protocol: {protocol} (tcp / udp only)",
+    FirewallPortRequired:
+      "Please enter local ports (comma-separated or a range such as 8000-8100)",
+    FirewallDirectionUnsupported: "Unsupported direction: {direction} (in / out only)",
+    FirewallActionUnsupported: "Unsupported action: {action} (allow / block only)",
+    IisNotInstalled: "IIS is not installed on this machine; sites and app pools cannot be managed",
+    IisAdminRequired:
+      "IIS management requires administrator rights; please run this app as administrator",
+    IisOpenFailed: "Failed to open the IIS configuration: {detail}",
+    IisSiteNotFound: "The site does not exist or was deleted: {name}",
+    IisPoolNotFound: "The application pool does not exist or was deleted: {name}",
+    IisPoolActionUnsupported:
+      "Unsupported app pool action: {action} (start / stop / recycle only)",
     NotFound: "The target was not found",
     Busy: "Another operation is in progress, please wait",
     InvalidPath: "The path is invalid",

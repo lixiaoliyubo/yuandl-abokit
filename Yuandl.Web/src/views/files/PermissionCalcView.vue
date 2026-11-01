@@ -124,7 +124,7 @@ const COMMON = [
         <el-checkbox v-model="setgid">setgid</el-checkbox>
         <el-checkbox v-model="sticky">sticky</el-checkbox>
         <span class="num-in">{{ t('pages.permissionCalc.reverseFromNumber') }}
-          <el-input v-model="numInput" size="small" class="num-field mono" placeholder="755 / 1777" />
+          <el-input v-model="numInput" class="num-field mono" placeholder="755 / 1777" />
         </span>
       </div>
 

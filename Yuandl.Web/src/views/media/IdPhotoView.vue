@@ -528,7 +528,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
                 :style="{ background: b.color === '#linear' ? 'linear-gradient(135deg,#4A7CF7,#3562C9)' : b.color }"
                 @click="bgColorId = b.id; useCustom = false"
               >{{ b.label }}</div>
-              <el-color-picker v-model="customColor" size="small" @active-change="() => (useCustom = true)" />
+              <el-color-picker v-model="customColor" @active-change="() => (useCustom = true)" />
               <span class="dim" :class="{ active: useCustom }">{{ t('pages.idPhoto.custom') }}</span>
             </div>
           </div>

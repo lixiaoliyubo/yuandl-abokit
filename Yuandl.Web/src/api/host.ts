@@ -1,6 +1,10 @@
 import type {
   DependencyExplainResultDto,
   DependencyTreeResultDto,
+  AsmInspectResultDto,
+  FwStatusDto,
+  FwRulesResultDto,
+  IisOverviewDto,
   LogSourceDto,
   LogTimelineResultDto,
   SecretScanResultDto,
@@ -26,6 +30,9 @@ import type {
   CertificateResult,
   CertificateProbeResult,
   CertificateScanResult,
+  DevCertInfoDto,
+  DevCertListResult,
+  DevCertExportFormat,
   BundleScanResultDto,
   EventLogQueryResult,
   FileLockKillResultDto,
@@ -1201,6 +1208,132 @@ export const hostApi = {
       );
     },
 
+    /**
+     * 列出可作签发者的根 CA（个人存储中 CA=true 且带私钥的证书）。
+     *
+     * @param withTrustState 是否同时探测「是否已装进受信任的根」（多开一次存储，稍慢）
+     */
+    async devCertListAuthorities(withTrustState = true): Promise<DevCertListResult> {
+      return invokeDomain<DevCertListResult>(
+        "native",
+        "DevCertListAuthorities",
+        [String(withTrustState)],
+        30_000,
+      );
+    },
+
+    /**
+     * 创建自签根 CA。
+     *
+     * @param options.commonName CA 显示名（写入 CN）
+     * @param options.years 有效期年数（1~20）
+     * @param options.keyBits RSA 位数（2048 / 3072 / 4096）
+     * @param options.installTrust 是否立即装进受信任的根（会弹系统确认框）
+     */
+    async devCertCreateRoot(options: {
+      commonName: string;
+      years: number;
+      keyBits: number;
+      installTrust: boolean;
+    }): Promise<DevCertInfoDto> {
+      return invokeDomain<DevCertInfoDto>(
+        "native",
+        "DevCertCreateRoot",
+        [JSON.stringify(options)],
+        180_000,
+      );
+    },
+
+    /**
+     * 用指定 CA 签发服务器证书。
+     *
+     * @param options.caThumbprint 签发者指纹（必须带私钥）
+     * @param options.commonName 证书 CN
+     * @param options.san 主题备用名称（域名或 IP，至少一条）
+     * @param options.years 有效期年数（会被钳制到 CA 到期时间之内）
+     * @param options.keyBits RSA 位数
+     */
+    async devCertIssue(options: {
+      caThumbprint: string;
+      commonName: string;
+      san: string[];
+      years: number;
+      keyBits: number;
+    }): Promise<DevCertInfoDto> {
+      return invokeDomain<DevCertInfoDto>(
+        "native",
+        "DevCertIssue",
+        [JSON.stringify(options)],
+        180_000,
+      );
+    },
+
+    /**
+     * 列出由指定 CA 签发的证书（传空串则列出个人存储里的全部服务器证书）。
+     *
+     * @param caThumbprint CA 指纹
+     */
+    async devCertListIssued(caThumbprint: string): Promise<DevCertListResult> {
+      return invokeDomain<DevCertListResult>(
+        "native",
+        "DevCertListIssued",
+        [caThumbprint],
+        30_000,
+      );
+    },
+
+    /**
+     * 导出证书字节（Base64，落盘由前端用 file.pickSave + writeBase64 完成）。
+     *
+     * @param options.thumbprint 目标指纹
+     * @param options.format 导出格式
+     * @param options.password PFX 密码（其余格式忽略）
+     */
+    async devCertExport(options: {
+      thumbprint: string;
+      format: DevCertExportFormat;
+      password: string;
+    }): Promise<{ base64: string }> {
+      return invokeDomain<{ base64: string }>(
+        "native",
+        "DevCertExport",
+        [JSON.stringify(options)],
+        60_000,
+      );
+    },
+
+    /**
+     * 删除证书（可选连同根存储里的信任副本一起删）。
+     *
+     * @param options.thumbprint 目标指纹
+     * @param options.removeTrust 是否同时移除根的信任副本
+     */
+    async devCertDelete(options: {
+      thumbprint: string;
+      removeTrust: boolean;
+    }): Promise<{ removed: number }> {
+      return invokeDomain<{ removed: number }>(
+        "native",
+        "DevCertDelete",
+        [JSON.stringify(options)],
+        30_000,
+      );
+    },
+
+    /**
+     * 把一张 CA 装进当前用户的受信任根（已存在则跳过）。
+     *
+     * @param thumbprint CA 指纹
+     */
+    async devCertTrust(thumbprint: string): Promise<{ trusted: boolean }> {
+      return invokeDomain<{ trusted: boolean }>(
+        "native",
+        "DevCertTrust",
+        [thumbprint],
+        180_000,
+      );
+    },
+
     /** Bundle 体积分析：扫描目录全部文件（#26） */
     async bundleStatsScan(folder: string): Promise<BundleScanResultDto> {
       return invokeDomain<BundleScanResultDto>(
@@ -1610,6 +1743,109 @@ export const hostApi = {
         "DepTreeExplain",
         [path, packageName],
         120_000,
+      );
+    },
+
+    /** .NET 程序集只读解析（宿主不加载不执行目标代码） */
+    async assemblyInspect(path: string, options: { includeInternal?: boolean } = {}): Promise<AsmInspectResultDto> {
+      return invokeDomain<AsmInspectResultDto>(
+        "native",
+        "AssemblyInspect",
+        [path, JSON.stringify(options)],
+        120_000,
+      );
+    },
+
+    /** 当前进程是否管理员（决定防火墙 / IIS 页是否放开写操作） */
+    async fwIsAdmin(): Promise<{ isAdmin: boolean }> {
+      return invokeDomain<{ isAdmin: boolean }>("native", "FwIsAdmin", [], 10_000);
+    },
+
+    /** 防火墙总览：三个配置文件状态 + 规则总数（读操作不需要管理员） */
+    async fwGetStatus(): Promise<FwStatusDto> {
+      return invokeDomain<FwStatusDto>("native", "FwGetStatus", [], 30_000);
+    },
+
+    /** 防火墙规则列表（服务端过滤；写操作需要管理员） */
+    async fwListRules(filter: {
+      keyword?: string;
+      direction?: string;
+      action?: string;
+      protocol?: number;
+      enabledOnly?: boolean;
+      maxCount?: number;
+    }): Promise<FwRulesResultDto> {
+      return invokeDomain<FwRulesResultDto>(
+        "native",
+        "FwListRules",
+        [JSON.stringify(filter)],
+        60_000,
+      );
+    },
+
+    /** 启用/停用一条防火墙规则（需要管理员） */
+    async fwSetRuleEnabled(key: string, enabled: boolean): Promise<{ touched: number }> {
+      return invokeDomain<{ touched: number }>(
+        "native",
+        "FwSetRuleEnabled",
+        [key, String(enabled)],
+        60_000,
+      );
+    },
+
+    /** 删除防火墙规则（按名字移除，同名规则一并删除；需要管理员） */
+    async fwDeleteRule(key: string): Promise<{ removed: number }> {
+      return invokeDomain<{ removed: number }>(
+        "native",
+        "FwDeleteRule",
+        [key],
+        60_000,
+      );
+    },
+
+    /** 新建端口防火墙规则（需要管理员） */
+    async fwCreatePortRule(request: {
+      name: string;
+      description: string;
+      /** `tcp` / `udp` */
+      protocol: string;
+      localPorts: string;
+      /** `in` / `out` */
+      direction: string;
+      /** `allow` / `block` */
+      action: string;
+      profiles: number;
+    }): Promise<{ key: string }> {
+      return invokeDomain<{ key: string }>(
+        "native",
+        "FwCreatePortRule",
+        [JSON.stringify(request)],
+        60_000,
+      );
+    },
+
+    /** IIS 总览：站点 + 应用池（未安装 IIS 时返回 IisNotInstalled 错误） */
+    async iisGetOverview(): Promise<IisOverviewDto> {
+      return invokeDomain<IisOverviewDto>("native", "IisGetOverview", [], 60_000);
+    },
+
+    /** 启动/停止 IIS 站点（需要管理员） */
+    async iisSetSiteState(siteName: string, start: boolean): Promise<{ state: string }> {
+      return invokeDomain<{ state: string }>(
+        "native",
+        "IisSetSiteState",
+        [siteName, String(start)],
+        60_000,
+      );
+    },
+
+    /** IIS 应用池操作：start / stop / recycle（需要管理员） */
+    async iisSetAppPoolState(poolName: string, action: string): Promise<{ state: string }> {
+      return invokeDomain<{ state: string }>(
+        "native",
+        "IisSetAppPoolState",
+        [poolName, action],
+        60_000,
       );
     },
 

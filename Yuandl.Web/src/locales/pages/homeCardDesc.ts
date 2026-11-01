@@ -18,12 +18,14 @@ import type { PageMessages } from '../catalog-types/types'
 const zh = {
   // ---- Encoding（8）----
   encodingBase64: "将数据编码为 Base64 格式，便于在文本环境中传输和存储，支持解码操作",
+  encodingUnicodeConvert: "文本与 Unicode 转义串双向互转，支持 JS、C#、HTML 实体、URL、UTF-8/UTF-16 字节等口径",
   encodingUrl: "对 URL 中的特殊字符进行编码，以确保 URL 的有效性，支持解码操作以还原原始字符串",
   encodingHtml: "将 HTML 特殊字符转换为对应的 HTML 实体，或将 HTML 实体转换回字符，确保网页内容的正确显示",
   encodingGzip: "对数据进行 GZip 压缩和解压缩，减少数据传输的大小，提高效率",
   encodingCron: "解析 Cron 表达式，帮助用户理解和生成定时任务的时间设置",
   encodingJwt: "对 JSON Web Token (JWT) 进行加密和解密，确保数据的安全传输和验证",
   encodingCertificate: "解析和解码数字证书，显示证书的详细信息，便于安全性检查",
+  encodingDevCert: "自签本地根证书并签发多域名开发证书，装信任、导出 PFX，打通本地 HTTPS",
   encodingQrcode: "生成和解析二维码，便于信息的快速分享和读取",
 
   // ---- String（5）----
@@ -38,6 +40,12 @@ const zh = {
   dataformatXml: "将 XML 数据进行格式化，便于阅读和调试，支持压缩和美化操作",
   dataformatSql: "对 SQL 查询语句进行格式化，提升可读性，便于调试和优化",
   dataformatCss: "对 CSS 代码进行格式化，提升可读性，便于维护和调试",
+  dataformatClipPath:
+    "可视化拖拽顶点生成 clip-path 裁剪形状，支持多边形、圆形、椭圆与内缩矩形，输出 CSS、Tailwind 和 SVG",
+  dataformatGlass: "backdrop-filter 磨砂玻璃效果可视化调参，实时预览后直接复制 CSS",
+  dataformatTextShadow: "多层文字阴影可视化调参，内置霓虹、描边、立体字等常用预设",
+  dataformatPalette: "从主色派生明度色阶与和谐配色，复制为 CSS 变量、SCSS、Tailwind 或 JSON",
+  dataformatCssButton: "可视化调按钮外观与悬停效果，实时预览后直接复制 CSS",
 
   // ---- Converters（5）----
   convertersNumberBase: "在不同进制（如二进制、十进制、十六进制）之间进行转换，便于数值处理",
@@ -84,6 +92,9 @@ const zh = {
   managementWinsOptimizer: "提供系统优化建议和工具，提升系统性能和响应速度",
   managementMouseKey: "记录用户的鼠标和键盘操作，便于回放和分析",
   managementVideoManage: "批量管理和播放视频文件",
+  managementAssemblyInspect: "只读解析 .NET dll / exe：目标框架、程序集引用、公开类型树与程序集特性，不执行目标代码",
+  managementFirewall: "查看与启停 Windows 防火墙规则：按程序、端口、方向、动作筛选，支持新建端口规则（写操作需管理员）",
+  managementIis: "管理本机 IIS 站点与应用池：查看绑定与状态、启停站点、回收应用池（未安装 IIS 时显示安装引导）",
 
   // ---- Mediaing（5）----
   mediaingGif: "录制屏幕活动并保存为 GIF 动画，便于分享和展示",
@@ -101,6 +112,8 @@ const en: PageMessages<typeof zh> = {
   // ---- Encoding ----
   encodingBase64:
     "Encode data to Base64 for transport and storage in text environments, with decoding back to the original data",
+  encodingUnicodeConvert:
+    "Two-way conversion between text and Unicode escapes: JS, C#, HTML entities, URL and UTF-8/UTF-16 bytes",
   encodingUrl:
     "Percent-encode special characters so URLs stay valid, and decode them back to the original string",
   encodingHtml:
@@ -113,6 +126,8 @@ const en: PageMessages<typeof zh> = {
     "Encode and decode JSON Web Tokens (JWT) for secure transfer and verification",
   encodingCertificate:
     "Parse and decode digital certificates and show their details for security review",
+  encodingDevCert:
+    "Create a local root CA, issue multi-domain dev certificates, install trust and export PFX for local HTTPS",
   encodingQrcode:
     "Generate and parse QR codes for quick information sharing and scanning",
 
@@ -136,6 +151,12 @@ const en: PageMessages<typeof zh> = {
     "Format SQL queries to improve readability for debugging and tuning",
   dataformatCss:
     "Format CSS for better readability, easier maintenance and debugging",
+  dataformatClipPath:
+    "Drag vertices to build clip-path shapes, covering polygon, circle, ellipse and inset with CSS, Tailwind and SVG output",
+  dataformatGlass: "Tune backdrop-filter glassmorphism visually and copy the CSS out",
+  dataformatTextShadow: "Layer text shadows with presets for neon, outline and 3D looks",
+  dataformatPalette: "Derive shades and harmony colors from one base color, copy as CSS vars, SCSS, Tailwind or JSON",
+  dataformatCssButton: "Style buttons and hover effects visually, then copy the CSS out",
 
   // ---- Converters ----
   convertersNumberBase:
@@ -199,6 +220,12 @@ const en: PageMessages<typeof zh> = {
   managementMouseKey:
     "Record mouse and keyboard actions for playback and analysis",
   managementVideoManage: "Manage and play video files in batches",
+  managementAssemblyInspect:
+    "Read-only inspection of .NET dll / exe files: target framework, assembly references, public type tree and assembly attributes, without executing the target code",
+  managementFirewall:
+    "View and toggle Windows firewall rules: filter by program, port, direction and action; create port rules (writes need admin)",
+  managementIis:
+    "Manage local IIS sites and app pools: inspect bindings and state, start / stop sites, recycle pools (shows install guidance when IIS is absent)",
 
   // ---- Mediaing ----
   mediaingGif: "Record screen activity as GIF animations for sharing",

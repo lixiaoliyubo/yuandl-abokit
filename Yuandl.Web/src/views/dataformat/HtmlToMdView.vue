@@ -121,45 +121,45 @@ function openInEditor(): void {
           </template>
           <div class="rows">
             <div class="row">
-              <el-checkbox v-model="useGfm" size="small">{{ t('pages.htmlToMd.gfm') }}</el-checkbox>
+              <el-checkbox v-model="useGfm">{{ t('pages.htmlToMd.gfm') }}</el-checkbox>
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.htmlToMd.headingStyle') }}</span>
-              <el-radio-group v-model="headingStyle" size="small">
+              <el-radio-group v-model="headingStyle">
                 <el-radio-button value="atx">atx (#)</el-radio-button>
                 <el-radio-button value="setext">setext (===)</el-radio-button>
               </el-radio-group>
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.htmlToMd.codeBlockStyle') }}</span>
-              <el-radio-group v-model="codeBlockStyle" size="small">
+              <el-radio-group v-model="codeBlockStyle">
                 <el-radio-button value="fenced">fenced (```)</el-radio-button>
                 <el-radio-button value="indented">indented</el-radio-button>
               </el-radio-group>
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.htmlToMd.bullet') }}</span>
-              <el-radio-group v-model="bullet" size="small">
+              <el-radio-group v-model="bullet">
                 <el-radio-button v-for="mark in (['-', '*', '+'] as const)" :key="mark" :value="mark">{{ mark }}</el-radio-button>
               </el-radio-group>
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.htmlToMd.emDelimiter') }}</span>
-              <el-radio-group v-model="emDelimiter" size="small">
+              <el-radio-group v-model="emDelimiter">
                 <el-radio-button value="_">_</el-radio-button>
                 <el-radio-button value="*">*</el-radio-button>
               </el-radio-group>
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.htmlToMd.strongDelimiter') }}</span>
-              <el-radio-group v-model="strongDelimiter" size="small">
+              <el-radio-group v-model="strongDelimiter">
                 <el-radio-button value="**">**</el-radio-button>
                 <el-radio-button value="__">__</el-radio-button>
               </el-radio-group>
             </div>
             <div class="row">
               <span class="lb">{{ t('pages.htmlToMd.linkStyle') }}</span>
-              <el-radio-group v-model="linkStyle" size="small">
+              <el-radio-group v-model="linkStyle">
                 <el-radio-button value="inlined">{{ t('pages.htmlToMd.linkInline') }}</el-radio-button>
                 <el-radio-button value="referenced">{{ t('pages.htmlToMd.linkReferenced') }}</el-radio-button>
               </el-radio-group>

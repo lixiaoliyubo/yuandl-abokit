@@ -393,19 +393,19 @@ onUnmounted(() => {
           <div class="section">
             <div class="section-title">{{ t('pages.viteScaffold.templateTitle') }}</div>
             <div class="field-row">
-              <el-radio-group v-model="template" size="small">
+              <el-radio-group v-model="template">
                 <el-radio-button value="vue">{{ t('pages.viteScaffold.templateVue') }}</el-radio-button>
                 <el-radio-button value="react">{{ t('pages.viteScaffold.templateReact') }}</el-radio-button>
               </el-radio-group>
 
               <span class="switch-item">
-                <el-switch v-model="typeScript" size="small" />
+                <el-switch v-model="typeScript" />
                 <span class="switch-label">{{ t('pages.viteScaffold.typeScript') }}</span>
               </span>
 
               <span class="switch-item">
                 <span class="switch-label">{{ t('pages.viteScaffold.cssLanguage') }}</span>
-                <el-select v-model="cssLanguage" size="small" class="css-select">
+                <el-select v-model="cssLanguage" class="css-select">
                   <el-option label="CSS" value="css" />
                   <el-option label="SCSS" value="scss" />
                   <el-option label="Less" value="less" />
@@ -413,7 +413,7 @@ onUnmounted(() => {
               </span>
 
               <span v-if="template === 'vue'" class="switch-item">
-                <el-switch v-model="scriptSetup" size="small" />
+                <el-switch v-model="scriptSetup" />
                 <span class="switch-label">{{ t('pages.viteScaffold.scriptSetup') }}</span>
               </span>
             </div>
@@ -445,7 +445,7 @@ onUnmounted(() => {
 
           <div class="section">
             <div class="section-title">{{ t('pages.viteScaffold.managerTitle') }}</div>
-            <el-radio-group v-model="packageManager" size="small">
+            <el-radio-group v-model="packageManager">
               <el-radio-button
                 v-for="item in ['npm', 'pnpm', 'yarn'] as Manager[]"
                 :key="item"
@@ -463,23 +463,23 @@ onUnmounted(() => {
             <div class="section-title">{{ t('pages.viteScaffold.extrasTitle') }}</div>
             <div class="switch-grid">
               <span class="switch-item">
-                <el-switch v-model="installDeps" size="small" />
+                <el-switch v-model="installDeps" />
                 <span class="switch-label">{{ t('pages.viteScaffold.installDeps') }}</span>
               </span>
               <span class="switch-item">
-                <el-switch v-model="gitInit" size="small" />
+                <el-switch v-model="gitInit" />
                 <span class="switch-label">{{ t('pages.viteScaffold.gitInit') }}</span>
               </span>
               <span class="switch-item">
-                <el-switch v-model="genEnv" size="small" />
+                <el-switch v-model="genEnv" />
                 <span class="switch-label">{{ t('pages.viteScaffold.genEnv') }}</span>
               </span>
               <span class="switch-item">
-                <el-switch v-model="genGitignore" size="small" />
+                <el-switch v-model="genGitignore" />
                 <span class="switch-label">{{ t('pages.viteScaffold.genGitignore') }}</span>
               </span>
               <span class="switch-item">
-                <el-switch v-model="genEditorconfig" size="small" />
+                <el-switch v-model="genEditorconfig" />
                 <span class="switch-label">{{ t('pages.viteScaffold.genEditorconfig') }}</span>
               </span>
             </div>
@@ -718,7 +718,7 @@ onUnmounted(() => {
   padding: 10px 12px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
   font-family: var(--yd-font-mono);
   font-size: var(--yd-font-xs);
   line-height: 1.7;

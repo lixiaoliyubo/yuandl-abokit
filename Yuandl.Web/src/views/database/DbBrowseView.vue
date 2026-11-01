@@ -720,7 +720,6 @@ function exportQueryResult(f: ExportFormat) {
           <span class="dim">{{ t('pages.dbBrowse.schema') }}</span>
           <el-switch
             :model-value="!readonlyMode"
-            size="small"
             inline-prompt
             :active-text="t('pages.dbBrowse.readWrite')"
             :inactive-text="t('pages.dbBrowse.readOnly')"
@@ -744,7 +743,6 @@ function exportQueryResult(f: ExportFormat) {
         <div v-show="!sideCollapsed" class="side">
           <el-input
             v-model="tableFilter"
-            size="small"
             :placeholder="t('pages.dbBrowse.filterTablePlaceholder')"
             clearable
           />

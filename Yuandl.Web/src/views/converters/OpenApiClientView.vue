@@ -161,7 +161,7 @@ watch(source, () => {
         <div class="options">
           <div class="option-row">
             <span class="option-label">{{ t('pages.openApiClient.optClient') }}</span>
-            <el-radio-group v-model="options.client" size="small">
+            <el-radio-group v-model="options.client">
               <el-radio-button value="axios">axios</el-radio-button>
               <el-radio-button value="fetch">fetch</el-radio-button>
             </el-radio-group>
@@ -171,7 +171,6 @@ watch(source, () => {
             <span class="option-label">{{ t('pages.openApiClient.optBaseUrl') }}</span>
             <el-input
               v-model="options.baseUrl"
-              size="small"
               class="option-input"
               :placeholder="doc?.servers[0] ?? t('pages.openApiClient.baseUrlPlaceholder')"
             />
@@ -181,20 +180,19 @@ watch(source, () => {
             <span class="option-label">{{ t('pages.openApiClient.optPrefix') }}</span>
             <el-input
               v-model="options.prefix"
-              size="small"
               class="option-input narrow"
               :placeholder="t('pages.openApiClient.prefixPlaceholder')"
             />
           </div>
 
           <div class="option-row switches">
-            <el-checkbox v-model="options.namedPayloads" size="small">
+            <el-checkbox v-model="options.namedPayloads">
               {{ t('pages.openApiClient.optPayloads') }}
             </el-checkbox>
-            <el-checkbox v-model="options.groupByTags" size="small">
+            <el-checkbox v-model="options.groupByTags">
               {{ t('pages.openApiClient.optGroup') }}
             </el-checkbox>
-            <el-checkbox v-model="options.includeDeprecated" size="small">
+            <el-checkbox v-model="options.includeDeprecated">
               {{ t('pages.openApiClient.optDeprecated') }}
             </el-checkbox>
           </div>
@@ -204,7 +202,7 @@ watch(source, () => {
       <!-- 右：生成结果 -->
       <div class="pane right">
         <div class="pane-head">
-          <el-radio-group v-model="activeTab" size="small">
+          <el-radio-group v-model="activeTab">
             <el-radio-button value="types">types.ts</el-radio-button>
             <el-radio-button value="client">client.ts</el-radio-button>
           </el-radio-group>

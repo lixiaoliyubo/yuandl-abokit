@@ -362,7 +362,7 @@ function onDropLoad(content: string): void {
           <div class="card-header">
             <span class="card-title">{{ t('pages.charCode.tabEscape') }}</span>
             <span class="card-actions">
-              <el-radio-group v-model="inputMode" size="small">
+              <el-radio-group v-model="inputMode">
                 <el-radio-button value="text">{{ t('pages.charCode.modeTextToEscape') }}</el-radio-button>
                 <el-radio-button value="escape">{{ t('pages.charCode.modeEscapeToText') }}</el-radio-button>
               </el-radio-group>

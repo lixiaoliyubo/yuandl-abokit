@@ -336,7 +336,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
       <div class="main-grid">
         <div class="timer-col">
           <div class="phase-tabs">
-            <el-radio-group v-model="phase" size="small" @change="(p: Phase) => switchPhase(p)">
+            <el-radio-group v-model="phase" @change="(p: Phase) => switchPhase(p)">
               <el-radio-button value="work">{{ t('pages.pomodoro.phases.work') }}</el-radio-button>
               <el-radio-button value="short">{{ t('pages.pomodoro.phases.short') }}</el-radio-button>
               <el-radio-button value="long">{{ t('pages.pomodoro.phases.long') }}</el-radio-button>
@@ -414,16 +414,16 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
 
           <el-divider>{{ t('pages.pomodoro.settingsTitle') }}</el-divider>
           <div class="set-row">
-            <span>{{ t('pages.pomodoro.labelWork') }}</span><el-input-number v-model="workMin" :min="1" :max="120" size="small" /> {{ t('pages.pomodoro.unitMinutes') }}
+            <span>{{ t('pages.pomodoro.labelWork') }}</span><el-input-number v-model="workMin" :min="1" :max="120" /> {{ t('pages.pomodoro.unitMinutes') }}
           </div>
           <div class="set-row">
-            <span>{{ t('pages.pomodoro.labelShort') }}</span><el-input-number v-model="shortMin" :min="1" :max="30" size="small" /> {{ t('pages.pomodoro.unitMinutes') }}
+            <span>{{ t('pages.pomodoro.labelShort') }}</span><el-input-number v-model="shortMin" :min="1" :max="30" /> {{ t('pages.pomodoro.unitMinutes') }}
           </div>
           <div class="set-row">
-            <span>{{ t('pages.pomodoro.labelLong') }}</span><el-input-number v-model="longMin" :min="1" :max="60" size="small" /> {{ t('pages.pomodoro.unitMinutes') }}
+            <span>{{ t('pages.pomodoro.labelLong') }}</span><el-input-number v-model="longMin" :min="1" :max="60" /> {{ t('pages.pomodoro.unitMinutes') }}
           </div>
           <div class="set-row">
-            <span>{{ t('pages.pomodoro.labelLongInterval') }}</span><el-input-number v-model="roundsBeforeLong" :min="2" :max="10" size="small" /> {{ t('pages.pomodoro.unitFocusRounds') }}
+            <span>{{ t('pages.pomodoro.labelLongInterval') }}</span><el-input-number v-model="roundsBeforeLong" :min="2" :max="10" /> {{ t('pages.pomodoro.unitFocusRounds') }}
           </div>
           <el-checkbox v-model="soundOn">{{ t('pages.pomodoro.optSound') }}</el-checkbox>
 
@@ -434,12 +434,12 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
           </div>
           <div class="set-row">
             <span>{{ t('pages.pomodoro.labelAlarmDuration') }}</span>
-            <el-input-number v-model="alarmDuration" :min="1" :max="30" size="small" />
+            <el-input-number v-model="alarmDuration" :min="1" :max="30" />
             {{ t('pages.pomodoro.unitSeconds') }}
           </div>
           <div class="set-row">
             <span>{{ t('pages.pomodoro.labelAlarmRepeat') }}</span>
-            <el-input-number v-model="alarmRepeat" :min="1" :max="10" size="small" />
+            <el-input-number v-model="alarmRepeat" :min="1" :max="10" />
             {{ t('pages.pomodoro.unitTimes') }}
           </div>
           <div class="set-row">

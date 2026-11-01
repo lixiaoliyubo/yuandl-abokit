@@ -11,6 +11,7 @@
  */
 
 import { useDebounceFn } from '@vueuse/core'
+import { useKindGuard } from '@/composables/useKindGuard'
 import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-graphql" });
 
@@ -24,6 +25,11 @@ const { t } = useI18n()
 
 const input = ref('')
 const mode = ref<'pretty' | 'min'>('pretty')
+
+/** 输入格式基础校验：粘进 JSON / SQL 等明显不是 GraphQL 的内容时提示一次 */
+const { guard: guardKind } = useKindGuard()
+const checkInputKind = useDebounceFn((text: string) => guardKind(text, 'graphql'), 600)
+watch(input, (value) => checkInputKind(value))
 
 /* ------------------------------ 词法辅助 ------------------------------ */
 interface Token {
@@ -311,7 +317,7 @@ fragment UserFields on User { avatar bio }`
       </template>
 
       <div class="bar">
-        <el-radio-group v-model="mode" size="small">
+        <el-radio-group v-model="mode">
           <el-radio-button value="pretty">{{ t('pages.graphqlFormat.pretty') }}</el-radio-button>
           <el-radio-button value="min">{{ t('pages.graphqlFormat.minify') }}</el-radio-button>
         </el-radio-group>

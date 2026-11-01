@@ -326,11 +326,11 @@ function clearTrace(): void {
 
       <div v-if="showAdvanced" class="advanced">
         <span class="adv-label">{{ t('pages.logTimeline.advTimePattern') }}</span>
-        <el-input v-model="timePattern" size="small" class="adv-input" placeholder="(?<time>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})" />
+        <el-input v-model="timePattern" class="adv-input" placeholder="(?<time>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})" />
         <span class="adv-label">{{ t('pages.logTimeline.advTimeFormat') }}</span>
-        <el-input v-model="timeFormat" size="small" class="adv-input narrow" placeholder="yyyy-MM-dd HH:mm:ss" />
+        <el-input v-model="timeFormat" class="adv-input narrow" placeholder="yyyy-MM-dd HH:mm:ss" />
         <span class="adv-label">{{ t('pages.logTimeline.advTracePattern') }}</span>
-        <el-input v-model="tracePattern" size="small" class="adv-input" :placeholder="t('pages.logTimeline.advTraceHint')" />
+        <el-input v-model="tracePattern" class="adv-input" :placeholder="t('pages.logTimeline.advTraceHint')" />
       </div>
     </el-card>
 
@@ -462,7 +462,6 @@ function clearTrace(): void {
               <span class="card-title">{{ t('pages.logTimeline.listCard') }}</span>
               <el-select
                 v-model="levelFilter"
-                size="small"
                 class="level-select"
                 :placeholder="t('pages.logTimeline.allLevels')"
                 clearable

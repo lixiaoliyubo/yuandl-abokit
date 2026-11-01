@@ -225,7 +225,7 @@ function dateFormat(field: FormFieldConfig): string {
 
       <div class="pane">
         <div class="pane-head">
-          <el-radio-group v-model="activeTab" size="small">
+          <el-radio-group v-model="activeTab">
             <el-radio-button value="preview">{{ t('pages.schemaForm.tabPreview') }}</el-radio-button>
             <el-radio-button value="config">{{ t('pages.schemaForm.tabConfig') }}</el-radio-button>
           </el-radio-group>
@@ -272,7 +272,6 @@ function dateFormat(field: FormFieldConfig): string {
                     <el-input
                       v-if="field.component === 'input'"
                       :model-value="String(getValue(field.prop) ?? '')"
-                      size="small"
                       :placeholder="field.placeholder"
                       @update:model-value="(value: string) => setValue(field.prop, value)"
                     />
@@ -282,7 +281,6 @@ function dateFormat(field: FormFieldConfig): string {
                       :model-value="String(getValue(field.prop) ?? '')"
                       type="textarea"
                       :rows="3"
-                      size="small"
                       :placeholder="field.placeholder"
                       @update:model-value="(value: string) => setValue(field.prop, value)"
                     />
@@ -292,14 +290,12 @@ function dateFormat(field: FormFieldConfig): string {
                       :model-value="jsonText(field.prop)"
                       type="textarea"
                       :rows="4"
-                      size="small"
                       @update:model-value="(value: string) => setJsonText(field.prop, value)"
                     />
 
                     <el-input-number
                       v-else-if="field.component === 'input-number'"
                       :model-value="Number(getValue(field.prop) ?? 0)"
-                      size="small"
                       :step="field.step ?? 1"
                       controls-position="right"
                       @update:model-value="(value: number | undefined) => setValue(field.prop, value ?? 0)"
@@ -314,7 +310,6 @@ function dateFormat(field: FormFieldConfig): string {
                     <el-select
                       v-else-if="field.component === 'select'"
                       :model-value="getValue(field.prop)"
-                      size="small"
                       clearable
                       :placeholder="field.placeholder"
                       @update:model-value="(value: unknown) => setValue(field.prop, value)"
@@ -330,7 +325,6 @@ function dateFormat(field: FormFieldConfig): string {
                     <el-checkbox-group
                       v-else-if="field.component === 'checkbox-group'"
                       :model-value="(getValue(field.prop) as unknown[]) ?? []"
-                      size="small"
                       @update:model-value="(value: unknown) => setValue(field.prop, value)"
                     >
                       <el-checkbox
@@ -345,7 +339,6 @@ function dateFormat(field: FormFieldConfig): string {
                     <el-date-picker
                       v-else-if="field.component === 'date-picker'"
                       :model-value="getValue(field.prop) as string"
-                      size="small"
                       :type="field.dateType ?? 'date'"
                       :value-format="dateFormat(field)"
                       :placeholder="field.placeholder"
@@ -355,7 +348,6 @@ function dateFormat(field: FormFieldConfig): string {
                     <el-time-picker
                       v-else-if="field.component === 'time-picker'"
                       :model-value="getValue(field.prop) as string"
-                      size="small"
                       value-format="HH:mm:ss"
                       :placeholder="field.placeholder"
                       @update:model-value="(value: unknown) => setValue(field.prop, value)"

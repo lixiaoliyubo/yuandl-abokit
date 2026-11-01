@@ -354,9 +354,9 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
             <div class="pane-header">
               <span class="pane-title">{{ t('pages.openApi.endpoints') }}</span>
               <span class="pane-actions">
-                <el-input v-model="keyword" size="small" class="w-180" :placeholder="t('pages.openApi.searchPlaceholder')" clearable />
-                <el-checkbox v-model="hideDeprecated" size="small">{{ t('pages.openApi.hideDeprecated') }}</el-checkbox>
-                <el-checkbox v-model="onlyDeprecated" size="small">{{ t('pages.openApi.onlyDeprecated') }}</el-checkbox>
+                <el-input v-model="keyword" class="w-180" :placeholder="t('pages.openApi.searchPlaceholder')" clearable />
+                <el-checkbox v-model="hideDeprecated">{{ t('pages.openApi.hideDeprecated') }}</el-checkbox>
+                <el-checkbox v-model="onlyDeprecated">{{ t('pages.openApi.onlyDeprecated') }}</el-checkbox>
               </span>
             </div>
           </template>
@@ -414,7 +414,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
             </div>
 
             <div class="detail-tabs">
-              <el-radio-group v-model="detailTab" size="small">
+              <el-radio-group v-model="detailTab">
                 <el-radio-button v-for="tab in DETAIL_TABS" :key="tab.value" :value="tab.value">
                   {{ tab.label }}
                   <template v-if="tab.value === 'params' && selected.parameters.length > 0">({{ selected.parameters.length }})</template>
@@ -490,7 +490,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
         <template #header>
           <div class="pane-header">
             <span class="pane-title">{{ t('pages.openApi.dataModels') }}{{ componentNames.length }}）</span>
-            <el-input v-model="schemaKeyword" size="small" class="w-180" :placeholder="t('pages.openApi.searchModelPlaceholder')" clearable />
+            <el-input v-model="schemaKeyword" class="w-180" :placeholder="t('pages.openApi.searchModelPlaceholder')" clearable />
           </div>
         </template>
         <div class="schema-bar">

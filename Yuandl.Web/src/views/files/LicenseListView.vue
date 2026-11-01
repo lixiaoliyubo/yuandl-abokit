@@ -188,7 +188,6 @@ async function exportCsv(): Promise<void> {
           </el-tag>
           <el-input
             v-model="filterText"
-            size="small"
             clearable
             class="filter-input"
             :placeholder="t('pages.licenseList.filterPlaceholder')"

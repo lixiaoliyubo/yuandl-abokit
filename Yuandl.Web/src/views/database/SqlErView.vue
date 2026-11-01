@@ -12,6 +12,7 @@
 import CodeEditor from '@/components/CodeEditor.vue'
 import { hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
+import { useThemeStore } from '@/stores/theme'
 import {
   parseSqlToEr,
   toMermaidEr,
@@ -24,6 +25,8 @@ import { CopyDocument, Delete, Document, Download, MagicStick } from '@element-p
 defineOptions({ name: 'database-sql-er' })
 
 const { t } = useI18n()
+
+const themeStore = useThemeStore()
 
 /** 示例 DDL：刻意覆盖复合主键、表级外键、内联外键、注释四种写法 */
 const SAMPLE_SQL = `CREATE TABLE \`users\` (
@@ -99,11 +102,14 @@ function columnFlags(row: ErTable['columns'][number]): string[] {
   return flags
 }
 
+/** 渲染令牌防竞态：连续切主题 / 连续点解析时只认最后一次的结果 */
+let renderToken = 0
+
 /**
  * 渲染 Mermaid 图。
  *
  * 🔴 mermaid 的 `initialize` 是全局的，主题只在渲染时读取一次；
- * 深浅色切换后要重新解析一次才能跟上（本页在解析时读取当前主题）。
+ * 主题切换由下方 `watch(themeStore.resolved)` 触发重渲染，本页不依赖「重新解析」。
  */
 async function renderDiagram(): Promise<void> {
   renderError.value = ''
@@ -112,9 +118,12 @@ async function renderDiagram(): Promise<void> {
     return
   }
 
+  const seq = renderToken + 1
+  renderToken = seq
+
   try {
     const mermaid = (await import('mermaid')).default
-    const dark = document.documentElement.classList.contains('dark')
+    const dark = themeStore.isDark
     // 配色全部运行时读 EP 设计 token（缺省回 mermaid 默认），不写死色值；
     // 实体框/表头用主色淡底，关系线用边框色，比 default 主题的素灰更贴近全站风格
     const css = getComputedStyle(document.documentElement)
@@ -143,13 +152,24 @@ async function renderDiagram(): Promise<void> {
       },
     })
     const { svg } = await mermaid.render(`sql-er-${Date.now()}`, mermaidCode.value)
+    if (seq !== renderToken) return
     svgHtml.value = svg
     await nextTick()
   } catch (error) {
+    if (seq !== renderToken) return
     svgHtml.value = ''
     renderError.value = t('pages.sqlEr.renderFailed', { msg: error instanceof Error ? error.message : String(error) })
   }
 }
+
+/** 主题（含同族换色，如 light↔jinqiu）切换后重渲染：mermaid 配色在渲染时读 EP token，换主题即失效 */
+watch(
+  () => themeStore.resolved,
+  async () => {
+    if (!mermaidCode.value) return
+    await renderDiagram()
+  },
+)
 
 /** 解析 SQL 并渲染 */
 async function parseSql(): Promise<void> {
@@ -339,7 +359,7 @@ async function copyMermaid(): Promise<void> {
         <!-- 右：结果 -->
         <div class="pane">
           <div class="pane-head">
-            <el-radio-group v-model="activeTab" size="small">
+            <el-radio-group v-model="activeTab">
               <el-radio-button value="diagram">{{ t('pages.sqlEr.tabDiagram') }}</el-radio-button>
               <el-radio-button value="tables">{{ t('pages.sqlEr.tabTables') }}</el-radio-button>
             </el-radio-group>

@@ -202,7 +202,7 @@ async function save(): Promise<void> {
         <div class="section-title">{{ t('pages.viteConfig.sectionBuild') }}</div>
         <div class="field-row">
           <span class="label">{{ t('pages.viteConfig.buildTarget') }}</span>
-          <el-select v-model="options.buildTarget" class="sel" size="small">
+          <el-select v-model="options.buildTarget" class="sel">
             <el-option v-for="item in targetOptions" :key="item" :label="item" :value="item" />
           </el-select>
           <el-checkbox v-model="options.sourcemap">{{ t('pages.viteConfig.sourcemap') }}</el-checkbox>
@@ -210,7 +210,7 @@ async function save(): Promise<void> {
         </div>
         <div v-if="options.manualChunks" class="field-row">
           <span class="label">{{ t('pages.viteConfig.chunks') }}</span>
-          <el-checkbox-group v-model="options.chunks" size="small">
+          <el-checkbox-group v-model="options.chunks">
             <el-checkbox v-for="item in chunkOptions" :key="item.key" :value="item.key">
               {{ t(item.labelKey) }}
             </el-checkbox>

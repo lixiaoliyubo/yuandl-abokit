@@ -206,7 +206,7 @@ function confirm(): void {
         {{ t("pages.apiClientCurl.clear") }}
       </el-button>
       <span class="curl-import__spacer" />
-      <el-radio-group v-model="overlay" size="small">
+      <el-radio-group v-model="overlay">
         <el-radio-button :value="true" :disabled="!hasRequest">
           {{ t("pages.apiClientCurl.targetOverlay") }}
         </el-radio-button>

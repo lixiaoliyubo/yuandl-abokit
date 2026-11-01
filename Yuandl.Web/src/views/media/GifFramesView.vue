@@ -257,7 +257,7 @@ async function reveal(path: string): Promise<void> {
         <div class="toolbar">
           
           
-          <el-radio-group v-model="activeTab" size="small" class="tabs">
+          <el-radio-group v-model="activeTab" class="tabs">
             <el-radio-button value="split">{{ t('pages.gifFrames.tabSplit') }}</el-radio-button>
             <el-radio-button value="compose">{{ t('pages.gifFrames.tabCompose') }}</el-radio-button>
           </el-radio-group>
@@ -290,7 +290,6 @@ async function reveal(path: string): Promise<void> {
           <span class="label">{{ t('pages.gifFrames.rangeFrom') }}</span>
           <el-input-number
             v-model="fromFrame"
-            size="small"
             :min="1"
             :max="gifInfo?.totalFrames ?? 1"
             controls-position="right"
@@ -299,7 +298,6 @@ async function reveal(path: string): Promise<void> {
           <span class="label">{{ t('pages.gifFrames.rangeTo') }}</span>
           <el-input-number
             v-model="toFrame"
-            size="small"
             :min="0"
             :max="gifInfo?.totalFrames ?? 0"
             controls-position="right"

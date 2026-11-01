@@ -259,16 +259,16 @@ function copyIssueLine(): void {
     <el-card shadow="never" class="bar">
       <div class="bar-row">
         <span class="bar-label">{{ t('pages.yamlFormat.labelIndent') }}</span>
-        <el-radio-group v-model="options.indent" size="small">
+        <el-radio-group v-model="options.indent">
           <el-radio-button :value="2">{{ t('pages.yamlFormat.indent2') }}</el-radio-button>
           <el-radio-button :value="4">{{ t('pages.yamlFormat.indent4') }}</el-radio-button>
         </el-radio-group>
 
-        <el-checkbox v-model="options.keepComments" size="small">{{ t('pages.yamlFormat.optKeepComments') }}</el-checkbox>
-        <el-checkbox v-model="options.dropDocStart" size="small">{{ t('pages.yamlFormat.optDropDocStart') }}</el-checkbox>
+        <el-checkbox v-model="options.keepComments">{{ t('pages.yamlFormat.optKeepComments') }}</el-checkbox>
+        <el-checkbox v-model="options.dropDocStart">{{ t('pages.yamlFormat.optDropDocStart') }}</el-checkbox>
         <template v-if="!options.keepComments">
-          <el-checkbox v-model="options.forceQuotes" size="small">{{ t('pages.yamlFormat.optForceQuotes') }}</el-checkbox>
-          <el-radio-group v-model="options.quotes" size="small">
+          <el-checkbox v-model="options.forceQuotes">{{ t('pages.yamlFormat.optForceQuotes') }}</el-checkbox>
+          <el-radio-group v-model="options.quotes">
             <el-radio-button value="'">{{ t('pages.yamlFormat.quoteSingle') }}</el-radio-button>
             <el-radio-button value='"'>{{ t('pages.yamlFormat.quoteDouble') }}</el-radio-button>
           </el-radio-group>

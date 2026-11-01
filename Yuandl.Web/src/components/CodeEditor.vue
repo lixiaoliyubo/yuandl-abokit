@@ -49,6 +49,7 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { tags as t } from '@lezer/highlight'
 import type { KeyBinding } from '@codemirror/view'
+import { useKindGuard } from '@/composables/useKindGuard'
 import { loadLanguage, type CodeLanguage } from '@/utils/codeLanguages'
 import { registerCodeEditorView, unregisterCodeEditorView } from '@/utils/cmRegistry'
 import '@/styles/code-editor.scss'
@@ -97,6 +98,25 @@ const extraKeymapCompartment = new Compartment()
 /** 语言异步加载的竞态令牌：连续切语言时只认最后一次 */
 let languageToken = 0
 
+const { guard: guardKind, reset: resetKindGuard } = useKindGuard()
+
+let kindCheckTimer: number | undefined
+
+/**
+ * 内容类型错配提示（防抖 600ms）。
+ *
+ * 场景：把 HTML 粘进 JS 格式化器、把 SQL 粘进 JSON 工具 —— 至少给一句人话提示，
+ * 而不是只让解析器抛语法错误。**只提示不阻断**：识别是启发式的，
+ * 误判时用户照常继续输入即可；同一「语言 + 检测类型」组合只提示一次。
+ */
+function scheduleKindCheck(text: string): void {
+  if (props.readonly || props.decorative || !props.language) return
+  window.clearTimeout(kindCheckTimer)
+  kindCheckTimer = window.setTimeout(() => {
+    if (props.language) guardKind(text, props.language)
+  }, 600)
+}
+
 /**
  * token 配色（颜色本体在 styles/code-editor.scss 里，靠 CSS 类区分明暗）。
  * 覆盖 CJK 场景常见 token：关键字/字符串/数字/注释/函数/类型/属性/变量/运算符。
@@ -130,6 +150,8 @@ function lineNumberExtensions(show: boolean): Extension {
 async function applyLanguage(language: CodeLanguage | null): Promise<void> {
   languageToken += 1
   const token = languageToken
+  // 换语言后重新允许提示（同一份内容在新工具里仍可能是不匹配的）
+  resetKindGuard()
   // null = 纯文本：不加载任何语言包，也清掉上一门语言的高亮
   if (!language) {
     if (view && token === languageToken) {
@@ -187,7 +209,9 @@ onMounted(() => {
       extraCompartment.of(props.extraExtensions ?? []),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
-          emit('update:modelValue', update.state.doc.toString())
+          const text = update.state.doc.toString()
+          emit('update:modelValue', text)
+          scheduleKindCheck(text)
         }
       }),
     ],
@@ -199,6 +223,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.clearTimeout(kindCheckTimer)
   if (view) {
     unregisterCodeEditorView(view.dom)
     view.destroy()

@@ -160,7 +160,8 @@ const deviceCpuText = computed(() =>
     : "",
 );
 
-const outputArea = ref<HTMLTextAreaElement | null>(null);
+// el-input（textarea 形态）实例（只用到暴露的内部原生 textarea）
+const outputArea = ref<{ textarea: HTMLTextAreaElement } | null>(null);
 
 // ---------------------------------------------------------------- 工具
 function showError(cause: unknown): void {
@@ -242,8 +243,8 @@ async function loadIcon(app: AdbApkPayload): Promise<void> {
 /** 输出日志自动滚到底（旧 VM 的 TextChanged → ScrollToEnd） */
 async function scrollOutputToEnd(): Promise<void> {
   await nextTick();
-  const el = outputArea.value;
-  if (el) el.scrollTop = el.scrollHeight;
+  const native = outputArea.value?.textarea;
+  if (native) native.scrollTop = native.scrollHeight;
 }
 
 // ---------------------------------------------------------------- 事件订阅
@@ -893,7 +894,7 @@ async function onAppAction(
             }}</el-button>
           </div>
           <div class="field-label">{{ t("pages.adb.labelPhoneFilePath") }}</div>
-          <el-input v-model="form.phoneFilePath" size="small" />
+          <el-input v-model="form.phoneFilePath" />
           <div class="row">
             <el-button size="small" @click="onPushFile">{{
               t("pages.adb.btnPush")
@@ -923,7 +924,6 @@ async function onAppAction(
           <div class="panel-title">{{ t("pages.adb.panelShell") }}</div>
           <el-input
             v-model="form.shellCommand"
-            size="small"
             @keyup.enter="onExecuteShell"
           />
           <div class="row">
@@ -1074,13 +1074,15 @@ async function onAppAction(
     <!-- 输出日志 -->
     <div class="output-box">
       <div class="panel-title">{{ t("pages.adb.outputTitle") }}</div>
-      <textarea
+      <el-input
         ref="outputArea"
+        type="textarea"
         class="output-text"
-        :value="outputLog"
+        :model-value="outputLog"
         readonly
+        resize="none"
         spellcheck="false"
-      ></textarea>
+      />
     </div>
 
     <!-- 设备详情（旧 DeviceDetailWindow 的等价对话框） -->
@@ -1282,7 +1284,7 @@ async function onAppAction(
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
   padding: 10px;
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
 }
 .panel-title {
   font-weight: 600;
@@ -1388,17 +1390,22 @@ async function onAppAction(
   display: flex;
   flex-direction: column;
 
+  // el-textarea 容器（class 落在 .el-textarea 根上），内部样式 :deep 下探；
+  // 终端配色保留，边框/焦点动画交给全局输入控件层
   .output-text {
     flex: 1;
-    resize: none;
-    border: none;
-    outline: none;
-    background: var(--yd-term-bg);
-    color: var(--yd-term-text);
-    font-family: var(--yd-font-mono);
-    font-size: var(--yd-font-xs);
-    padding: 6px;
-    border-radius: 4px;
+    min-height: 0;
+
+    :deep(.el-textarea__inner) {
+      height: 100%;
+      min-height: 0;
+      background: var(--yd-term-bg);
+      color: var(--yd-term-text);
+      font-family: var(--yd-font-mono);
+      font-size: var(--yd-font-xs);
+      padding: 6px;
+      border-radius: 4px;
+    }
   }
 }
 .detail-grid {

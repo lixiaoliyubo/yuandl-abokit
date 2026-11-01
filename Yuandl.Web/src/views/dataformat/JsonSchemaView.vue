@@ -232,19 +232,18 @@ const sortedErrors = computed(() => {
         </el-radio-group>
 
         <template v-if="mode === 'generate'">
-          <el-checkbox v-model="options.allRequired" size="small">{{ t('pages.jsonSchema.allRequired') }}</el-checkbox>
-          <el-checkbox v-model="options.inferEnum" size="small">{{ t('pages.jsonSchema.inferEnum') }}</el-checkbox>
+          <el-checkbox v-model="options.allRequired">{{ t('pages.jsonSchema.allRequired') }}</el-checkbox>
+          <el-checkbox v-model="options.inferEnum">{{ t('pages.jsonSchema.inferEnum') }}</el-checkbox>
           <el-input-number
             v-if="options.inferEnum"
             v-model="options.enumLimit"
             :min="2"
             :max="32"
-            size="small"
             controls-position="right"
             class="w-100"
           />
           <span class="bar-label">{{ t('pages.jsonSchema.arrayScan') }}</span>
-          <el-input-number v-model="options.arrayScanLimit" :min="1" :max="5000" size="small" controls-position="right" class="w-110" />
+          <el-input-number v-model="options.arrayScanLimit" :min="1" :max="5000" controls-position="right" class="w-110" />
         </template>
 
         <div class="bar-actions">

@@ -187,7 +187,7 @@ onMounted(() => {
       <div class="filter-rows">
         <div class="row">
           <span class="lb">{{ t('pages.eventLog.log') }}</span>
-          <el-radio-group v-model="logName" size="small" @change="onLogChange">
+          <el-radio-group v-model="logName" @change="onLogChange">
             <el-radio-button v-for="item in LOGS" :key="item.name" :value="item.name">
               {{ t(`pages.eventLog.${item.key}`) }}
             </el-radio-button>
@@ -203,7 +203,7 @@ onMounted(() => {
         </div>
         <div class="row">
           <span class="lb">{{ t('pages.eventLog.levels') }}</span>
-          <el-checkbox-group v-model="levels" size="small">
+          <el-checkbox-group v-model="levels">
             <el-checkbox v-for="item in LEVELS" :key="item.value" :value="item.value">
               {{ t(`pages.eventLog.${item.key}`) }}
             </el-checkbox>
@@ -211,9 +211,9 @@ onMounted(() => {
         </div>
         <div class="row">
           <span class="lb">{{ t('pages.eventLog.source') }}</span>
-          <el-input v-model="source" size="small" :placeholder="t('pages.eventLog.sourcePlaceholder')" class="grow" />
+          <el-input v-model="source" :placeholder="t('pages.eventLog.sourcePlaceholder')" class="grow" />
           <span class="lb">{{ t('pages.eventLog.keywords') }}</span>
-          <el-input v-model="keywords" size="small" :placeholder="t('pages.eventLog.keywordsPlaceholder')" class="grow" />
+          <el-input v-model="keywords" :placeholder="t('pages.eventLog.keywordsPlaceholder')" class="grow" />
         </div>
         <div class="row">
           <span class="lb">{{ t('pages.eventLog.since') }}</span>
@@ -224,7 +224,7 @@ onMounted(() => {
             :placeholder="sinceText"
             class="date"
           />
-          <el-checkbox v-model="sinceEnabled" size="small">{{ t('pages.eventLog.since') }}</el-checkbox>
+          <el-checkbox v-model="sinceEnabled">{{ t('pages.eventLog.since') }}</el-checkbox>
           <span class="grow"></span>
           <el-button size="small" type="primary" :loading="busy" :disabled="!nativeAvailable" :icon="Search" @click="runQuery(1)">
             {{ busy ? t('pages.eventLog.querying') : t('pages.eventLog.query') }}

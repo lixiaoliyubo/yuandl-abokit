@@ -185,13 +185,13 @@ const compareText = computed(() =>
     <el-card shadow="never" class="bar">
       <div class="bar-row">
         <span class="bar-label">{{ t('pages.encodingDetect.sectionLabel') }}</span>
-        <el-radio-group v-model="separator" size="small">
+        <el-radio-group v-model="separator">
           <el-radio-button value="blank">{{ t('pages.encodingDetect.separatorBlank') }}</el-radio-button>
           <el-radio-button value="line">{{ t('pages.encodingDetect.separatorLine') }}</el-radio-button>
           <el-radio-button value="comma">{{ t('pages.encodingDetect.separatorComma') }}</el-radio-button>
         </el-radio-group>
 
-        <el-checkbox v-model="onlySuspicious" size="small">{{ t('pages.encodingDetect.onlySuspicious') }}</el-checkbox>
+        <el-checkbox v-model="onlySuspicious">{{ t('pages.encodingDetect.onlySuspicious') }}</el-checkbox>
 
         <div class="bar-actions">
           <el-button size="small" :icon="Document" @click="loadDemo">{{ t('pages.encodingDetect.demo') }}</el-button>
@@ -257,14 +257,13 @@ const compareText = computed(() =>
             }}</span>
             <span class="pane-actions">
               <span class="mini-label">{{ t('pages.encodingDetect.compareDecode') }}</span>
-              <el-select v-model="compareEncoding" size="small" class="w-140">
+              <el-select v-model="compareEncoding" class="w-140">
                 <el-option v-for="item in ENCODINGS" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
               <el-input-number
                 v-model="compareIndex"
                 :min="0"
                 :max="Math.max(0, results.length - 1)"
-                size="small"
                 controls-position="right"
                 class="w-90"
               />

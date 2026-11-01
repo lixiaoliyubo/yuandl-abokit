@@ -264,14 +264,14 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
   <div class="md-table" v-drop-load="dropLoad">
     <el-card shadow="never" class="bar">
       <div class="bar-row">
-        <el-radio-group v-model="sourceMode" size="small">
+        <el-radio-group v-model="sourceMode">
           <el-radio-button value="delimited">{{ t('pages.mdTable.sourceDelimited') }}</el-radio-button>
           <el-radio-button value="markdown">{{ t('pages.mdTable.sourceMarkdown') }}</el-radio-button>
         </el-radio-group>
 
         <template v-if="sourceMode === 'delimited'">
           <span class="bar-label">{{ t('pages.mdTable.delimiterLabel') }}</span>
-          <el-radio-group v-model="delimiter" size="small">
+          <el-radio-group v-model="delimiter">
             <el-radio-button value="\t">Tab</el-radio-button>
             <el-radio-button value=",">{{ t('pages.mdTable.delimiterComma') }}</el-radio-button>
             <el-radio-button value=";">{{ t('pages.mdTable.delimiterSemicolon') }}</el-radio-button>
@@ -279,10 +279,10 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
           </el-radio-group>
         </template>
 
-        <el-checkbox v-model="options.headerRow" size="small">{{ t('pages.mdTable.headerRow') }}</el-checkbox>
-        <el-checkbox v-model="options.pad" size="small">{{ t('pages.mdTable.padColumns') }}</el-checkbox>
-        <el-checkbox v-model="options.escapePipe" size="small">{{ t('pages.mdTable.escapePipe') }}</el-checkbox>
-        <el-checkbox v-model="options.leadingPipe" size="small">{{ t('pages.mdTable.leadingPipe') }}</el-checkbox>
+        <el-checkbox v-model="options.headerRow">{{ t('pages.mdTable.headerRow') }}</el-checkbox>
+        <el-checkbox v-model="options.pad">{{ t('pages.mdTable.padColumns') }}</el-checkbox>
+        <el-checkbox v-model="options.escapePipe">{{ t('pages.mdTable.escapePipe') }}</el-checkbox>
+        <el-checkbox v-model="options.leadingPipe">{{ t('pages.mdTable.leadingPipe') }}</el-checkbox>
 
         <div class="bar-actions">
           <el-button size="small" :icon="Document" @click="loadDemo('simple')">{{ t('pages.mdTable.demo') }}</el-button>
@@ -325,7 +325,6 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
             </span>
             <el-radio-group
               :model-value="aligns[index] ?? options.align"
-              size="small"
               @update:model-value="(value: string | number | boolean | undefined) => setColumnAlign(index, value as ColumnAlign)"
             >
               <el-radio-button v-for="align in alignOptions" :key="align" :value="align">
@@ -381,7 +380,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
                 {{ t('pages.mdTable.lineCount', { count: output.split('\n').length }) }}
               </el-tag>
               <!-- UX 方案 #6：结果 / 预览切换（预览从独立卡片并入结果栏） -->
-              <el-radio-group v-model="resultView" size="small">
+              <el-radio-group v-model="resultView">
                 <el-radio-button value="result">{{ t('pages.mdTable.viewResult') }}</el-radio-button>
                 <el-radio-button value="preview" :disabled="!hasOutput">{{ t('pages.mdTable.viewPreview') }}</el-radio-button>
               </el-radio-group>

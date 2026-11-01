@@ -339,7 +339,7 @@ function formatSize(size: number): string {
           </el-button>
         </div>
         <div class="row">
-          <el-checkbox :model-value="compareOn" size="small" @change="toggleCompare">
+          <el-checkbox :model-value="compareOn" @change="toggleCompare">
             {{ compareOn && fileB ? t('pages.hexViewer.compareOn') : t('pages.hexViewer.compare') }}
           </el-checkbox>
           <span v-if="compareOn && fileB" class="file-path file-path-sm">{{ fileB.path }}</span>
@@ -524,7 +524,7 @@ function formatSize(size: number): string {
   overflow: auto;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
 }
 
 .hex-inner {

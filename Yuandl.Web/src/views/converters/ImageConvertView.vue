@@ -265,7 +265,7 @@ const visibleResults = computed(() =>
     <el-card shadow="never">
       <div class="toolbar">
         <span class="label">{{ t('pages.imageConvert.targetFormat') }}</span>
-        <el-radio-group v-model="target" size="small">
+        <el-radio-group v-model="target">
           <el-radio-button v-for="f in FORMATS" :key="f.value" :value="f.value">{{ f.label }}</el-radio-button>
         </el-radio-group>
 
@@ -307,7 +307,7 @@ const visibleResults = computed(() =>
               }) }}
             </template>
           </span>
-          <el-checkbox v-model="skipSameFormat" size="small">{{ t('pages.imageConvert.hideSameFormat') }}</el-checkbox>
+          <el-checkbox v-model="skipSameFormat">{{ t('pages.imageConvert.hideSameFormat') }}</el-checkbox>
         </div>
       </template>
 

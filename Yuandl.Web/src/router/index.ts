@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
@@ -74,6 +75,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'encodingCharCode', icon: 'Cpu' },
   },
   {
+    // Unicode 编码转换：任意两种口径（转义 / 实体 / URL / 字节）双向互转
+    path: '/encoding/unicode-convert',
+    name: 'encoding-unicode-convert',
+    component: () => import('@/views/encoding/UnicodeConvertView.vue'),
+    meta: { titleKey: 'encodingUnicodeConvert', icon: 'Switch' },
+  },
+  {
     // 乱码修复（UTF-8 ↔ GBK 误读还原）/ 编码互转 / BOM / 字节透视
     path: '/encoding/fix',
     name: 'encoding-fix',
@@ -92,6 +100,13 @@ const routes: RouteRecordRaw[] = [
     name: 'encoding-certificate',
     component: () => import('@/views/encoding/CertificateView.vue'),
     meta: { titleKey: 'encodingCertificate', icon: 'Postcard' },
+  },
+  {
+    // 本地开发证书颁发中心：自签根 CA + 签发多域名服务器证书 + 装信任 + 导出
+    path: '/encoding/dev-cert',
+    name: 'encoding-dev-cert',
+    component: () => import('@/views/encoding/DevCertCenterView.vue'),
+    meta: { titleKey: 'encodingDevCert', icon: 'Postcard' },
   },
   {
     // RSA / ECDSA 签名验证：密钥对/签名/验签全在宿主（native.Signature*），自动试常见填充
@@ -776,6 +791,41 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'dataformatBoxShadow', icon: 'Grid' },
   },
   {
+    // clip-path 形状裁剪：拖顶点编辑多边形 + 圆形/椭圆/内缩/path，输出 CSS、Tailwind、SVG
+    path: '/dataformat/clip-path',
+    name: 'dataformat-clip-path',
+    component: () => import('@/views/dataformat/CssClipPathView.vue'),
+    meta: { titleKey: 'dataformatClipPath', icon: 'Crop' },
+  },
+  {
+    // 毛玻璃效果生成器：backdrop-filter 磨砂玻璃卡片，预览与复制同源
+    path: '/dataformat/glass',
+    name: 'dataformat-glass',
+    component: () => import('@/views/dataformat/CssGlassView.vue'),
+    meta: { titleKey: 'dataformatGlass', icon: 'MagicStick' },
+  },
+  {
+    // 文字阴影生成器：多层 text-shadow + 预设，与阴影生成器同构
+    path: '/dataformat/text-shadow',
+    name: 'dataformat-text-shadow',
+    component: () => import('@/views/dataformat/TextShadowView.vue'),
+    meta: { titleKey: 'dataformatTextShadow', icon: 'EditPen' },
+  },
+  {
+    // 调色板生成器：主色派生明度色阶与和谐配色，输出 CSS 变量 / SCSS / Tailwind / JSON
+    path: '/dataformat/palette',
+    name: 'dataformat-palette',
+    component: () => import('@/views/dataformat/PaletteView.vue'),
+    meta: { titleKey: 'dataformatPalette', icon: 'Brush' },
+  },
+  {
+    // CSS 按钮生成器：外观 + hover/active 效果可视化调参，预览是真按钮
+    path: '/dataformat/css-button',
+    name: 'dataformat-css-button',
+    component: () => import('@/views/dataformat/CssButtonView.vue'),
+    meta: { titleKey: 'dataformatCssButton', icon: 'Pointer' },
+  },
+  {
     // HTML → Markdown：turndown + GFM 动态 import，可交接给 Markdown 编辑器
     path: '/dataformat/html-to-md',
     name: 'dataformat-html-to-md',
@@ -1346,6 +1396,27 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'managementDepTree', icon: 'Share' },
   },
   {
+    // .NET 程序集查看器（附录 B-4）：MetadataReader 只读解析，不加载不执行
+    path: '/management/assembly-inspect',
+    name: 'management-assembly-inspect',
+    component: () => import('@/views/files/AssemblyInspectView.vue'),
+    meta: { titleKey: 'managementAssemblyInspect', icon: 'Box' },
+  },
+  {
+    // Windows 防火墙规则管理（B-14）：FwPolicy2 COM 在宿主，普通用户可读、写需管理员
+    path: '/management/firewall',
+    name: 'management-firewall',
+    component: () => import('@/views/system/FirewallView.vue'),
+    meta: { titleKey: 'managementFirewall', icon: 'Lock' },
+  },
+  {
+    // IIS 站点 / 应用池管理（B-10）：Microsoft.Web.Administration 在宿主；未装 IIS 降级引导
+    path: '/management/iis',
+    name: 'management-iis',
+    component: () => import('@/views/system/IisView.vue'),
+    meta: { titleKey: 'managementIis', icon: 'Server' },
+  },
+  {
     // 敏感信息扫描（#54）：指纹规则 + 熵检测，输出只含掩码
     path: '/management/secret-scan',
     name: 'management-secret-scan',
@@ -1381,15 +1452,28 @@ const routes: RouteRecordRaw[] = [
   },
 ]
 
-// 🔴 UX 方案 #3 评审结论（2026-10-30）：重启后**停在首页**。
-//    hash 路由会把上次路径留在 URL 里（WebView2 重启 / F5 都会带上），
-//    不清掉的话「恢复 tab 记录但不激活」就落空 —— 启动即回到旧页。
+// 🔴 UX 方案 #3 评审结论（2026-10-30）：**冷启动**停在首页；2026-10-31 用户补充：
+//    应用内刷新（F5 / 右键「重新加载」）必须**留在当前页**，不能跳回首页。
+//    两种场景用 sessionStorage 哨兵区分：会话里已有哨兵 = 本次是页面刷新 →
+//    保留 hash（初始导航直接落在原页）；没有哨兵 = 冷启动（WebView2 重启）→
+//    清掉 hash 落首页（tab 列表已持久化，用户点 tab 即回原页）。
+//    sessionStorage 恰好「页面重载存活、进程退出清空」，就是这个分界线。
 //    ⚠️ 必须放在 `createRouter` **之前**：CDP 实测工厂调用会立刻把当前
 //    URL 写进 history.state，放在其后只清 URL 时 state 里已快照旧路由，
 //    初始导航仍按 state 跳回旧页 —— 补丁等于白打。
-//    replaceState 不产生历史记录、不触发导航；tab 列表已持久化，
-//    用户点 tab 即回原页，不受影响。
-if (typeof window !== 'undefined' && window.location.hash && window.location.hash !== '#/') {
+//    replaceState 不产生历史记录、不触发导航。
+const SESSION_ALIVE_KEY = 'yd-session-alive'
+const isPageReload =
+  typeof window !== 'undefined' && window.sessionStorage.getItem(SESSION_ALIVE_KEY) === '1'
+if (typeof window !== 'undefined') {
+  window.sessionStorage.setItem(SESSION_ALIVE_KEY, '1')
+}
+if (
+  typeof window !== 'undefined' &&
+  !isPageReload &&
+  window.location.hash &&
+  window.location.hash !== '#/'
+) {
   window.history.replaceState(null, '', window.location.pathname + window.location.search)
 }
 
@@ -1487,12 +1571,22 @@ router.afterEach(() => {
   window.clearTimeout(routeLoadingShowTimer)
   if (!routeLoading.value) return
 
-  // 已显示的骨架保证最短展示时长，避免闪现
+  // 🔴 骨架屏必须盖到新页面**挂载完成之后**再收：导航确认后 Vue 才同步渲染
+  //    新组件，重页面的首次挂载（CodeMirror / Vditor / mermaid 初始化）会阻塞
+  //    主线程几十到几百毫秒 —— 旧逻辑在 afterEach 就安排收骨架，挂载卡顿期
+  //    没有任何加载反馈，用户感知为「切页卡住」。nextTick 等渲染 flush（含
+  //    挂载）走完，双 rAF 再等新页真正上屏一帧，最后补足最短展示时长。
   const elapsed = Date.now() - routeLoadingStartedAt
   const remain = Math.max(0, ROUTE_LOADING_MIN_MS - elapsed)
-  window.setTimeout(() => {
-    routeLoading.value = false
-  }, remain)
+  void nextTick(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.setTimeout(() => {
+          routeLoading.value = false
+        }, remain)
+      })
+    })
+  })
 })
 
 /**

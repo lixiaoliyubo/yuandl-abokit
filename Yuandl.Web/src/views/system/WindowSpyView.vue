@@ -190,10 +190,10 @@ onMounted(() => {
         
         <div class="toolbar-actions">
           <el-input v-model="keyword" class="search" :placeholder="t('pages.windowSpy.search')" clearable />
-          <el-checkbox v-model="includeInvisible" size="small" @change="refresh">
+          <el-checkbox v-model="includeInvisible" @change="refresh">
             {{ t('pages.windowSpy.includeInvisible') }}
           </el-checkbox>
-          <el-checkbox v-model="includeNoise" size="small" @change="refresh">
+          <el-checkbox v-model="includeNoise" @change="refresh">
             {{ t('pages.windowSpy.includeNoise') }}
           </el-checkbox>
           <el-button size="small" :loading="picking" :icon="FolderOpened" @click="pickWindow">
@@ -337,7 +337,7 @@ onMounted(() => {
             <div class="card-head">
               <span class="card-title">{{ t('pages.windowSpy.treeCard') }}</span>
               <div class="head-right">
-                <el-select v-model="maxDepth" size="small" class="depth-select" @change="reloadChildren">
+                <el-select v-model="maxDepth" class="depth-select" @change="reloadChildren">
                   <el-option :label="t('pages.windowSpy.depth1')" :value="1" />
                   <el-option :label="t('pages.windowSpy.depth3')" :value="3" />
                   <el-option :label="t('pages.windowSpy.depth6')" :value="6" />

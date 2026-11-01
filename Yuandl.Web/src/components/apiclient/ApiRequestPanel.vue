@@ -617,7 +617,6 @@ function pickClientCertFile(): void {
         <template #label>Body</template>
         <el-radio-group
           :model-value="activeRequestBodyKind"
-          size="small"
           class="body-kinds"
           @change="(value: string | number | boolean | undefined) => onBodyKindChange(value as BodyKind)"
         >
@@ -637,7 +636,7 @@ function pickClientCertFile(): void {
         <!-- raw -->
         <div v-if="activeRequestBodyKind === 'raw'" class="raw-block">
           <div class="grid-head">
-            <el-input v-model="request.contentType" size="small" class="content-type" placeholder="Content-Type" @input="emit('dirty')" />
+            <el-input v-model="request.contentType" class="content-type" placeholder="Content-Type" @input="emit('dirty')" />
             <el-dropdown v-if="variables.length > 0" trigger="click" @command="(name: string) => insertVariable(name, 'raw')">
               <el-button link type="primary" size="small" :icon="Plus">{{
                 t('pages.apiClientRequest.btnInsertVariable')
@@ -851,7 +850,7 @@ function pickClientCertFile(): void {
         <template #label>Auth</template>
         <div class="auth-block">
           <div class="grid-section"><span>{{ t('pages.apiClientRequest.authScheme') }}</span></div>
-          <el-radio-group :model-value="authKind" size="small" @change="(v: string | number | boolean | undefined) => onAuthKindChange(v as AuthKind)">
+          <el-radio-group :model-value="authKind" @change="(v: string | number | boolean | undefined) => onAuthKindChange(v as AuthKind)">
             <el-radio-button v-for="item in AUTH_KINDS" :key="item.value" :value="item.value">{{
               t(item.labelKey)
             }}</el-radio-button>
@@ -865,7 +864,6 @@ function pickClientCertFile(): void {
               <el-input
                 v-model="request.auth.token"
                 class="mono"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.authTokenPlaceholder')"
                 @input="emit('dirty')"
               />
@@ -876,11 +874,11 @@ function pickClientCertFile(): void {
           <div v-else-if="authKind === 'basic'" class="auth-fields">
             <label class="field">
               <span>{{ t('pages.apiClientRequest.authUsername') }}</span>
-              <el-input v-model="request.auth.username" size="small" @input="emit('dirty')" />
+              <el-input v-model="request.auth.username" @input="emit('dirty')" />
             </label>
             <label class="field">
               <span>{{ t('pages.apiClientRequest.authPassword') }}</span>
-              <el-input v-model="request.auth.password" size="small" type="password" show-password @input="emit('dirty')" />
+              <el-input v-model="request.auth.password" type="password" show-password @input="emit('dirty')" />
             </label>
             <p class="auth-hint">{{ t('pages.apiClientRequest.authBasicHint') }}</p>
           </div>
@@ -889,20 +887,19 @@ function pickClientCertFile(): void {
           <div v-else-if="authKind === 'apikey'" class="auth-fields">
             <label class="field">
               <span>{{ t('pages.apiClientRequest.authKeyName') }}</span>
-              <el-input v-model="request.auth.key" size="small" placeholder="X-Api-Key" @input="emit('dirty')" />
+              <el-input v-model="request.auth.key" placeholder="X-Api-Key" @input="emit('dirty')" />
             </label>
             <label class="field">
               <span>{{ t('pages.apiClientRequest.placeholderValue') }}</span>
               <el-input
                 v-model="request.auth.value"
-                size="small"
                 :placeholder="t('pages.apiClientRequest.placeholderValuePlaceholder')"
                 @input="emit('dirty')"
               />
             </label>
             <label class="field field--switch">
               <span>{{ t('pages.apiClientRequest.authPutTo') }}</span>
-              <el-radio-group v-model="request.auth.addTo" size="small" @change="emit('dirty')">
+              <el-radio-group v-model="request.auth.addTo" @change="emit('dirty')">
                 <el-radio-button value="header">{{
                   t('pages.apiClientRequest.authPutToHeader')
                 }}</el-radio-button>
@@ -975,7 +972,6 @@ function pickClientCertFile(): void {
               :min="100"
               :max="600000"
               :step="1000"
-              size="small"
               controls-position="right"
               @change="emit('dirty')"
             />
@@ -986,7 +982,6 @@ function pickClientCertFile(): void {
               v-model="request.options.maxRedirects"
               :min="0"
               :max="50"
-              size="small"
               controls-position="right"
               :disabled="request.options.followRedirects === false"
               @change="emit('dirty')"
@@ -1007,15 +1002,15 @@ function pickClientCertFile(): void {
 
           <label class="field field--wide">
             <span>{{ t('pages.apiClientRequest.optProxy') }}</span>
-            <el-input v-model="request.options.proxyUrl" size="small" placeholder="socks5://127.0.0.1:1080" @input="emit('dirty')" />
+            <el-input v-model="request.options.proxyUrl" placeholder="socks5://127.0.0.1:1080" @input="emit('dirty')" />
           </label>
           <label class="field">
             <span>{{ t('pages.apiClientRequest.optProxyUser') }}</span>
-            <el-input v-model="request.options.proxyUserName" size="small" @input="emit('dirty')" />
+            <el-input v-model="request.options.proxyUserName" @input="emit('dirty')" />
           </label>
           <label class="field">
             <span>{{ t('pages.apiClientRequest.optProxyPassword') }}</span>
-            <el-input v-model="request.options.proxyPassword" size="small" type="password" show-password @input="emit('dirty')" />
+            <el-input v-model="request.options.proxyPassword" type="password" show-password @input="emit('dirty')" />
           </label>
 
           <label class="field field--wide">
@@ -1040,7 +1035,6 @@ function pickClientCertFile(): void {
             <span>{{ t('pages.apiClientRequest.optClientCertPassword') }}</span>
             <el-input
               v-model="request.options.clientCertificatePassword"
-              size="small"
               type="password"
               show-password
               @input="emit('dirty')"

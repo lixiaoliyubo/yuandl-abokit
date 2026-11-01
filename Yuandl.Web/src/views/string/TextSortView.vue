@@ -357,7 +357,6 @@ const previewNote = computed(() => {
           :min="0"
           :max="99999"
           :step="1"
-          size="small"
           controls-position="right"
           class="w-100"
         />
@@ -440,7 +439,7 @@ const previewNote = computed(() => {
           </div>
         </template>
         <div class="tab-bar">
-          <el-radio-group v-model="activeTab" size="small">
+          <el-radio-group v-model="activeTab">
             <el-radio-button value="result">{{ t('pages.textSort.tabResult') }}</el-radio-button>
             <el-radio-button value="stats">{{ t('pages.textSort.tabStats') }}</el-radio-button>
             <el-radio-button value="freq">{{ t('pages.textSort.tabFreq') }}</el-radio-button>
@@ -487,12 +486,12 @@ const previewNote = computed(() => {
 
         <div v-else-if="activeTab === 'freq'" class="scroll-body">
           <div class="tool-row">
-            <el-radio-group v-model="freqUnit" size="small">
+            <el-radio-group v-model="freqUnit">
               <el-radio-button value="line">{{ t('pages.textSort.freqUnitLine') }}</el-radio-button>
               <el-radio-button value="word">{{ t('pages.textSort.freqUnitWord') }}</el-radio-button>
               <el-radio-button value="char">{{ t('pages.textSort.freqUnitChar') }}</el-radio-button>
             </el-radio-group>
-            <el-checkbox v-if="freqUnit !== 'char'" v-model="freqIgnoreCase" size="small">{{ t('pages.textSort.freqIgnoreCase') }}</el-checkbox>
+            <el-checkbox v-if="freqUnit !== 'char'" v-model="freqIgnoreCase">{{ t('pages.textSort.freqIgnoreCase') }}</el-checkbox>
             <template v-if="freqUnit === 'word'">
               <span class="tool-label">{{ t('pages.textSort.freqLabelSeparator') }}</span>
               <el-input v-model="freqSplitChars" class="w-160" :placeholder="t('pages.textSort.freqPlaceholderSeparator')" />

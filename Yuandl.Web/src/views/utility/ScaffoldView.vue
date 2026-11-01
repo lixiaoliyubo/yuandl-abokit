@@ -385,7 +385,7 @@ function toggleEnvGroup(id: string): void {
   color: var(--el-text-color-regular);
   text-align: left;
   cursor: pointer;
-  background-color: var(--el-fill-color-blank);
+  background-color: var(--yd-surface);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 4px;
   transition: all 0.15s;

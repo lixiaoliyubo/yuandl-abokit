@@ -653,7 +653,7 @@ async function copyReport(): Promise<void> {
               t("pages.directoryDiff.paneTitle")
             }}</span>
             <span class="pane-actions">
-              <el-radio-group v-model="filterKind" size="small">
+              <el-radio-group v-model="filterKind">
                 <el-radio-button value="changed">{{
                   t("pages.directoryDiff.filterChanged")
                 }}</el-radio-button>
@@ -675,7 +675,6 @@ async function copyReport(): Promise<void> {
               </el-radio-group>
               <el-input
                 v-model="keyword"
-                size="small"
                 class="w-220"
                 :placeholder="t('pages.directoryDiff.placeholderKeyword')"
                 clearable

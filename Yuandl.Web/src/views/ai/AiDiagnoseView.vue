@@ -304,7 +304,7 @@ function probabilityLabel(level: string): string {
   gap: var(--yd-space-2);
   padding: var(--yd-space-2) var(--yd-space-3);
   border-left: 2px solid var(--el-color-primary-light-5);
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
   border-radius: 4px;
   font-size: var(--yd-font-sm);
   color: var(--el-text-color-regular);

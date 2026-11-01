@@ -73,7 +73,7 @@ async function copy(): Promise<void> {
 <template>
   <div class="codegen">
     <div class="codegen__bar">
-      <el-radio-group v-model="language" size="small">
+      <el-radio-group v-model="language">
         <el-radio-button
           v-for="(label, key) in CODE_LANGUAGE_LABELS"
           :key="key"

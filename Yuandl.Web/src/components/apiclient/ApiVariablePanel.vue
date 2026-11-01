@@ -577,7 +577,6 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                 <div class="varpanel__envrow">
                   <span>{{ t('pages.apiClientVariable.colName') }}</span>
                   <el-input
-                    size="small"
                     :model-value="editingEnvironment.name"
                     @change="renameEnvironment(editingEnvironment, $event)"
                   />
@@ -587,7 +586,6 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                   <span>{{ t('pages.apiClientVariable.labelInherits') }}</span>
                   <el-select
                     v-model="editingEnvironment.inherits"
-                    size="small"
                     clearable
                     :placeholder="t('pages.apiClientVariable.phNoInherit')"
                     @change="emit('dirty')"
@@ -858,7 +856,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
       width="620px"
       append-to-body
     >
-      <el-radio-group v-model="ioMode" size="small" class="varpanel__iomode">
+      <el-radio-group v-model="ioMode" class="varpanel__iomode plain-radio-group">
         <el-radio-button value="merge">{{
           t('pages.apiClientVariable.ioModeMerge')
         }}</el-radio-button>

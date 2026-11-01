@@ -10,11 +10,15 @@
  */
 
 import CodeEditor from '@/components/CodeEditor.vue'
+import { useKindGuard } from '@/composables/useKindGuard'
 import { CopyDocument, Switch } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'dataformat-toml' })
 
 const { t } = useI18n()
+
+/** 输入格式错配提示（TOML/INI 的编辑区不挂语法高亮，单独走守卫） */
+const { guard: guardKind, reset: resetKindGuard } = useKindGuard()
 
 /** 源格式 */
 type SourceFormat = 'toml' | 'json' | 'ini'
@@ -23,6 +27,9 @@ const FORMATS: SourceFormat[] = ['toml', 'json', 'ini']
 const sourceFormat = ref<SourceFormat>('toml')
 const source = ref('')
 const converting = ref(false)
+
+// 切换源格式后重新允许提示（同一段内容在新格式下仍可能不匹配）
+watch(sourceFormat, () => resetKindGuard())
 
 /** 两种目标格式的输出（key 与 SourceFormat 同名，转换时排除源格式自身） */
 const outputs = ref<Partial<Record<SourceFormat, string>>>({})
@@ -68,6 +75,8 @@ async function convert(): Promise<void> {
     ElMessage.warning(t('pages.toml.emptyInput'))
     return
   }
+  // 基础格式校验：例如选了 TOML 却粘了一段 HTML，先提示再继续（不阻断）
+  guardKind(source.value, sourceFormat.value)
   converting.value = true
   try {
     const object = await parseSource(source.value)
@@ -149,7 +158,7 @@ function outputTitle(format: SourceFormat): string {
           </template>
           <div class="fmt-row">
             <span class="lb">{{ t('pages.toml.sourceFormat') }}</span>
-            <el-radio-group v-model="sourceFormat" size="small">
+            <el-radio-group v-model="sourceFormat">
               <el-radio-button v-for="format in FORMATS" :key="format" :value="format">{{ fmtName(format) }}</el-radio-button>
             </el-radio-group>
           </div>
@@ -202,20 +211,22 @@ function outputTitle(format: SourceFormat): string {
 </template>
 
 <style scoped lang="scss">
+// 页面本身不滚动：滚动交给 CodeEditor（格式行、按钮行始终可见）
 .toml-page {
   display: flex;
   flex-direction: column;
   gap: 12px;
   height: 100%;
   min-height: 0;
-  overflow: auto;
 }
 
 .columns-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 
 .col {
@@ -223,12 +234,25 @@ function outputTitle(format: SourceFormat): string {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  min-height: 0;
 }
 
 .panel {
   min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card__header) {
+    flex-shrink: 0;
+  }
 
   :deep(.el-card__body) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     padding: 12px 16px;
   }
 }
@@ -256,6 +280,7 @@ function outputTitle(format: SourceFormat): string {
   align-items: center;
   gap: 12px;
   margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .lb {
@@ -265,17 +290,23 @@ function outputTitle(format: SourceFormat): string {
   white-space: nowrap;
 }
 
+// 编辑区撑满剩余高度，内部滚动（不再用固定 380 / 240px 撑高整页）
 .code-wrap {
-  height: 380px;
-  min-height: 0;
+  flex: 1;
+  min-height: 120px;
+  min-width: 0;
+  display: flex;
 }
 
 .code-wrap-sm {
-  height: 240px;
+  flex: 1;
+  min-height: 100px;
+  min-width: 0;
+  display: flex;
 }
 
 .convert-bar {
-  margin-top: 12px;
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
 }

@@ -877,7 +877,7 @@ watch(viewMode, () => {
               prefix-icon="Search"
             />
             <div class="side__filters">
-              <el-radio-group v-model="filter" size="small">
+              <el-radio-group v-model="filter">
                 <el-radio-button value="all">{{ t('pages.gitReview.filterAll') }}</el-radio-button>
                 <el-radio-button value="added">{{ t('pages.gitReview.filterAdded') }}</el-radio-button>
                 <el-radio-button value="modified">{{ t('pages.gitReview.filterModified') }}</el-radio-button>
@@ -886,11 +886,11 @@ watch(viewMode, () => {
               </el-radio-group>
             </div>
             <div class="side__tools-row">
-              <el-radio-group v-model="viewMode" size="small">
+              <el-radio-group v-model="viewMode">
                 <el-radio-button value="tree">{{ t('pages.gitReview.viewTree') }}</el-radio-button>
                 <el-radio-button value="flat">{{ t('pages.gitReview.viewFlat') }}</el-radio-button>
               </el-radio-group>
-              <el-checkbox v-model="showUnchanged" size="small">{{ t('pages.gitReview.showUnchanged') }}</el-checkbox>
+              <el-checkbox v-model="showUnchanged">{{ t('pages.gitReview.showUnchanged') }}</el-checkbox>
             </div>
             <div class="side__tree">
               <div

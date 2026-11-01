@@ -320,31 +320,31 @@ async function copyConnect(): Promise<void> {
         <div class="form">
           <div class="field">
             <span class="lb">{{ t('pages.sshConfig.alias') }}</span>
-            <el-input v-model="active.alias" size="small" class="mono" :placeholder="t('pages.sshConfig.aliasPlaceholder')" />
+            <el-input v-model="active.alias" class="mono" :placeholder="t('pages.sshConfig.aliasPlaceholder')" />
           </div>
           <div class="field">
             <span class="lb">{{ t('pages.sshConfig.hostName') }}</span>
-            <el-input v-model="active.hostName" size="small" class="mono" placeholder="203.0.113.10" />
+            <el-input v-model="active.hostName" class="mono" placeholder="203.0.113.10" />
           </div>
           <div class="field">
             <span class="lb">{{ t('pages.sshConfig.user') }}</span>
-            <el-input v-model="active.user" size="small" class="mono" placeholder="deploy" />
+            <el-input v-model="active.user" class="mono" placeholder="deploy" />
           </div>
           <div class="field">
             <span class="lb">{{ t('pages.sshConfig.port') }}</span>
-            <el-input-number v-model="active.port" size="small" :min="1" :max="65535" controls-position="right" class="num" />
+            <el-input-number v-model="active.port" :min="1" :max="65535" controls-position="right" class="num" />
           </div>
           <div class="field wide">
             <span class="lb">{{ t('pages.sshConfig.identityFile') }}</span>
-            <el-input v-model="active.identityFile" size="small" class="mono" placeholder="~/.ssh/id_ed25519" />
+            <el-input v-model="active.identityFile" class="mono" placeholder="~/.ssh/id_ed25519" />
           </div>
           <div class="field">
             <span class="lb">{{ t('pages.sshConfig.proxyJump') }}</span>
-            <el-input v-model="active.proxyJump" size="small" class="mono" :placeholder="t('pages.sshConfig.proxyJumpPlaceholder')" />
+            <el-input v-model="active.proxyJump" class="mono" :placeholder="t('pages.sshConfig.proxyJumpPlaceholder')" />
           </div>
           <div class="field wide">
             <span class="lb">{{ t('pages.sshConfig.localForward') }}</span>
-            <el-input v-model="active.localForward" size="small" class="mono" placeholder="5433:127.0.0.1:5432" />
+            <el-input v-model="active.localForward" class="mono" placeholder="5433:127.0.0.1:5432" />
           </div>
         </div>
 
@@ -352,10 +352,10 @@ async function copyConnect(): Promise<void> {
           <div class="global-title">{{ t('pages.sshConfig.globalTitle') }}</div>
           <div class="global-row">
             <span class="lb">ServerAliveInterval</span>
-            <el-input-number v-model="aliveInterval" size="small" :min="10" :max="600" :step="10" controls-position="right" class="num" />
-            <el-checkbox v-model="tcpKeepAlive" size="small">TCPKeepAlive</el-checkbox>
-            <el-checkbox v-model="addKeysToAgent" size="small">AddKeysToAgent</el-checkbox>
-            <el-checkbox v-model="identitiesOnly" size="small">IdentitiesOnly</el-checkbox>
+            <el-input-number v-model="aliveInterval" :min="10" :max="600" :step="10" controls-position="right" class="num" />
+            <el-checkbox v-model="tcpKeepAlive">TCPKeepAlive</el-checkbox>
+            <el-checkbox v-model="addKeysToAgent">AddKeysToAgent</el-checkbox>
+            <el-checkbox v-model="identitiesOnly">IdentitiesOnly</el-checkbox>
           </div>
         </div>
 

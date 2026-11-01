@@ -289,16 +289,16 @@ onBeforeUnmount(() => {
         <el-slider v-model="fontSize" :min="10" :max="42" :step="1" class="slider" />
         <span class="slider-value">{{ fontSize }}px</span>
         <span class="row-label">{{ t('pages.fontZoom.fontWeight') }}</span>
-        <el-radio-group v-model="fontWeight" size="small">
+        <el-radio-group v-model="fontWeight">
           <el-radio-button value="normal">{{ t('pages.fontZoom.weightNormal') }}</el-radio-button>
           <el-radio-button value="bold">{{ t('pages.fontZoom.weightBold') }}</el-radio-button>
         </el-radio-group>
         <span class="row-label">{{ t('pages.fontZoom.background') }}</span>
-        <el-radio-group v-model="previewBg" size="small">
+        <el-radio-group v-model="previewBg">
           <el-radio-button value="light">{{ t('pages.fontZoom.bgLight') }}</el-radio-button>
           <el-radio-button value="dark">{{ t('pages.fontZoom.bgDark') }}</el-radio-button>
         </el-radio-group>
-        <el-input v-model="fontFilter" class="w-180" size="small" :placeholder="t('pages.fontZoom.filterByName')" clearable />
+        <el-input v-model="fontFilter" class="w-180" :placeholder="t('pages.fontZoom.filterByName')" clearable />
       </div>
 
       <div class="font-list">

@@ -34,6 +34,7 @@ import MenuSearchOverlay from "@/components/MenuSearchOverlay.vue";
 import DependencyGuard from "@/components/DependencyGuard.vue";
 import PageSkeleton from "@/components/PageSkeleton.vue";
 import { routeLoading } from "@/router";
+import { skeletonVariant } from "@/router/skeletons";
 import { closeContextMenu, requestReload } from "@/composables/desktopShell";
 import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
 import { usePageTasksStore } from "@/stores/pageTasks";
@@ -1923,7 +1924,8 @@ async function onToggleFavorite(): Promise<void> {
              居中提供进度感；chunk 加载完成（routeLoading=false）即消失。
         -->
             <div v-if="routeLoading" class="shell__page-loading">
-              <PageSkeleton variant="card" :rows="4" />
+              <!-- 🔴 骨架形态跟目标路由走（router/skeletons.ts）：骨架 → 内容布局不变 -->
+              <PageSkeleton :variant="skeletonVariant(String(route.name))" :rows="4" />
             </div>
           </el-main>
         </el-container>

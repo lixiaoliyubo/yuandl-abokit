@@ -126,9 +126,9 @@ const summaryRows = computed(() => {
         <template #header><span>{{ t('pages.ipCalc.splitTitle') }}</span></template>
         <div class="split-bar">
           <span>{{ t('pages.ipCalc.splitInto', { cidr: info.cidr }) }}</span>
-          <el-input-number v-model="newCidr" :min="info.cidr + 1" :max="32" size="small" />
+          <el-input-number v-model="newCidr" :min="info.cidr + 1" :max="32" />
           <span>{{ t('pages.ipCalc.splitPreview') }}</span>
-          <el-input-number v-model="splitCount" :min="1" :max="64" size="small" />
+          <el-input-number v-model="splitCount" :min="1" :max="64" />
           <span>{{ t('pages.ipCalc.splitUnit') }}</span>
         </div>
         <el-table v-if="subnets.length" :data="subnets" stripe size="small" class="split-table">
@@ -150,7 +150,7 @@ const summaryRows = computed(() => {
       <el-card shadow="never">
         <template #header><span>{{ t('pages.ipCalc.convTitle') }}</span></template>
         <div class="conv-bar">
-          <el-radio-group v-model="convMode" size="small">
+          <el-radio-group v-model="convMode">
             <el-radio-button value="ip2int">{{ t('pages.ipCalc.convIp2Int') }}</el-radio-button>
             <el-radio-button value="int2ip">{{ t('pages.ipCalc.convInt2Ip') }}</el-radio-button>
             <el-radio-button value="mask2cidr">{{ t('pages.ipCalc.convMask2Cidr') }}</el-radio-button>

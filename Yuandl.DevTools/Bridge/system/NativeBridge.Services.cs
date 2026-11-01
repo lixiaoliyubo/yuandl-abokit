@@ -987,6 +987,19 @@ public sealed partial class NativeBridge
         Emit($"=== Yuandl.DevTools selftest {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
         Emit($"[env] x64={Environment.Is64BitProcess} elevated={ElevationHelper.IsElevated()}");
 
+        // ---- 0) 开发证书链路：创建 CA → 签发 → 回读私钥 → 导出 → 清理 ----
+        // 这几步的错误形态都是静默失败（私钥不落盘 / 导出缺私钥），只有自检能提前发现。
+        Emit(SelfTestDevCertificate().TrimEnd());
+
+        // ---- 0.5) 程序集解析：托管身份 / 引用 / 类型 / 目标框架 + 非托管降级 ----
+        Emit(SelfTestAssemblyInspect().TrimEnd());
+
+        // ---- 0.6) 防火墙（B-14）：读总览 + 建临时规则 → 启停 → 删除（无管理员时只做读验证）----
+        Emit(SelfTestFirewall().TrimEnd());
+
+        // ---- 0.7) IIS（B-10）：安装检测 + 站点/应用池总览（本机未装是合法降级）----
+        Emit(SelfTestIis().TrimEnd());
+
         // 关闭行为：点关闭是「最小化到托盘」还是「真正退出」——宿主读到的真实值。
         // 之前这个开关只有前端在保存、宿主从不读取，于是怎么切都是常驻（进程关不掉）。
         Emit($"[exit] minimizeToTrayOnClose={Yuandl.DevTools.MainWindow.MinimizeToTrayOnClose()}"

@@ -466,7 +466,7 @@ async function probeDomains(): Promise<void> {
         <div class="pane pane-inspect">
           <el-card shadow="never" class="inspect-bar">
             <div class="bar-row">
-              <el-radio-group v-model="inspectMode" size="small">
+              <el-radio-group v-model="inspectMode">
                 <el-radio-button value="store">{{
                   $t("pages.certificate.modeStore")
                 }}</el-radio-button>
@@ -483,7 +483,6 @@ async function probeDomains(): Promise<void> {
                 :min="1"
                 :max="3650"
                 :step="1"
-                size="small"
                 controls-position="right"
                 class="threshold-input"
               />
@@ -499,7 +498,7 @@ async function probeDomains(): Promise<void> {
               <span class="bar-label">{{
                 $t("pages.certificate.scopeLegend")
               }}</span>
-              <el-checkbox-group v-model="scopes" size="small">
+              <el-checkbox-group v-model="scopes">
                 <el-checkbox value="CurrentUser/My">{{
                   $t("pages.certificate.locationCurrentUser") +
                   " · " +

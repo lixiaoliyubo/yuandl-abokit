@@ -41,7 +41,7 @@ const zh = {
   issueStrayClose: "多余的闭合标签",
   issueMismatched: "闭合标签与开始标签不匹配",
   issueUnquotedAttr: "属性值缺少引号",
-  issueScriptEscape: "script 内容中出现 </script>，浏览器会在此截断",
+  issueScriptEscape: "script 内容中出现 ＜/script＞，浏览器会在此截断",
   issueInvalidName: "非法的标签名",
 }
 
@@ -81,7 +81,7 @@ const en: PageMessages<typeof zh> = {
   issueStrayClose: "Stray closing tag",
   issueMismatched: "Closing tag does not match the opening tag",
   issueUnquotedAttr: "Attribute value is missing quotes",
-  issueScriptEscape: "</script> appears inside script content; browsers will cut off here",
+  issueScriptEscape: "＜/script＞ appears inside script content; browsers will cut off here",
   issueInvalidName: "Invalid tag name",
 }
 

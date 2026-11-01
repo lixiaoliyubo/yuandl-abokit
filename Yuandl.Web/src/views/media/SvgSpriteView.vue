@@ -253,7 +253,7 @@ async function saveOutput(): Promise<void> {
         </el-input>
 
         <div class="option">
-          <el-switch v-model="stripColor" size="small" />
+          <el-switch v-model="stripColor" />
           <span class="option-label">{{ t('pages.svgSprite.stripColor') }}</span>
         </div>
 
@@ -316,7 +316,7 @@ async function saveOutput(): Promise<void> {
           <div class="panel-header">
             <span class="panel-title">{{ t('pages.svgSprite.outputTitle') }}</span>
             <div class="output-actions">
-              <el-radio-group v-model="format" size="small">
+              <el-radio-group v-model="format">
                 <el-radio-button value="html">{{ t('pages.svgSprite.formatHtml') }}</el-radio-button>
                 <el-radio-button value="vue">{{ t('pages.svgSprite.formatVue') }}</el-radio-button>
               </el-radio-group>
@@ -459,7 +459,7 @@ async function saveOutput(): Promise<void> {
   padding: 14px;
   border: 1px dashed var(--el-border-color);
   border-radius: 6px;
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
   font-size: var(--yd-font-xs);
   color: var(--el-text-color-secondary);
   transition: border-color 0.15s;

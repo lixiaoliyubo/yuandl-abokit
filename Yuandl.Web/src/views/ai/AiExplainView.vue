@@ -244,7 +244,7 @@ function clear(): void {
   gap: var(--yd-space-2);
   padding: var(--yd-space-2) var(--yd-space-3);
   border-left: 2px solid var(--el-color-primary-light-5);
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
   border-radius: 4px;
   font-size: var(--yd-font-sm);
   color: var(--el-text-color-regular);
@@ -324,7 +324,7 @@ function clear(): void {
   padding: 2px 8px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 4px;
-  background: var(--el-fill-color-blank);
+  background: var(--yd-surface);
 
   code {
     font-family: var(--yd-font-mono);

@@ -137,30 +137,287 @@
 }
 
 // ===========================================================================
-// ③ 输入控件：Fluent TextBox 的 focus 底线强调
+// ③ 输入控件：下划线式 el-input / el-select / el-input-number + 焦点背景微提亮
 // ===========================================================================
-// Fluent 语义：静止 1px 中性描边 → hover 描边加深 → focus 底部 2px 主色线。
-// EP 的描边是 inset box-shadow，底线同样用 inset 内阴影叠加（不影响盒模型）。
-.el-input__wrapper,
-.el-select__wrapper,
-.el-textarea__inner {
-  border-radius: var(--el-border-radius-base);
-  transition: box-shadow var(--yd-dur-fast) var(--yd-ease-decelerate);
+// 用户 2026-11-01 规约（第三轮修订）：
+//   a) 三者**同构**：只要底部一条线 + 同一套焦点效果（背景微提亮 + 底线从中间向两边延展）。
+//      · el-select 撤掉 EP 的四边 ring 与上一轮的「轻立体」高光；
+//      · el-input-number 的 +/- 按钮去掉边框与常驻底色，改成 hover/active 才出浅填充；
+//   b) 焦点背景只是**极其轻微**提亮（--yd-input-focus-bg 各主题已收窄到 2~4 级明度差）；
+//   c) el-input 底线延展动画**挂在 .el-input 根元素**上 —— wrapper 有左右
+//      padding，挂在 wrapper 上 (::after) 会被 padding 缩进，线到不了边；
+//      el-select 没有这层问题（wrapper 就是最外层盒子，伪元素 left/right:0 到边）；
+//   d) textarea 保留圆角与四边概念，焦点时描边从左侧起画完一整圈
+//      （conic-gradient 角度扫描 + mask 镂空 1.5px 环），动画放慢到 --yd-dur-slower；
+//   e) 按压/hover 一律不做内阴影。
+// 🔴 .el-textarea__inner 是替换元素，伪元素不渲染 → 绘制环挂在 .el-textarea
+//    容器（::before），由 :focus-within 触发。@property 必须注册角度类型，
+//    否则 conic-gradient 的自定义属性无法插值（会跳变而不是动画）。
+@property --yd-draw {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
 }
 
-.el-input__wrapper:hover,
-.el-select__wrapper:hover,
-.el-select__wrapper.is-hovering:not(.is-focused),
+.el-input__wrapper {
+  // 用户 2026-11-01（第 3 版）：圆角回归 radius-md（6px）
+  border-radius: var(--yd-radius-md);
+  background-color: var(--el-input-bg-color);
+  // 下划线风格：只有底边一条 1px 线（替代 EP 的四边 inset 描边）
+  box-shadow: inset 0 -1px 0 0 var(--el-border-color);
+  transition:
+    box-shadow var(--yd-dur-fast) var(--yd-ease-decelerate),
+    background-color var(--yd-dur-fast) var(--yd-ease-decelerate);
+}
+
+// 底线绘制：抽成 mixin（el-input 挂根元素 / el-input-number 挂 wrapper，两处复用）
+@mixin yd-underline-draw {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  background: var(--el-color-primary);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--yd-dur-slower) var(--yd-ease-decelerate);
+  pointer-events: none;
+}
+
+// 焦点底线：挂 .el-input 根（wrapper 的左右 padding 会把伪元素缩进，线到不了边），
+// 静止缩为零，焦点从中间向两边延展；时长用 slower 档（用户：动画不要那么快）。
+.el-input {
+  position: relative;
+
+  &::after {
+    @include yd-underline-draw;
+    left: 0;
+    right: 0;
+  }
+
+  &:focus-within::after {
+    transform: scaleX(1);
+  }
+}
+
+// el-input-number：+/- 是**绝对定位**覆盖在输入框两端（或右侧一列）的按钮。
+// 用户 2026-11-01 第 3 轮：**去掉边框**（按钮不再有分隔线、不再有常驻底色），
+// 并且点击时要有反馈。所以：
+//   · 按钮底色改透明 + `border: 0`（原来常驻 fill-color-light + 左右 1px 边框，
+//     整个控件看起来像个带框的分段控件）；
+//   · hover / active 才给浅填充（点击 = 底色加深一档 + 字形下沉 1px，和按钮按压同一套手感）；
+//   · 底线回到与 el-input 一致：**贴满整个控件宽度**（按钮透明后不需要再给按钮让位，
+//     上一轮那套 33px/25px 的让位规则随之删除）。
+.el-input-number {
+  .el-input::after {
+    display: none;
+  }
+
+  .el-input__wrapper {
+    position: relative;
+
+    &::after {
+      @include yd-underline-draw;
+      left: 0;
+      right: 0;
+    }
+
+    &:focus-within::after {
+      transform: scaleX(1);
+    }
+  }
+
+  // 按钮本体：透明、无分隔线，只留 +/- 字形
+  .el-input-number__decrease,
+  .el-input-number__increase {
+    border: 0;
+    background: transparent;
+    color: var(--el-text-color-secondary);
+    transition:
+      background-color var(--yd-dur-fast) var(--yd-ease-standard),
+      color var(--yd-dur-fast) var(--yd-ease-standard),
+      transform var(--yd-dur-instant) var(--yd-ease-standard);
+
+    &:hover:not(.is-disabled) {
+      background: var(--el-fill-color);
+      color: var(--el-color-primary);
+    }
+
+    // 点击反馈：底色压深一档 + 字形下沉 1px（松开即回弹）
+    &:active:not(.is-disabled) {
+      background: var(--el-fill-color-darker);
+      color: var(--el-color-primary);
+      transform: translateY(1px);
+    }
+  }
+
+  // 外侧两角跟随控件圆角 —— hover/active 的填充块才不会在圆角处戳出方角
+  .el-input-number__decrease {
+    border-radius: var(--yd-radius-sm) 0 0 var(--yd-radius-sm);
+  }
+
+  .el-input-number__increase {
+    border-radius: 0 var(--yd-radius-sm) var(--yd-radius-sm) 0;
+  }
+
+  // controls-position="right"：EP 用 (0,3,0) 的单条规则给上按钮加 border-bottom、
+  // 下按钮加 border-left 当分隔线 → 同特异性覆盖掉（这条必须写在 .is-controls-right 下）
+  &.is-controls-right .el-input-number__increase,
+  &.is-controls-right .el-input-number__decrease {
+    border: 0;
+  }
+
+  &.is-controls-right .el-input-number__increase {
+    border-radius: 0 var(--yd-radius-sm) 0 0;
+  }
+
+  &.is-controls-right .el-input-number__decrease {
+    border-radius: 0 0 var(--yd-radius-sm) 0;
+  }
+
+  // 🔴 EP 的 hover 反杀：+/- hover 时会给输入框 wrapper 加 `0 0 0 1px 主色 inset`
+  //    （整圈描边），和「只留底线」冲突，这里按同款选择器改回底线加深。
+  .el-input-number__increase:hover ~ .el-input:not(.is-disabled) .el-input__wrapper,
+  .el-input-number__decrease:hover ~ .el-input:not(.is-disabled) .el-input__wrapper {
+    box-shadow: inset 0 -1px 0 0 var(--el-border-color-darker);
+  }
+}
+
+.el-input__wrapper:hover {
+  box-shadow: inset 0 -1px 0 0 var(--el-border-color-darker);
+}
+
+.el-input__wrapper.is-focus,
+// 🔴 :focus-within 兜底：EP 的 is-focus 类由 focusin 事件驱动，
+//    程序化 focus（自动聚焦/测试/无头环境）拿不到类，纯 CSS 状态永不出错
+.el-input__wrapper:focus-within {
+  // 焦点 = 背景微提亮 + 底线延展（延展线在根元素上，见 .el-input::after）
+  background-color: var(--yd-input-focus-bg);
+  box-shadow: inset 0 -1px 0 0 var(--el-border-color-darker);
+}
+
+// el-select 与 el-input **同构**（用户 2026-11-01 第 3 轮第 1 条）：
+// 只要底部一条线 + 同一套焦点效果。EP 的 wrapper 默认是四边 1px ring
+// （box-shadow 0 0 0 1px inset），焦点还会整圈变主色 —— 全部换掉。
+// 🔴 底线伪元素挂在 wrapper 上就够了：wrapper 自身就是最外层盒子（无外层 padding），
+//    `position: relative` + `transform: translateZ(0)` 已建立包含块，left/right:0 到边。
+.el-select__wrapper {
+  position: relative;
+  border-radius: var(--yd-radius-md);
+  // 🔴 不能用 var(--el-input-bg-color)：那个变量定义在 .el-input 上，select 不在其中
+  //    （实测会拿到 transparent）。--el-fill-color-blank 在四主题里都桥接到了输入井色。
+  background-color: var(--el-fill-color-blank);
+  box-shadow: inset 0 -1px 0 0 var(--el-border-color);
+  transition:
+    box-shadow var(--yd-dur-fast) var(--yd-ease-decelerate),
+    background-color var(--yd-dur-fast) var(--yd-ease-decelerate);
+
+  &::after {
+    @include yd-underline-draw;
+    left: 0;
+    right: 0;
+  }
+
+  // hover：只加深底线，不描边（EP 的 .is-hovering 是 ring，这里按同款选择器压掉）
+  &:hover:not(.is-focused):not(.is-disabled),
+  &.is-hovering:not(.is-focused):not(.is-disabled) {
+    box-shadow: inset 0 -1px 0 0 var(--el-border-color-darker);
+  }
+
+  // 焦点：背景微提亮 + 底线延展（无 ring，与 el-input 一致）
+  &.is-focused,
+  &:focus-within {
+    background-color: var(--yd-input-focus-bg);
+    box-shadow: inset 0 -1px 0 0 var(--el-border-color-darker);
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+
+  &.is-disabled {
+    background-color: var(--el-fill-color-light);
+    box-shadow: inset 0 -1px 0 0 var(--el-border-color-light);
+  }
+}
+
+.el-textarea__inner {
+  border-radius: var(--yd-radius-md); // 与 el-input wrapper 统一
+  transition:
+    box-shadow var(--yd-dur-fast) var(--yd-ease-decelerate),
+    background-color var(--yd-dur-fast) var(--yd-ease-decelerate);
+}
+
 .el-textarea__inner:hover {
   box-shadow: inset 0 0 0 1px var(--el-border-color-darker);
 }
 
-.el-input__wrapper.is-focus,
-.el-select__wrapper.is-focused,
+// textarea 焦点：去描边 + 背景微提亮（描边交给容器上的绘制环）
 .el-textarea__inner:focus {
-  box-shadow:
-    inset 0 0 0 1px var(--el-color-primary),
-    inset 0 -2px 0 0 var(--el-color-primary);
+  box-shadow: none;
+  background-color: var(--yd-input-focus-bg);
+}
+
+// 绘制环：conic-gradient 从 270deg（左边缘中点）顺时针扫描，
+// 显现点沿周长跑一圈 —— 即「从左到右画完整个一圈」；时长 slower 档。
+.el-textarea {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--yd-radius-md); // 与 textarea 内体统一
+    padding: 1.5px; // 环厚（mask 镂空出描边环）
+    background: conic-gradient(
+      from 270deg,
+      var(--el-color-primary) var(--yd-draw),
+      transparent 0deg
+    );
+    // 镂空中间：只留 padding 环（双 mask 求异；色度键走 token，mask 只取 alpha）
+    -webkit-mask:
+      linear-gradient(var(--yd-mask-key) 0 0) content-box,
+      linear-gradient(var(--yd-mask-key) 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(var(--yd-mask-key) 0 0) content-box,
+      linear-gradient(var(--yd-mask-key) 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--yd-dur-fast) var(--yd-ease-standard);
+  }
+
+  &:focus-within::before {
+    opacity: 1;
+    animation: yd-draw-border var(--yd-dur-slower) var(--yd-ease-decelerate) forwards;
+  }
+}
+
+@keyframes yd-draw-border {
+  from {
+    --yd-draw: 0deg;
+  }
+
+  to {
+    --yd-draw: 360deg;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 勾选框尺寸（用户 2026-11-01 第 3 轮第 3 条：el-checkbox 太小了）
+// ---------------------------------------------------------------------------
+// EP 默认 14×14，在 32px 高的输入控件旁边明显偏小；抬到 16×16。
+// 🔴 勾形（__inner:after）是 `top/left:50% + translate` 居中的（不是写死偏移），
+//    所以只改方框尺寸也不会错位；笔画从 3×7 按比例放到 4×8（1px 描边不变）。
+.el-checkbox {
+  --el-checkbox-input-width: 16px;
+  --el-checkbox-input-height: 16px;
+}
+
+.el-checkbox__inner::after {
+  width: 4px;
+  height: 8px;
 }
 
 // ===========================================================================
@@ -216,8 +473,13 @@
 //    `.el-card`，同特异性下靠「本文件后加载」取胜；`:where` 归零特异性会被
 //    EP 的 `border` 简写整条盖掉（实测：圆角 / 底色都不生效）。
 .el-card {
-  background: var(--yd-glass-content-bg);
-  border-color: var(--yd-glass-content-border);
+  // 🔴 面用 --yd-surface（不透明卡面）：原先沿用 --yd-glass-content-bg，
+  //    与外壳内容面同色同透明度 —— 暗色下"卡片跟背景一个颜色"（用户 2026-11-01）。
+  //    改为不透明 surface 后，暗色系靠"卡面比内容面亮一档 + 真实投影"分层。
+  background: var(--yd-surface);
+  // 🔴 无边框（用户 2026-11-01）：卡片层次只靠明度差 + 投影表达，
+  //    暗色下描边会被感知为"生硬的框"（浅色下白描边本就近乎不可见，无损）。
+  border-color: transparent;
   border-radius: 12px;
   box-shadow: var(--yd-shadow-1);
 }
@@ -379,6 +641,212 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+// ===========================================================================
+// ⑨ 按钮去网页味：hover 加深而非变浅 + 按压下沉反馈 + 过渡补全
+// ===========================================================================
+// EP 默认按钮的「网页味」来源（用户 2026-11-01 反馈）：
+//   a) 主按钮 hover 变浅（light-3），像被洗掉一档 —— WinUI AccentButton 是加深；
+//   b) 默认按钮 hover 变「主色淡底 + 蓝字」，色相突变是典型 web 设计语言，
+//      桌面软件的 hover 只做明度/描边微调，从不变色相；
+//   c) 没有按压位移，点击没有物理反馈；
+//   d) 过渡只覆盖 bg/border/color，缺 box-shadow 与 transform。
+//
+// 🔴 全部走 token：dark-2 各主题在 _themes.scss（primary）/ EP 默认根（其余
+//    类型）均有定义；明暗主题下「hover 加深一档」读感一致。
+.el-button {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--yd-radius-md);
+  transition:
+    background-color var(--yd-dur-fast) var(--yd-ease-standard),
+    border-color var(--yd-dur-fast) var(--yd-ease-standard),
+    color var(--yd-dur-fast) var(--yd-ease-standard),
+    box-shadow var(--yd-dur-instant) var(--yd-ease-standard),
+    transform var(--yd-dur-instant) var(--yd-ease-standard);
+
+  // 🔴 立体感（用户 2026-11-01 第 4 版，对齐「CSS 按钮生成器 → 立体按钮」预设）：
+  //    底部 0 模糊的实色硬投影当「基座」，按钮浮在上面；表面纯色（不要上下渐变）。
+  //    🔴 圆形（图标）按钮不要立体（用户 2026-11-01 第 5 条）：圆形本身没有「底边」
+  //    可依附基座，加硬投影只会让直径外多出一圈错位的月牙。
+  &:not(.is-text):not(.is-link):not(.is-disabled):not(.is-circle) {
+    box-shadow: 0 var(--yd-btn-edge) 0 0 var(--yd-btn-base);
+  }
+
+  // hover：整体抬起 1px，基座同步加厚 1px（预设的 hover lift:1）
+  // 🔴 同时把描边转 **透明**（用户 2026-11-01 第 2 条：hover 边框还是没去掉）。
+  //    背景是 border-box 绘制的，透明描边露出的仍是按钮自己的底色，所以不会出现
+  //    「1px 灰线 + 下方深色基座」两道边的重复感；按钮轮廓完全由基座定义。
+  &:not(.is-text):not(.is-link):not(.is-disabled):hover {
+    border-color: transparent;
+    transform: translateY(-1px);
+    box-shadow: 0 calc(var(--yd-btn-edge) + 1px) 0 0 var(--yd-btn-base);
+  }
+
+  // 圆形（图标）按钮的「不浮起」在文件末尾统一覆盖（要压过后面的 :active 规则）
+}
+
+// 基座色按按钮类型取「本色加深一档」：实色 = dark-2、plain = light-7。
+// 默认型（无 type，白底灰边）用中性 fill-color-darker（:root 默认值）。
+// 🔴 不能用 `:not([class*='el-button--'])` 判「无 type」——el-button--small/large
+//    也命中该属性选择器，小号/大号按钮就漏掉了（实测 2026-11-01）。
+.el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info) {
+  --yd-btn-base: var(--el-fill-color-darker);
+}
+
+@each $type in (primary, success, warning, danger, info) {
+  .el-button--#{$type}:not(.is-plain) {
+    --yd-btn-base: var(--el-color-#{$type}-dark-2);
+    // 实色按钮的涟漪用白色（WPF Feedback 笔刷），峰值透明度由脚本控制
+    --yd-ripple-color: var(--el-color-white);
+  }
+
+  .el-button--#{$type}.is-plain {
+    --yd-btn-base: var(--el-color-#{$type}-light-7);
+  }
+}
+
+// 实色按钮 hover：加深一档（不是变浅）。text/link/plain 语义不同不在此列。
+@each $type in (primary, success, warning, danger, info) {
+  .el-button--#{$type}:not(.is-plain):not(.is-text):not(.is-link):hover {
+    background-color: var(--el-color-#{$type}-dark-2);
+    border-color: var(--el-color-#{$type}-dark-2);
+  }
+}
+
+// 🔴 plain 按钮 hover **不再改描边**（用户 2026-11-01 第 2 条）。
+//    EP 的 plain hover 是「整块填成本色 + 描边同色」（el-button.css 里
+//    `--el-button-hover-border-color: var(--el-color-x)`），边框与填充同色 → 本来就看不见。
+//    上一轮把它改成 light-7 反而描出一圈浅色环，这次删掉，回到 EP 的同色值。
+
+// 默认型（无 type）按钮 hover：中性灰底，字色不变蓝，**描边转透明**（不描边）。
+// EP 原 hover 是「主色淡底 + 主色字 + 主色描边」（0,2,0），这里同特异性靠后加载取胜。
+// 🔴 用类型排除而不是 `:not([class*='el-button--'])`（见上面 --yd-btn-base 的注释）。
+.el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info):not(.is-text):not(.is-link):not(.is-disabled):hover {
+  color: var(--el-text-color-regular);
+  background: var(--el-fill-color);
+  border-color: transparent;
+}
+
+// 🔴 按压（用户 2026-11-01：要「真实按下去」）：
+//    整键下沉 4px（正好等于基座厚度），基座收为 0 —— 按钮贴到基座所在的平面，
+//    轮廓底边位置不变，读感就是被按进凹槽里。60ms 完成，跟手不飘。
+.el-button:not(.is-text):not(.is-link):not(.is-disabled):active {
+  transform: translateY(var(--yd-btn-edge));
+  box-shadow: 0 0 0 0 var(--yd-btn-base);
+  border-color: transparent;
+  transition-duration: var(--yd-dur-instant);
+}
+
+// 🔴 圆形（图标）按钮：不要立体（用户 2026-11-01 第 5 条）。
+//    特异性 6，压过上面的 hover(5) / :active(5)，与书写顺序无关；
+//    只关掉位移和基座，hover 的底色变化仍然保留。
+.el-button.is-circle:not(.is-text):not(.is-link):not(.is-disabled),
+.el-button.is-circle:not(.is-text):not(.is-link):not(.is-disabled):hover,
+.el-button.is-circle:not(.is-text):not(.is-link):not(.is-disabled):active {
+  transform: none;
+  box-shadow: none;
+}
+
+// 🔴 el-input-group（前后缀按钮）里的按钮**不要立体**（用户 2026-11-01）：
+//    这类按钮与输入框是连体控件（FloatView 的「最大值」、GifRecorder/Recorder 的
+//    「选择目录」），基座是向下 4px 的实色投影 → 按钮底边比输入框底边低一截，
+//    看着像两个控件错位；点下去整键下沉也会把接缝扯开。这里只关掉位移与基座，
+//    hover 底色 / 按压字色变化保留（连体控件里靠底色表达反馈就够）。
+//    特异性：静态态 5（= 基座规则 5）靠**书写顺序在后方**取胜；
+//    hover / :active 各 6，直接压过前面的 5。
+.el-input-group .el-button:not(.is-text):not(.is-link):not(.is-disabled),
+.el-input-group .el-button:not(.is-text):not(.is-link):not(.is-disabled):hover,
+.el-input-group .el-button:not(.is-text):not(.is-link):not(.is-disabled):active {
+  --yd-btn-edge: 0;
+  transform: none;
+  box-shadow: none;
+}
+
+// 涟漪层（由 src/utils/buttonRipple.ts 注入的 span，几何完全由脚本给）
+// 对齐 WPF Ripple.xaml：以点击点为圆心、直径覆盖到最远角、solid 填充 + 动画 opacity。
+.yd-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--yd-ripple-color);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+// 小号按钮：基座收到 3px（24px 高的键帽配 4px 太厚）
+.el-button--small:not(.is-text):not(.is-link):not(.is-disabled) {
+  --yd-btn-edge: 3px;
+}
+
+// ===========================================================================
+// ⑩ 分段控件（el-radio-button）：连体「按钮组」形态
+// ===========================================================================
+// 用户 2026-11-01（第 2 版）：**不要边框**。改成「无边框分段控件」——
+// 组容器是一条浅凹槽（--yd-seg-bg + 内边距），选中段浮起成药丸
+// （--yd-seg-active-bg + 轻投影 + 主色字 + 加粗），段与段之间没有任何描边。
+// 普通字体 el-radio 的组（3 处，挂 .plain-radio-group）走下面的复位规则。
+.el-radio-group {
+  gap: 0;
+  padding: 2px;
+  border-radius: var(--yd-radius-md);
+  background: var(--yd-seg-bg);
+}
+
+// 普通 radio（不是按钮段）不参与凹槽：复位成原样
+.el-radio-group.plain-radio-group {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.el-radio-group .el-radio-button {
+  margin-inline: 0;
+}
+
+.el-radio-button__inner {
+  color: var(--el-text-color-regular);
+  background: transparent;
+  border: 0; // 用户：去掉 border
+  // 🔴 EP 给 inner 写了 `outline: var(--el-border)`（1px 实线，画在 border-box 外），
+  //    不关掉的话每段外圈都会有一圈灰环（实测 2026-11-01）。键盘 focus 环是
+  //    `:focus-visible` 的 (0,4,0) 规则，特异性更高不受影响。
+  outline: none;
+  border-radius: var(--yd-radius-sm);
+  box-shadow: none;
+  transition:
+    background-color var(--yd-dur-fast) var(--yd-ease-standard),
+    color var(--yd-dur-fast) var(--yd-ease-standard),
+    box-shadow var(--yd-dur-fast) var(--yd-ease-standard);
+}
+
+// 未选中段 hover：轻微提亮（不描边、不变色相）
+.el-radio-button__original-radio:not(:checked):not(:disabled)
+  + .el-radio-button__inner:hover {
+  color: var(--el-text-color-primary);
+  background: var(--yd-seg-hover);
+}
+
+// 选中段：浮起药丸（比凹槽亮一档 + 轻投影）+ 主色字 + 加粗（不唯颜色）。
+// 🔴 EP 2.14 的选中规则是 (0,4,0)：
+//    `.el-radio-button.is-active .el-radio-button__original-radio:not(:disabled)+...`，
+//    旧形态 `__original-radio:checked + ...` 只有 (0,3,0) 会被反杀（实测 2026-11-01），
+//    这里对齐到同形态再靠后加载取胜。
+.el-radio-button.is-active .el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner {
+  color: var(--el-color-primary);
+  background: var(--yd-seg-active-bg);
+  // 🔴 必须带 !important：EP 给 `:first-child .el-radio-button__inner` 写了
+  //    `box-shadow: none !important`（用来合并相邻边框），不压过它的话
+  //    组内第一段（默认选中段往往就是第一段）永远没有浮起投影。
+  box-shadow: var(--yd-seg-shadow) !important;
+  font-weight: var(--yd-weight-semibold);
+}
+
+// 禁用段维持 EP 的灰化语义（无边框）
+.el-radio-button.is-disabled .el-radio-button__inner,
+.el-radio-button__original-radio:disabled + .el-radio-button__inner {
+  border: 0;
 }
 
 // ===========================================================================

@@ -1,0 +1,73 @@
+/**
+ * 调色板生成器页（PaletteView）词条（中文 / English 成对）。
+ * `PageMessages<typeof zh>` 在编译期保证 en 与 zh 同构。
+ */
+import type { PageMessages } from '../../catalog-types/types'
+
+const zh = {
+  title: '调色板生成器',
+  subtitle: '从主色派生色阶与和谐配色，复制 CSS 变量 / Tailwind / JSON',
+  mainTitle: '主色',
+  mainHint: '色阶与配色方案都从主色派生；改主色立即重算',
+  shadesTitle: '明度色阶',
+  shadesHint: '从浅到深派生色阶，编号越大越深，适合做组件的主题色梯度',
+  schemeTitle: '和谐配色',
+  schemeHint: '按色相环关系取色：小色块点击复制 HEX',
+  schemeComplement: '互补',
+  schemeAnalogous: '类似',
+  schemeTriadic: '三角',
+  schemeSplit: '分裂互补',
+  schemeTetradic: '四角',
+  outputTitle: '输出格式',
+  formatCssVars: 'CSS 变量',
+  formatScss: 'SCSS',
+  formatTailwind: 'Tailwind',
+  formatJson: 'JSON',
+  codeTitle: '生成代码',
+  copy: '复制',
+  copied: '已复制色值 {value}',
+  copyFailed: '复制失败：{msg}',
+  reset: '恢复默认',
+  steps: '色阶数',
+  stepLabel: '编号 {index}',
+  hueShift: '色相偏移',
+  satAdjust: '饱和度补偿',
+  harmonyTitle: '方案色值',
+  shadesCodeName: '主色色阶',
+  schemeCodeName: '和谐配色',
+}
+
+const en: PageMessages<typeof zh> = {
+  title: 'Color Palette Generator',
+  subtitle: 'Derive shades and harmony colors from one base color, copy as CSS vars / Tailwind / JSON',
+  mainTitle: 'Base color',
+  mainHint: 'Shades and harmony colors are derived from the base color; changes recompute instantly',
+  shadesTitle: 'Lightness shades',
+  shadesHint: 'Shades from light to dark; larger indexes are darker, good for component ramps',
+  schemeTitle: 'Harmony colors',
+  schemeHint: 'Picked from the hue wheel: click a swatch to copy its HEX',
+  schemeComplement: 'Complementary',
+  schemeAnalogous: 'Analogous',
+  schemeTriadic: 'Triadic',
+  schemeSplit: 'Split complementary',
+  schemeTetradic: 'Tetradic',
+  outputTitle: 'Output format',
+  formatCssVars: 'CSS vars',
+  formatScss: 'SCSS',
+  formatTailwind: 'Tailwind',
+  formatJson: 'JSON',
+  codeTitle: 'Generated code',
+  copy: 'Copy',
+  copied: 'Copied {value}',
+  copyFailed: 'Copy failed: {msg}',
+  reset: 'Reset',
+  steps: 'Shade steps',
+  stepLabel: 'Shade {index}',
+  hueShift: 'Hue shift',
+  satAdjust: 'Saturation compensation',
+  harmonyTitle: 'Harmony values',
+  shadesCodeName: 'Base shades',
+  schemeCodeName: 'Harmony colors',
+}
+
+export default { zh, en }

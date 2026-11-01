@@ -160,7 +160,7 @@ async function copy(text: string): Promise<void> {
 
     <el-card shadow="never">
       <div class="toolbar">
-        <el-radio-group v-model="presetKey" size="small">
+        <el-radio-group v-model="presetKey">
           <el-radio-button v-for="p in PRESETS" :key="p.key" :value="p.key">{{ t(p.nameKey) }}</el-radio-button>
         </el-radio-group>
         <el-button :icon="VideoPlay" size="small" @click="replay">{{ t('pages.cssAnim.replay') }}</el-button>
@@ -180,25 +180,25 @@ async function copy(text: string): Promise<void> {
       <el-card shadow="never">
         <template #header>{{ t('pages.cssAnim.params') }}</template>
         <div class="form" :style="{ '--label-w': labelWidth }">
-          <div class="row"><span>{{ t('pages.cssAnim.animName') }}</span><el-input v-model="animName" size="small" /></div>
-          <div class="row"><span>{{ t('pages.cssAnim.duration') }}</span><el-slider v-model="duration" :min="0.1" :max="5" :step="0.1" show-input size="small" /></div>
-          <div class="row"><span>{{ t('pages.cssAnim.delay') }}</span><el-slider v-model="delay" :min="0" :max="3" :step="0.1" show-input size="small" /></div>
+          <div class="row"><span>{{ t('pages.cssAnim.animName') }}</span><el-input v-model="animName" /></div>
+          <div class="row"><span>{{ t('pages.cssAnim.duration') }}</span><el-slider v-model="duration" :min="0.1" :max="5" :step="0.1" show-input /></div>
+          <div class="row"><span>{{ t('pages.cssAnim.delay') }}</span><el-slider v-model="delay" :min="0" :max="3" :step="0.1" show-input /></div>
           <div class="row">
             <span>{{ t('pages.cssAnim.timing') }}</span>
-            <el-select v-model="timing" size="small" filterable allow-create>
+            <el-select v-model="timing" filterable allow-create>
               <el-option v-for="tm in TIMINGS" :key="tm" :label="tm" :value="tm" />
             </el-select>
           </div>
           <div class="row">
             <span>{{ t('pages.cssAnim.iteration') }}</span>
-            <el-input v-model="iteration" size="small" placeholder="1 / 3 / infinite" />
-            <el-select v-model="direction" size="small">
+            <el-input v-model="iteration" placeholder="1 / 3 / infinite" />
+            <el-select v-model="direction">
               <el-option v-for="d in DIRECTIONS" :key="d" :label="d" :value="d" />
             </el-select>
           </div>
           <div class="row">
             <span>{{ t('pages.cssAnim.fill') }}</span>
-            <el-select v-model="fillMode" size="small">
+            <el-select v-model="fillMode">
               <el-option v-for="f in FILLS" :key="f" :label="f" :value="f" />
             </el-select>
           </div>

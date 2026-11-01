@@ -379,13 +379,12 @@ onMounted(() => {
     >
       <el-form label-width="80px" label-position="right">
         <el-form-item :label="t('pages.aiPromptLibrary.fieldName')" required>
-          <el-input v-model="form.name" size="small" maxlength="100" :placeholder="t('pages.aiPromptLibrary.namePlaceholder')" />
+          <el-input v-model="form.name" maxlength="100" :placeholder="t('pages.aiPromptLibrary.namePlaceholder')" />
         </el-form-item>
         <div class="two-col">
           <el-form-item :label="t('pages.aiPromptLibrary.fieldCategory')">
             <el-select
               v-model="form.category"
-              size="small"
               class="full"
               :placeholder="t('pages.aiPromptLibrary.categoryPlaceholder')"
               allow-create
@@ -396,7 +395,7 @@ onMounted(() => {
             </el-select>
           </el-form-item>
           <el-form-item :label="t('pages.aiPromptLibrary.fieldTags')">
-            <el-input v-model="form.tags" size="small" maxlength="200" :placeholder="t('pages.aiPromptLibrary.tagsPlaceholder')" />
+            <el-input v-model="form.tags" maxlength="200" :placeholder="t('pages.aiPromptLibrary.tagsPlaceholder')" />
           </el-form-item>
         </div>
         <el-form-item :label="t('pages.aiPromptLibrary.fieldContent')" required>
@@ -417,7 +416,6 @@ onMounted(() => {
         <el-form-item :label="t('pages.aiPromptLibrary.fieldDescription')">
           <el-input
             v-model="form.description"
-            size="small"
             maxlength="500"
             :placeholder="t('pages.aiPromptLibrary.descriptionPlaceholder')"
           />
@@ -436,7 +434,7 @@ onMounted(() => {
       <div class="fill-hint">{{ t('pages.aiPromptLibrary.fillHint') }}</div>
       <el-form label-width="120px" label-position="right">
         <el-form-item v-for="(_, name) in fillValues" :key="name" :label="String(name)">
-          <el-input v-model="fillValues[name]" size="small" />
+          <el-input v-model="fillValues[name]" />
         </el-form-item>
       </el-form>
       <template #footer>

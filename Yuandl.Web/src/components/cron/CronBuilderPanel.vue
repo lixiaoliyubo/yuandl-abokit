@@ -188,7 +188,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
       <template #header>
         <div class="field-header">
           <span class="field-title">{{ t(def.labelKey) }}</span>
-          <el-radio-group v-model="states[def.key].mode" size="small">
+          <el-radio-group v-model="states[def.key].mode">
             <el-radio-button v-for="opt in MODE_OPTIONS" :key="opt.value" :value="opt.value">
               {{ t(opt.labelKey) }}
             </el-radio-button>
