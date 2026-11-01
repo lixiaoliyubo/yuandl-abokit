@@ -396,21 +396,6 @@ export function addWorkdays(value: PlainDate, count: number, exclude: Set<string
 
   return { target: cursor, workdaysCrossed: crossed, weekday: weekdayOf(cursor), ok: true }
 }
-
-/** 第 N 个某星期几（如「2024 年第 10 个周五」），用于算复活节之类的场景 */
-export function nthWeekday(year: number, month: number, weekday: number, nth: number): PlainDate | null {
-  if (nth < 1) {
-    return null
-  }
-  const first: PlainDate = { year, month, day: 1 }
-  const offset = (weekday - weekdayOf(first) + 7) % 7
-  const day = 1 + offset + (nth - 1) * 7
-  if (day > daysInMonth(year, month)) {
-    return null
-  }
-  return { year, month, day }
-}
-
 /* 生日 / 年龄                                                                 */
 
 /** 周岁 + 下次生日的天数（2 月 29 日出生按 2 月 28 日过） */

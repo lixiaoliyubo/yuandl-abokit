@@ -202,10 +202,6 @@ import type {
   WinServiceStartMode,
   WinTaskItem,
   WhoisResult,
-  FileSplitProbeResult,
-  FileSplitResult,
-  FileSplitMergeResult,
-  FileSplitGroup,
   StressReport,
   StressSnapshot,
   SshConnectResult,
@@ -4475,57 +4471,6 @@ export const winServices = {
 export async function whoisQuery(query: string): Promise<WhoisResult> {
   return invokeDomain("native", "WhoisQuery", [query], 40_000);
 }
-
-/* ============ 大文件切分 / 合并（NativeBridge.FileSplit.cs） ============ */
-
-export const fileSplit = {
-  /** 探测文件大小并给出建议切分方案 */
-  async probe(path: string): Promise<FileSplitProbeResult> {
-    return invokeDomain("native", "FileSplitProbe", [path], 15_000);
-  },
-
-  /**
-   * 切分文件。
-   *
-   * @param mode  `size` = 每块按 MB；`count` = 按份数均分
-   * @param value size 模式传 MB 数；count 模式传份数
-   * @param outDir 输出目录，空串表示与源文件同目录
-   * @param computeHash 是否记录 SHA-256（合并时用于校验，大文件较慢）
-   */
-  async split(
-    path: string,
-    mode: "size" | "count",
-    value: number,
-    outDir: string,
-    computeHash: boolean,
-  ): Promise<FileSplitResult> {
-    // 大文件切分可能跑几十秒到几分钟，超时放宽到 30 分钟
-    return invokeDomain(
-      "native",
-      "FileSplitStart",
-      [path, mode, String(value), outDir, String(computeHash)],
-      1_800_000,
-    );
-  },
-
-  /** 合并分片（传任一分片路径即可，按清单或序号自动找齐） */
-  async merge(
-    firstPartPath: string,
-    outputPath: string,
-  ): Promise<FileSplitMergeResult> {
-    return invokeDomain(
-      "native",
-      "FileSplitMerge",
-      [firstPartPath, outputPath],
-      1_800_000,
-    );
-  },
-
-  /** 列出目录内所有带清单的分片组 */
-  async list(directory: string): Promise<{ groups: FileSplitGroup[] }> {
-    return invokeDomain("native", "FileSplitList", [directory], 30_000);
-  },
-};
 
 /* ============ 网站压力测试（NativeBridge.Stress.cs） ============ */
 

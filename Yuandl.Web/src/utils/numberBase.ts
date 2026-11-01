@@ -111,9 +111,6 @@ export const HEXADECIMAL: NumberBaseFormat = {
   dictionary: BASE16_DICT,
 }
 
-/** 基础模式的四种进制 */
-export const BASIC_FORMATS: readonly NumberBaseFormat[] = [OCTAL, BINARY, DECIMAL, HEXADECIMAL]
-
 export const RFC4648_BASE16: NumberBaseFormat = {
   id: 'rfc4648-base16',
   labelKey: 'pages.numberBase.formats.rfc4648Base16',

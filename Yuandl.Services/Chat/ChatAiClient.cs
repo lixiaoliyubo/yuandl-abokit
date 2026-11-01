@@ -222,12 +222,14 @@ internal sealed class ChatAiClient
             .ConfigureAwait(false);
         using var reader = new StreamReader(stream);
 
-        while (!reader.EndOfStream && !cancellationToken.IsCancellationRequested)
+        // 🔴 不要用 reader.EndOfStream 做循环条件：它是同步阻塞读，在 SSE 流上会占着线程等数据
+        //    （CA2024）。以 ReadLineAsync 返回 null 作为流结束判据即可。
+        while (!cancellationToken.IsCancellationRequested)
         {
             string? line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
             if (line is null)
             {
-                continue;
+                break;
             }
 
             if (!line.StartsWith("data: ", StringComparison.Ordinal))

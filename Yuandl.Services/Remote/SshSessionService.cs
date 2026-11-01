@@ -425,27 +425,6 @@ public sealed class SshSessionService : IDisposable
     }
 
     /// <summary>
-    /// 调整终端尺寸。
-    /// </summary>
-    /// <remarks>
-    /// SSH.NET 2024.2 的 <c>ShellStream</c> 没有公开的 window-change 方法
-    /// （旧版的 <c>ChangeWindowSize</c> 已移除），因此无法在会话中途改 PTY 尺寸。
-    /// 这里返回提示而不是假装成功 —— 老实用「重开终端」的方式让前端换尺寸重连，
-    /// 比默默忽略用户的 resize 更好。
-    /// </remarks>
-    /// <param name="sessionId">会话标识（当前实现未使用）。</param>
-    /// <param name="columns">目标列数（当前实现未使用）。</param>
-    /// <param name="rows">目标行数（当前实现未使用）。</param>
-    /// <returns>恒返回 <c>ResizeUnsupported</c>，提示前端重开终端。</returns>
-    public SshIssue? ResizeShell(string sessionId, int columns, int rows)
-    {
-        _ = sessionId;
-        _ = columns;
-        _ = rows;
-        return new SshIssue("ResizeUnsupported");
-    }
-
-    /// <summary>
     /// 确保 SFTP 通道已打开（懒加载，避免只用终端时多占一条连接）。
     /// </summary>
     /// <param name="session">目标会话。</param>

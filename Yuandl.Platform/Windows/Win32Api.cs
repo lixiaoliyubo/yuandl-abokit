@@ -112,19 +112,6 @@ public partial class Win32Api
         SizeBox = 0x00040000L
     }
     /// <summary>
-    /// Controls the access of other processes to the created desktop.
-    /// </summary>
-    public enum DesktopCreationFlags : uint
-    {
-        None = 0x0000,
-
-        /// <summary>
-        /// Enables processes running in other accounts on the desktop to set hooks in this process
-        /// </summary>
-        DF_ALLOWOTHERACCOUNTHOOK = 0x0001,
-    }
-
-    /// <summary>
     /// The commands that can be used as arguments to <see cref="GetWindow" />.
     /// </summary>
     public enum GetWindowCommands
@@ -227,51 +214,6 @@ public partial class Win32Api
         /// 颜色位图句柄。
         /// </summary>
         public nint hbmColor;
-    }
-
-    /// <summary>
-    /// 本地唯一标识符（64 位，由高低两部分组成）。
-    /// </summary>
-    public struct LUID
-    {
-        /// <summary>
-        /// 低 32 位。
-        /// </summary>
-        public uint LowPart;
-
-        /// <summary>
-        /// 高 32 位。
-        /// </summary>
-        public int HighPart;
-    }
-    // 低级别键盘输入事件结构
-    /// <summary>
-    /// 对应 Win32 <c>KBDLLHOOKSTRUCT</c>：低级键盘钩子（<c>WH_KEYBOARD_LL</c>）回调收到的按键事件，
-    /// 含虚拟键码、扫描码、标志位与注入信息。
-    /// </summary>
-    [StructLayout(LayoutKind.Sequential)]
-    public struct LowLevelKeyboardInputEvent
-    {
-        /// <summary>
-        /// 虚拟键码
-        /// </summary>
-        public int VirtualCode;
-        /// <summary>
-        /// 硬件扫描码
-        /// </summary>
-        public int HardwareScanCode;
-        /// <summary>
-        /// 扩展键标志、事件注入标志、上下文代码和转换状态标志
-        /// </summary>
-        public int Flags;
-        /// <summary>
-        /// 消息的时间戳
-        /// </summary>
-        public int TimeStamp;
-        /// <summary>
-        /// 附加信息
-        /// </summary>
-        public nint AdditionalInformation;
     }
 
     // 低级别鼠标钩子结构

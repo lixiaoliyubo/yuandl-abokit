@@ -189,12 +189,6 @@ function min255(r: number, g: number, b: number): number {
 function max255(r: number, g: number, b: number): number {
   return Math.max(r, g, b) / 255
 }
-
-/** `ConvertToDouble` —— 各通道 /255 */
-export function convertToDouble(c: Rgb): [number, number, number] {
-  return [c.r / 255, c.g / 255, c.b / 255]
-}
-
 /** `ConvertToHSVColor` —— [hue(0..360), saturation(0..1), value(0..1)] */
 export function convertToHSV(c: Rgb): [number, number, number] {
   const min = min255(c.r, c.g, c.b)

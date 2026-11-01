@@ -28,14 +28,6 @@ export interface HtmlFormatOptions {
   reindentEmbedded: boolean;
 }
 
-/** 默认选项。 */
-export const DEFAULT_HTML_FORMAT_OPTIONS: HtmlFormatOptions = {
-  indent: "two",
-  minify: false,
-  keepBlankLines: false,
-  reindentEmbedded: true,
-};
-
 /** HTML 校验问题种类（页面据此选词条渲染）。 */
 export type HtmlIssueKind =
   | "unclosedTag"

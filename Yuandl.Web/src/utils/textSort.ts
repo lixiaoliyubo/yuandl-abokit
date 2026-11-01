@@ -14,8 +14,6 @@
  * 手写比较器：把 `item2` / `item10` 拆成 `['item', 2]` / `['item', 10]`，逐段比。
  * 顺带说明：切分结果缓存进 Map，避免同一行反复分词。
  */
-import type { ByteHashResult } from './hash'
-
 /* 类型                                                                        */
 
 /** 排序方式 */
@@ -448,12 +446,6 @@ export function computeStats(text: string): TextStats {
     uniqueLines: counter.size,
   }
 }
-
-/** UTF-8 字节数（供其他页面复用） */
-export function utf8ByteLength(text: string): number {
-  return utf8Encoder.encode(text).length
-}
-
 /* 词频 / 行频                                                                 */
 
 /**
@@ -595,12 +587,6 @@ export function describeVolume(bytes: number): string {
   }
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`
 }
-
-/** 供页面把哈希结果拼成单行摘要 */
-export function hashSummary(result: ByteHashResult): string {
-  return `MD5 ${result.md5}\nSHA-1 ${result.sha1}\nSHA-256 ${result.sha256}\nCRC32 ${result.crc32}`
-}
-
 /* 默认值                                                                      */
 
 export const DEFAULT_OPTIONS: LineProcessOptions = {

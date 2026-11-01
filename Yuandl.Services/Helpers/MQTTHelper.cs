@@ -120,17 +120,9 @@ public class MQTTHelper
             MqttServerOptionsBuilder mqttServerOptionsBuilder = new MqttServerOptionsBuilder();  // MQTT服务器配置
             mqttServerOptionsBuilder.WithDefaultEndpoint();
             mqttServerOptionsBuilder.WithDefaultEndpointBoundIPAddress(IPAddress.Parse(ip));  // 设置Server的IP
-            mqttServerOptionsBuilder.WithDefaultEndpointPort(port);                           // 设置Server的端口号
-                                                                                              //mqttServerOptionsBuilder.WithEncryptedEndpointPort(port);                        // 使用加密的端点端口
+            mqttServerOptionsBuilder.WithDefaultEndpointPort(port);  // 设置Server的端口号
             mqttServerOptionsBuilder.WithPersistentSessions(withPersistentSessions);  // 持续会话
             mqttServerOptionsBuilder.WithConnectionBacklog(2000);                     // 最大连接数
-            //mqttServerOptionsBuilder.WithConnectionValidator(c =>  // 鉴权-方法失效
-            //{
-            //    if (c.Username != uName || c.Password != uPwd)
-            //    {
-            //        c.ReasonCode = MqttConnectReasonCode.BadUserNameOrPassword;
-            //    }
-            //})
 
             MqttServerOptions mqttServerOptions = mqttServerOptionsBuilder.Build();
             _MqttServer = new MqttFactory().CreateMqttServer(mqttServerOptions);  // 创建服务（配置）

@@ -123,6 +123,3 @@ export async function generateTotp(account: TotpAccount, atMs: number = Date.now
   const elapsed = Math.floor(atMs / 1000) % account.period
   return { code: otp, remaining: account.period - elapsed, period: account.period }
 }
-
-/** 演示用样例密钥（RFC 6238 附录 B 的测试密钥，仅作 UI 演示，不是真实凭据）。 */
-export const DEMO_TOTP = 'JBSWY3DPEHPK3PXP'

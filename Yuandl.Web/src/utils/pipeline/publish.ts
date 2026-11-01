@@ -426,23 +426,3 @@ export function publishBlocks(r: ResolvedPipeline, platform: PipelinePlatform): 
   }
   return blocks
 }
-
-/** 发布阶段需要的包管理器指令（Debian / Alpine 两套） */
-export function toolInstallLines(tools: string[], family: 'debian' | 'alpine'): string[] {
-  const map: Record<string, { debian: string; alpine: string }> = {
-    zip: { debian: 'zip', alpine: 'zip' },
-    awscli: { debian: 'awscli', alpine: 'aws-cli' },
-    python: { debian: 'python3 python3-pip', alpine: 'python3 py3-pip' },
-    node: { debian: 'nodejs npm', alpine: 'nodejs npm' },
-    dotnet: { debian: '', alpine: '' },
-  }
-  const names = tools
-    .map((tool) => map[tool]?.[family] || '')
-    .filter(Boolean)
-    .join(' ')
-  if (!names) return []
-  // 裸镜像 + --no-install-recommends 时 ca-certificates 不会随 curl 装进来，curl 会报 error 77
-  return family === 'debian'
-    ? ['apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates ' + names]
-    : ['apk add --no-cache ca-certificates ' + names]
-}

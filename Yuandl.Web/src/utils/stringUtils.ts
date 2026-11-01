@@ -494,11 +494,6 @@ export function computeStatisticsFromLf(lfText: string): TextStatistics {
   return computeStatistics(toCrlf(lfText))
 }
 
-/** CRLF 语义下的选择统计（供基准比对用，避免 LF↔CRLF 位置映射在 \r\n 中间产生歧义） */
-export function computeSelectionCrlf(crlfText: string, crlfSelectionStart: number): { line: number; column: number } {
-  return computeSelection(crlfText, crlfSelectionStart)
-}
-
 /** 由 LF 得到计算选中项。 */
 export function computeSelectionFromLf(lfText: string, lfSelectionStart: number): { line: number; column: number } {
   const text = toCrlf(lfText)

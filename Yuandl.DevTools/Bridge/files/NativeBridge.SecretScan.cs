@@ -61,20 +61,4 @@ public sealed partial class NativeBridge
         bool cancelled = CancelableJobs.Cancel("secret-scan");
         return BridgeResult.OkJson(new { cancelled });
     }
-
-    /// <summary>
-    /// 取规则清单（前端展示「扫了哪些规则」）。
-    /// </summary>
-    /// <returns><see cref="SecretRuleMeta"/> 数组的 JSON。</returns>
-    public string SecretScanRules()
-    {
-        try
-        {
-            return BridgeResult.OkJson(SecretScanService.RuleCatalog());
-        }
-        catch (Exception ex)
-        {
-            return BridgeResult.FailJsonFromException("SecretScanRulesFailed", ex);
-        }
-    }
 }

@@ -3704,64 +3704,6 @@ export interface WhoisResult {
   elapsedMs: number;
 }
 
-/* ============ 大文件切分 / 合并（NativeBridge.FileSplit.cs） ============ */
-
-/** native.FileSplitProbe 的结果 */
-export interface FileSplitProbeResult {
-  path: string;
-  fileName: string;
-  size: number;
-  sizeText: string;
-  suggestedParts: number;
-  suggestedPartBytes: number;
-  exists: boolean;
-}
-
-/** 单个分片 */
-export interface FileSplitPart {
-  index: number;
-  path: string;
-  fileName: string;
-  size: number;
-  sizeText: string;
-}
-
-/** native.FileSplitStart 的结果 */
-export interface FileSplitResult {
-  sourcePath: string;
-  sourceHash: string;
-  sourceSize: number;
-  manifestPath: string;
-  partCount: number;
-  parts: FileSplitPart[];
-  elapsedMs: number;
-}
-
-/** native.FileSplitMerge 的结果 */
-export interface FileSplitMergeResult {
-  outputPath: string;
-  size: number;
-  hash: string;
-  hashMatched: boolean;
-  originalHash: string;
-  partCount: number;
-  elapsedMs: number;
-}
-
-/** 一个可合并的分片组（native.FileSplitList） */
-export interface FileSplitGroup {
-  directory: string;
-  manifestPath: string;
-  fileName: string;
-  size: number;
-  sizeText: string;
-  partCount: number;
-  presentCount: number;
-  sourceHash: string;
-  createdTime: string;
-  complete: boolean;
-}
-
 /* ============ 网站压力测试（NativeBridge.Stress.cs） ============ */
 
 /** 延迟直方图分桶（toMs 为 -1 表示无上界） */

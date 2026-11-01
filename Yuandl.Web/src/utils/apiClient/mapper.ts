@@ -3,7 +3,6 @@ import { nowLocalIso } from '@/api/appData'
 import {
   DEFAULT_ENGINE_OPTIONS,
   NodeTypeCode,
-  createEmptyRequest,
   parseAuth,
   serializeAuth,
   type ApiCookieRow,
@@ -376,9 +375,4 @@ export function cloneRequestDraft(
     options: { ...source.options },
     vars: source.vars.map((item) => ({ ...item })),
   }
-}
-
-/** 空请求草稿（挂在某节点下） */
-export function draftFor(groupId: number): ApiRequestModel {
-  return createEmptyRequest(groupId)
 }

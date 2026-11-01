@@ -735,40 +735,6 @@ public sealed class RegistryKeyCacheScope : IDisposable
 public static class RegistryBaseKeyFactory
 {
     /// <summary>
-    /// 由根键枚举取根键实例。
-    /// </summary>
-    /// <param name="baseKey">根键类型枚举。</param>
-    /// <returns>对应的根键实现（受 <see cref="WindowsRegistry.ChangeBaseKey"/> 替换影响）。</returns>
-    public static IRegistryKey GetRegistryBaseKey(this RegistryTypeEnum baseKey)
-    {
-        return baseKey switch
-        {
-            RegistryTypeEnum.CurrentUser => WindowsRegistry.CurrentUser,
-            RegistryTypeEnum.LocalMachine => WindowsRegistry.LocalMachine,
-            RegistryTypeEnum.ClassesRoot => WindowsRegistry.ClassesRoot,
-            RegistryTypeEnum.Users => WindowsRegistry.Users,
-            _ => throw new ArgumentOutOfRangeException(nameof(baseKey), baseKey, null),
-        };
-    }
-
-    /// <summary>
-    /// 由根键枚举取根键路径字符串。
-    /// </summary>
-    /// <param name="baseKey">根键类型枚举。</param>
-    /// <returns>注册表路径前缀，如 <c>HKEY_CURRENT_USER</c>。</returns>
-    public static string GetRegistryKey(this RegistryTypeEnum baseKey)
-    {
-        return baseKey switch
-        {
-            RegistryTypeEnum.CurrentUser => "HKEY_CURRENT_USER",
-            RegistryTypeEnum.LocalMachine => "HKEY_LOCAL_MACHINE",
-            RegistryTypeEnum.ClassesRoot => "HKEY_CLASSES_ROOT",
-            RegistryTypeEnum.Users => "HKEY_USERS",
-            _ => throw new ArgumentOutOfRangeException(nameof(baseKey), baseKey, null),
-        };
-    }
-
-    /// <summary>
     /// 由完整路径取根键实例。
     /// </summary>
     /// <param name="registryPath">以 <c>HKEY_*</c> 开头的完整注册表路径（前缀不区分大小写）。</param>

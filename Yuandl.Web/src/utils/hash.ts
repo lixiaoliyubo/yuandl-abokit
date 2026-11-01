@@ -33,12 +33,6 @@ export function crc32Hex(bytes: Uint8Array): string {
   }
   return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0').toUpperCase()
 }
-
-/** 文本的 CRC32（UTF-8 字节） */
-export function crc32OfText(text: string): string {
-  return crc32Hex(textEncoder.encode(text))
-}
-
 /** UTF-8 字节 */
 function toUtf8(text: string): Uint8Array {
   return textEncoder.encode(text)

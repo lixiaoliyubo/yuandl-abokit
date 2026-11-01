@@ -122,23 +122,6 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 调整终端尺寸。
-    /// </summary>
-    /// <param name="sessionId">已连接会话的 ID。</param>
-    /// <param name="columns">终端列数，非数字按 0 处理。</param>
-    /// <param name="rows">终端行数，非数字按 0 处理。</param>
-    /// <returns>成功返回 <c>ok=true</c>；会话不存在或调整失败返回失败信封。</returns>
-    public string SshResizeShell(string sessionId, string columns, string rows)
-    {
-        _ = int.TryParse(columns, out int cols);
-        _ = int.TryParse(rows, out int rowsCount);
-        SshSessionService.SshIssue? issue = SshServiceInstance.ResizeShell(sessionId ?? "", cols, rowsCount);
-        return issue is null
-            ? BridgeResult.OkJson(new { ok = true })
-            : FailSsh(issue);
-    }
-
-    /// <summary>
     /// 列远端目录。
     /// </summary>
     /// <param name="sessionId">已连接会话的 ID。</param>

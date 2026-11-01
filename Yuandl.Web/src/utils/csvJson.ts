@@ -16,7 +16,6 @@
  *   · **类型推断**：纯数字/true/false/null 转成原生类型，否则保留字符串
  *     （Excel 里的身份证号/订单号是长数字，转成 number 会丢精度 —— 所以默认**不推断**）。
  */
-import type { CodeLanguage } from './codeLanguages'
 import { translate } from '@/locales'
 
 /**
@@ -376,9 +375,6 @@ export function jsonToCsv(json: string, options: CsvBuildOptions = DEFAULT_CSV_B
     columnCount: columns.length,
   }
 }
-
-/** 反向语言映射（给 CodeEditor 用） */
-export const CSV_EDITOR_LANGUAGE: CodeLanguage = 'json'
 
 /** 示例数据 */
 export const CSV_DEMO = `id,name,age,city,note

@@ -280,13 +280,6 @@ public static class SecretScanService
             watch.ElapsedMilliseconds);
     }
 
-    /// <summary>
-    /// 返回规则清单（前端用来展示「扫了哪些规则」）。
-    /// </summary>
-    /// <returns>规则 id 与严重级。</returns>
-    public static IReadOnlyList<SecretRuleMeta> RuleCatalog() =>
-        Rules.Select(rule => new SecretRuleMeta(rule.Id, rule.Severity)).ToList();
-
     /* 规则表                                                                  */
 
     /// <summary>
@@ -889,11 +882,3 @@ public sealed record SecretFinding(
 /// <param name="Matches">命中数。</param>
 /// <returns>按规则汇总的命中统计项。</returns>
 public sealed record SecretRuleStat(string RuleId, int Matches);
-
-/// <summary>
-/// 规则元信息（给前端展示「扫了哪些规则」）。
-/// </summary>
-/// <param name="Id">规则 id。</param>
-/// <param name="Severity">严重级。</param>
-/// <returns>给前端规则清单展示用的元信息项。</returns>
-public sealed record SecretRuleMeta(string Id, string Severity);

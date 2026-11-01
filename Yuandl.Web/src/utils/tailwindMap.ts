@@ -1126,25 +1126,3 @@ export function cssToTailwind(input: string): CssToTailwindResult {
 
   return { groups, unmatched }
 }
-
-/** 判断某个类名属于哪个展示分组（页面统计/着色用） */
-export function classGroup(className: string): string {
-  if (/^(p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|space|inset|top|right|bottom|left)-/.test(className)) {
-    return 'spacing'
-  }
-  if (/^(w|h|min-w|min-h|max-w|max-h|size|basis|aspect)-/.test(className)) return 'sizing'
-  if (/^(text|font|leading|tracking|whitespace|break|truncate|uppercase|lowercase|capitalize|normal-case|underline|overline|line-through|no-underline|italic|not-italic|list|align-(?:baseline|top|middle|bottom))/.test(className)) {
-    return 'typography'
-  }
-  if (/^(bg|border|rounded|shadow|divide)-/.test(className) || /^border$/.test(className) || /^rounded$/.test(className) || /^shadow$/.test(className)) {
-    return 'background-border'
-  }
-  if (/^(flex|grid|items|justify|content|self|grow|shrink|order|col|row|inline)/.test(className)) return 'flex-grid'
-  if (/^(block|hidden|relative|absolute|fixed|sticky|static|overflow|visible|invisible|z|isolate|float|clear|table|contents|flow-root)/.test(className)) {
-    return 'layout'
-  }
-  if (/^(transition|duration|ease|cursor|select|resize|object|opacity|pointer-events|appearance|box)-/.test(className)) {
-    return 'effects'
-  }
-  return 'other'
-}

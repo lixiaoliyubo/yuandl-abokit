@@ -32,14 +32,6 @@ export type BarcodeCodeType = (typeof BARCODE_CODE_TYPES)[keyof typeof BARCODE_C
 export type BarcodeErrorLevel = 'L' | 'M' | 'Q' | 'H'
 
 /**
- * 纠错级别下拉的**顺序**（`errorLevelNames` 基准）。
- *
- * 🔴 旧 XAML 就是 `M → L → H → Q` 这个非自然序，用户看到的默认项与列表次序都不能变。
- * 实际清单由宿主 `barcode.formats` 给出（唯一来源是 ZXing 版本），这里只用于兜底与单测。
- */
-export const ERROR_LEVEL_ORDER: BarcodeErrorLevel[] = ['M', 'L', 'H', 'Q']
-
-/**
  * 三个页签的「识别类型」文案（旧 XAML 三处固定文案）。
  *
  * 🔴 存的是**词条 key** —— 展示文案由页面 `t()` 解析（`pages.qrCode.tab.*`）。
@@ -436,11 +428,6 @@ export function toGenerateInput(
     errorLevel: tab === 'qr' ? model.errorLevel : null,
     logoPath: tab === 'qr' ? (model.logoSource ?? '') : '',
   }
-}
-
-/** 把外部传入的颜色（`#AARRGGBB` 或色名）收敛成 `#AARRGGBB`；识别不了就退回原值 */
-export function safeColor(text: string, fallback: string): string {
-  return normalizeColorString(text) ?? fallback
 }
 
 /** 限制在区间内字节。 */

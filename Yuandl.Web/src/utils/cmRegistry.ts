@@ -21,9 +21,3 @@ export function registerCodeEditorView(host: Element, view: EditorView): void {
 export function unregisterCodeEditorView(host: Element): void {
   views.delete(host)
 }
-
-/** 查找代码编辑器视图。 */
-export function findCodeEditorView(node: Element | null): EditorView | null {
-  const editor = node?.closest('.cm-editor')
-  return editor ? (views.get(editor) ?? null) : null
-}

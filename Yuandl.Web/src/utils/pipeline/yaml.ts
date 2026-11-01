@@ -36,12 +36,6 @@ export function scalar(value: string, force = false): string {
     /^(true|false|yes|no|on|off|null|~)$/i.test(text)
   return needs ? quote(text) : text
 }
-
-/** 生成 YAML 序列项（`- 命令`），必要时整体加单引号 */
-export function cmdLine(line: string): string {
-  return `- ${scalar(line)}`
-}
-
 /** 逗号（或换行）分隔的列表 → 去空、去重、保序的数组 */
 export function splitList(input: string, fallback: string[] = []): string[] {
   const seen = new Set<string>()
@@ -65,15 +59,6 @@ export function slug(input: string): string {
       .replace(/^-+|-+$/g, '') || 'app'
   )
 }
-
-/** 多行文本 → YAML 块标量（`|` 之后的缩进内容），空行保留 */
-export function blockScalarLines(indent: number, text: string): string[] {
-  const prefix = ' '.repeat(indent)
-  return (text || '')
-    .split('\n')
-    .map((line) => (line ? prefix + line : line))
-}
-
 /** 去掉多余空行（连续 2 个以上空行压成 1 个），并在末尾补一个换行 */
 export function tidy(lines: string[]): string {
   return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '')}\n`

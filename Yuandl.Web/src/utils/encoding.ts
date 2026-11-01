@@ -479,6 +479,3 @@ export function toHexDump(
 
 /** 演示用的乱码样本：UTF-8 的中文被当 GBK 读出来的典型样子 */
 export const DEMO_MOJIBAKE = '浣犲ソ锛屼笘鐣岋紒杩欐槸涓€娈典腑鏂囥€�'
-
-/** 演示用的另一类：UTF-8 被当 Latin-1 读 */
-export const DEMO_MOJIBAKE_LATIN = 'Ã¤Â½Â Ã¥Â¥Â½Ã¯Â¼ÂŒÃ¤Â¸Â–Ã§Â•ÂŒ'

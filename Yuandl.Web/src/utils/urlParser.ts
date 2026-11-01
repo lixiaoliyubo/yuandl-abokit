@@ -394,13 +394,7 @@ export function buildUrl(parsed: Omit<ParsedUrl, 'raw' | 'notes'>, options: Buil
   }
   return `${scheme}://${authority}${path || '/'}${query}${hash}`
 }
-
 /* query 工具                                                                  */
-
-/** `{a: '1', b: '2'}` → QueryPair[]（对象字面量粘贴场景） */
-export function pairsFromObject(source: Record<string, string | number | boolean>): QueryPair[] {
-  return Object.entries(source).map(([key, value]) => ({ key, value: String(value), enabled: true }))
-}
 
 /** QueryPair[] → `a=1&b=2`（仅用于展示 / 复制，不做编码） */
 export function pairsToQueryString(pairs: QueryPair[]): string {

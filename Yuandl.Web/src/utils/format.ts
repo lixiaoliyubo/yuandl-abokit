@@ -17,13 +17,6 @@ export function formatJson(text: string): string {
   const value: unknown = JSON.parse(text)
   return JSON.stringify(value, null, JSON_INDENT_WIDTH)
 }
-
-/** 返回压缩 JSON。 */
-export function compressJson(text: string): string {
-  const value: unknown = JSON.parse(text)
-  return JSON.stringify(value)
-}
-
 /** JSON 树节点类型 */
 export type JsonNodeKind = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null'
 
