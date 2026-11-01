@@ -128,22 +128,25 @@ public static class RedisClientService
             .ExecuteAsync("SCAN", cursor.ToString(CultureInfo.InvariantCulture), "MATCH", pattern, "COUNT", count.ToString(CultureInfo.InvariantCulture))
             .ConfigureAwait(false);
 
-        if (raw.IsNull || raw.Type is not ResultType.Array)
+        if (raw.IsNull || raw.Resp2Type is not ResultType.Array)
         {
             return new RedisScanResult(0, [], true, 0);
         }
 
-        var parts = (RedisResult[])raw;
-        if (parts.Length < 2)
+        RedisResult[]? parts = (RedisResult[]?)raw;
+        if (parts is null || parts.Length < 2)
         {
             return new RedisScanResult(0, [], true, 0);
         }
 
         long next = long.TryParse(parts[0].ToString(), out long parsed) ? parsed : 0;
         var keys = new List<string>();
-        if (parts[1].Type is ResultType.Array && !parts[1].IsNull)
+        if (parts[1].Resp2Type is ResultType.Array && !parts[1].IsNull)
         {
-            keys.AddRange(((RedisResult[])parts[1]).Select(item => item.ToString()));
+            if ((RedisResult[]?)parts[1] is { } children)
+            {
+                keys.AddRange(children.Select(item => item.ToString()));
+            }
         }
 
         return new RedisScanResult(next, keys, next == 0, keys.Count);
@@ -246,7 +249,7 @@ public static class RedisClientService
         RedisResult result = await database.ExecuteAsync(name, arguments).ConfigureAwait(false);
         stopwatch.Stop();
 
-        bool isError = result.Type == ResultType.Error;
+        bool isError = result.Resp2Type == ResultType.Error;
         string text = Render(result);
         return new RedisCommandResult(name, text, stopwatch.ElapsedMilliseconds, isError);
     }
@@ -323,7 +326,7 @@ public static class RedisClientService
         try
         {
             RedisResult raw = await database.ExecuteAsync("INFO", "server").ConfigureAwait(false);
-            if (raw.IsNull || raw.Type != ResultType.BulkString)
+            if (raw.IsNull || raw.Resp2Type != ResultType.BulkString)
             {
                 return string.Empty;
             }
@@ -430,7 +433,7 @@ public static class RedisClientService
     /// <returns>展示文本。</returns>
     private static string Render(RedisResult result)
     {
-        switch (result.Type)
+        switch (result.Resp2Type)
         {
             case ResultType.Integer:
                 return result.ToString();
@@ -443,7 +446,10 @@ public static class RedisClientService
                     return "(nil)";
                 }
 
-                RedisResult[] items = (RedisResult[])result;
+                if ((RedisResult[]?)result is not { } items)
+                {
+                    return "(nil)";
+                }
                 var builder = new StringBuilder();
                 for (int index = 0; index < items.Length; index += 1)
                 {

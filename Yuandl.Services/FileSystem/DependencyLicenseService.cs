@@ -105,12 +105,12 @@ public static class DependencyLicenseService
                     continue;
                 }
 
-                string license = ExtractNodeLicense(root);
+                string license = ExtractNodeLicense(root) ?? string.Empty;
                 string source = "manifest";
                 if (license.Length == 0)
                 {
                     // 只有 LICENSE 文件存在的情形才回退标记，不猜 SPDX
-                    string licenseFile = FindLicenseFile(packageDir);
+                    string? licenseFile = FindLicenseFile(packageDir);
                     if (licenseFile is not null)
                     {
                         license = "LicenseFile";

@@ -16,19 +16,9 @@ namespace Yuandl.Entity.Models;
 public class Music_Config : DateEntityTkey<int>
 {
     /// <summary>
-    /// 音量缓存字段
-    /// </summary>
-    private double? _volume;
-
-    /// <summary>
     /// 播放音量，范围0.0-1.0
     /// </summary>
     public double? Volume { get; set; } = 1;
-
-    /// <summary>
-    /// 主题颜色缓存字段
-    /// </summary>
-    private string? _themeColor;
 
     /// <summary>
     /// 播放器主题颜色

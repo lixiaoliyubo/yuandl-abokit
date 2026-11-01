@@ -230,7 +230,7 @@ public class MQTTHelper
     {
         try
         {
-            //var clients = _MqttServer.GetClientsAsync().Result;
+            //var clients = _MqttServer?.GetClientsAsync().Result;
 
             //foreach (var client in clients)
             //{
@@ -277,7 +277,7 @@ public class MQTTHelper
     /// </summary>
     private Task ClientDisconnectedHandle(ClientDisconnectedEventArgs arg)
     {
-        var clients = _MqttServer.GetClientsAsync().Result;
+        var clients = _MqttServer?.GetClientsAsync().Result;
         _Callback?.Invoke(Tpl("clientDisconnected", 1,
             "Client '{clientId}' disconnected. Current client count: {count}",
             ("clientId", arg.ClientId), ("count", clients?.Count)));
@@ -379,7 +379,7 @@ public class MQTTHelper
             _MqttClient.ApplicationMessageReceivedAsync += ApplicationMessageReceivedHandle;  // 发送消息事件
             await _MqttClient.ConnectAsync(options);  // 连接
 
-            if (_MqttClient.IsConnected)
+            if (_MqttClient?.IsConnected == true)
             {
                 resultData_MQTT = Tpl("clientStartDone", 1, "MQTT client start executed successfully");
             }
@@ -438,7 +438,7 @@ public class MQTTHelper
             _MqttClient.ApplicationMessageReceivedAsync += ApplicationMessageReceivedHandle;  // 发送消息事件
             await _MqttClient.ConnectAsync(options);  // 连接
 
-            if (_MqttClient.IsConnected)
+            if (_MqttClient?.IsConnected == true)
             {
                 resultData_MQTT = Tpl("clientStartDone", 1, "MQTT client start executed successfully");
             }
@@ -582,7 +582,7 @@ public class MQTTHelper
 
             MqttApplicationMessage messageObj = mqttApplicationMessageBuilder.Build();
 
-            if (_MqttClient.IsConnected)
+            if (_MqttClient?.IsConnected == true)
             {
                 await _MqttClient.PublishAsync(messageObj, CancellationToken.None);
 

@@ -264,7 +264,7 @@ public class ProcessHelper
 
             return process.ExitCode;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             // 根据需要处理异常，这里返回-1表示执行失败
             return -1;
@@ -433,12 +433,12 @@ public class ProcessHelper
     /// <returns>
     /// 包含进程和主窗口句柄的元组，如果未找到匹配进程则进程为 null 且句柄为 IntPtr.Zero
     /// </returns>
-    public static ValueTuple<Process, IntPtr> GetProcessAndWindowHandleByNameAndSession(string processName, int? sessionId = null, string? className = null)
+    public static ValueTuple<Process?, IntPtr> GetProcessAndWindowHandleByNameAndSession(string processName, int? sessionId = null, string? className = null)
     {
         Process? process2 = GetProcessesByNameAndSession(processName, sessionId).LastOrDefault(a => !a.HasExited);
         if (process2 == null)
         {
-            return new ValueTuple<Process, IntPtr>(null, IntPtr.Zero);
+            return new(null, IntPtr.Zero);
         }
         IntPtr mainWindowsHandle = GetMainWindowsHandle(process2, className);
         return new ValueTuple<Process, IntPtr>(process2, mainWindowsHandle);
@@ -456,11 +456,7 @@ public class ProcessHelper
     public static ValueTuple<Process, IntPtr> GetParentProcessAndWindowsHandle(string? className = null)
     {
         Process currentProcess = Process.GetCurrentProcess();
-        IntPtr item = IntPtr.Zero;
-        if (currentProcess != null)
-        {
-            item = GetMainWindowsHandle(currentProcess, className);
-        }
+        IntPtr item = GetMainWindowsHandle(currentProcess, className);
         return new ValueTuple<Process, IntPtr>(currentProcess, item);
     }
 

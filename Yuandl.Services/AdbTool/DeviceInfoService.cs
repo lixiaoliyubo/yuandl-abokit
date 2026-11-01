@@ -532,8 +532,6 @@ public class DeviceInfoService : IDeviceInfoService
                 return output.Trim();
             }
         }
-
-        return null;
     }
 
     /// <summary>

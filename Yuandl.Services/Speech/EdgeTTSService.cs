@@ -61,7 +61,7 @@ public class EdgeTTSService : IEdgeTTSService
 
     private const string BinaryDelimiter = "Path:audio\r\n";
 
-    private ClientWebSocket _webSocket;
+    private ClientWebSocket? _webSocket;
     private List<byte>  binarys = new List<byte>();
 
     private readonly ILogger<EdgeTTSService> _logger;
@@ -194,7 +194,7 @@ public class EdgeTTSService : IEdgeTTSService
             // 播放接收到的音频数据
             await AudioPlayer.PlayToByteAsync(binary.ToArray(), settings.Volume, settings.Rate, cancellationToken);
         }
-        if (!settings.SavePath.IsNullOrEmpty())
+        if (!string.IsNullOrEmpty(settings.SavePath))
         {
             File.WriteAllBytes(settings.SavePath, binary.ToArray());
         }
@@ -234,7 +234,7 @@ public class EdgeTTSService : IEdgeTTSService
         // 将字符串转换为字节数组
         byte[] audioConfigBytes = Encoding.UTF8.GetBytes(audioConfig);
         // 发送音频配置数据到服务器
-        await _webSocket.SendAsync(new ArraySegment<byte>(audioConfigBytes), WebSocketMessageType.Text, true, CancellationToken.None);
+        await _webSocket!.SendAsync(new ArraySegment<byte>(audioConfigBytes), WebSocketMessageType.Text, true, CancellationToken.None);
     }
 
     /// <summary>
@@ -267,7 +267,7 @@ public class EdgeTTSService : IEdgeTTSService
         // 将字符串转换为字节数组
         byte[] ssmlBytes = Encoding.UTF8.GetBytes(ssml);
         // 发送 SSML 数据到服务器
-        await _webSocket.SendAsync(new ArraySegment<byte>(ssmlBytes), WebSocketMessageType.Text, true, CancellationToken.None);
+        await _webSocket!.SendAsync(new ArraySegment<byte>(ssmlBytes), WebSocketMessageType.Text, true, CancellationToken.None);
     }
 
     /// <summary>
@@ -282,7 +282,7 @@ public class EdgeTTSService : IEdgeTTSService
         var buffer = new byte[4096];
 
         // 当 WebSocket 连接处于打开状态时，持续接收数据
-        while (_webSocket.State == WebSocketState.Open)
+        while (_webSocket!.State == WebSocketState.Open)
         {
             if (cancellationToken.IsCancellationRequested) {
                 return binary;
@@ -295,7 +295,7 @@ public class EdgeTTSService : IEdgeTTSService
                     do
                     {
                         // 接收数据
-                        result = await _webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
+                        result = await _webSocket!.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
                         // 将接收到的数据写入内存流
                         memoryStream.Write(buffer, 0, result.Count);
                     } while (!result.EndOfMessage);
@@ -369,7 +369,7 @@ public class EdgeTTSService : IEdgeTTSService
         else if (data.Contains("Path:turn.end"))
         {
             // 关闭 WebSocket 连接
-            await _webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "正常关闭", CancellationToken.None);
+            await _webSocket!.CloseAsync(WebSocketCloseStatus.NormalClosure, "正常关闭", CancellationToken.None);
         }
         else if (data.Contains("Path:response"))
         {
@@ -594,6 +594,6 @@ public class EdgeTTSService : IEdgeTTSService
             HandleException(ex);
             throw;
         }
-        return result.ToObject<List<VoiceInfo>>();
+        return result.ToObject<List<VoiceInfo>>() ?? [];
     }
 }

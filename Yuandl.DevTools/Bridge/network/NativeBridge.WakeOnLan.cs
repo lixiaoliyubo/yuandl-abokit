@@ -129,7 +129,7 @@ public sealed partial class NativeBridge
                     broadcast = targets.ToArray(),
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return BridgeResult.FailJson("WakeFailed", string.Empty, "pages.host.errors.WakeFailed");
             }

@@ -263,7 +263,7 @@ public sealed partial class NativeBridge
             }
 
             // ModelResponse.Data 是数组（OpenAI 兼容）；只取名字，绝不回传任何敏感信息
-            string[] names = [.. models.Data.Select(m => m.Id).Where(id => !string.IsNullOrEmpty(id)).Take(12)];
+            string[] names = [.. models.Data.Select(m => m.Id).Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).Take(12)];
             return BridgeResult.OkJson(new
             {
                 ok = true,

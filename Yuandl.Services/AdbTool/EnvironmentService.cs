@@ -17,7 +17,7 @@ public class EnvironmentService : IEnvironmentService
     private readonly IAvdInstallService _installService;
 
     // 添加日志事件（只回词条键/参数或原始文本，文案由前端渲染）
-    public event Action<InstallLogEntry> OnLogMessage;
+    public event Action<InstallLogEntry>? OnLogMessage;
 
     /// <summary>
     /// 初始化环境服务

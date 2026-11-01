@@ -49,7 +49,7 @@ public sealed partial class NativeBridge
                 snapshotAt = WinsOptimizerService.GetOptimizeSnapshotTime()?.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
             }));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return Task.FromResult(BridgeResult.FailJson("ReadFailed", string.Empty, "pages.host.errors.ReadFailed"));
         }
@@ -93,7 +93,7 @@ public sealed partial class NativeBridge
                 failed = result.Failed,
             }));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return Task.FromResult(BridgeResult.FailJson("UndoFailed", string.Empty, "pages.host.errors.UndoFailed"));
         }
@@ -252,7 +252,7 @@ public sealed partial class NativeBridge
                 WinsOptimizerService.SystemInfoDto info = WinsOptimizerService.GetSystemInfo();
                 return BridgeResult.OkJson(new { info });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return BridgeResult.FailJson("ReadFailed", string.Empty, "pages.host.errors.ReadFailed");
             }
@@ -341,7 +341,7 @@ public sealed partial class NativeBridge
                 List<WinsOptimizerService.AdapterDto> adapters = WinsOptimizerService.GetNetworkAdapters();
                 return BridgeResult.OkJson(new { adapters });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return BridgeResult.FailJson("ReadFailed", string.Empty, "pages.host.errors.ReadFailed");
             }

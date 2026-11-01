@@ -88,7 +88,7 @@ public sealed class IisService
             {
                 // BindingInformation 固定格式为 ip:port:host（如 "*:80:" 或 "*:443:www.x.com"）
                 string[] parts = binding.BindingInformation.Split(':');
-                string host = parts.ElementAtOrDefault(2);
+                string? host = parts.ElementAtOrDefault(2);
                 string ip = parts.ElementAtOrDefault(0) ?? "*";
                 string port = parts.ElementAtOrDefault(1) ?? "?";
                 bindings.Add($"{binding.Protocol}://{(string.IsNullOrEmpty(host) ? ip : host)}:{port}");            }

@@ -19,11 +19,11 @@ public class AvdInstallService : IAvdInstallService, IDisposable
     private readonly ILogger<AvdInstallService> _logger;
     private readonly AvdCommandService _avdCommandService;
     private readonly IDeviceInfoService _deviceInfo;
-    private EnvironmentCheckResult _lastCheckResult;
+    private EnvironmentCheckResult? _lastCheckResult;
     private readonly HttpClient _httpClient;
     private bool _disposed = false;
 
-    public event Action<InstallLogEntry> OnLogMessage;
+    public event Action<InstallLogEntry>? OnLogMessage;
 
     public AvdInstallService(
         ILogger<AvdInstallService> logger,
@@ -1093,7 +1093,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
 
                 try
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
+                    Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
                     File.Move(file, targetPath, true);
                 }
                 catch (UnauthorizedAccessException ex)
@@ -1114,11 +1114,11 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 {
                     Directory.Delete(tempExtractDir, true);
                 }
-                catch (UnauthorizedAccessException ex)
+                catch (UnauthorizedAccessException)
                 {
                     LogEvent("pages.adb.install.emulatorTempDenied", [("path", tempExtractDir)]);
                 }
-                catch (IOException ex)
+                catch (IOException)
                 {
                     LogEvent("pages.adb.install.emulatorTempLocked", [("path", tempExtractDir)]);
                 }

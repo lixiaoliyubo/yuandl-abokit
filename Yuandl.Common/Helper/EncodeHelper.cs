@@ -103,7 +103,7 @@ public static class EncodeHelper
         byte[] inputBytes = Encoding.UTF8.GetBytes(plainText);
         byte[] keyBytes = Encoding.UTF8.GetBytes(key);
 
-        using DESCryptoServiceProvider des = new();
+        using DES des = DES.Create();
         des.Key = keyBytes;
         des.IV = keyBytes;
         des.Mode = CipherMode.CBC;
@@ -146,7 +146,7 @@ public static class EncodeHelper
         byte[] inputBytes = Convert.FromBase64String(cipherText);
         byte[] keyBytes = Encoding.UTF8.GetBytes(key);
 
-        using DESCryptoServiceProvider des = new();
+        using DES des = DES.Create();
         des.Key = keyBytes;
         des.IV = keyBytes;
         des.Mode = CipherMode.CBC;

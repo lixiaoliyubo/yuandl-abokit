@@ -1,7 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Input;
 using Yuandl.Services.Gif;
-using Yuandl.Services.Gif;
 using Yuandl.Platform.Shell;
 using Yuandl.Services.Desktop.Gif;
 

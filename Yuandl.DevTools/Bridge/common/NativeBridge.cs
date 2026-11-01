@@ -1323,7 +1323,7 @@ public sealed partial class NativeBridge
 
                         // 父进程与启动时间同属「权限不足就降级」的信息，失败一律回默认值
                         int parentId = ProcessParent.Read(p.Id);
-                        string parentName = parentId > 0 && nameById.TryGetValue(parentId, out string pn) ? pn : "";
+                        string parentName = parentId > 0 && nameById.TryGetValue(parentId, out string? pn) ? pn ?? "" : "";
                         long startTimeMs = 0;
                         try { startTimeMs = new DateTimeOffset(p.StartTime).ToUnixTimeMilliseconds(); } catch { }
 

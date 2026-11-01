@@ -335,7 +335,7 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
             if (key == null && isCreate)
             {
                 key = _registryKey.CreateSubKey(registryPath);
-                key?.SetValue(keyName, defaultValue);
+                key?.SetValue(keyName, defaultValue!);
             }
 
             if (key != null && !string.IsNullOrEmpty(keyName))

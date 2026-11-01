@@ -83,7 +83,7 @@ public sealed partial class NativeBridge
             }
             rules = list.ToArray();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return Task.FromResult(BridgeResult.FailJson("InvalidParams", string.Empty, "pages.host.errors.InvalidParams"));
         }
@@ -102,7 +102,7 @@ public sealed partial class NativeBridge
             {
                 listener.Start();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return Task.FromResult(BridgeResult.FailJson("PortInUse", string.Empty, "pages.host.errors.PortInUse"));
             }

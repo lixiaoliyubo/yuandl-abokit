@@ -99,7 +99,7 @@ public static class EnvironmentConfig
         {
             // 从环境变量中查找
             var androidHome = Environment.GetEnvironmentVariable("ANDROID_HOME");
-            if (!androidHome.IsNullOrEmpty())
+            if (!string.IsNullOrEmpty(androidHome))
             {
                 var adbPath = Path.Combine(androidHome, "platform-tools", "adb.exe");
                 if (File.Exists(adbPath))

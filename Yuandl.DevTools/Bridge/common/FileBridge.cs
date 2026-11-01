@@ -70,7 +70,7 @@ public sealed class FileBridge
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(FailWith("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error!));
         }
 
         bool isDirectory = Directory.Exists(full);
@@ -90,7 +90,7 @@ public sealed class FileBridge
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(FailWith("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error!));
         }
 
         if (!File.Exists(full))
@@ -128,7 +128,7 @@ public sealed class FileBridge
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(FailWith("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error!));
         }
 
         if (!File.Exists(full))
@@ -161,7 +161,7 @@ public sealed class FileBridge
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(FailWith("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error!));
         }
 
         string value = content ?? string.Empty;
@@ -196,7 +196,7 @@ public sealed class FileBridge
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(FailWith("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error!));
         }
 
         byte[] bytes;
@@ -234,7 +234,7 @@ public sealed class FileBridge
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(FailWith("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error!));
         }
 
         if (!Directory.Exists(full))
@@ -271,7 +271,7 @@ public sealed class FileBridge
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(FailWith("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error!));
         }
 
         if (!File.Exists(full) && !Directory.Exists(full))
@@ -943,7 +943,7 @@ public sealed class FileBridge
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
         {
-            return Task.FromResult(FailWith("InvalidPath", error));
+            return Task.FromResult(FailWith("InvalidPath", error!));
         }
         if (!File.Exists(full))
         {
@@ -1057,7 +1057,7 @@ public sealed class FileBridge
             foreach (X509Extension x509Extension in certificate.Extensions)
             {
                 AsnEncodedData asnEncodedData = new(x509Extension.Oid, x509Extension.RawData);
-                extensionData.AppendLine($"[{x509Extension.Oid.FriendlyName}]");
+                extensionData.AppendLine($"[{x509Extension.Oid?.FriendlyName}]");
                 foreach (string dataLine in asnEncodedData.Format(multiLine: true).Split(Environment.NewLine))
                 {
                     extensionData.AppendLine($"  {dataLine}");

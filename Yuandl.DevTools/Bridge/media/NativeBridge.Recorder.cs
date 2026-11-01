@@ -157,7 +157,7 @@ public sealed partial class NativeBridge
         {
             request = BridgeJson.Deserialize<RecorderStartRequest>(optionsJson);
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
             return Task.FromResult(BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.host.errors.InvalidOptions"));
         }

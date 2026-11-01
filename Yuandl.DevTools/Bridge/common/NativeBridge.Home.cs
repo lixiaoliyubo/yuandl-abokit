@@ -533,7 +533,7 @@ public sealed partial class NativeBridge
         HotkeyCode shortcut = HotkeyCode.Parse(card.Shortcut);
         // 路由键卡片（未迁移页收藏，Name = 路由路径）：TryResolve 查不到时直接把 Name 当路由。
         string? route = LegacyPageRoutes.TryResolve(card.Name)
-            ?? (card.Name.StartsWith('/') ? card.Name : null);
+            ?? (card.Name?.StartsWith('/') == true ? card.Name : null);
         bool registered = hotkeys is not null && route is not null
             && hotkeys.Registered.Any(h => h.Id == card.Id);
 

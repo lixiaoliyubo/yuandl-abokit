@@ -70,7 +70,7 @@ public class AvdCommandService
             // 异步读取输出
             process.OutputDataReceived += (s, e) =>
             {
-                if (!e.Data.IsNullOrEmpty())
+                if (!string.IsNullOrEmpty(e.Data))
                 {
                     var line = e.Data.Trim();
                     output.AppendLine(line);
@@ -81,7 +81,7 @@ public class AvdCommandService
 
             process.ErrorDataReceived += (s, e) =>
             {
-                if (!e.Data.IsNullOrEmpty())
+                if (!string.IsNullOrEmpty(e.Data))
                 {
                     error.AppendLine(e.Data);
                     action.Invoke($"[error] {e.Data}");
@@ -304,7 +304,7 @@ public class AvdCommandService
             var installedComponents = ParseInstalledComponents(output);
             return (true, installedComponents);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return (false, new List<string>());
         }

@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Windows.Threading;
 using Yuandl.Platform.Interop;
 using Yuandl.Services.Gif;
-using Yuandl.Services.Gif;
 using Yuandl.DevTools.Web;
 
 namespace Yuandl.DevTools.Bridge;
@@ -75,7 +74,7 @@ public sealed partial class NativeBridge
         {
             options = BridgeJson.Deserialize<GifBeginOptions>(optionsJson) ?? new GifBeginOptions();
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
             return BridgeResult.FailJson("InvalidOptions", string.Empty, "pages.host.errors.InvalidOptions");
         }

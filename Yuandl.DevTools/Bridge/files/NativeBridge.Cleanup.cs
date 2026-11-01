@@ -558,7 +558,7 @@ public sealed partial class NativeBridge
                 System.Diagnostics.Process.Start("regedit")?.Dispose();
                 return Task.FromResult(BridgeResult.OkJson(new { opened = true }));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return Task.FromResult(BridgeResult.FailJson("OpenFailed", string.Empty, "pages.host.errors.OpenFailed"));
             }

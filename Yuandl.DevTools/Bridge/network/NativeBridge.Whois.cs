@@ -88,7 +88,7 @@ public sealed partial class NativeBridge
             sw.Stop();
             return BridgeResult.OkJson(new { query = q, server, text, elapsedMs = sw.ElapsedMilliseconds });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return BridgeResult.FailJson("WhoisFailed", string.Empty, "pages.host.errors.WhoisFailed");
         }
