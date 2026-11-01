@@ -60,17 +60,27 @@ stages:
           - mkdir -p "$HOME/node20" && tar -xzf /tmp/node.tar.gz -C "$HOME/node20" --strip-components=1
           - export PATH="$HOME/node20/bin:$PATH"
           - node -v && npm -v
-          # 🔴 构建容器仅 2GiB，Node 默认堆 ~1GB 会被前端打包（4467 模块）OOM 击穿
-          #    （实测 heap 1040MB 时 FATAL：Reached heap limit）。
-          #    NODE_OPTIONS 会沿 shell → dotnet → MSBuild → npm → node 传导到 vite。
-          #    🔴 上限 1280 而非 1536（#18 实测教训）：1536 时 vite 在 rendering
-          #    chunks 阶段 RSS 顶破 2GiB 被内核 SIGKILL（transform 后 5 秒静默死）；
-          #    本地实测 1280 可过（旧下限 1040 是 build:ci 瘦身前的数据）。
+          # 🔴 内存墙实测（2026-11-01，WSL cgroup 2G 复现 #24 静默 SIGKILL）：
+          #    vite 8（rolldown）rendering chunks 的**原生内存**（模块图+AST，
+          #    mimalloc 管理）随总源码量线性增长，与 JS 堆无关（实测 heapUsed 仅
+          #    300-450MB，而 RSS 2.1GB+）。历史轨迹：
+          #      09a2a8a（10-31 03:08 发版成功）：4467 模块，RSS ≈1.93GB —— 擦边过
+          #      当前 HEAD：4518 模块，RSS ≈2.18GB —— 超 2GiB 被内核杀
+          #    即 +35 页面 / +17k 行源码加了约 250MB，正好顶破墙；此前也**没有余量**。
+          #    实测无效（9 种）：堆 640/1280、minify esbuild/oxc/false、
+          #    MALLOC_ARENA_MAX（rolldown 走 mimalloc 不走 glibc）、
+          #    MIMALLOC_PURGE_DELAY=0、RAYON_NUM_THREADS=1、treeshaking:false、
+          #    单 manualChunks、onDemandWrapping、升级 8.3.5/rolldown 1.2.16。
+          #    根治 = 提高构建内存（本仓库当前**不可行**，2026-11-01 实机核查：
+          #    个人版 Gitee Go 的任务「通知及高级配置」只有超时/重试/自动跳过，
+          #    流水线「高级设置」只有定时/Webhook/阻塞构建/通知，**没有资源规格入口**；
+          #    计费文档里的「自由选规格」是企业版能力）。
+          #    已排除的替代路线：CI 临时换 vite 7（Rollup 渲染，本地实测 2G 内
+          #    堆需求 >1.5GB、RSS 撞 2048MB 仍 heap FATAL）。后续可考虑：
+          #    ① 企业版/私有构建机；② 压缩模块图（EP es 目录 1264 个 mjs，
+          #    改 dist/index.full.mjs 单文件可大幅减模块，需评估 tree-shaking 损失）。
+          #    下面两个 export 保留作减负（慢一点但更稳）。
           - export NODE_OPTIONS="--max-old-space-size=1280"
-          # 🔴 rolldown 渲染/压缩是 Rust 原生代码（rayon 并行），内存不受
-          #    NODE_OPTIONS 管 —— #19 实测调低 JS 堆后仍死在同一阶段。
-          #    RAYON_NUM_THREADS=1 把原生侧并行度压到单线程，显著降 render 峰值
-          #    （构建机 2 vCPU，慢一点无妨，稳比快重要）。
           - export RAYON_NUM_THREADS=1
 
           # 1) 还原 + 编译整个解决方案：编译不过直接终止，不产生版本
@@ -132,7 +142,8 @@ stages:
         #    每次全新 restore 只多花 1-2 分钟，比挂死可控得多。
         notify: []
         strategy:
-          # 2GiB 容器内存贴边运行，偶发 OOM 时自动重跑一次
+          # 🔴 规格未升到 2C4G 前，2GiB 容器内存必贴边（rolldown 原生 ~2.2GiB），
+          #    偶发 OOM 靠重跑赌概率；升规格后此 retry 保留作兜底
           retry: '1'
 
       # 收集本次提交记录作为 Release 描述（CHANGELOG.md 落在代码根目录，

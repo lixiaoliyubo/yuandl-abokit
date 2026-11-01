@@ -100,12 +100,11 @@ export default defineConfig({
     },
     // 单 chunk 警告阈值上调（Element Plus 体积本就较大）
     chunkSizeWarningLimit: 1200,
-    // 🔴 压缩器用 esbuild 而不是 rolldown 默认的 oxc（#21 流水线 OOM 修复）：
-    //    oxc minify 跑在 Node 进程内（JS 堆 + 原生内存同驻），CI 2GiB 容器里
-    //    rendering chunks 阶段把 Node RSS 顶破 2GiB 被内核 SIGKILL（transform
-    //    完成后静默死，无任何报错输出）。esbuild 是**独立 Go 进程**，minify
-    //    内存与 Node 进程分离，总峰值显著更低；产物体积与 oxc 持平（25M→25M）。
-    //    本地与 CI 用同一配置，产物一致、可复现。
+    // 压缩器用 esbuild（#21 引入）：
+    //    #24 复盘（WSL cgroup 2G 实测）：rendering chunks 的内存大头是 rolldown
+    //    原生侧（模块图+AST ~2.2GiB），minify 用 esbuild/oxc/false 峰值几乎不变，
+    //    CI 2GiB OOM 只能靠升 Gitee Go 构建规格解决（见 .workflow/master-pipeline.yml）。
+    //    保留 esbuild：独立 Go 进程压缩，与 Node 进程内存隔离，4G 容器更稳。
     minify: 'esbuild',
     // 🔴 关闭构建结束的 gzip 体积统计：对每个 chunk 跑一遍 gzip 是 render 阶段
     //    的内存大头，CI 2GiB 容器里正是被 OOM 击穿的最后一根稻草（#18 实测：
