@@ -349,21 +349,21 @@ onMounted(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .header-card {
   flex: none;
 
   :deep(.el-card__body) {
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -372,7 +372,7 @@ onMounted(() => {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -391,7 +391,7 @@ onMounted(() => {
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   align-items: start;
 }
 
@@ -403,14 +403,14 @@ onMounted(() => {
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
+    gap: var(--ydl-space-2);
   }
 }
 
 .card-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .card-title {
@@ -420,15 +420,15 @@ onMounted(() => {
 .inner-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--yd-space-3);
-  margin-top: var(--yd-space-1);
+  gap: var(--ydl-space-3);
+  margin-top: var(--ydl-space-1);
 }
 
 .inner-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
-  margin-top: var(--yd-space-1);
+  margin-top: var(--ydl-space-1);
 }
 
 .inner {
@@ -437,8 +437,8 @@ onMounted(() => {
 
 .kv {
   display: flex;
-  gap: var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  gap: var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
   align-items: baseline;
 }
 
@@ -457,11 +457,11 @@ onMounted(() => {
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .runtime-group {
-  margin-bottom: var(--yd-space-2);
+  margin-bottom: var(--ydl-space-2);
 }
 
 .runtime-name {
@@ -472,32 +472,32 @@ onMounted(() => {
 .runtime-versions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--yd-space-1);
+  gap: var(--ydl-space-1);
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .empty-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .ok-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-success);
 }
 
 .conflict {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-warning);
 }
 
 .conflict-path {
   color: var(--el-text-color-secondary);
-  margin-left: var(--yd-space-2);
+  margin-left: var(--ydl-space-2);
 }
 
 .generate-card {
@@ -507,7 +507,7 @@ onMounted(() => {
 .gen-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 

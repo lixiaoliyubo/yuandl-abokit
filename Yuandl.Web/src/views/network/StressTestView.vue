@@ -428,12 +428,12 @@ usePageTask({
   }
 
   .lbl {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-regular);
   }
 
   .unit {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     margin-left: -4px;
   }
@@ -451,13 +451,13 @@ usePageTask({
   }
 
   .lbl {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
 
 .ack {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .live {
@@ -469,12 +469,12 @@ usePageTask({
 
 .stat {
   .k {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .v {
-    font-size: calc(var(--yd-font-base) + 8px);
+    font-size: calc(var(--ydl-font-base) + 8px);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -492,19 +492,19 @@ usePageTask({
   background: var(--el-fill-color-lighter);
 
   .k {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .v.big {
     margin-top: 4px;
-    font-size: var(--yd-font-xl);
+    font-size: var(--ydl-font-xl);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 
     em {
       font-style: normal;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       font-weight: 400;
       color: var(--el-text-color-secondary);
     }
@@ -526,12 +526,12 @@ usePageTask({
     gap: 8px;
 
     .k {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
     }
 
     .v {
-      font-size: var(--yd-font-md);
+      font-size: var(--ydl-font-md);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
@@ -547,7 +547,7 @@ usePageTask({
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
 
     .hl {
       width: 78px;
@@ -591,17 +591,17 @@ usePageTask({
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .dim {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .ok {
@@ -617,7 +617,7 @@ usePageTask({
 }
 
 .ok-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-success);
 }
 
@@ -626,7 +626,7 @@ usePageTask({
 }
 
 .tips {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

@@ -45,7 +45,14 @@ internal sealed class WindowManager : IDisposable
     /// <summary>
     /// 打开一个新窗口，可指定初始路由。
     /// </summary>
-    public MainWindow Open(string? route = null)
+    /// <param name="route">初始路由；<see langword="null"/> 表示用默认路由。</param>
+    /// <param name="offscreen">
+    /// 是否先显示在屏幕外。仅**首个窗口**在启动加载动画期间为 true
+    /// （见 <see cref="MainWindow.MoveOffscreenForStartup"/>）：
+    /// WebView2 需要"可见的窗口"才会正常初始化与渲染，挪出屏幕是唯一既不闪白屏、
+    /// 又不影响加载的做法。
+    /// </param>
+    public MainWindow Open(string? route = null, bool offscreen = false)
     {
         MainWindow window = new(route);
 
@@ -53,9 +60,18 @@ internal sealed class WindowManager : IDisposable
         window.HiddenToTray += (_, _) => _onWindowHiddenToTray();
 
         _windows.Add(window);
+
+        // 🔴 必须在 Show 之前：WindowStartupLocation 只在首次显示时生效
+        if (offscreen)
+        {
+            window.MoveOffscreenForStartup();
+        }
+
         window.Show();
 
-        StartupDiagnostics.Write($"[窗口] 新建，现有 {_windows.Count} 个；route = {route ?? "(默认)"}");
+        StartupDiagnostics.Write(
+            $"[窗口] 新建，现有 {_windows.Count} 个；route = {route ?? "(默认)"}"
+            + (offscreen ? "（启动期间置于屏幕外）" : string.Empty));
 
         return window;
     }

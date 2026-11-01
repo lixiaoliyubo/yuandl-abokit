@@ -2,7 +2,7 @@
 // CodeMirror 6 编辑器外观（CodeEditor.vue 专用）
 // =============================================================================
 // 为什么裸色值出现在这里：语法高亮的 token 配色是一套**独立的调色板**，与主题语义层
-// （`_themes.scss` 的 --el-* / --yd-*）没有一一对应关系 —— 语义层只有"主色/文字/
+// （`_themes.scss` 的 --el-* / --ydl-*）没有一一对应关系 —— 语义层只有"主色/文字/
 // 边框"，没有"关键字/字符串/注释"这类语法语义。这里给出亮色（GitHub 系）与暗色
 // （One Dark 系）两套完整色板，`html.dark` 分支切换；容器与行号等"外壳"仍全部使用
 // 主题变量，因此四个主题下外壳都能自动跟随。
@@ -25,12 +25,12 @@
     //    归零后 cm-editor 跟随容器宽度，超长行由 .cm-scroller 横向滚动承载。
     min-width: 0;
     height: 100%;
-    // 🔴 编辑器底 = 输入井（--yd-input-well）：用户要求（2026-11-01）带语法高亮的
+    // 🔴 编辑器底 = 输入井（--ydl-input-well）：用户要求（2026-11-01）带语法高亮的
     //    **-editor 背景不得与卡片/页面同色。原先 transparent 会透出卡片面。
-    background: var(--yd-input-well);
+    background: var(--ydl-input-well);
     color: var(--el-text-color-primary);
     font-family: var(--el-font-family-mono, monospace);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
 
     &.cm-focused {
       outline: none;
@@ -54,7 +54,7 @@
   }
 
   .cm-gutters {
-    background: var(--yd-table-stripe);
+    background: var(--ydl-table-stripe);
     color: var(--el-text-color-placeholder);
     border-right: 1px solid var(--el-border-color-lighter);
     user-select: none;

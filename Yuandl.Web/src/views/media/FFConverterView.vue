@@ -692,21 +692,21 @@ onUnmounted(() => {
 .ffconverter {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-gap);
+  gap: var(--ydl-gap);
   height: 100%;
   min-height: 0;
 }
 
-/* 工具条：卡片表面一档（--yd-surface），不再是"空白填充" */
+/* 工具条：卡片表面一档（--ydl-surface），不再是"空白填充" */
 .toolbar {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: var(--yd-pad);
-  border: 1px solid var(--yd-surface-border);
+  padding: var(--ydl-pad);
+  border: 1px solid var(--ydl-surface-border);
   border-radius: 8px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .field {
@@ -720,7 +720,7 @@ onUnmounted(() => {
   flex: 0 0 auto;
   width: 74px;
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .path-input {
@@ -747,10 +747,10 @@ onUnmounted(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--yd-surface-border);
+  border: 1px solid var(--ydl-surface-border);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 /* 表头条：比卡片再提亮一档做分区，不靠描边硬切 */
@@ -759,37 +759,37 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px var(--yd-pad);
-  border-bottom: 1px solid var(--yd-surface-border);
+  padding: 6px var(--ydl-pad);
+  border-bottom: 1px solid var(--ydl-surface-border);
   background: var(--el-fill-color-light);
 }
 
 .summary {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .jobs-table {
   flex: 1 1 auto;
 }
 
-/* 日志卡：与表格卡同级；内部日志区走"内陷"语义（--yd-surface-sunken） */
+/* 日志卡：与表格卡同级；内部日志区走"内陷"语义（--ydl-surface-sunken） */
 .pane-log {
   flex: 0 0 auto;
   height: 150px;
-  border: 1px solid var(--yd-surface-border);
+  border: 1px solid var(--ydl-surface-border);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .log-box {
   height: 100%;
   overflow: auto;
-  padding: 8px var(--yd-pad);
-  background: var(--yd-surface-sunken);
+  padding: 8px var(--ydl-pad);
+  background: var(--ydl-surface-sunken);
   font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
 }
 

@@ -266,7 +266,7 @@ function clearAll(): void {
 
 .editor-title {
   font-weight: 600;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .toolbar {
@@ -303,7 +303,7 @@ function clearAll(): void {
 }
 
 .path {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   &.path-added {
     color: var(--el-color-success);
@@ -323,7 +323,7 @@ function clearAll(): void {
 }
 
 .value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   word-break: break-all;
 }
 

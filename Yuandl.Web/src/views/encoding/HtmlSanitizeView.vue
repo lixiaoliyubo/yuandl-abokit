@@ -250,7 +250,7 @@ function clearAll(): void {
 
   .stats {
     margin-left: auto;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -279,7 +279,7 @@ function clearAll(): void {
   border-radius: 8px;
   background: var(--el-fill-color-light);
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-all;
@@ -291,7 +291,7 @@ function clearAll(): void {
   padding: 10px 12px;
   border: 1px dashed var(--el-border-color-lighter);
   border-radius: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.75;
   max-height: 260px;
   overflow: auto;
@@ -308,7 +308,7 @@ function clearAll(): void {
 }
 
 .tips {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.8;
   color: var(--el-text-color-secondary);
   /* 词条里的换行（① ② ③ … 每条一行）要保留下来 */
@@ -317,6 +317,6 @@ function clearAll(): void {
 
 .mono-input :deep(textarea) {
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

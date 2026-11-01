@@ -88,7 +88,7 @@ function onCommand(command: string): void {
 }
 
 .row-action__icon {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
 }
 
 .row-action__item.is-danger {

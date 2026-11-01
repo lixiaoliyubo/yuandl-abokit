@@ -263,7 +263,7 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }

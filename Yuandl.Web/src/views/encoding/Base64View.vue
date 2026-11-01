@@ -318,7 +318,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   :deep(.el-textarea__inner) {
     height: 100%;
     font-family: var(--el-font-family-mono, monospace);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }

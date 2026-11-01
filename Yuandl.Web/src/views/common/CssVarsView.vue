@@ -4,7 +4,7 @@
  * CSS 变量管理（主题变量透视）
  * ----------------------------------------------------------------------------
  * 读取当前页面（本应用自身）生效的全部 CSS 自定义属性：
- *  - 按 --el-*（Element Plus）与 --yd-*（本应用设计令牌）分组
+ *  - 按 --el-*（Element Plus）与 --ydl-*（本应用设计令牌）分组
  *  - 实时显示**当前主题**下解析后的值（dark/light 切换后回页面即刷新）
  *  - 色值项给色块预览 + 点击复制；尺寸项同步显示 px 换算
  *  - 搜索过滤、一键复制整组变量（CSS 文本，可直接贴进自己的项目）
@@ -58,7 +58,7 @@ function readVars(): VarItem[] {
       if (!s) continue
       for (let i = 0; i < s.length; i++) {
         const p = s[i]
-        if (p.startsWith('--el-') || p.startsWith('--yd-')) names.add(p)
+        if (p.startsWith('--el-') || p.startsWith('--ydl-')) names.add(p)
       }
     }
   }
@@ -87,7 +87,7 @@ onMounted(() => {
 })
 
 const elVars = computed(() => allVars.value.filter((v) => v.name.startsWith('--el-')))
-const ydVars = computed(() => allVars.value.filter((v) => v.name.startsWith('--yd-')))
+const ydVars = computed(() => allVars.value.filter((v) => v.name.startsWith('--ydl-')))
 
 /** 匹配 Kw。 */
 function matchKw(v: VarItem): boolean {
@@ -205,14 +205,14 @@ function reload(): void {
   flex-wrap: wrap;
 }
 .head .title {
-  font-size: var(--yd-font-md);
-  font-weight: var(--yd-weight-semibold);
+  font-size: var(--ydl-font-md);
+  font-weight: var(--ydl-weight-semibold);
   color: var(--el-text-color-primary);
 }
 .head .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
-  /* 英文态提示语更长（Reads every --el-* / --yd-* variable…），允许换行 */
+  /* 英文态提示语更长（Reads every --el-* / --ydl-* variable…），允许换行 */
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -220,7 +220,7 @@ function reload(): void {
   flex: 1;
 }
 .mono {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
 }
 .bar {
   display: flex;
@@ -233,7 +233,7 @@ function reload(): void {
   width: 320px;
 }
 .count {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   /* 英文态计数更长（1234 in total (el 12 / yd 3)），允许换行 */
   overflow-wrap: anywhere;
@@ -262,12 +262,12 @@ function reload(): void {
   flex-shrink: 0;
 }
 .g-title {
-  font-weight: var(--yd-weight-semibold);
+  font-weight: var(--ydl-weight-semibold);
   color: var(--el-text-color-primary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 .g-count {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 .v-list {
@@ -286,7 +286,7 @@ function reload(): void {
   padding: 5px 10px;
   cursor: pointer;
   border-bottom: 1px solid var(--el-border-color-extra-light);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 .v-row:hover {
   background: var(--el-fill-color-light);
@@ -318,7 +318,7 @@ function reload(): void {
 }
 .tip {
   margin-top: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 </style>

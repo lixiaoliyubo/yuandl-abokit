@@ -149,7 +149,7 @@ function onClosed(): void {
   &__intro {
     margin: 0 0 12px;
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   &__list {
@@ -179,19 +179,19 @@ function onClosed(): void {
   }
 
   &__name {
-    font-size: var(--yd-font-sm);
+    font-size: var(--ydl-font-sm);
     font-weight: 600;
     color: var(--el-text-color-primary);
   }
 
   &__reason {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   &__link {
     flex-shrink: 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   &__installing {
@@ -203,7 +203,7 @@ function onClosed(): void {
     align-items: center;
     gap: 8px;
     margin-bottom: 6px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-primary);
   }
 

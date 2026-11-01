@@ -487,9 +487,9 @@ async function doHash() {
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  /* 卡片面底色用 --yd-surface（--el-fill-color-blank 语义是表单控件底，
+  /* 卡片面底色用 --ydl-surface（--el-fill-color-blank 语义是表单控件底，
      暗色下会被 EP 默认值拖成不带主题色调的纯黑，见 _themes.scss html.dark 段注释） */
-  background-color: var(--yd-surface);
+  background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
   .safe-tip {
     border-radius: 8px;
@@ -559,7 +559,7 @@ async function doHash() {
 
   .fl {
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     flex-shrink: 0;
     min-width: 72px;
   }
@@ -575,13 +575,13 @@ async function doHash() {
 
 .mono {
   font-family: Consolas, "Courier New", monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   word-break: break-all;
 }
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 /* 输出区：吃掉剩余高度，不再按固定行数排布 */

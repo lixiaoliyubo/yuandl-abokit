@@ -207,20 +207,20 @@ function clear(): void {
 }
 
 .count {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .privacy {
   margin-left: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .content-input {
   :deep(.el-textarea__inner) {
-    font-family: var(--yd-font-mono);
-    font-size: var(--yd-font-xs);
+    font-family: var(--ydl-font-mono);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -250,7 +250,7 @@ function clear(): void {
 }
 
 .result-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -258,7 +258,7 @@ function clear(): void {
 .result-count {
   padding: 0 7px;
   border-radius: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color);
 }
@@ -290,7 +290,7 @@ function clear(): void {
 }
 
 .hit-kind {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -305,8 +305,8 @@ function clear(): void {
   margin-top: 6px;
   max-height: 84px;
   overflow: hidden;
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-regular);
   white-space: pre-wrap;
@@ -318,7 +318,7 @@ function clear(): void {
   flex-wrap: wrap;
   gap: 4px 14px;
   margin-top: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .detail {
@@ -328,7 +328,7 @@ function clear(): void {
 }
 
 .detail-label {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
   color: var(--el-text-color-placeholder);
 }
 
@@ -345,7 +345,7 @@ function clear(): void {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -353,7 +353,7 @@ function clear(): void {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

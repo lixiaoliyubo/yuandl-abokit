@@ -545,7 +545,7 @@ onUnmounted(() => {
   width: var(--tts-label-w, 70px);
   text-align: right;
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .form-control {
@@ -561,7 +561,7 @@ onUnmounted(() => {
   flex-shrink: 0;
   width: 34px;
   text-align: center;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -578,13 +578,13 @@ onUnmounted(() => {
 }
 
 .progress-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .batch-tip {
   color: var(--el-color-warning);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 
@@ -596,7 +596,7 @@ onUnmounted(() => {
 }
 
 .input-title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }

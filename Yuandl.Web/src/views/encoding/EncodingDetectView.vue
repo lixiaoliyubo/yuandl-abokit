@@ -399,7 +399,7 @@ const compareText = computed(() =>
 }
 
 .bar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -411,7 +411,7 @@ const compareText = computed(() =>
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
@@ -456,7 +456,7 @@ const compareText = computed(() =>
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -473,7 +473,7 @@ const compareText = computed(() =>
   :deep(textarea) {
     height: 100%;
     font-family: 'Cascadia Mono', Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -488,7 +488,7 @@ const compareText = computed(() =>
 
 .mini-label {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -518,7 +518,7 @@ const compareText = computed(() =>
 }
 
 .result-index {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -526,7 +526,7 @@ const compareText = computed(() =>
 .result-verdict {
   flex: 1;
   min-width: 160px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -548,7 +548,7 @@ const compareText = computed(() =>
   flex: 1;
   min-width: 0;
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   word-break: break-all;
   color: var(--el-text-color-primary);
@@ -566,7 +566,7 @@ const compareText = computed(() =>
 }
 
 .score-note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-placeholder);
 }
@@ -576,7 +576,7 @@ const compareText = computed(() =>
 
   :deep(.el-collapse-item__header) {
     height: 28px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     background: transparent;
   }
 
@@ -603,12 +603,12 @@ const compareText = computed(() =>
 }
 
 .cand-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .cand-score {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--el-text-color-regular);
@@ -633,7 +633,7 @@ const compareText = computed(() =>
 }
 
 .block-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 

@@ -650,7 +650,7 @@ onUnmounted(() => {
 
 .field-label {
   margin-bottom: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -704,7 +704,7 @@ onUnmounted(() => {
   gap: 10px;
   text-align: center;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .result-meta {
@@ -717,6 +717,6 @@ onUnmounted(() => {
 
 .muted {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

@@ -336,7 +336,7 @@ onMounted(async () => {
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }
@@ -352,7 +352,7 @@ onMounted(async () => {
 }
 
 .dst-message {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   margin-bottom: 12px;
 }
 

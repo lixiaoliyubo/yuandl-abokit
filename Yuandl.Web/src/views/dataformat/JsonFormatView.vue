@@ -1022,7 +1022,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
 /*
  * JSON 格式化 —— 与项目其它页面保持同一套骨架：
  *   el-card / pane-header / pane-actions / el-tag 统计 / el-button size="small"
- * 颜色一律走 --el-* / --yd-* token（见 styles/_themes.scss）。
+ * 颜色一律走 --el-* / --ydl-* token（见 styles/_themes.scss）。
  *
  * ⚠️ 本页在外壳里**不设页面标题**（标题由外壳标题栏承担）；
  *    仅保留一条统计行。
@@ -1041,7 +1041,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
     position: fixed;
     inset: 0;
     z-index: 3000;
-    padding: var(--yd-pad, 12px);
+    padding: var(--ydl-pad, 12px);
     background: var(--el-bg-color-page);
 
     .json-format__stats {
@@ -1079,8 +1079,8 @@ export default { components: { TreeNodeRow, JsonIcon } }
   min-width: 0;
   min-height: 0;
   background: var(--el-bg-color);
-  border: var(--yd-border, 1px solid var(--el-border-color));
-  border-radius: var(--yd-radius-md, 6px);
+  border: var(--ydl-border, 1px solid var(--el-border-color));
+  border-radius: var(--ydl-radius-md, 6px);
   overflow: hidden;
 
   &--input {
@@ -1100,7 +1100,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   gap: 4px;
   min-height: 40px;
   padding: 4px 12px;
-  border-bottom: var(--yd-border-subtle, 1px solid var(--el-border-color-lighter));
+  border-bottom: var(--ydl-border-subtle, 1px solid var(--el-border-color-lighter));
   background: var(--el-fill-color-lighter);
 
   /*
@@ -1129,7 +1129,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
 
 .json-format__pane-title {
   margin-right: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
   white-space: nowrap;
@@ -1139,7 +1139,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   cursor: pointer;
   white-space: nowrap;
@@ -1173,8 +1173,8 @@ export default { components: { TreeNodeRow, JsonIcon } }
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border-bottom: var(--yd-border-subtle, 1px solid var(--el-border-color-lighter));
-  font-size: var(--yd-font-xs);
+  border-bottom: var(--ydl-border-subtle, 1px solid var(--el-border-color-lighter));
+  font-size: var(--ydl-font-xs);
   white-space: nowrap;
   overflow: hidden;
 
@@ -1246,7 +1246,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   min-width: 0;
   padding: 8px 12px 24px;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: var(--jf-line-height);
 
   :deep(.row) {
@@ -1263,19 +1263,19 @@ export default { components: { TreeNodeRow, JsonIcon } }
   :deep(.row.obj:hover),
   :deep(.row.arr:hover) {
     background: var(--el-fill-color-light);
-    border-radius: var(--yd-radius-sm, 4px);
+    border-radius: var(--ydl-radius-sm, 4px);
   }
 
   :deep(.children) {
     margin-left: 22px;
     padding-left: 8px;
-    border-left: var(--yd-border-subtle, 1px solid var(--el-border-color-lighter));
+    border-left: var(--ydl-border-subtle, 1px solid var(--el-border-color-lighter));
   }
 
   :deep(.toggle) {
     display: inline-block;
     width: 14px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     text-align: center;
     color: var(--el-text-color-secondary);
     flex-shrink: 0;
@@ -1290,7 +1290,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
 
     &:hover {
       background: var(--el-fill-color-light);
-      border-radius: var(--yd-radius-xs, 3px);
+      border-radius: var(--ydl-radius-xs, 3px);
     }
   }
 
@@ -1299,7 +1299,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
     min-width: 60px;
     padding: 0 3px;
     border: 1px solid var(--el-color-primary-light-5);
-    border-radius: var(--yd-radius-xs, 3px);
+    border-radius: var(--ydl-radius-xs, 3px);
     outline: 0;
     background: var(--el-bg-color);
     color: inherit;
@@ -1325,7 +1325,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   }
 
   :deep(.meta) {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }

@@ -211,7 +211,7 @@ const COMMON = [
 
   .num-in {
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -247,11 +247,11 @@ const COMMON = [
       flex: none;
       min-width: 72px;
       color: var(--el-text-color-secondary);
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
     }
 
     .big {
-      font-size: var(--yd-font-md);
+      font-size: var(--ydl-font-md);
       font-weight: 600;
     }
 
@@ -264,6 +264,6 @@ const COMMON = [
 .tip {
   margin-top: 8px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

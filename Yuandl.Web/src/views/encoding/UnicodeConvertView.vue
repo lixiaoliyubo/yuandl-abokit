@@ -443,7 +443,7 @@ async function copyOutput(): Promise<void> {
 }
 
 .toolbar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -478,7 +478,7 @@ async function copyOutput(): Promise<void> {
 }
 
 .io-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -516,7 +516,7 @@ async function copyOutput(): Promise<void> {
   display: flex;
   gap: 8px 28px;
   flex-wrap: wrap;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   b {
@@ -546,20 +546,20 @@ async function copyOutput(): Promise<void> {
 }
 
 .detail-char {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 .detail-code {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .section-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

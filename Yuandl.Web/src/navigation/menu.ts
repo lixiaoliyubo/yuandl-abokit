@@ -58,23 +58,23 @@ export const DESKTOP_ONLY_GROUP: MenuGroupDef = {
 };
 
 /**
+ * 置顶的**独立**菜单项：不属于任何分组，直接渲染成一级菜单。
+ *
+ * 🔴 用户 2026-11-01：原来「首页」藏在「常用」分组里，而应用启动后第一眼就是首页，
+ *    分组反而多出一层折叠动作。现在把它提到一级，并删掉「常用」分组：
+ *      · 首页 → 一级项（本常量）
+ *      · 设置 → 窗口右上角齿轮（`components/TitleBar.vue`）
+ *      · 宿主桥接自检 / CSS 变量管理 → 从菜单隐藏（路由保留，仅调试直达）
+ */
+export const HOME_MENU_ITEM: MenuItemDef = { route: "/", icon: "E80F" };
+
+/**
  * 全部菜单分组。
  *
- * 🔴 顺序即使用频率：常用 → 编码 → 字符串 → 数据格式 → 转换 → 工具 → 调试 → 管理 → 媒体处理。
+ * 🔴 顺序即使用频率：编码 → 字符串 → 数据格式 → 转换 → 工具 → 调试 → 管理 → 媒体处理。
  * 与 `src/router/index.ts` 的路由表成对维护（门禁脚本会交叉校验）。
  */
 export const menuGroups: readonly MenuGroupDef[] = [
-  {
-    groupKey: "common",
-    icon: "E80F",
-    items: [
-      { route: "/", icon: "E80F" },
-      { route: "/bridge", icon: "E71B", hostOnly: true },
-      { route: "/settings", icon: "E713" },
-      // E8AD = ArrowUpRight（指向箭头）：CSS 变量"引用/取值"语义
-      { route: "/utility/css-vars", icon: "E8AD" },
-    ],
-  },
   {
     // E99A = Robot：AI 工具分组
     groupKey: "ai",

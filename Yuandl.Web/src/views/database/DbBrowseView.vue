@@ -1113,12 +1113,12 @@ function exportQueryResult(f: ExportFormat) {
   flex-wrap: wrap;
 }
 .head .title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 .head .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 .conn-actions {
@@ -1128,12 +1128,12 @@ function exportQueryResult(f: ExportFormat) {
   gap: 12px;
 }
 .off-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-danger);
 }
 .tip {
   margin-top: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1161,7 +1161,7 @@ function exportQueryResult(f: ExportFormat) {
   gap: 10px;
 }
 .dim {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 .split {
@@ -1197,7 +1197,7 @@ function exportQueryResult(f: ExportFormat) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 /* 奇偶行淡背景：一屏几十个表名时，斑马纹能明显降低串行读错的概率 */
 .t-row.odd {
@@ -1223,7 +1223,7 @@ function exportQueryResult(f: ExportFormat) {
   white-space: nowrap;
 }
 .t-desc {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1291,7 +1291,7 @@ function exportQueryResult(f: ExportFormat) {
   color: var(--el-text-color-primary);
 }
 .pane-desc {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   max-width: 340px;
   overflow: hidden;
@@ -1303,7 +1303,7 @@ function exportQueryResult(f: ExportFormat) {
 }
 .sql-dim {
   margin-top: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   flex-shrink: 0;
 }
@@ -1341,7 +1341,7 @@ function exportQueryResult(f: ExportFormat) {
   flex-shrink: 0;
 }
 .sql-tip {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   flex-shrink: 0;
 }
@@ -1349,7 +1349,7 @@ function exportQueryResult(f: ExportFormat) {
   color: var(--el-color-danger);
 }
 .query-meta {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   flex-shrink: 0;
 }
 .history {
@@ -1389,7 +1389,7 @@ function exportQueryResult(f: ExportFormat) {
   text-align: left;
   padding: 6px 12px;
   border-radius: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-primary);
   cursor: pointer;

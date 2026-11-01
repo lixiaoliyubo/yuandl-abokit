@@ -356,14 +356,14 @@ async function exportToHost(): Promise<void> {
   flex-wrap: wrap;
 
   .lb {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     /* 英文态标签更长（Corner radius / Unified height）—— 不折行 */
     white-space: nowrap;
   }
 
   .dim {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
     margin-left: auto;
   }
@@ -376,7 +376,7 @@ async function exportToHost(): Promise<void> {
   background: var(--el-color-primary);
   color: var(--el-color-white);
   cursor: pointer;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .main {
@@ -395,7 +395,7 @@ async function exportToHost(): Promise<void> {
   border: 2px dashed var(--el-border-color);
   border-radius: 10px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .thumbs {

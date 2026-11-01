@@ -102,7 +102,7 @@ const FORMAT_OPTIONS: { value: FakeOutputFormat; label: string }[] = [
 
 .section-title {
   margin-bottom: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -123,7 +123,7 @@ const FORMAT_OPTIONS: { value: FakeOutputFormat; label: string }[] = [
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .w-160 {

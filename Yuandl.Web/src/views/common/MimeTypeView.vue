@@ -88,7 +88,7 @@ function onClear(): void {
 }
 
 .toolbar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   white-space: nowrap;
 }
@@ -102,6 +102,6 @@ function onClear(): void {
 .count {
   flex-shrink: 0;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

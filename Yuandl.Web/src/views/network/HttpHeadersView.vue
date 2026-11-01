@@ -342,13 +342,13 @@ const headerCount = computed(() => result.value.parsed.entries.length)
   flex-shrink: 0;
   width: 70px;
   padding-top: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .field-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -388,12 +388,12 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 }
 
 .summary-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
@@ -415,12 +415,12 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 
 .status-line {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .problems {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-color-warning);
 }
@@ -453,12 +453,12 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
 .pane-note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -507,13 +507,13 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 }
 
 .diag-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .diag-detail {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.65;
   color: var(--el-text-color-secondary);
 }
@@ -527,7 +527,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 .header-chip {
   padding: 1px 5px;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   background: var(--el-fill-color-light);
   border-radius: 3px;
@@ -535,7 +535,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 
 .diag-empty {
   padding: 24px 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
 }
@@ -556,6 +556,6 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 
 .header-name {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

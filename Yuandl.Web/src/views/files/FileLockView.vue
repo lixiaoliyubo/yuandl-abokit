@@ -218,8 +218,8 @@ async function kill(pids: number[]): Promise<void> {
 .query-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
-  margin-bottom: var(--yd-space-4);
+  gap: var(--ydl-space-2);
+  margin-bottom: var(--ydl-space-4);
 }
 
 .path-input {
@@ -230,29 +230,29 @@ async function kill(pids: number[]): Promise<void> {
 .empty-line {
   margin: auto;
   color: var(--el-text-color-secondary);
-  padding: var(--yd-space-6) 0;
+  padding: var(--ydl-space-6) 0;
 }
 
 .no-locker {
   color: var(--el-color-success);
-  padding: var(--yd-space-4) 0;
+  padding: var(--ydl-space-4) 0;
 }
 
 .table-head {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--yd-space-3);
-  margin-bottom: var(--yd-space-2);
+  gap: var(--ydl-space-3);
+  margin-bottom: var(--ydl-space-2);
 }
 
 .selected-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

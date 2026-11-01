@@ -125,7 +125,7 @@ async function copyBuilt() {
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .secret {

@@ -359,7 +359,7 @@ watch([leftText, rightText], () => {
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -376,11 +376,11 @@ watch([leftText, rightText], () => {
   gap: 10px;
   /* English stats are longer (e.g. "Left 120 lines / Right 138 lines") — allow wrapping */
   flex-wrap: wrap;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .stat {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
   font-weight: 600;
 }
 
@@ -451,7 +451,7 @@ watch([leftText, rightText], () => {
 }
 
 .muted {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 400;
   color: var(--el-text-color-secondary);
 }
@@ -462,8 +462,8 @@ watch([leftText, rightText], () => {
 
   :deep(.el-textarea__inner) {
     height: 100%;
-    font-family: var(--yd-font-mono);
-    font-size: var(--yd-font-xs);
+    font-family: var(--ydl-font-mono);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -492,16 +492,16 @@ watch([leftText, rightText], () => {
 .unified {
   margin: 0;
   padding: 8px 12px;
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-primary);
   white-space: pre;
 }
 
 .side {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 
@@ -526,7 +526,7 @@ watch([leftText, rightText], () => {
 
 .ln {
   padding: 0 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: right;
   background: var(--el-fill-color-lighter);

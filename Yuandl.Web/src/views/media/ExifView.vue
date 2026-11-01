@@ -309,7 +309,7 @@ function downloadCleaned(): void {
   background: var(--el-color-primary);
   color: var(--el-color-white);
   cursor: pointer;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .head {
@@ -319,7 +319,7 @@ function downloadCleaned(): void {
   flex-wrap: wrap;
 
   .fname {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-weight: 600;
   }
 }
@@ -356,7 +356,7 @@ function downloadCleaned(): void {
     }
 
     .gps {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-color-danger);
     }
   }

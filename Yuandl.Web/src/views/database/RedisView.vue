@@ -546,7 +546,7 @@ function ttlLabel(seconds: number): string {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .conn-card {
@@ -555,33 +555,33 @@ function ttlLabel(seconds: number): string {
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    gap: var(--ydl-space-2);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .conn-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .conn-meta {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
 
 .meta {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -602,7 +602,7 @@ function ttlLabel(seconds: number): string {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .panel {
@@ -621,14 +621,14 @@ function ttlLabel(seconds: number): string {
 
 .key-panel {
   :deep(.el-card__body) {
-    gap: var(--yd-space-2);
+    gap: var(--ydl-space-2);
   }
 }
 
 .pane-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   min-width: 0;
 }
 
@@ -642,12 +642,12 @@ function ttlLabel(seconds: number): string {
 .pane-actions {
   margin-left: auto;
   display: flex;
-  gap: var(--yd-space-1);
+  gap: var(--ydl-space-1);
 }
 
 .scan-row {
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .key-list {
@@ -661,8 +661,8 @@ function ttlLabel(seconds: number): string {
 .key-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
-  padding: 2px var(--yd-space-2);
+  gap: var(--ydl-space-2);
+  padding: 2px var(--ydl-space-2);
   border-bottom: 1px solid var(--el-border-color-lighter);
   cursor: pointer;
 
@@ -720,8 +720,8 @@ function ttlLabel(seconds: number): string {
 .detail-toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
-  margin-bottom: var(--yd-space-2);
+  gap: var(--ydl-space-2);
+  margin-bottom: var(--ydl-space-2);
 }
 
 .code-wrap {
@@ -735,7 +735,7 @@ function ttlLabel(seconds: number): string {
 .edit-form {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   height: 100%;
   min-height: 0;
 }
@@ -743,7 +743,7 @@ function ttlLabel(seconds: number): string {
 .form-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .edit-value {
@@ -759,14 +759,14 @@ function ttlLabel(seconds: number): string {
 .console {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   height: 100%;
   min-height: 0;
 }
 
 .console-input {
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .console-log {
@@ -775,13 +775,13 @@ function ttlLabel(seconds: number): string {
   overflow: auto;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  padding: var(--yd-space-2);
+  padding: var(--ydl-space-2);
 }
 
 .console-entry {
   border-bottom: 1px solid var(--el-border-color-lighter);
-  padding-bottom: var(--yd-space-2);
-  margin-bottom: var(--yd-space-2);
+  padding-bottom: var(--ydl-space-2);
+  margin-bottom: var(--ydl-space-2);
 
   &:last-child {
     border-bottom: none;
@@ -793,7 +793,7 @@ function ttlLabel(seconds: number): string {
 .console-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   margin-bottom: 4px;
 }
 
@@ -803,7 +803,7 @@ function ttlLabel(seconds: number): string {
 
 .console-text {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   white-space: pre-wrap;
   word-break: break-all;
@@ -815,18 +815,18 @@ function ttlLabel(seconds: number): string {
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .empty {
   margin: auto;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 @media (max-width: 1180px) {

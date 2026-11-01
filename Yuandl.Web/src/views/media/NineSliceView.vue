@@ -262,7 +262,7 @@ async function exportFolder(): Promise<void> {
   background: var(--el-color-primary);
   color: var(--el-color-white);
   cursor: pointer;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .cfg {
@@ -272,13 +272,13 @@ async function exportFolder(): Promise<void> {
   flex-wrap: wrap;
 
   > span {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .dim {
     color: var(--el-text-color-placeholder);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 
@@ -312,7 +312,7 @@ async function exportFolder(): Promise<void> {
       bottom: 0;
       right: 0;
       padding: 2px 8px;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
       background: color-mix(in srgb, var(--el-bg-color) 80%, transparent);
     }

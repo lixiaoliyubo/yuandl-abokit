@@ -793,19 +793,19 @@ function switchTab(name: string | number): void {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--yd-space-3);
-  padding: var(--yd-space-6) 0;
+  gap: var(--ydl-space-3);
+  padding: var(--ydl-space-6) 0;
 }
 
 .table-empty__text {
   margin: 0;
-  font-size: var(--yd-font-sm);
-  color: var(--yd-text-secondary);
+  font-size: var(--ydl-font-sm);
+  color: var(--ydl-text-secondary);
 }
 
 .table-empty__actions {
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .head {
@@ -842,7 +842,7 @@ function switchTab(name: string | number): void {
 
 /* 字段下方的灰色说明文字 */
 .field-hint {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
   line-height: 1.4;
   margin-top: 2px;
@@ -868,7 +868,7 @@ function switchTab(name: string | number): void {
 }
 
 .location {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -884,7 +884,7 @@ function switchTab(name: string | number): void {
 .svc-task-tip.el-popper {
   max-width: 460px;
   padding: 8px 10px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   line-height: 1.6;
 
   .svc-task-tip__line + .svc-task-tip__line {

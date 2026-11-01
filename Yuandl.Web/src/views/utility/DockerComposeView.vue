@@ -459,14 +459,14 @@ async function save(): Promise<void> {
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
 
 .hint {
   margin-top: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -478,7 +478,7 @@ async function save(): Promise<void> {
 .issue-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -506,8 +506,8 @@ async function save(): Promise<void> {
 }
 
 .svc-name {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -516,7 +516,7 @@ async function save(): Promise<void> {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -590,20 +590,20 @@ async function save(): Promise<void> {
 }
 
 .out-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .out-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .out-error {
   padding: 0 6px;
   border-radius: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-color-danger);
   background: var(--el-color-danger-light-9);

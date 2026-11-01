@@ -603,7 +603,7 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
 
 .log-box :deep(textarea) {
   font-family: Consolas, "Courier New", monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
 }
 

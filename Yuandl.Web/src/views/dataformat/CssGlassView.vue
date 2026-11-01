@@ -339,13 +339,13 @@ async function copyCss(): Promise<void> {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .section-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -379,12 +379,12 @@ async function copyCss(): Promise<void> {
 }
 
 .glass-title {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
 }
 
 .glass-sub {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   opacity: 0.75;
 }
@@ -421,7 +421,7 @@ async function copyCss(): Promise<void> {
 }
 
 .section-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -434,7 +434,7 @@ async function copyCss(): Promise<void> {
 }
 
 .preset-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -448,7 +448,7 @@ async function copyCss(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .field-label {
@@ -463,7 +463,7 @@ async function copyCss(): Promise<void> {
 }
 
 .color-value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 

@@ -880,7 +880,7 @@ onMounted(loadData)
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -943,14 +943,14 @@ onMounted(loadData)
   }
 
   .dim {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
 
 .file-path {
   margin-top: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   word-break: break-all;
 }
@@ -976,7 +976,7 @@ onMounted(loadData)
 }
 
 .node {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   em {
     font-style: normal;
@@ -997,7 +997,7 @@ onMounted(loadData)
     gap: 12px;
     padding: 5px 8px;
     border-bottom: 1px dashed var(--el-border-color-lighter);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
 
     .nm {
       width: 170px;
@@ -1020,13 +1020,13 @@ onMounted(loadData)
       width: 150px;
       flex-shrink: 0;
       color: var(--el-text-color-placeholder);
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
     }
   }
 }
 
 .folder-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   em {
     font-style: normal;
@@ -1046,13 +1046,13 @@ onMounted(loadData)
   border-bottom: 1px dashed var(--el-border-color-lighter);
 
   .dup-url {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-color-danger);
     word-break: break-all;
   }
 
   .dup-item {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -1062,7 +1062,7 @@ onMounted(loadData)
   align-items: center;
   gap: 10px;
   padding: 4px 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   .host {
     width: 160px;
@@ -1083,13 +1083,13 @@ onMounted(loadData)
 }
 
 .ok {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-success);
 }
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .mt {
@@ -1097,7 +1097,7 @@ onMounted(loadData)
 }
 
 .tips {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

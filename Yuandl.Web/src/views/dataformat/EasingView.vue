@@ -344,7 +344,7 @@ onBeforeUnmount(() => {
 }
 
 .lb {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
 
   .preset {
     padding: 2px 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 6px;
     cursor: pointer;
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
 
 .hint {
   margin-top: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
@@ -481,7 +481,7 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     margin-bottom: 4px;
   }
@@ -492,7 +492,7 @@ onBeforeUnmount(() => {
     border-radius: 8px;
     background: var(--el-fill-color-light);
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-all;
@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
 }
 
 .tip {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

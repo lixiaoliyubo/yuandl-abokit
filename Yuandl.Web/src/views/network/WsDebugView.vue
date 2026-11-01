@@ -336,7 +336,7 @@ usePageTask({
     display: flex;
     gap: 10px;
     padding: 4px 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.55;
     border-bottom: 1px dashed var(--el-border-color-lighter);
 
@@ -377,7 +377,7 @@ usePageTask({
 
   .tip {
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     margin-left: auto;
   }
 }
@@ -390,7 +390,7 @@ usePageTask({
 
   .history-label {
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   .history-tag {

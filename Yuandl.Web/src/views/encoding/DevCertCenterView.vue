@@ -723,18 +723,18 @@ onMounted(() => {
 }
 
 .panel-title {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .head-meta {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .head-action {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .empty-block {
@@ -750,12 +750,12 @@ onMounted(() => {
 }
 
 .empty-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-regular);
 }
 
 .empty-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -774,7 +774,7 @@ onMounted(() => {
   padding: 9px 11px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s ease;
@@ -797,7 +797,7 @@ onMounted(() => {
 }
 
 .ca-name {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
   overflow: hidden;
@@ -809,7 +809,7 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .divider {
@@ -818,7 +818,7 @@ onMounted(() => {
 
 .form-title {
   margin-bottom: 8px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -836,7 +836,7 @@ onMounted(() => {
 
 .field-hint {
   margin-top: 3px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-secondary);
 }
@@ -867,7 +867,7 @@ onMounted(() => {
 
 .usage-title {
   margin-bottom: 6px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -875,26 +875,26 @@ onMounted(() => {
 .usage-steps {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.8;
   color: var(--el-text-color-secondary);
 }
 
 .usage-hint {
   margin-top: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .dialog-name {
   margin-bottom: 10px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-primary);
   word-break: break-all;
 }
 
 .dialog-warn {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   line-height: 1.6;
 }
 
@@ -909,7 +909,7 @@ onMounted(() => {
 }
 
 .mono {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
 }
 
 .dim {

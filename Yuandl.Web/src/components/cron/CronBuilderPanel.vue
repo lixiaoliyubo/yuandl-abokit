@@ -295,7 +295,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
 }
 
 .field-body {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   padding: 4px 0;
 }
@@ -312,7 +312,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -332,7 +332,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
 
 .expr {
   padding: 8px 12px;
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 700;
   background: var(--el-fill-color-light);
   border: 1px solid var(--el-border-color-lighter);
@@ -341,7 +341,7 @@ function displayValue(def: (typeof FIELD_DEFS)[number], v: number): string {
 
 .preview-desc {
   margin-top: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 

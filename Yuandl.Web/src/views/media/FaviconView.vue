@@ -732,7 +732,7 @@ onBeforeUnmount(() => {
 
 .drop-hint {
   padding: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   text-align: center;
   color: var(--el-text-color-secondary);
@@ -770,13 +770,13 @@ onBeforeUnmount(() => {
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
 
 .value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -788,13 +788,13 @@ onBeforeUnmount(() => {
 }
 
 .mono {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
 }
 
 .hint {
   margin-top: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -867,12 +867,12 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: right;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .card-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -880,7 +880,7 @@ onBeforeUnmount(() => {
 .card-count {
   padding: 0 7px;
   border-radius: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color);
 }
@@ -936,7 +936,7 @@ onBeforeUnmount(() => {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -944,7 +944,7 @@ onBeforeUnmount(() => {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

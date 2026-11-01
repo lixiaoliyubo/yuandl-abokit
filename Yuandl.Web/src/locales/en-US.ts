@@ -81,7 +81,7 @@ export default {
     routeError: {
       title: "Failed to load page",
       reload: "Reload",
-      home: "Back to overview",
+      home: "Back to home",
     },
     nav: {
       /** Menu is empty (structure comes from frontend constants; kept as a safety net) */

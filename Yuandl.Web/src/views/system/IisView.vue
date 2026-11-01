@@ -295,7 +295,7 @@ onMounted(async () => {
 
   .muted {
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-sm);
+    font-size: var(--ydl-font-sm);
   }
 }
 
@@ -314,7 +314,7 @@ onMounted(async () => {
 }
 
 .summary-label {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 

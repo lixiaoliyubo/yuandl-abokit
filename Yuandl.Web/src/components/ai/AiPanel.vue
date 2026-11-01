@@ -170,7 +170,7 @@ onMounted(() => {
 .ai-shell {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   height: 100%;
   min-height: 0;
   overflow: auto;
@@ -180,16 +180,16 @@ onMounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--yd-space-4);
+  gap: var(--ydl-space-4);
   flex-wrap: wrap;
-  padding-bottom: var(--yd-space-2);
+  padding-bottom: var(--ydl-space-2);
   border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
 .ai-shell__controls {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
@@ -202,23 +202,23 @@ onMounted(() => {
 }
 
 .ai-shell__model-error {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .ai-shell__input {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .ai-shell__result {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   min-height: 0;
   flex: 1;
-  padding: var(--yd-space-3);
+  padding: var(--ydl-space-3);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
   background: var(--el-fill-color-lighter);
@@ -228,17 +228,17 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .ai-shell__result-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .ai-shell__meta {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -247,10 +247,10 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   min-height: 120px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-placeholder);
   text-align: center;
-  padding: var(--yd-space-4);
+  padding: var(--ydl-space-4);
 }
 
 .ai-shell__raw {
@@ -261,8 +261,8 @@ onMounted(() => {
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-regular);
 }

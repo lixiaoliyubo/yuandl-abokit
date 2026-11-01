@@ -1,0 +1,101 @@
+<Window x:Class="Yuandl.DevTools.StartupSplash"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Yuandl 开发者工具箱"
+        Width="388"
+        Height="164"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        Opacity="0">
+
+    <!--
+        启动加载动画（用户 2026-11-01 需求）。
+
+        🔴 为什么必须是**独立窗口**而不是主窗口里的覆盖层：
+           主窗口内容区是 WebView2（HWND 子窗口），WPF 的空域限制让任何 WPF 内容
+           都盖不住它 —— 覆盖层方案在"WebView2 已创建但还没画完"的那一帧会直接失效。
+           独立窗口在最上层，主窗口这段时间被挪到屏幕外，用户只看得到这张卡片。
+
+        🔴 为什么这不与主窗口的骨架屏重复：骨架屏是"WebView2 加载期间的兜底画面"，
+           属于**万一慢**的第二道保险；本窗口负责把那段 1 秒左右的白屏换成有动感的等待，
+           并在内容就绪时消失（见 App.OnStartup 的接线）。
+
+        尺寸按内容定：40(logo) + 22(间距) + 3(进度条) + 上下 padding。
+    -->
+    <Grid Margin="18">
+        <Border x:Name="Card"
+                CornerRadius="16"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource BorderSoftBrush}">
+            <Border.Effect>
+                <!-- 阴影由卡片自己投：窗口是透明的，没有系统边框可衬托 -->
+                <DropShadowEffect BlurRadius="26"
+                                  ShadowDepth="7"
+                                  Direction="270"
+                                  Opacity="0.38"
+                                  Color="Black" />
+            </Border.Effect>
+
+            <Grid Margin="28,24,28,22">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 品牌行：色块 logo + 应用名 + 状态文案 -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal">
+                    <Border Width="40"
+                            Height="40"
+                            CornerRadius="11"
+                            Background="{DynamicResource AccentBrush}">
+                        <TextBlock Text="YD"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Foreground="White"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="BrandText"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock x:Name="StatusText"
+                                   Margin="0,4,0,0"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 不定进度条：一段主色光条在轨道里往返滑动 -->
+                <Border x:Name="ProgressTrack"
+                        Grid.Row="1"
+                        Height="3"
+                        Margin="0,22,0,0"
+                        CornerRadius="2"
+                        ClipToBounds="True"
+                        Background="{DynamicResource SkeletonBlockBrush}">
+                    <Border x:Name="ProgressGlow"
+                            Width="104"
+                            Height="3"
+                            CornerRadius="2"
+                            HorizontalAlignment="Left"
+                            Background="{DynamicResource AccentBrush}">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="ProgressTranslate" />
+                        </Border.RenderTransform>
+                    </Border>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

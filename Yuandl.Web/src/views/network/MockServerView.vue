@@ -351,13 +351,13 @@ onBeforeUnmount(stopLogPolling)
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .tip {
   margin-top: 10px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .log-list {

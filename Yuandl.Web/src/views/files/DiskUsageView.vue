@@ -583,7 +583,7 @@ onBeforeUnmount(() => {
 }
 
 .crumb-link {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   cursor: pointer;
 
@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
 }
 
 .drive-name {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -636,7 +636,7 @@ onBeforeUnmount(() => {
 }
 
 .drive-free {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -681,20 +681,20 @@ onBeforeUnmount(() => {
 }
 
 .progress-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .progress-stat {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 /* 当前目录单行省略：路径可能很长，不能让它把卡片撑宽 */
 .progress-dir {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -705,8 +705,8 @@ onBeforeUnmount(() => {
 .progress-foot {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-3);
-  margin-top: var(--yd-space-2);
+  gap: var(--ydl-space-3);
+  margin-top: var(--ydl-space-2);
 
   .progress-dir {
     flex: 1 1 auto;
@@ -720,7 +720,7 @@ onBeforeUnmount(() => {
 
 /* 工具栏的停止按钮：与「刷新」留一点间距，别贴死 */
 .stop-btn {
-  margin-left: var(--yd-space-2);
+  margin-left: var(--ydl-space-2);
 }
 
 .map-card {
@@ -745,7 +745,7 @@ onBeforeUnmount(() => {
 }
 
 .map-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -753,7 +753,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -792,7 +792,7 @@ onBeforeUnmount(() => {
 
 .cell-name {
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -801,7 +801,7 @@ onBeforeUnmount(() => {
 
 .cell-size {
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   opacity: 0.85;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -817,7 +817,7 @@ onBeforeUnmount(() => {
 
 .others-hint {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -843,7 +843,7 @@ onBeforeUnmount(() => {
 
 .detail-title {
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -858,7 +858,7 @@ onBeforeUnmount(() => {
 .detail-kv {
   display: flex;
   justify-content: space-between;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   strong {
@@ -869,7 +869,7 @@ onBeforeUnmount(() => {
 
 .detail-path {
   padding: 6px 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-regular);
   word-break: break-all;
@@ -892,7 +892,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   align-items: center;
   padding: 4px 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   border-radius: 4px;
   cursor: pointer;
 
@@ -930,7 +930,7 @@ onBeforeUnmount(() => {
 
 .rank-empty {
   padding: 24px 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
 }

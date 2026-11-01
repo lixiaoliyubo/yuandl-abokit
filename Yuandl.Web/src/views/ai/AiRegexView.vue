@@ -262,19 +262,19 @@ function openTester(): void {
 }
 
 .sample-head {
-  margin: var(--yd-space-3) 0 var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  margin: var(--ydl-space-3) 0 var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .result {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .muted {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -289,24 +289,24 @@ function openTester(): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--yd-space-2);
-  padding: 4px var(--yd-space-3);
+  gap: var(--ydl-space-2);
+  padding: 4px var(--ydl-space-3);
   background: var(--el-fill-color-light);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .pattern-actions {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .pattern {
   margin: 0;
-  padding: var(--yd-space-3);
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-sm);
+  padding: var(--ydl-space-3);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-sm);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
@@ -316,11 +316,11 @@ function openTester(): void {
 .block {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .block-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -330,14 +330,14 @@ function openTester(): void {
 }
 
 .mono {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
 }
 
 .tail-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   line-height: 1.7;
   color: var(--el-text-color-regular);
 }

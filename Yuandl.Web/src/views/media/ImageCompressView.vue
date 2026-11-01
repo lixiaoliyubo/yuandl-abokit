@@ -565,13 +565,13 @@ const supportsWebp = (() => {
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .field-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 
   &.warn {
@@ -581,13 +581,13 @@ const supportsWebp = (() => {
 
 .field-value {
   min-width: 40px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-secondary);
 }
 
 .preset-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -618,7 +618,7 @@ const supportsWebp = (() => {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }
@@ -651,7 +651,7 @@ const supportsWebp = (() => {
   align-items: center;
   height: 32px;
   padding: 0 15px;
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   color: var(--el-color-white);
   background: var(--el-color-primary);
   border-radius: 4px;
@@ -665,7 +665,7 @@ const supportsWebp = (() => {
 
 .drop-hint {
   margin-top: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -691,12 +691,12 @@ const supportsWebp = (() => {
 }
 
 .summary-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
@@ -788,14 +788,14 @@ const supportsWebp = (() => {
 
 .file-name {
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .file-meta {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -805,7 +805,7 @@ const supportsWebp = (() => {
 }
 
 .file-error {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-danger);
 }
 
@@ -817,12 +817,12 @@ const supportsWebp = (() => {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
 .pane-note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -854,7 +854,7 @@ const supportsWebp = (() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -863,7 +863,7 @@ const supportsWebp = (() => {
 .drop-strip {
   flex-shrink: 0;
   padding: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
   border: 1px dashed var(--el-border-color);

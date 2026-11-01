@@ -189,7 +189,7 @@ const summaryRows = computed(() => {
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   word-break: break-all;
 }
 

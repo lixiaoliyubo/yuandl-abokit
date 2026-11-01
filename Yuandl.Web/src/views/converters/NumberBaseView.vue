@@ -500,7 +500,7 @@ function clearAdvanced(): void {
 }
 
 .switch-desc {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -557,7 +557,7 @@ function clearAdvanced(): void {
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -570,7 +570,7 @@ function clearAdvanced(): void {
 
 .field-input {
   :deep(.el-textarea__inner) {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -596,7 +596,7 @@ function clearAdvanced(): void {
 }
 
 .advanced-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
   min-width: 60px;

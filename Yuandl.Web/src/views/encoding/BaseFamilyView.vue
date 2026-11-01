@@ -420,16 +420,16 @@ function fillSample() {
   flex-wrap: wrap;
 }
 .head .title {
-  font-size: var(--yd-font-md);
-  font-weight: var(--yd-weight-semibold);
+  font-size: var(--ydl-font-md);
+  font-weight: var(--ydl-weight-semibold);
   color: var(--el-text-color-primary);
 }
 .head .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 .mono {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
 }
 .toolbar {
   display: flex;
@@ -441,12 +441,12 @@ function fillSample() {
   flex: 1;
 }
 .alphabet {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 .fam-hint {
   margin-top: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 .grid {
@@ -495,7 +495,7 @@ function fillSample() {
     width: 34px;
     height: 34px;
     padding: 0;
-    font-size: var(--yd-font-md);
+    font-size: var(--ydl-font-md);
     line-height: 1;
   }
 
@@ -510,12 +510,12 @@ function fillSample() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 6px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 .foot-note {
   margin-top: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 </style>

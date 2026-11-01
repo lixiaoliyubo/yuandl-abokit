@@ -29,7 +29,8 @@ const SRC = path.join(ROOT, "src");
  */
 const WEB_TOLERANT = new Map([
   ["/", "首页卡片墙在无宿主时改用前端菜单常量生成（HomeView.buildWebCards）"],
-  ["/settings", "设置页在无宿主时隐藏桌面能力卡片，保留外观 / 关于（nativeBridgeAvailable）"],
+  // ⚠️ `/settings` 不再登记：它已从侧边菜单移到窗口右上角齿轮（2026-11-01），
+  //    本表只收「菜单里确实存在、但容忍宿主调用」的页面。
 ]);
 
 /** import 到就视为依赖宿主 */

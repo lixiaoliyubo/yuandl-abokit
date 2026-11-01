@@ -185,7 +185,7 @@ function claimStatusLabel(status: ClaimCheck['status']): string {
 /* 彩色分段预览（原 JwtCheckView 保留）                                          */
 /* -------------------------------------------------------------------------- */
 
-const SEGMENT_COLORS = ['var(--yd-jwt-segment-1)', 'var(--yd-jwt-segment-2)', 'var(--yd-jwt-segment-3)']
+const SEGMENT_COLORS = ['var(--ydl-jwt-segment-1)', 'var(--ydl-jwt-segment-2)', 'var(--ydl-jwt-segment-3)']
 const tokenSegments = computed(() => {
   const raw = token.value.trim().replace(/^Bearer\s+/i, '')
   return raw ? raw.split('.') : []
@@ -689,13 +689,13 @@ const headerFacts = computed(() => {
 .field-label {
   flex-shrink: 0;
   width: 78px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .field-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -706,7 +706,7 @@ const headerFacts = computed(() => {
 
   :deep(textarea) {
     font-family: var(--el-font-family-mono, monospace);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 
@@ -721,7 +721,7 @@ const headerFacts = computed(() => {
   border-radius: 4px;
   background: var(--el-fill-color-light);
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   word-break: break-all;
   overflow: auto;
@@ -795,7 +795,7 @@ const headerFacts = computed(() => {
 .hint {
   :deep(.el-alert__description) {
     margin-top: 2px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -822,7 +822,7 @@ const headerFacts = computed(() => {
 .verdict-text {
   flex: 1;
   min-width: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
 }
@@ -861,12 +861,12 @@ const headerFacts = computed(() => {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
 .pane-note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -886,7 +886,7 @@ const headerFacts = computed(() => {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .fact-key {
@@ -918,7 +918,7 @@ const headerFacts = computed(() => {
 
 .claim-name {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -941,7 +941,7 @@ const headerFacts = computed(() => {
 
 .empty-hint {
   max-width: 560px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-placeholder);
   text-align: center;

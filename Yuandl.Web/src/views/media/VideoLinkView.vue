@@ -318,12 +318,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .panel-title {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
 }
 
 .subtitle {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -369,7 +369,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   }
 
   .meta-title {
-    font-size: var(--yd-font-md);
+    font-size: var(--ydl-font-md);
     font-weight: 600;
     word-break: break-all;
   }
@@ -393,7 +393,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   align-items: center;
   justify-content: center;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   border: 1px dashed var(--el-border-color-lighter);
   border-radius: 6px;
 }

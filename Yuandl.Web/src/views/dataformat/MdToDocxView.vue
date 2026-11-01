@@ -276,21 +276,21 @@ function toBase64(bytes: Uint8Array): string {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .header-card {
   flex: none;
 
   :deep(.el-card__body) {
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -299,7 +299,7 @@ function toBase64(bytes: Uint8Array): string {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -308,7 +308,7 @@ function toBase64(bytes: Uint8Array): string {
 .toolbar-actions {
   margin-left: auto;
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .body {
@@ -316,7 +316,7 @@ function toBase64(bytes: Uint8Array): string {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .panel {
@@ -327,8 +327,8 @@ function toBase64(bytes: Uint8Array): string {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
-    padding: var(--yd-space-2) var(--el-card-padding, 16px);
+    gap: var(--ydl-space-2);
+    padding: var(--ydl-space-2) var(--el-card-padding, 16px);
   }
 }
 
@@ -344,7 +344,7 @@ function toBase64(bytes: Uint8Array): string {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .outline-card {
@@ -354,7 +354,7 @@ function toBase64(bytes: Uint8Array): string {
 .card-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .card-title {
@@ -366,19 +366,19 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .k {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   white-space: nowrap;
   width: 64px;
 }
@@ -392,15 +392,15 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 .unit {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--yd-space-2);
-  margin-top: var(--yd-space-1);
+  gap: var(--ydl-space-2);
+  margin-top: var(--ydl-space-1);
 }
 
 .stat {
@@ -415,7 +415,7 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 .stat-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -431,7 +431,7 @@ function toBase64(bytes: Uint8Array): string {
 .outline-item {
   display: flex;
   align-items: baseline;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   min-width: 0;
 }
 
@@ -441,7 +441,7 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 .text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -449,9 +449,9 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 .empty {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
-  padding: var(--yd-space-3) 0;
+  padding: var(--ydl-space-3) 0;
 }
 
 @media (max-width: 1280px) {

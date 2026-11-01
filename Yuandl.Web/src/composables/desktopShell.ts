@@ -352,8 +352,11 @@ export async function runContextMenuAction(
     return;
   }
   if (action === "devtools") {
+    // 带上右键处的视口坐标：宿主据此在 DevTools 里定位并高亮这个元素
+    // （与 Edge「右键 → 检查」同一个体验）。坐标要在 closeContextMenu 之前取。
+    const point = { x: state.x, y: state.y };
     closeContextMenu();
-    requestDevTools();
+    requestDevTools(point);
     return;
   }
 
@@ -442,11 +445,21 @@ export function requestReload(): void {
  * 🔴 为什么由前端转发：焦点在网页内容里时按键被 WebView2 子窗口吞掉，
  *    WPF 的 `KeyDown` / `PreviewKeyDown` 收不到 —— 前端 keydown 是唯一必经之路。
  *    宿主侧只在 Debug 构建响应（Release 包不给终端用户开调试入口）。
+ *
+ * 🔴 带坐标时（右键菜单的「检查」）：宿主会让 DevTools 直接**定位并高亮**
+ *    该坐标处的元素，对齐 Edge / Chrome「右键 → 检查」的行为；不带坐标（F12 等
+ *    快捷键入口）就只是把 DevTools 打开，不抢选中态。
+ *
+ * @param point 右键处的**视口坐标**（clientX / clientY）。省略则只开窗口。
  */
-export function requestDevTools(): void {
-  if (isDomainAvailable("native")) {
-    postToHost(HostMessageNames.DevToolsRequest, {});
+export function requestDevTools(point?: { x: number; y: number }): void {
+  if (!isDomainAvailable("native")) {
+    return;
   }
+  postToHost(
+    HostMessageNames.DevToolsRequest,
+    point ? { x: Math.round(point.x), y: Math.round(point.y) } : {},
+  );
 }
 
 /* -------------------------------------------------------------------------- */

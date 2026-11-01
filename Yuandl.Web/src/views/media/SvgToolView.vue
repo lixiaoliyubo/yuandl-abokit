@@ -1025,7 +1025,7 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .mt {
@@ -1057,11 +1057,11 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
   padding: 10px 12px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .side-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -1088,7 +1088,7 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
 .style-key {
   flex-shrink: 0;
   width: 42px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1229,6 +1229,6 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
 .tip {
   margin-top: 10px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

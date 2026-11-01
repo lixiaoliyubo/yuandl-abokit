@@ -37,7 +37,7 @@
 
 1. **技术栈**：Vue 3 + TypeScript + SCSS + Element Plus；宿主 C# / .NET（WPF + WebView2）。
 2. **文案规则**：宿主永远不产生界面文案，只回 `code + messageKey + messageParams`；界面文案 100% 在前端 `src/locales/pages/*.ts`（zh/en 同文件同构）。
-3. **样式规则**：禁止裸色值，必须用主题变量（`--el-*` / `--yd-*`），否则 `tools/check-hardcoded-colors.mjs` 会失败。
+3. **样式规则**：禁止裸色值，必须用主题变量（`--el-*` / `--ydl-*`），否则 `tools/check-hardcoded-colors.mjs` 会失败。
 4. **注释规则**：
    - C#：`<summary>` / `<param>` / `<returns>` / `<remarks>` 标签**独占一行**，内容另起一行，禁止单行写法。
    - TS/Vue：JSDoc 的 `/**` 后换行、`*/` 前换行。

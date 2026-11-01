@@ -571,7 +571,7 @@ onMounted(() => {
 }
 
 .profiles-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
   /* 英文 "Profiles" 比中文窄，给个最小宽度让后面的控件不被推来推去 */
@@ -596,7 +596,7 @@ onMounted(() => {
 
 .profile-opt-meta,
 .profile-opt-time {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -610,7 +610,7 @@ onMounted(() => {
   margin-top: 10px;
 }.profiles-missing-hint {
   margin: 4px 0 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 
@@ -627,7 +627,7 @@ onMounted(() => {
 .preview-body {
   :deep(.el-textarea__inner) {
     font-family: Consolas, 'Courier New', monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.7;
   }
 }
@@ -640,7 +640,7 @@ onMounted(() => {
 
   .count {
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   .save-btn {
@@ -658,12 +658,12 @@ onMounted(() => {
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .save-raw {

@@ -445,7 +445,7 @@ async function copyCss(): Promise<void> {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -477,7 +477,7 @@ async function copyCss(): Promise<void> {
 }
 
 .preview-text {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -520,13 +520,13 @@ async function copyCss(): Promise<void> {
 }
 
 .section-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .section-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -539,7 +539,7 @@ async function copyCss(): Promise<void> {
 }
 
 .preset-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -550,7 +550,7 @@ async function copyCss(): Promise<void> {
   padding: 10px 12px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .layer-header {
@@ -560,7 +560,7 @@ async function copyCss(): Promise<void> {
 }
 
 .layer-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -579,7 +579,7 @@ async function copyCss(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .field-label {
@@ -617,13 +617,13 @@ async function copyCss(): Promise<void> {
 }
 
 .corner-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .corner-hint {
   grid-column: 2 / span 2;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -649,7 +649,7 @@ async function copyCss(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -657,7 +657,7 @@ async function copyCss(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

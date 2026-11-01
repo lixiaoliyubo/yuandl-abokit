@@ -609,7 +609,7 @@ watch(activeKey, resetForm, { immediate: true })
 
   .group-name {
     margin: 10px 0 4px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
     letter-spacing: 0.5px;
 
@@ -624,7 +624,7 @@ watch(activeKey, resetForm, { immediate: true })
     gap: 6px;
     padding: 6px 8px;
     border-radius: 6px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-regular);
     cursor: pointer;
 
@@ -664,7 +664,7 @@ watch(activeKey, resetForm, { immediate: true })
 .empty {
   padding: 24px 0;
   text-align: center;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -674,7 +674,7 @@ watch(activeKey, resetForm, { immediate: true })
   gap: 8px;
 
   .title {
-    font-size: var(--yd-font-sm);
+    font-size: var(--ydl-font-sm);
     font-weight: 600;
     color: var(--el-text-color-primary);
   }
@@ -695,7 +695,7 @@ watch(activeKey, resetForm, { immediate: true })
   }
 
   .no-param {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
   }
 }
@@ -721,7 +721,7 @@ watch(activeKey, resetForm, { immediate: true })
   }
 
   .note {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
     color: var(--el-text-color-secondary);
   }
@@ -735,7 +735,7 @@ watch(activeKey, resetForm, { immediate: true })
       flex: 1;
       min-width: 0;
       font-family: Consolas, monospace;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       line-height: 1.7;
       color: var(--el-text-color-primary);
       white-space: pre-wrap;
@@ -751,7 +751,7 @@ watch(activeKey, resetForm, { immediate: true })
   border-radius: 6px;
   border: 1px solid var(--el-color-danger-light-7);
   background: var(--el-color-danger-light-9);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-color-danger);
 
@@ -762,7 +762,7 @@ watch(activeKey, resetForm, { immediate: true })
 }
 
 .lb {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -770,13 +770,13 @@ watch(activeKey, resetForm, { immediate: true })
 .mono {
   :deep(.el-input__inner) {
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 
 .tip {
   margin-top: 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

@@ -531,7 +531,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
     pointer-events: none;
 
     .time {
-      font-size: var(--yd-font-timer);
+      font-size: var(--ydl-font-timer);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: 2px;
@@ -539,7 +539,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
     }
 
     .phase-label {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       font-weight: 600;
       letter-spacing: 1px;
       color: var(--el-text-color-secondary);
@@ -548,7 +548,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
 
     .rounds {
       margin-top: 4px;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-placeholder);
     }
   }
@@ -679,19 +679,19 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
     }
 
     .el-icon {
-      font-size: var(--yd-font-stat);
+      font-size: var(--ydl-font-stat);
       color: var(--el-color-warning);
     }
 
     .stat-num {
-      font-size: calc(var(--yd-font-base) + 8px);
+      font-size: calc(var(--ydl-font-base) + 8px);
       font-weight: 700;
       line-height: 1.1;
       font-variant-numeric: tabular-nums;
     }
 
     .stat-label {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
     }
   }
@@ -701,7 +701,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   /* 🔴 标签宽度用 min-width 而不是固定 width —— 英文标签更长（如 "Long break interval"），
@@ -718,7 +718,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
 
 .tip {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 </style>

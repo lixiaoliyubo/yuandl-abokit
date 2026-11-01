@@ -383,7 +383,7 @@ function copyIssueLine(): void {
 }
 
 .bar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -395,7 +395,7 @@ function copyIssueLine(): void {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
@@ -419,14 +419,14 @@ function copyIssueLine(): void {
   code {
     padding: 2px 8px;
     font-family: 'Cascadia Mono', Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     background: var(--el-fill-color);
     border-radius: 3px;
   }
 }
 
 .issue-advice {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 
@@ -462,7 +462,7 @@ function copyIssueLine(): void {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -486,7 +486,7 @@ function copyIssueLine(): void {
 }
 
 .key-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -498,7 +498,7 @@ function copyIssueLine(): void {
 }
 
 .note-item {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }

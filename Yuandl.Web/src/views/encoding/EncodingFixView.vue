@@ -788,7 +788,7 @@ function onDropLoad(content: string): void {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -822,12 +822,12 @@ function onDropLoad(content: string): void {
 
 .cand-route {
   flex: 1;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .cand-preview {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-primary);
   word-break: break-all;
@@ -836,7 +836,7 @@ function onDropLoad(content: string): void {
 }
 
 .cand-reason {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -847,7 +847,7 @@ function onDropLoad(content: string): void {
 
 .applied {
   padding: 10px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.8;
   white-space: pre-wrap;
   word-break: break-all;
@@ -879,7 +879,7 @@ function onDropLoad(content: string): void {
 }
 
 .col-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -893,7 +893,7 @@ function onDropLoad(content: string): void {
 }
 
 .opt-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -902,7 +902,7 @@ function onDropLoad(content: string): void {
   padding: 10px 12px;
   max-height: 320px;
   overflow: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.65;
   color: var(--el-text-color-regular);
   background-color: var(--el-fill-color-lighter);
@@ -924,12 +924,12 @@ function onDropLoad(content: string): void {
 }
 
 .fact-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .fact-value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
 }
 
@@ -944,7 +944,7 @@ function onDropLoad(content: string): void {
   gap: 12px;
   align-items: center;
   padding: 6px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .guess-label {
@@ -956,7 +956,7 @@ function onDropLoad(content: string): void {
 }
 
 .guess-ok {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-success);
 }
 
@@ -965,7 +965,7 @@ function onDropLoad(content: string): void {
 
   :deep(.el-textarea__inner) {
     font-family: var(--el-font-family-mono, monospace);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -991,7 +991,7 @@ function onDropLoad(content: string): void {
 }
 
 .le-bar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1016,13 +1016,13 @@ function onDropLoad(content: string): void {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .le-fact-seq {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 400;
   color: var(--el-text-color-secondary);
 }
@@ -1033,7 +1033,7 @@ function onDropLoad(content: string): void {
 
 .le-fact-count,
 .le-fact-percent {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   text-align: right;
   color: var(--el-text-color-regular);
 }
@@ -1049,7 +1049,7 @@ function onDropLoad(content: string): void {
   margin-top: 2px;
   padding-top: 8px;
   border-top: 1px dashed var(--el-border-color-lighter);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 

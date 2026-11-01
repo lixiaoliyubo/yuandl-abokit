@@ -91,28 +91,28 @@ function onSelect(action: ContextMenuAction): void {
   position: fixed;
   z-index: 4000;
   min-width: 168px;
-  padding: var(--yd-space-1);
+  padding: var(--ydl-space-1);
   background: var(--el-bg-color-overlay);
   border: 1px solid var(--el-border-color-light);
-  border-radius: var(--yd-radius-sm);
-  box-shadow: var(--yd-shadow-2);
+  border-radius: var(--ydl-radius-sm);
+  box-shadow: var(--ydl-shadow-2);
 }
 
 .app-context-menu__item {
   display: flex;
-  gap: var(--yd-space-4);
+  gap: var(--ydl-space-4);
   align-items: center;
   justify-content: space-between;
   width: 100%;
   padding: 6px 10px;
-  font-family: var(--yd-font-sans);
-  font-size: var(--yd-font-sm);
+  font-family: var(--ydl-font-sans);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-primary);
   text-align: left;
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: var(--yd-radius-xs);
+  border-radius: var(--ydl-radius-xs);
 
   &:hover:not(:disabled) {
     background: var(--el-color-primary-light-9);
@@ -151,7 +151,7 @@ function onSelect(action: ContextMenuAction): void {
 }
 
 .app-context-menu__shortcut {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 

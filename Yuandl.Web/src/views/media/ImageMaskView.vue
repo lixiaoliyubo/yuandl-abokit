@@ -407,7 +407,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .load-bar {
@@ -475,7 +475,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
     .ctrl-label {
       width: 100%;
       color: var(--el-text-color-secondary);
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
     }
 
     .slider {
@@ -486,7 +486,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
 
 .tip {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 </style>

@@ -97,13 +97,13 @@ const failed = computed(() => !!props.response && !props.response.ok);
 const toneColor = computed(() => {
   switch (tone.value) {
     case "ok":
-      return "var(--yd-status-ok)";
+      return "var(--ydl-status-ok)";
     case "warn":
-      return "var(--yd-status-warn)";
+      return "var(--ydl-status-warn)";
     case "fail":
-      return "var(--yd-status-error)";
+      return "var(--ydl-status-error)";
     default:
-      return "var(--yd-status-idle)";
+      return "var(--ydl-status-idle)";
   }
 });
 
@@ -911,11 +911,11 @@ const timelineText = computed(() => {
 
   &__status {
     font-weight: 600;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   &__metric {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
 
     b {
@@ -955,7 +955,7 @@ const timelineText = computed(() => {
 
   &__lang {
     font-style: normal;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     margin-left: 5px;
     padding: 0 5px;
     border-radius: 8px;
@@ -980,7 +980,7 @@ const timelineText = computed(() => {
   }
 
   &__count {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     min-width: 18px;
     display: inline-block;
@@ -988,7 +988,7 @@ const timelineText = computed(() => {
   }
 
   &__hint {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
 
     code {
@@ -999,7 +999,7 @@ const timelineText = computed(() => {
   }
 
   &__note {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-color-warning);
     margin-bottom: 6px;
 
@@ -1025,7 +1025,7 @@ const timelineText = computed(() => {
     left: 0;
     z-index: 1;
     padding: 10px 8px 10px 12px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.55;
     color: var(--el-text-color-placeholder);
     text-align: right;
@@ -1038,7 +1038,7 @@ const timelineText = computed(() => {
   &__code-text {
     margin: 0;
     padding: 10px 12px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.55;
     white-space: pre;
     flex: 1;
@@ -1051,20 +1051,20 @@ const timelineText = computed(() => {
 
     // 代码高亮 token（三主题各给一组值，见 styles/_themes.scss）
     :deep(.tok-key) {
-      color: var(--yd-code-keyword);
+      color: var(--ydl-code-keyword);
     }
     :deep(.tok-str) {
-      color: var(--yd-code-string);
+      color: var(--ydl-code-string);
     }
     :deep(.tok-num) {
-      color: var(--yd-code-key);
+      color: var(--ydl-code-key);
     }
     :deep(.tok-atom) {
-      color: var(--yd-code-number);
+      color: var(--ydl-code-number);
     }
     :deep(mark) {
       background: var(--el-color-warning);
-      color: var(--yd-code-plain);
+      color: var(--ydl-code-plain);
       border-radius: 2px;
     }
   }
@@ -1074,7 +1074,7 @@ const timelineText = computed(() => {
     padding: 10px 12px;
     border-radius: 6px;
     background: var(--el-fill-color-light);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.55;
     overflow: auto;
     max-height: 100%;
@@ -1091,7 +1091,7 @@ const timelineText = computed(() => {
 
     :deep(mark) {
       background: var(--el-color-warning);
-      color: var(--yd-code-plain);
+      color: var(--ydl-code-plain);
       border-radius: 2px;
     }
   }
@@ -1108,7 +1108,7 @@ const timelineText = computed(() => {
     border-radius: 6px;
     // 透明像素的棋盘格：用 token 保证三主题下都可辨
     background: repeating-conic-gradient(
-        var(--yd-code-bg) 0% 25%,
+        var(--ydl-code-bg) 0% 25%,
         transparent 0% 50%
       )
       50% / 16px 16px;
@@ -1118,7 +1118,7 @@ const timelineText = computed(() => {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -1129,7 +1129,7 @@ const timelineText = computed(() => {
     border: 1px solid var(--el-border-color);
     border-radius: 6px;
     // 预览 iframe 渲染的是被预览页面自身，故三主题都保持白底（有意例外）
-    background: var(--yd-bg-iframe);
+    background: var(--ydl-bg-iframe);
   }
 
   &__table {
@@ -1141,19 +1141,19 @@ const timelineText = computed(() => {
     align-items: center;
     gap: 8px;
     margin: 14px 0 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-weight: 600;
   }
 
   &__subhint {
     font-weight: 400;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   &__cell-muted {
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   &__grid {
@@ -1172,18 +1172,18 @@ const timelineText = computed(() => {
   }
 
   &__stat-label {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   &__stat-value {
-    font-size: var(--yd-font-md);
+    font-size: var(--ydl-font-md);
     font-weight: 600;
     line-height: 1.3;
   }
 
   &__stat-hint {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
   }
 
@@ -1197,7 +1197,7 @@ const timelineText = computed(() => {
       display: flex;
       gap: 8px;
       align-items: baseline;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       min-width: 0;
 
       span {
@@ -1221,7 +1221,7 @@ const timelineText = computed(() => {
   &__chain {
     margin: 0;
     padding-left: 20px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.8;
 
     li {

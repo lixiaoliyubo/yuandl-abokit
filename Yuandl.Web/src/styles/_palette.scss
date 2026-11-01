@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // ① 原始色板层：全局唯一的 HEX 出处
 // ---------------------------------------------------------------------------
-// 命名规则：--yd-palette-{色系}-{档位}，档位取 50/100…900 或语义档位名。
+// 命名规则：--ydl-palette-{色系}-{档位}，档位取 50/100…900 或语义档位名。
 // 本层只描述「颜色是什么」，不描述「颜色用在哪」——
 // 用途映射一律在 _themes.scss 里完成。
 //
@@ -9,83 +9,83 @@
 //    并按 02-体验规范.md §3.2 附录 B 的对比度修正值调整（F1–F7）。
 //
 // 使用约束（写进 code review checklist）：
-//   - 业务样式（components/views/*.vue）**禁止**直接引用 --yd-palette-*，只能引 --yd-* 语义层。
+//   - 业务样式（components/views/*.vue）**禁止**直接引用 --ydl-palette-*，只能引 --ydl-* 语义层。
 //   - 本文件是唯一允许出现裸 HEX 的地方（另有 utils/color*.ts 等运行时算色工具）。
 // ---------------------------------------------------------------------------
 
 :root {
   // — 品牌蓝 —
-  --yd-palette-blue-600: #2e6be6; // Light primary 基色
-  --yd-palette-blue-500: #4c8df7; // Dark primary 基色
-  --yd-palette-blue-400: #58a0ff; // Custom primary 基色
+  --ydl-palette-blue-600: #2e6be6; // Light primary 基色
+  --ydl-palette-blue-500: #4c8df7; // Dark primary 基色
+  --ydl-palette-blue-400: #58a0ff; // Custom primary 基色
 
   // — 成功绿 —
-  --yd-palette-green-700: #3e9b54;
-  --yd-palette-green-600: #4faf6a;
-  --yd-palette-green-500: #57c08a;
+  --ydl-palette-green-700: #3e9b54;
+  --ydl-palette-green-600: #4faf6a;
+  --ydl-palette-green-500: #57c08a;
 
   // — 警告琥珀 —
-  --yd-palette-amber-700: #b5761a;
-  --yd-palette-amber-600: #d9a03c;
-  --yd-palette-amber-500: #e0a94a;
+  --ydl-palette-amber-700: #b5761a;
+  --ydl-palette-amber-600: #d9a03c;
+  --ydl-palette-amber-500: #e0a94a;
 
   // — 危险红 —
-  --yd-palette-red-700: #d24040;
-  --yd-palette-red-600: #f0736b;
-  --yd-palette-red-500: #ff8a7a;
+  --ydl-palette-red-700: #d24040;
+  --ydl-palette-red-600: #f0736b;
+  --ydl-palette-red-500: #ff8a7a;
 
   // — 中性信息（02-体验规范 §F4：Light 用 #5e6a75 承载 info tag 文字）—
-  --yd-palette-slate-600: #6b7280;
-  --yd-palette-slate-550: #5e6a75; // V2 F4 修正
-  --yd-palette-slate-500: #7c838c; // Dark info
-  --yd-palette-slate-450: #8c9aa3; // Custom info
+  --ydl-palette-slate-600: #6b7280;
+  --ydl-palette-slate-550: #5e6a75; // V2 F4 修正
+  --ydl-palette-slate-500: #7c838c; // Dark info
+  --ydl-palette-slate-450: #8c9aa3; // Custom info
 
   // — 中性灰阶（Dark 主题，01-视觉方向 §2.3）—
-  --yd-palette-gray-0: #0a0b0c;
-  --yd-palette-gray-50: #101113;
-  --yd-palette-gray-100: #16181a;
-  --yd-palette-gray-150: #1d1e1f;
-  --yd-palette-gray-200: #24262a;
-  --yd-palette-gray-300: #2e3135;
-  --yd-palette-gray-350: #3a3d42;
-  --yd-palette-gray-400: #4a4d53;
-  --yd-palette-gray-500: #6e7278;
-  --yd-palette-gray-600: #a3a7ae;
-  --yd-palette-gray-700: #d6d9dd;
-  --yd-palette-gray-750: #f2f4f6;
-  --yd-palette-gray-800: #ffffff;
+  --ydl-palette-gray-0: #0a0b0c;
+  --ydl-palette-gray-50: #101113;
+  --ydl-palette-gray-100: #16181a;
+  --ydl-palette-gray-150: #1d1e1f;
+  --ydl-palette-gray-200: #24262a;
+  --ydl-palette-gray-300: #2e3135;
+  --ydl-palette-gray-350: #3a3d42;
+  --ydl-palette-gray-400: #4a4d53;
+  --ydl-palette-gray-500: #6e7278;
+  --ydl-palette-gray-600: #a3a7ae;
+  --ydl-palette-gray-700: #d6d9dd;
+  --ydl-palette-gray-750: #f2f4f6;
+  --ydl-palette-gray-800: #ffffff;
 
   // — 中性灰阶（Light 主题，01-视觉方向 §2.3）—
-  --yd-palette-ink-900: #17191c; // Light primary 文本
-  --yd-palette-ink-700: #3f444b; // Light regular
-  --yd-palette-ink-500: #6b7078; // Light secondary
-  --yd-palette-ink-400: #a9afb8; // Light placeholder
+  --ydl-palette-ink-900: #17191c; // Light primary 文本
+  --ydl-palette-ink-700: #3f444b; // Light regular
+  --ydl-palette-ink-500: #6b7078; // Light secondary
+  --ydl-palette-ink-400: #a9afb8; // Light placeholder
 
   // — 运行状态（01-视觉方向 §2.5 A）—
-  --yd-palette-status-ok-light: #2e7d32;
-  --yd-palette-status-ok-dark: #5cb574;
-  --yd-palette-status-ok-custom: #57c08a;
-  --yd-palette-status-warn-light: #b26a00;
-  --yd-palette-status-warn-dark: #d9a03c;
-  --yd-palette-status-warn-custom: #e0a94a;
-  --yd-palette-status-error-light: #d32f2f;
-  --yd-palette-status-error-dark: #f0736b;
-  --yd-palette-status-error-custom: #ff8a7a;
-  --yd-palette-status-idle-light: #909399;
-  --yd-palette-status-idle-dark: #8b9096;
-  --yd-palette-status-idle-custom: #8c9aa3;
+  --ydl-palette-status-ok-light: #2e7d32;
+  --ydl-palette-status-ok-dark: #5cb574;
+  --ydl-palette-status-ok-custom: #57c08a;
+  --ydl-palette-status-warn-light: #b26a00;
+  --ydl-palette-status-warn-dark: #d9a03c;
+  --ydl-palette-status-warn-custom: #e0a94a;
+  --ydl-palette-status-error-light: #d32f2f;
+  --ydl-palette-status-error-dark: #f0736b;
+  --ydl-palette-status-error-custom: #ff8a7a;
+  --ydl-palette-status-idle-light: #909399;
+  --ydl-palette-status-idle-dark: #8b9096;
+  --ydl-palette-status-idle-custom: #8c9aa3;
 
   // — 协议识别色（本次新增；暗色档提亮以保可读）—
-  --yd-palette-violet-700: #8e44ad; // SOAP-indigo / websocket Light
-  --yd-palette-violet-400: #c39bd3;
-  --yd-palette-violet-350: #c8a2d8;
-  --yd-palette-magenta-600: #d6338f;
-  --yd-palette-magenta-400: #f078c0;
-  --yd-palette-magenta-350: #f58ac4;
-  --yd-palette-indigo-700: #5e35b1;
-  --yd-palette-indigo-400: #9e86ea;
-  --yd-palette-indigo-350: #a894ec;
-  --yd-palette-azure-700: #2874d8;
-  --yd-palette-azure-400: #6aa9f5;
-  --yd-palette-azure-350: #74b0f7;
+  --ydl-palette-violet-700: #8e44ad; // SOAP-indigo / websocket Light
+  --ydl-palette-violet-400: #c39bd3;
+  --ydl-palette-violet-350: #c8a2d8;
+  --ydl-palette-magenta-600: #d6338f;
+  --ydl-palette-magenta-400: #f078c0;
+  --ydl-palette-magenta-350: #f58ac4;
+  --ydl-palette-indigo-700: #5e35b1;
+  --ydl-palette-indigo-400: #9e86ea;
+  --ydl-palette-indigo-350: #a894ec;
+  --ydl-palette-azure-700: #2874d8;
+  --ydl-palette-azure-400: #6aa9f5;
+  --ydl-palette-azure-350: #74b0f7;
 }

@@ -182,7 +182,7 @@ public partial class App : Application
         SetupShellCapabilities();
 
         // 首个窗口（原生壳先行）
-        _windows.Open();
+        OpenFirstWindowWithSplash();
 
         // 数据驱动的热键刷新挪到窗口出现之后（B3 #11 启动优化）：
         // 缓存立即恢复注册 + 后台查库校正，绝不在首帧前同步连远程库。
@@ -190,6 +190,122 @@ public partial class App : Application
 
         // 自动检查更新（24h 节流，后台线程，绝不阻塞首帧）—— 见 UpdateChecker
         ScheduleUpdateCheck();
+    }
+
+    /// <summary>
+    /// 显示启动加载动画并创建首个窗口（用户 2026-11-01 的启动体验方案）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>解决什么</b>：WebView2 要初始化内核 + 加载前端产物，这段约 1 秒的时间里
+    /// 窗口虽然已经出现、内容区却还是一片空白（浅色主题下骨架屏几乎与白屏无异）。
+    /// </para>
+    /// <para>
+    /// <b>怎么做</b>：先显示一张浮在最上层的动画卡片，把主窗口**建在屏幕外**显示 ——
+    /// WebView2 需要窗口真实可见才会初始化并合成渲染，挪出屏幕是唯一两者兼顾的做法。
+    /// 内容就绪（<see cref="MainWindow.ContentReady"/>）后把窗口摆回屏幕中央、卡片淡出。
+    /// </para>
+    /// <para>
+    /// 🔴 动画只是观感，任何一步失败都必须退回"正常居中显示 + 骨架屏"的老路径，
+    ///    绝不能因为动画出不来就让窗口停在屏幕外。
+    /// </para>
+    /// </remarks>
+    private void OpenFirstWindowWithSplash()
+    {
+        if (_windows is null)
+        {
+            return;
+        }
+
+        StartupSplash? splash = ShowStartupSplash();
+        MainWindow first = _windows.Open(offscreen: splash is not null);
+
+        if (splash is null)
+        {
+            return;
+        }
+
+        AttachStartupReveal(first, splash);
+    }
+
+    /// <summary>
+    /// 显示启动加载动画窗口；失败返回 <see langword="null"/>（调用方退回普通启动）。
+    /// </summary>
+    private static StartupSplash? ShowStartupSplash()
+    {
+        try
+        {
+            StartupSplash splash = new();
+            splash.Show();
+            StartupDiagnostics.Write("[启动] 加载动画已显示");
+            return splash;
+        }
+        catch (Exception ex)
+        {
+            StartupDiagnostics.Write($"【启动动画失败】{ex.GetType().Name}: {ex.Message}（不影响启动）");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 等首个窗口的内容就绪，然后收尾：窗口摆回屏幕中央 + 关掉加载动画。
+    /// </summary>
+    /// <param name="window">首个主窗口。</param>
+    /// <param name="splash">正在显示的加载动画窗口。</param>
+    /// <remarks>
+    /// 🔴 <b>12 秒兜底</b>：若 WebView2 初始化挂起（无 GPU 的远程桌面等极端环境），
+    ///    这里必须把用户带到一个能看到报错/重试的界面 —— 否则动画会一直转，
+    ///    比白屏更难排查。
+    /// </remarks>
+    private void AttachStartupReveal(MainWindow window, StartupSplash splash)
+    {
+        bool revealed = false;
+        DispatcherTimer? watchdog = null;
+
+        void Reveal()
+        {
+            if (revealed)
+            {
+                return;
+            }
+
+            revealed = true;
+            // 正常路径收尾时把看门狗一并停掉（否则它会在 12 秒后再"强制显示"一次，
+            // revealed 守卫虽兜得住，日志里却多出一条误导性的超时记录）
+            watchdog?.Stop();
+
+            try
+            {
+                window.RevealFromStartup();
+                splash.FadeOutAndClose();
+                StartupDiagnostics.Write("[启动] 内容就绪，主窗口已显示");
+            }
+            catch (Exception ex)
+            {
+                StartupDiagnostics.Write($"【启动收尾失败】{ex.GetType().Name}: {ex.Message}");
+                splash.Close();
+            }
+        }
+
+        // 本地产物加载极快时，事件可能在订阅之前就已触发
+        if (window.IsContentReady)
+        {
+            Reveal();
+            return;
+        }
+
+        window.ContentReady += (_, _) => Reveal();
+
+        watchdog = new DispatcherTimer(
+            TimeSpan.FromSeconds(12),
+            DispatcherPriority.Background,
+            (_, _) =>
+            {
+                StartupDiagnostics.Write("[启动] 等待内容就绪超时，强制显示主窗口");
+                Reveal();
+            },
+            Dispatcher);
+        watchdog.Start();
     }
 
     /// <summary>

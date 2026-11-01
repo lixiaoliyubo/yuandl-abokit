@@ -325,7 +325,7 @@ async function save(): Promise<void> {
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -342,7 +342,7 @@ async function save(): Promise<void> {
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -361,7 +361,7 @@ async function save(): Promise<void> {
 
 .hint {
   margin-top: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -381,7 +381,7 @@ async function save(): Promise<void> {
 .issue-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -411,13 +411,13 @@ async function save(): Promise<void> {
 }
 
 .out-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .out-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -433,7 +433,7 @@ async function save(): Promise<void> {
   gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .deps-label {
@@ -445,7 +445,7 @@ async function save(): Promise<void> {
   border-radius: 4px;
   border: 1px solid var(--el-border-color-lighter);
   background: var(--el-fill-color-lighter);
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
   color: var(--el-text-color-primary);
 }
 
@@ -471,7 +471,7 @@ async function save(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -479,7 +479,7 @@ async function save(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

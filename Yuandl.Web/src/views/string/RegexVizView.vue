@@ -221,7 +221,7 @@ async function copyPattern(): Promise<void> {
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -240,7 +240,7 @@ async function copyPattern(): Promise<void> {
 }
 
 .presets-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -264,7 +264,7 @@ async function copyPattern(): Promise<void> {
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   span {

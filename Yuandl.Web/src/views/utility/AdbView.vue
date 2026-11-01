@@ -1284,11 +1284,11 @@ async function onAppAction(
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
   padding: 10px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 .panel-title {
   font-weight: 600;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   margin-bottom: 8px;
   color: var(--el-text-color-primary);
 }
@@ -1311,7 +1311,7 @@ async function onAppAction(
   gap: 8px 10px;
 }
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   margin: 4px 0;
 }
@@ -1345,7 +1345,7 @@ async function onAppAction(
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-weight: 600;
     margin-bottom: 6px;
   }
@@ -1372,7 +1372,7 @@ async function onAppAction(
     margin: 0;
     padding: 10px;
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     white-space: pre-wrap;
     word-break: break-all;
     color: var(--el-text-color-regular);
@@ -1399,10 +1399,10 @@ async function onAppAction(
     :deep(.el-textarea__inner) {
       height: 100%;
       min-height: 0;
-      background: var(--yd-term-bg);
-      color: var(--yd-term-text);
-      font-family: var(--yd-font-mono);
-      font-size: var(--yd-font-xs);
+      background: var(--ydl-term-bg);
+      color: var(--ydl-term-text);
+      font-family: var(--ydl-font-mono);
+      font-size: var(--ydl-font-xs);
       padding: 6px;
       border-radius: 4px;
     }
@@ -1412,7 +1412,7 @@ async function onAppAction(
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 6px 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   align-items: start;
 
   .detail-label {
@@ -1431,7 +1431,7 @@ async function onAppAction(
     max-height: 200px;
     overflow: auto;
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     white-space: pre-wrap;
     word-break: break-all;
     background: var(--el-fill-color-light);

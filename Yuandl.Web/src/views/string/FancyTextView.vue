@@ -76,7 +76,7 @@ async function copyText(text: string): Promise<void> {
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -104,12 +104,12 @@ async function copyText(text: string): Promise<void> {
 }
 
 .row-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .row-value {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;

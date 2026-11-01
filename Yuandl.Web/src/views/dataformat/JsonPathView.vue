@@ -357,7 +357,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -376,7 +376,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .samples-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -455,8 +455,8 @@ const dropLoad: DropLoadOptions = {
   gap: 8px;
   align-items: center;
   padding: 5px 8px;
-  font-size: var(--yd-font-xs);
-  border-radius: var(--yd-radius-xs);
+  font-size: var(--ydl-font-xs);
+  border-radius: var(--ydl-radius-xs);
   cursor: pointer;
 
   &:hover {
@@ -469,7 +469,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .hit-kind {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .hit-path {

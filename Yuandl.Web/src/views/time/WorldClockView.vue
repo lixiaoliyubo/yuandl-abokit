@@ -271,7 +271,7 @@ const convResult = computed(() => {
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .mono {
@@ -335,7 +335,7 @@ const convResult = computed(() => {
   }
 
   .clock-time {
-    font-size: var(--yd-font-stat);
+    font-size: var(--ydl-font-stat);
     font-weight: 600;
     letter-spacing: 1px;
     margin: 4px 0 2px;
@@ -344,12 +344,12 @@ const convResult = computed(() => {
 
   .clock-date {
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   .clock-offset {
     margin-top: 6px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     /* 英文态时差文案更长（Same as Beijing），允许换行 */
     overflow-wrap: anywhere;
@@ -374,13 +374,13 @@ const convResult = computed(() => {
   border-radius: 6px;
 
   code {
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
   }
 }
 
 .tip {
   margin-top: 10px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

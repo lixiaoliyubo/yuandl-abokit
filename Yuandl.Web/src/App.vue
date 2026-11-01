@@ -19,7 +19,7 @@ import {
   persistTabs,
   PERSISTED_TABS_LIMIT,
 } from "@/stores/nav";
-import { DESKTOP_ONLY_GROUP } from "@/navigation/menu";
+import { DESKTOP_ONLY_GROUP, HOME_MENU_ITEM } from "@/navigation/menu";
 import type { MenuGroupDef, MenuItemDef } from "@/navigation/menu";
 import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore } from "@/stores/theme";
@@ -124,7 +124,15 @@ function trimTabs(activePath: string): void {
 }
 
 // 任何标签变化（新开/关闭/标题随语言刷新）都立即落盘
-watch(openedTabs, (tabs) => persistTabs(tabs), { deep: true });
+watch(
+  openedTabs,
+  (tabs) => {
+    persistTabs(tabs);
+    // 页签增删 / 标题变长变短都会挪动页签位置，滑块要跟着重新贴合
+    void nextTick(() => syncTabGlider());
+  },
+  { deep: true },
+);
 
 /**
  * 路由标题 → 当前语言的文案。
@@ -191,6 +199,8 @@ watch(
     // 切页回到顶部：等 DOM 更新完再复位，避免新页首帧带着上一页的滚动位置
     void nextTick(() => {
       if (pageScrollRef.value) pageScrollRef.value.scrollTop = 0;
+      // 高亮滑块跟着激活页签走（等 is-active 类落到新页签上再量位置）
+      syncTabGlider();
     });
     if (openedTabs.value.some((t) => t.path === path)) {
       // 已存在的 tab 顺带把标题规整（修复早期以路径入栈的「/」标题）
@@ -230,6 +240,77 @@ watch(locale, () => {
 function onTabClick(name: string | number): void {
   const path = String(name);
   if (path !== route.path) void router.push(path);
+}
+
+/**
+ * 页签高亮滑块（平移指示器）
+ * ---------------------------------------------------------------------------
+ * 用户 2026-11-01：激活态不要「瞬间换底色」，要像按钮组滑块那样**从上一个
+ * 页签平移到新页签**（A、B、C 三个页签，B 激活时点 A，高亮块从 B 滑到 A）。
+ *
+ * 做法：在 `.el-tabs__nav` 里塞一个绝对定位的 `.shell__tab-glider`，
+ * 由 JS 按当前 `.el-tabs__item.is-active` 的 offsetLeft / offsetWidth 定位，
+ * `is-active` 自身只留文字色与字重（不再画底色）。
+ *
+ * 🔴 为什么手动 append 到 `.el-tabs__nav` 而不是写在模板里：
+ *    `.el-tabs__nav` 是 el-tabs 的内部结构，模板插槽碰不到；而滑块必须是
+ *    nav 的**直接子元素**，才能在「页签多到放不下」时跟着 nav 的 translateX
+ *    一起滚动（useTabsWheelScroll 驱动的也是这套滚动）。
+ *    因此每次同步都先 querySelector 找一遍 —— EP 重建 nav 时滑块会被丢弃，
+ *    找回来重挂即可。
+ */
+const pageTabsRef = ref<{ $el: HTMLElement } | null>(null);
+
+/** 页签滑块的 ResizeObserver：页签增删 / 语言 / 字号变化都会让页签宽度变。 */
+let tabGliderRo: ResizeObserver | null = null;
+
+/**
+ * 把高亮滑块移到当前激活页签（并让宽度贴合页签）。
+ * @param silent 为 true 时立即就位、不播平移（首帧避免「从 0 滑进来」）
+ */
+function syncTabGlider(silent = false): void {
+  const nav = pageTabsRef.value?.$el.querySelector<HTMLElement>(
+    ".el-tabs__nav",
+  );
+  const active = nav?.querySelector<HTMLElement>(".el-tabs__item.is-active");
+  if (!nav || !active) return;
+
+  let glider = nav.querySelector<HTMLElement>(".shell__tab-glider");
+  if (!glider) {
+    glider = document.createElement("span");
+    glider.className = "shell__tab-glider";
+    // 纯装饰：不参与无障碍树、不接鼠标（否则页签的 hover / 关闭按钮会失灵）
+    glider.setAttribute("aria-hidden", "true");
+    nav.appendChild(glider);
+  }
+
+  // 🔴 先量后写：offsetLeft/offsetWidth 会强制一次布局，和写样式交替会多回流一轮
+  const left = active.offsetLeft;
+  const width = active.offsetWidth;
+
+  if (silent) glider.style.setProperty("transition", "none");
+  glider.style.width = `${width}px`;
+  glider.style.transform = `translateX(${left}px)`;
+  if (silent) {
+    // 让 silent 定位先落地，再恢复过渡；否则下一次移动会从 x=0 滑过来
+    void glider.offsetWidth;
+    glider.style.removeProperty("transition");
+  }
+}
+
+/**
+ * 开始盯住页签栏宽度（幂等，只在首次调用时生效）。
+ * 🔴 只观察 `.el-tabs__nav`：滑块是 absolute 定位，不会反过来改 nav 尺寸，
+ *    所以不会出现「观察 → 回调改样式 → 又触发观察」的循环。
+ */
+function watchTabGliderResize(): void {
+  if (tabGliderRo) return;
+  const nav = pageTabsRef.value?.$el.querySelector<HTMLElement>(
+    ".el-tabs__nav",
+  );
+  if (!nav) return;
+  tabGliderRo = new ResizeObserver(() => syncTabGlider());
+  tabGliderRo.observe(nav);
 }
 
 /**
@@ -432,11 +513,18 @@ function onTabMenuKeydown(e: KeyboardEvent): void {
 onMounted(() => {
   window.addEventListener("pointerdown", onTabMenuPointerDown, true);
   window.addEventListener("keydown", onTabMenuKeydown);
+  // 页签高亮滑块：首帧直接就位（不播平移），随后开始盯页签栏宽度变化
+  void nextTick(() => {
+    syncTabGlider(true);
+    watchTabGliderResize();
+  });
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("pointerdown", onTabMenuPointerDown, true);
   window.removeEventListener("keydown", onTabMenuKeydown);
+  tabGliderRo?.disconnect();
+  tabGliderRo = null;
 });
 
 /** 菜单估算尺寸：用于贴边收敛（避免被窗口裁掉）。 */
@@ -649,8 +737,8 @@ function onGroupClose(index: string): void {
 // 也得跟着变小，用户很难再点开。悬浮在**侧栏与内容区的交界线**上则始终可见、
 // 位置恒定（这是所有 IDE 的通行做法，如 VS Code / WebStorm）。
 //
-// 🔴 折叠态宽度独立于 `--yd-aside-width`（那个 token 是 220px 展开宽度），
-//    故新增 `--yd-aside-collapsed-width: 64px`（见 _themes.scss）。
+// 🔴 折叠态宽度独立于 `--ydl-aside-width`（那个 token 是 220px 展开宽度），
+//    故新增 `--ydl-aside-collapsed-width: 64px`（见 _themes.scss）。
 //    → 折叠宽度必须 ≥ 图标 16px + 左右 padding，且能容纳缩进后的子项。
 const ASIDE_COLLAPSED_KEY = "yd-aside-collapsed";
 
@@ -862,9 +950,26 @@ const flatItems = computed<MenuItemDef[]>(() =>
   sortByTitle(webGroups.value.flatMap((group) => group.items)),
 );
 
+/**
+ * 「首页」一级项是否可见。
+ *
+ * 🔴 用户 2026-11-01：「首页」不再是「常用」分组里的子项，而是**置顶的一级菜单项**。
+ *    它不属于任何分组，所以不参与 `filteredGroups`，搜索匹配要单独算。
+ */
+const homeNavVisible = computed(() => {
+  const keyword = searchKeyword.value.trim().toLowerCase();
+  if (!keyword) return true;
+  return (
+    routeTitle(HOME_MENU_ITEM.route).toLowerCase().includes(keyword) ||
+    HOME_MENU_ITEM.route.toLowerCase().includes(keyword)
+  );
+});
+
 /** 搜索命中的叶子项总数（用于空态提示与计数） */
-const searchHitCount = computed(() =>
-  webGroups.value.reduce((sum, group) => sum + group.items.length, 0),
+const searchHitCount = computed(
+  () =>
+    webGroups.value.reduce((sum, group) => sum + group.items.length, 0) +
+    (homeNavVisible.value ? 1 : 0),
 );
 
 /** 是否处于「搜索无结果」状态（区别于「菜单本身为空」） */
@@ -877,6 +982,8 @@ const isSearching = computed(() => searchKeyword.value.trim().length > 0);
 
 /** 搜索命中的第一个叶子项路由：自动「选中」它，Enter 直接打开 */
 const firstHitRoute = computed(() => {
+  // 首页是一级项且排在最前，命中时它就是第一个
+  if (homeNavVisible.value) return HOME_MENU_ITEM.route;
   for (const group of filteredGroups.value) {
     const first = group.items[0];
     if (first) return first.route;
@@ -978,6 +1085,8 @@ const glyphByGroup = computed(() => {
 /** 叶子项路由 → 字形（同理，`el-menu-item` 的默认插槽拿不到分组） */
 const glyphByRoute = computed(() => {
   const map = new Map<string, string>();
+  // 首页是一级项、不在任何分组里（见 HOME_MENU_ITEM），要单独登记
+  map.set(HOME_MENU_ITEM.route, glyphFromHex(HOME_MENU_ITEM.icon));
   for (const group of nav.groups) {
     for (const item of group.items) {
       map.set(item.route, glyphFromHex(item.icon));
@@ -1161,7 +1270,7 @@ function onUpdateAvailable(payload: UpdateAvailablePayload): void {
           "p",
           {
             style:
-              "margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: var(--yd-text-secondary, var(--el-text-color-regular));",
+              "margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: var(--ydl-text-secondary, var(--el-text-color-regular));",
           },
           payload.notes,
         )
@@ -1353,15 +1462,15 @@ const pageState = ref<HomePageStateResult | null>(null);
 /** 收藏请求在飞（防连点造成重复插入） */
 const favoriteBusy = ref(false);
 
-/** 「常用」子菜单的路由集合 —— 这些页不提供页头收藏 */
+/**
+ * 「常用」子菜单的路由集合 —— 这些页不提供页头收藏。
+ *
+ * 🔴 用户 2026-11-01 删除「常用」分组后，这里改为**显式清单**：
+ *    常驻页（首页 / 设置 / 两个仅调试直达的页）本来就不该出现在收藏里，
+ *    原先靠「在 common 组里」隐式排除，分组没了必须写死，否则设置页会冒出星标。
+ */
 const commonGroupRoutes = computed(() => {
-  const set = new Set<string>();
-  for (const group of nav.groups) {
-    // 🔴 用分组标识判等，不能用标题文案 —— 切到英文后"常用"二字不再出现
-    if (group.groupKey !== "common") continue;
-    for (const item of group.items) set.add(item.route);
-  }
-  return set;
+  return new Set<string>(["/", "/settings", "/bridge", "/utility/css-vars"]);
 });
 
 /** 是否渲染页头星标：有标题的真实页面，且不在「常用」子菜单 */
@@ -1486,7 +1595,7 @@ async function onToggleFavorite(): Promise<void> {
       <el-container class="shell__workspace">
         <!--
       侧边菜单（原为宿主 WPF TreeView，现由前端接管）。
-      🔴 宽度消费 --yd-aside-width（220px）—— 该 token 曾长期"无消费方"，
+      🔴 宽度消费 --ydl-aside-width（220px）—— 该 token 曾长期"无消费方"，
          正是为这次接管预留的。
     -->
         <el-aside
@@ -1494,8 +1603,8 @@ async function onToggleFavorite(): Promise<void> {
           :class="{ 'is-collapsed': asideCollapsed }"
           :width="
             asideCollapsed
-              ? 'var(--yd-aside-collapsed-width)'
-              : 'var(--yd-aside-width)'
+              ? 'var(--ydl-aside-collapsed-width)'
+              : 'var(--ydl-aside-width)'
           "
         >
           <!--
@@ -1552,10 +1661,44 @@ async function onToggleFavorite(): Promise<void> {
               :unique-opened="uniqueOpened"
               :collapse="asideCollapsed"
               class="shell__menu"
+              :class="{ 'is-flat': menuFlat }"
               @select="onMenuSelect"
               @open="onGroupOpen"
               @close="onGroupClose"
             >
+              <!--
+                🔴 首页：**置顶的一级菜单项**（用户 2026-11-01）。
+                   原先是「常用」分组里的第一个子项，而应用启动即落在首页 ——
+                   分组只是多出一层折叠动作，故提为一级项、并删掉「常用」分组。
+                   分组模式 / 平铺模式都复用它，所以写在 `v-if="menuFlat"` 之外。
+              -->
+              <el-menu-item
+                v-if="homeNavVisible"
+                :index="HOME_MENU_ITEM.route"
+                class="shell__menu-home"
+                :class="{
+                  'is-first-hit': isSearching && firstHitRoute === HOME_MENU_ITEM.route,
+                }"
+                @click.capture="onMenuHit(HOME_MENU_ITEM, $event)"
+              >
+                <span class="yd-glyph shell__menu-glyph">{{
+                  glyphByRoute.get(HOME_MENU_ITEM.route)
+                }}</span>
+                <el-tooltip
+                  v-if="menuDescription(HOME_MENU_ITEM.route)"
+                  :content="menuDescription(HOME_MENU_ITEM.route)"
+                  placement="right"
+                  :show-after="500"
+                >
+                  <span class="shell__menu-item">{{
+                    routeTitle(HOME_MENU_ITEM.route)
+                  }}</span>
+                </el-tooltip>
+                <span v-else class="shell__menu-item">{{
+                  routeTitle(HOME_MENU_ITEM.route)
+                }}</span>
+              </el-menu-item>
+
               <!-- 平铺模式：不分分类，所有工具直接列成一级菜单 -->
               <template v-if="menuFlat">
                 <el-menu-item
@@ -1695,7 +1838,7 @@ async function onToggleFavorite(): Promise<void> {
         <button
           type="button"
           class="shell__aside-toggle"
-          :style="{ left: `calc(var(--yd-aside-width-current) - 12px)` }"
+          :style="{ left: `calc(var(--ydl-aside-width-current) - 12px)` }"
           :title="asideToggleLabel"
           :aria-label="asideToggleLabel"
           :aria-expanded="!asideCollapsed"
@@ -1710,6 +1853,7 @@ async function onToggleFavorite(): Promise<void> {
           <el-header class="shell__header">
             <!-- 已打开页面的标签页（类浏览器多标签：点击切换、可关闭） -->
             <el-tabs
+              ref="pageTabsRef"
               class="shell__page-tabs"
               @contextmenu="onTabsContextmenu"
               :model-value="route.path"
@@ -1953,14 +2097,14 @@ async function onToggleFavorite(): Promise<void> {
   position: relative;
   height: 100vh;
   overflow: hidden;
-  // 外壳本身透明：Mica 底纹来自 body（--yd-mica-background），
+  // 外壳本身透明：Mica 底纹来自 body（--ydl-mica-background），
   // 玻璃卡之间露出的就是那层柔光底纹。
   background: transparent;
 
   // 当前侧栏实际宽度 —— 供折叠按钮的绝对定位消费。
   // 🔴 为什么不在按钮上直接写三元表达式：CSS 里拿不到 Vue 的布尔状态，
   //    用一个「状态 → 宽度」的中间变量，按钮样式与侧栏宽度就只有一个真相源。
-  --yd-aside-width-current: var(--yd-aside-width);
+  --ydl-aside-width-current: var(--ydl-aside-width);
 }
 
 // 工作区：标题栏之下的「侧栏 + 内容」，吃掉剩余高度
@@ -1970,10 +2114,10 @@ async function onToggleFavorite(): Promise<void> {
   position: relative;
   display: flex;
   flex: 1;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   min-height: 0;
-  padding-top: var(--yd-space-2);
-  margin: 0 var(--yd-space-3) var(--yd-space-3);
+  padding-top: var(--ydl-space-2);
+  margin: 0 var(--ydl-space-3) var(--ydl-space-3);
   background: transparent;
 }
 
@@ -1981,7 +2125,7 @@ async function onToggleFavorite(): Promise<void> {
 // 🔴 变量挂在 .shell 上、按钮用绝对定位消费：变量是继承的，两侧单点定义即可；
 //    按钮的定位基准是 .shell__workspace（它的 position: relative 见上）。
 .shell:has(.shell__aside.is-collapsed) {
-  --yd-aside-width-current: var(--yd-aside-collapsed-width);
+  --ydl-aside-width-current: var(--ydl-aside-collapsed-width);
 }
 
 // ---------------------------------------------------------------------------
@@ -1992,15 +2136,15 @@ async function onToggleFavorite(): Promise<void> {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  background: var(--yd-aside-bg);
-  border: 1px solid var(--yd-glass-panel-border);
+  background: var(--ydl-aside-bg);
+  border: 1px solid var(--ydl-glass-panel-border);
   border-radius: 15px;
-  box-shadow: var(--yd-glass-panel-shadow);
+  box-shadow: var(--ydl-glass-panel-shadow);
   // 侧栏自身也做一层磨砂，与外层玻璃叠出「玻璃叠玻璃」的层次
   backdrop-filter: blur(26px) saturate(1.5);
   -webkit-backdrop-filter: blur(26px) saturate(1.5);
   // 折叠动画：只过渡宽度（避免 transition:all 引起子元素重排抖动）
-  transition: width var(--yd-dur-base) var(--yd-ease-standard);
+  transition: width var(--ydl-dur-base) var(--ydl-ease-standard);
 
   // 折叠态：交给 el-menu 的 :collapse（子项变悬浮弹出面板）。
   // 🔴 EP 的折叠 CSS 会把 `.el-sub-menu__title > span` **全部**隐藏
@@ -2033,14 +2177,14 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 侧栏顶部搜索区。
-// 🔴 高度与 header 对齐（--yd-header-height），让侧栏顶边与内容区标题栏底边
+// 🔴 高度与 header 对齐（--ydl-header-height），让侧栏顶边与内容区标题栏底边
 //    落在同一条水平线上 —— 这是「原生壳 + WebView」拼接后最容易露馅的地方。
 .shell__search {
   display: flex;
   align-items: center;
-  height: var(--yd-header-height);
-  padding: 0 var(--yd-space-3);
-  border-bottom: 1px solid var(--yd-glass-divider);
+  height: var(--ydl-header-height);
+  padding: 0 var(--ydl-space-3);
+  border-bottom: 1px solid var(--ydl-glass-divider);
 }
 
 .shell__search-input {
@@ -2053,7 +2197,7 @@ async function onToggleFavorite(): Promise<void> {
 
   :deep(.el-input__inner) {
     height: 30px;
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
   }
 }
 
@@ -2064,14 +2208,14 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 .shell__search-glyph {
-  font-size: var(--yd-font-sm);
-  color: var(--yd-text-placeholder);
+  font-size: var(--ydl-font-sm);
+  color: var(--ydl-text-placeholder);
 }
 
 // 菜单显示开关行（平铺 / A-Z 排序）：两个小图标钮，紧贴搜索框下方
 .shell__nav-tools {
   display: flex;
-  gap: var(--yd-space-1);
+  gap: var(--ydl-space-1);
   /* 🔴 底部状态栏版式（2026-10-30 从搜索框下移到这里）：右对齐，
      与状态文字之间留白；去掉原来的顶部 padding（那是旧位置的）。 */
   margin-left: auto;
@@ -2089,13 +2233,13 @@ async function onToggleFavorite(): Promise<void> {
   cursor: pointer;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--yd-radius-sm);
+  border-radius: var(--ydl-radius-sm);
   transition:
-    color var(--yd-dur-instant) var(--yd-ease-standard),
-    background-color var(--yd-dur-instant) var(--yd-ease-standard);
+    color var(--ydl-dur-instant) var(--ydl-ease-standard),
+    background-color var(--ydl-dur-instant) var(--ydl-ease-standard);
 
   .yd-glyph {
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
   }
 
   &:hover {
@@ -2111,13 +2255,13 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 .shell__nav-hint-line {
-  margin: 0 0 var(--yd-space-1);
+  margin: 0 0 var(--ydl-space-1);
 }
 
 .shell__nav-scroll {
   flex: 1;
   min-height: 0;
-  padding: var(--yd-space-2) 0;
+  padding: var(--ydl-space-2) 0;
 
   // 侧栏隐藏滚动条但保留滚动能力。
   // 🔴 隐藏的是 el-scrollbar 自绘的滑块轨道（.el-scrollbar__bar），
@@ -2130,13 +2274,13 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 .shell__nav-hint {
-  padding: var(--yd-space-4);
-  font-size: var(--yd-font-xs);
-  color: var(--yd-text-secondary);
+  padding: var(--ydl-space-4);
+  font-size: var(--ydl-font-xs);
+  color: var(--ydl-text-secondary);
 }
 
 .shell__nav-alert {
-  margin: var(--yd-space-2) var(--yd-space-3);
+  margin: var(--ydl-space-2) var(--ydl-space-3);
   width: auto;
 }
 
@@ -2153,7 +2297,7 @@ async function onToggleFavorite(): Promise<void> {
 //    长列表（用户反馈原话：「主菜单和子菜单背景颜色可以有点差异」）。
 //    给分组行一档底色后，分组成为"容器"，子项成为"内容"，层级一眼可辨。
 //
-// 🔴 分组行必须用**实色**（--yd-menu-group-bg）而非半透明叠加：
+// 🔴 分组行必须用**实色**（--ydl-menu-group-bg）而非半透明叠加：
 //    hover 态本身是半透明底，半透明叠半透明会出现亮度相乘的脏边。
 //    子项保持 transparent —— 让它们直接落在侧栏底上，形成"深浅深浅"的节奏。
 //
@@ -2162,17 +2306,17 @@ async function onToggleFavorite(): Promise<void> {
 //    层级靠底色差维持，不靠通栏色块。
 :deep(.el-sub-menu__title),
 :deep(.el-menu .el-menu-item) {
-  margin: 1px var(--yd-space-2);
-  border-radius: var(--yd-radius-md);
-  transition: background-color var(--yd-dur-fast) var(--yd-ease-standard);
+  margin: 1px var(--ydl-space-2);
+  border-radius: var(--ydl-radius-md);
+  transition: background-color var(--ydl-dur-fast) var(--ydl-ease-standard);
 }
 
 :deep(.el-sub-menu__title) {
-  background: var(--yd-menu-group-bg);
+  background: var(--ydl-menu-group-bg);
 }
 
 :deep(.el-menu-item) {
-  background: var(--yd-menu-item-bg);
+  background: var(--ydl-menu-item-bg);
 }
 
 // 中性灰 hover（Fluent 菜单悬停从不带主色）
@@ -2183,23 +2327,37 @@ async function onToggleFavorite(): Promise<void> {
 
 // 子项整体缩进一档，强化"从属于上方分组"的视觉归属
 :deep(.el-menu .el-menu-item) {
-  padding-left: calc(var(--yd-space-5) + var(--yd-space-4)) !important;
+  padding-left: calc(var(--ydl-space-5) + var(--ydl-space-4)) !important;
+}
+
+// 首页是一级项（与分组标题平级），分组模式下与分组标题左对齐；
+// 平铺模式下所有项都是同级，退回子项缩进，避免它独自凸出一档。
+// 🔴 特异性 (0,3,0) > 上面那条 (0,2,0)，且同为 !important，靠特异性取胜。
+:deep(.shell__menu > .el-menu-item.shell__menu-home) {
+  padding-left: var(--ydl-space-5) !important;
+  // 与下方分组留一点呼吸：一眼能看出它是独立项，不是某个分组的成员
+  margin-bottom: var(--ydl-space-1);
+}
+
+:deep(.shell__menu.is-flat > .el-menu-item.shell__menu-home) {
+  padding-left: calc(var(--ydl-space-5) + var(--ydl-space-4)) !important;
+  margin-bottom: 0;
 }
 
 .shell__menu-glyph {
   width: 16px;
-  margin-right: var(--yd-space-2);
-  font-size: var(--yd-font-sm);
-  color: var(--yd-text-secondary);
+  margin-right: var(--ydl-space-2);
+  font-size: var(--ydl-font-sm);
+  color: var(--ydl-text-secondary);
 }
 
 .shell__menu-group {
-  font-size: var(--yd-font-sm);
-  color: var(--yd-text-regular);
+  font-size: var(--ydl-font-sm);
+  color: var(--ydl-text-regular);
 }
 
 .shell__menu-item {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 // 图标 + 标题的点击命中层：撑满整行，桌面专属项靠它接住点击（见 onMenuHit）
@@ -2213,7 +2371,7 @@ async function onToggleFavorite(): Promise<void> {
 // 选中项：圆角药丸形态（margin + 6px 圆角）+ 主色淡底 + 加粗 + 主色字
 // （底色 + 字重 + 颜色三通道，WCAG 1.4.1；颜色沿用 primary-light-9 不做改动）
 :deep(.el-menu-item.is-active) {
-  font-weight: var(--yd-weight-semibold);
+  font-weight: var(--ydl-weight-semibold);
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
 
@@ -2233,32 +2391,32 @@ async function onToggleFavorite(): Promise<void> {
   cursor: default;
 
   .shell__menu-glyph {
-    color: var(--yd-text-placeholder);
+    color: var(--ydl-text-placeholder);
   }
 }
 
 .shell__status {
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   align-items: center;
-  padding: var(--yd-space-3) var(--yd-space-4);
-  border-top: 1px solid var(--yd-glass-divider);
+  padding: var(--ydl-space-3) var(--ydl-space-4);
+  border-top: 1px solid var(--ydl-glass-divider);
 }
 
 .shell__status-dot {
   width: 8px;
   height: 8px;
-  background: var(--yd-text-placeholder);
-  border-radius: var(--yd-radius-full);
+  background: var(--ydl-text-placeholder);
+  border-radius: var(--ydl-radius-full);
 
   &.is-on {
-    background: var(--yd-status-ok);
+    background: var(--ydl-status-ok);
   }
 }
 
 .shell__status-text {
-  font-size: var(--yd-font-xs);
-  color: var(--yd-text-secondary);
+  font-size: var(--ydl-font-xs);
+  color: var(--ydl-text-secondary);
 }
 
 // ---------------------------------------------------------------------------
@@ -2266,7 +2424,7 @@ async function onToggleFavorite(): Promise<void> {
 // ---------------------------------------------------------------------------
 // 🔴 三个关键点：
 //    ① 定位：绝对定位钉在「侧栏右边缘」中线上（top:50%），left 由
-//       --yd-aside-width-current 决定 → 侧栏变宽变窄它也自动跟随，无需 JS。
+//       --ydl-aside-width-current 决定 → 侧栏变宽变窄它也自动跟随，无需 JS。
 //    ② 层级：z-index 高于侧栏与内容区（侧栏是普通流，内容区有背景），
 //       否则会被内容区背景盖住一半。
 //    ③ 圆形 + 描边：跨在交界线上时，只有圆形（而非方形）才不显得是"补丁"。
@@ -2275,7 +2433,7 @@ async function onToggleFavorite(): Promise<void> {
   top: 50%;
   // 两侧卡片之间是 8px 缝隙，按钮 24px 宽 → left 退 8px 正好骑在缝隙中线上，
   // 不会一头压进内容卡的圆角里。
-  left: calc(var(--yd-aside-width-current) - var(--yd-space-2));
+  left: calc(var(--ydl-aside-width-current) - var(--ydl-space-2));
   z-index: 20;
 
   display: inline-flex;
@@ -2287,20 +2445,20 @@ async function onToggleFavorite(): Promise<void> {
   height: 24px;
   padding: 0;
 
-  font-family: var(--yd-font-sans);
-  color: var(--yd-text-secondary);
+  font-family: var(--ydl-font-sans);
+  color: var(--ydl-text-secondary);
 
   background: var(--el-bg-color-overlay);
   border: 1px solid var(--el-border-color);
-  border-radius: var(--yd-radius-full);
-  box-shadow: var(--yd-shadow-1);
+  border-radius: var(--ydl-radius-full);
+  box-shadow: var(--ydl-shadow-1);
 
   cursor: pointer;
   transform: translateY(-50%);
   transition:
-    color var(--yd-dur-fast) var(--yd-ease-standard),
-    border-color var(--yd-dur-fast) var(--yd-ease-standard),
-    left var(--yd-dur-base) var(--yd-ease-standard);
+    color var(--ydl-dur-fast) var(--ydl-ease-standard),
+    border-color var(--ydl-dur-fast) var(--ydl-ease-standard),
+    left var(--ydl-dur-base) var(--ydl-ease-standard);
 
   &:hover {
     color: var(--el-color-primary);
@@ -2308,8 +2466,8 @@ async function onToggleFavorite(): Promise<void> {
   }
 
   &:focus-visible {
-    outline: var(--yd-focus-ring);
-    outline-offset: var(--yd-focus-offset);
+    outline: var(--ydl-focus-ring);
+    outline-offset: var(--ydl-focus-offset);
   }
 
   // 命中区扩展（不改视觉尺寸）
@@ -2321,7 +2479,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 .shell__aside-toggle-glyph {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1;
 }
 
@@ -2334,25 +2492,25 @@ async function onToggleFavorite(): Promise<void> {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: var(--yd-glass-content-bg);
-  border: 1px solid var(--yd-glass-content-border);
+  background: var(--ydl-glass-content-bg);
+  border: 1px solid var(--ydl-glass-content-border);
   border-radius: 15px;
-  box-shadow: var(--yd-glass-content-shadow);
+  box-shadow: var(--ydl-glass-content-shadow);
 }
 
 .shell__header {
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   align-items: center;
-  height: var(--yd-header-height);
-  padding: 0 var(--yd-space-4);
-  border-bottom: 1px solid var(--yd-glass-divider);
+  height: var(--ydl-header-height);
+  padding: 0 var(--ydl-space-4);
+  border-bottom: 1px solid var(--ydl-glass-divider);
 }
 
 // 页头多标签：吃掉 header 左侧剩余空间，内部单行滚动
 // 🔴 Fluent/SaaS 胶囊化：去掉 el-tabs 的下划线与底部灰线，
 //    页签改为圆角胶囊 —— 选中项「白底 pill + 轻阴影」浮在页面底上，
-//    与侧栏选中药丸同一语言（复用 --yd-menu-active-* token）。
+//    与侧栏选中药丸同一语言（复用 --ydl-menu-active-* token）。
 .shell__page-tabs {
   flex: 1;
   min-width: 0;
@@ -2373,15 +2531,19 @@ async function onToggleFavorite(): Promise<void> {
 
   :deep(.el-tabs__item) {
     margin: 0 2px;
-    font-size: var(--yd-font-sm);
-    border-radius: var(--yd-radius-md);
+    font-size: var(--ydl-font-sm);
+    border-radius: var(--ydl-radius-md);
+    // 🔴 页签要压在滑块之上（滑块是 absolute，非定位元素会被它盖住文字）
+    z-index: 1;
     transition:
-      background-color var(--yd-dur-fast) var(--yd-ease-standard),
-      color var(--yd-dur-fast) var(--yd-ease-standard);
+      background-color var(--ydl-dur-fast) var(--ydl-ease-standard),
+      color var(--ydl-dur-fast) var(--ydl-ease-standard);
+  }
 
-    &:hover {
-      background: var(--el-fill-color);
-    }
+  // hover 底色只给**未选中**页签：选中项自己再画一层会盖住下面的滑块，
+  // 看起来像「滑块被按灭了」（用户 2026-11-01 的滑块方案）。
+  :deep(.el-tabs__item:not(.is-active):hover) {
+    background: var(--el-fill-color);
   }
 
   // 🔴 EP 的页签是按「下划线模式」调的：首项去左内边距、末项去右内边距（为了贴边）。
@@ -2397,11 +2559,31 @@ async function onToggleFavorite(): Promise<void> {
     padding-right: 20px;
   }
 
-  // 选中胶囊：圆角药丸形态（margin + 6px 圆角）+ 主色淡底，颜色沿用 primary-light-9
+  // 选中态：只留文字色与字重。**底色交给 .shell__tab-glider**（平移滑块）——
+  // 页签自己画底色的话，切换时只能「旧的淡出 + 新的淡入」，看不到高亮块从
+  // 上一个页签滑过来的过程（用户 2026-11-01 要求平移动画）。
   :deep(.el-tabs__item.is-active) {
     color: var(--el-color-primary);
-    font-weight: var(--yd-weight-semibold);
+    font-weight: var(--ydl-weight-semibold);
+    background: transparent;
+  }
+
+  // 高亮滑块本体（由 syncTabGlider 注入到 .el-tabs__nav，故用 :deep 穿透 scoped）
+  :deep(.shell__tab-glider) {
+    position: absolute;
+    top: 2px;
+    right: auto;
+    bottom: 2px;
+    left: 0;
+    z-index: 0;
     background: var(--el-color-primary-light-9);
+    border-radius: var(--ydl-radius-md);
+    // 不吃鼠标：页签 hover、关闭按钮、图钉点击全部照旧
+    pointer-events: none;
+    transition:
+      transform var(--ydl-dur-slow) var(--ydl-ease-standard),
+      width var(--ydl-dur-slow) var(--ydl-ease-standard);
+    will-change: transform;
   }
 
   :deep(.el-tabs__content) {
@@ -2424,7 +2606,7 @@ async function onToggleFavorite(): Promise<void> {
 
 // 首页 tab 的 Home 图标（与标题文字同行，常态可见）
 .shell__tab-home {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 
   .el-tabs__item.is-active & {
@@ -2437,14 +2619,14 @@ async function onToggleFavorite(): Promise<void> {
 //    钉住后旋转 90° 变竖直（针尖朝下 = 钉在页签上），两态方向可辨。
 // 🔴 点击即钉/取（模板里 @click.stop），与浏览器钉住标签语义一致
 .shell__tab-pin {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   opacity: 0;
   cursor: pointer;
   transition:
-    opacity var(--yd-dur-instant) var(--yd-ease-standard),
-    color var(--yd-dur-instant) var(--yd-ease-standard),
-    transform var(--yd-dur-instant) var(--yd-ease-standard);
+    opacity var(--ydl-dur-instant) var(--ydl-ease-standard),
+    color var(--ydl-dur-instant) var(--ydl-ease-standard),
+    transform var(--ydl-dur-instant) var(--ydl-ease-standard);
 
   &:hover {
     color: var(--el-color-primary);
@@ -2466,7 +2648,7 @@ async function onToggleFavorite(): Promise<void> {
 .shell__header-actions {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-1);
+  gap: var(--ydl-space-1);
 }
 
 // 收藏按钮已上移到窗口页眉（TitleBar.vue 的 .titlebar__btn--favorite），样式随之迁移
@@ -2497,7 +2679,7 @@ async function onToggleFavorite(): Promise<void> {
 .shell__page {
   flex: 1;
   min-height: 0;
-  padding: var(--yd-space-5);
+  padding: var(--ydl-space-5);
   overflow-y: auto;
 }
 
@@ -2543,12 +2725,12 @@ async function onToggleFavorite(): Promise<void> {
   }
 
   .shell__header {
-    padding: 0 var(--yd-space-3);
+    padding: 0 var(--ydl-space-3);
   }
 
   // 窄屏把内边距收一档（内边距已下放到滚动区）
   .shell__page {
-    padding: var(--yd-space-3);
+    padding: var(--ydl-space-3);
   }
 
   // 触控目标放大（02-体验规范 §2.5）
@@ -2576,7 +2758,7 @@ async function onToggleFavorite(): Promise<void> {
     border-radius: 4px;
     background: transparent;
     color: var(--el-text-color-primary);
-    font-size: var(--yd-font-sm, 13px);
+    font-size: var(--ydl-font-sm, 13px);
     text-align: left;
     cursor: pointer;
 
@@ -2600,7 +2782,7 @@ async function onToggleFavorite(): Promise<void> {
 
   // 图钉等 yd-glyph 字形图标（el-icon 之外的字形入口，颜色对齐 el-icon）
   &__glyph {
-    font-size: var(--yd-font-sm, 13px);
+    font-size: var(--ydl-font-sm, 13px);
     color: var(--el-text-color-secondary);
     // 与 tab 上的图钉同构：未钉横向（字形原样）、钉住竖直
     &.is-pinned {

@@ -255,21 +255,21 @@ async function exportCsv(): Promise<void> {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   flex-wrap: wrap;
 }
 
 .stat {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 .risk-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
-  margin-bottom: var(--yd-space-2);
+  margin-bottom: var(--ydl-space-2);
 }
 
 .filter-input {
@@ -279,8 +279,8 @@ async function exportCsv(): Promise<void> {
 
 .folder-label {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
-  margin-bottom: var(--yd-space-2);
+  font-size: var(--ydl-font-xs);
+  margin-bottom: var(--ydl-space-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -293,7 +293,7 @@ async function exportCsv(): Promise<void> {
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .path {

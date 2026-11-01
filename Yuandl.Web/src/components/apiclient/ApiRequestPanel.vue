@@ -1089,13 +1089,13 @@ function pickClientCertFile(): void {
   // 禁用态（非 REST 协议）也照常着色 —— 禁用只是不可改，颜色本身仍是有效信息。
   //
   // 🔴 收敛：$color 由 HEX 改为 var() 字符串 —— SCSS 只把它当字符串原样输出，
-  //    编译后得到 `color: var(--yd-method-get)`，主题切换由 CSS 变量接管。
+  //    编译后得到 `color: var(--ydl-method-get)`，主题切换由 CSS 变量接管。
   //    CSS 变量不能参与 SCSS 编译期逻辑（条件/函数），但作为「值」传递完全合法。
   //    故循环结构不动，只换色值 + 用 `#{}` 插值避免 Sass 对 var() 做求值尝试。
-  @each $name, $color in (get, 'var(--yd-method-get)'), (post, 'var(--yd-method-post)'),
-    (put, 'var(--yd-method-put)'), (delete, 'var(--yd-method-delete)'),
-    (patch, 'var(--yd-method-patch)'), (head, 'var(--yd-method-head)'),
-    (options, 'var(--yd-method-options)')
+  @each $name, $color in (get, 'var(--ydl-method-get)'), (post, 'var(--ydl-method-post)'),
+    (put, 'var(--ydl-method-put)'), (delete, 'var(--ydl-method-delete)'),
+    (patch, 'var(--ydl-method-patch)'), (head, 'var(--ydl-method-head)'),
+    (options, 'var(--ydl-method-options)')
   {
     &--#{$name} {
       :deep(.el-input__inner) {
@@ -1119,7 +1119,7 @@ function pickClientCertFile(): void {
 }
 
 .url-append {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-primary);
   cursor: pointer;
   white-space: nowrap;
@@ -1127,7 +1127,7 @@ function pickClientCertFile(): void {
 
 .url-warn {
   flex: none;
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   color: var(--el-color-warning);
   cursor: help;
 }
@@ -1143,7 +1143,7 @@ function pickClientCertFile(): void {
   gap: 10px;
   align-items: center;
   margin-top: 2px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 
@@ -1175,7 +1175,7 @@ function pickClientCertFile(): void {
 
 .auth-hint {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1187,7 +1187,7 @@ function pickClientCertFile(): void {
   padding: 6px 12px 0;
 
   .hint {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -1210,7 +1210,7 @@ function pickClientCertFile(): void {
 
 .option-hint {
   margin-left: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1279,7 +1279,7 @@ function pickClientCertFile(): void {
 .raw-textarea {
   :deep(textarea) {
     font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -1296,7 +1296,7 @@ function pickClientCertFile(): void {
   padding: 16px;
   text-align: center;
   border: 1px dashed var(--el-border-color);
-  border-radius: var(--yd-radius);
+  border-radius: var(--ydl-radius);
   transition:
     border-color 0.15s ease,
     background 0.15s ease;
@@ -1313,7 +1313,7 @@ function pickClientCertFile(): void {
 }
 
 .dropzone__hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .dropzone__file {
@@ -1342,7 +1342,7 @@ function pickClientCertFile(): void {
   gap: 4px;
 
   > span {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -1378,7 +1378,7 @@ function pickClientCertFile(): void {
 
 .var-source {
   margin-left: 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 </style>

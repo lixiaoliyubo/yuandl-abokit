@@ -1130,7 +1130,7 @@ const qrBackground = bindColor(qrModel.value, "background");
 }
 
 .param-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -1164,7 +1164,7 @@ const qrBackground = bindColor(qrModel.value, "background");
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   img {
@@ -1222,7 +1222,7 @@ const qrBackground = bindColor(qrModel.value, "background");
   align-items: center;
   justify-content: center;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .preview-actions {
@@ -1336,7 +1336,7 @@ const qrBackground = bindColor(qrModel.value, "background");
 }
 
 .result-format {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -1358,7 +1358,7 @@ const qrBackground = bindColor(qrModel.value, "background");
   gap: 6px;
   padding: 6px 10px;
   border-radius: 3px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
 
   &:hover {

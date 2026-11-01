@@ -209,6 +209,6 @@ onMounted(async () => {
   margin: 0;
   white-space: pre-wrap;
   font-family: inherit;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

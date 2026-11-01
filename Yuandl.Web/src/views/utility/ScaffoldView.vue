@@ -381,11 +381,11 @@ function toggleEnvGroup(id: string): void {
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   text-align: left;
   cursor: pointer;
-  background-color: var(--yd-surface);
+  background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 4px;
   transition: all 0.15s;
@@ -403,7 +403,7 @@ function toggleEnvGroup(id: string): void {
 }
 
 .chip-count {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -421,7 +421,7 @@ function toggleEnvGroup(id: string): void {
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   white-space: nowrap;
 }
@@ -440,7 +440,7 @@ function toggleEnvGroup(id: string): void {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -448,7 +448,7 @@ function toggleEnvGroup(id: string): void {
 .code {
   margin: 0;
   padding: 12px 16px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-regular);
   white-space: pre;

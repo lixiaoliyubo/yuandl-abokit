@@ -400,14 +400,14 @@ watch(rawInput, () => {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
 
 .start-line {
   padding: 8px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
   background-color: var(--el-fill-color-lighter);
   border-radius: 4px;
@@ -427,12 +427,12 @@ watch(rawInput, () => {
 }
 
 .fact-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .fact-value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
 }
 
@@ -453,7 +453,7 @@ watch(rawInput, () => {
   grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
   gap: 12px;
   padding: 6px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
 }
 
@@ -470,7 +470,7 @@ watch(rawInput, () => {
 .curl {
   margin: 0;
   padding: 10px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-regular);
   background-color: var(--el-fill-color-lighter);

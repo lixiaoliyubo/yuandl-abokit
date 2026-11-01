@@ -41,6 +41,25 @@ const emit = defineEmits<{ (e: "toggle-favorite"): void }>();
 
 const { t, locale } = useI18n();
 
+/**
+ * 设置入口（用户 2026-11-01：从侧栏「常用」分组迁到窗口右上角）。
+ *
+ * 🔴 为什么放页眉：设置是**应用级**动作（主题 / 语言 / 存储 / 快捷键都在里面），
+ *    与窗口按钮同一层级，不该跟业务工具一起挤在侧栏里找。
+ */
+const router = useRouter();
+const currentRoute = useRoute();
+
+/** 当前是否已在设置页（用来点亮齿轮按钮） */
+const onSettings = computed(() => currentRoute.path === "/settings");
+
+/** 打开设置页（已在设置页时不动，避免重复 push 触发多余的路由跳转）。 */
+function openSettings(): void {
+  if (!onSettings.value) {
+    void router.push("/settings");
+  }
+}
+
 const theme = useThemeStore();
 const font = useFontStore();
 
@@ -438,6 +457,23 @@ onBeforeUnmount(() => {
               <text x="10" y="12.3" text-anchor="middle">文A</text>
             </svg>
           </button>
+
+          <!--
+            设置（用户 2026-11-01）：从侧栏「常用」分组迁到窗口右上角。
+            🔴 字形用 MDL2 E713（Setting），与原先侧栏里那枚图标同码位，
+               用户不至于"设置不见了"。
+          -->
+          <button
+            type="button"
+            class="titlebar__btn titlebar__btn--tool titlebar__btn--settings"
+            :class="{ 'is-active': onSettings }"
+            :title="t('pages.routeTitles.settings')"
+            :aria-label="t('pages.routeTitles.settings')"
+            :aria-pressed="onSettings"
+            @click="openSettings"
+          >
+            <span class="yd-glyph titlebar__glyph">&#xE713;</span>
+          </button>
         </div>
 
         <!--
@@ -487,7 +523,7 @@ onBeforeUnmount(() => {
 //    否则页眉与浅色背景几乎同色，凹槽第一眼看不出来。
 .titlebar-shell {
   flex: none;
-  filter: drop-shadow(0 1px 3px var(--yd-header-shadow));
+  filter: drop-shadow(0 1px 3px var(--ydl-header-shadow));
 }
 
 .titlebar {
@@ -497,9 +533,9 @@ onBeforeUnmount(() => {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   // 高度 = 标题栏主体 + 底边中央的下沉深度（照搬参考图的几何关系）
-  height: calc(var(--yd-titlebar-height) + var(--yd-titlebar-sink));
+  height: calc(var(--ydl-titlebar-height) + var(--ydl-titlebar-sink));
   // padding-bottom 抵消下沉深度：标题、品牌、窗口按钮仍在「主体」区域内垂直居中
-  padding: 0 var(--yd-space-3) var(--yd-titlebar-sink) var(--yd-space-4);
+  padding: 0 var(--ydl-space-3) var(--ydl-titlebar-sink) var(--ydl-space-4);
   user-select: none;
 
   // —— Fluent 页眉：横跨全宽的浅白亚克力面板 ——
@@ -509,22 +545,22 @@ onBeforeUnmount(() => {
   background:
     linear-gradient(
       90deg,
-      var(--yd-header-edge) 0%,
+      var(--ydl-header-edge) 0%,
       transparent 18%,
       transparent 82%,
-      var(--yd-header-edge) 100%
+      var(--ydl-header-edge) 100%
     ),
     radial-gradient(
       ellipse 34% 180% at 50% 42%,
-      var(--yd-header-glow) 0%,
+      var(--ydl-header-glow) 0%,
       transparent 72%
     ),
-    var(--yd-glass-header-bg);
+    var(--ydl-glass-header-bg);
   backdrop-filter: blur(30px) saturate(1.6);
   -webkit-backdrop-filter: blur(30px) saturate(1.6);
   // 顶端一条极淡亮边（Fluent 的「面板高光」；clip-path 会裁掉外投影，
   // 内阴影不受影响，所以明暗层次由这条内高光承担）
-  box-shadow: inset 0 1px 0 var(--yd-glass-header-line);
+  box-shadow: inset 0 1px 0 var(--ydl-glass-header-line);
 
   // 底边轮廓（照搬 win-titlebar.html）：
   //   两侧平直 → 左斜切下沉 → 中央凹槽（下沉到底） → 右斜切回升 → 两侧平直。
@@ -532,20 +568,20 @@ onBeforeUnmount(() => {
   clip-path: polygon(
     0 0,
     100% 0,
-    100% calc(100% - var(--yd-titlebar-sink)),
+    100% calc(100% - var(--ydl-titlebar-sink)),
     calc(
-        50% + var(--yd-titlebar-notch-width) / 2 +
-          var(--yd-titlebar-notch-slope)
+        50% + var(--ydl-titlebar-notch-width) / 2 +
+          var(--ydl-titlebar-notch-slope)
       )
-      calc(100% - var(--yd-titlebar-sink)),
-    calc(50% + var(--yd-titlebar-notch-width) / 2) 100%,
-    calc(50% - var(--yd-titlebar-notch-width) / 2) 100%,
+      calc(100% - var(--ydl-titlebar-sink)),
+    calc(50% + var(--ydl-titlebar-notch-width) / 2) 100%,
+    calc(50% - var(--ydl-titlebar-notch-width) / 2) 100%,
     calc(
-        50% - var(--yd-titlebar-notch-width) /
-          2 - var(--yd-titlebar-notch-slope)
+        50% - var(--ydl-titlebar-notch-width) /
+          2 - var(--ydl-titlebar-notch-slope)
       )
-      calc(100% - var(--yd-titlebar-sink)),
-    0 calc(100% - var(--yd-titlebar-sink))
+      calc(100% - var(--ydl-titlebar-sink)),
+    0 calc(100% - var(--ydl-titlebar-sink))
   );
 }
 
@@ -554,7 +590,7 @@ onBeforeUnmount(() => {
   grid-column: 1;
   align-items: center;
   justify-self: start;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   // 允许收缩：网格列的 min-width 默认是 min-content，长品牌名会把居中标题挤偏
   min-width: 0;
 }
@@ -565,19 +601,19 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 24px;
   height: 24px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-inverted);
   background: var(--el-color-primary);
-  border-radius: var(--yd-radius-md);
-  box-shadow: var(--yd-shadow-1);
+  border-radius: var(--ydl-radius-md);
+  box-shadow: var(--ydl-shadow-1);
 }
 
 // 品牌名：参考图左上的「产品名」位；窄窗口隐藏，把宽度让给居中标题
 .titlebar__brand-name {
   overflow: hidden;
-  font-size: var(--yd-font-sm);
-  font-weight: var(--yd-weight-medium);
-  color: var(--yd-text-regular);
+  font-size: var(--ydl-font-sm);
+  font-weight: var(--ydl-weight-medium);
+  color: var(--ydl-text-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -599,17 +635,17 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-width: 0;
   max-width: 52vw;
-  padding: 0 var(--yd-space-2);
+  padding: 0 var(--ydl-space-2);
 }
 
 .titlebar__title {
   overflow: hidden;
   // 标题只比正文大一档（15px @ 标准字号）：页眉是「标签条」，不是内容标题，
   // 再大就会压过下方的页面标题，与浅蓝底也不协调。
-  font-size: calc(var(--yd-font-base) + 1px);
-  font-weight: var(--yd-weight-semibold);
+  font-size: calc(var(--ydl-font-base) + 1px);
+  font-weight: var(--ydl-weight-semibold);
   // 字色走语义层主文本色：与全站标题同一调子（不采用原型稿里的深蓝）
-  color: var(--yd-text-primary);
+  color: var(--ydl-text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
   // 🔴 不能给 pointer-events: none —— 说明走 hover tooltip，需要命中标题本身
@@ -632,9 +668,9 @@ onBeforeUnmount(() => {
   gap: 2px;
   align-items: center;
   padding-right: 6px;
-  margin-right: var(--yd-space-1);
+  margin-right: var(--ydl-space-1);
   // 分隔线用玻璃层的通用分隔色：页眉亮边色太浅，做分组线几乎看不见
-  border-right: 1px solid var(--yd-glass-divider);
+  border-right: 1px solid var(--ydl-glass-divider);
 }
 
 // 工具按钮：比窗口按钮窄一档的圆角方钮，图标用 SVG（Element Plus 图标）
@@ -642,8 +678,8 @@ onBeforeUnmount(() => {
 .titlebar__btn.titlebar__btn--tool {
   width: 30px;
   height: 30px;
-  font-size: var(--yd-font-md);
-  color: var(--yd-text-secondary);
+  font-size: var(--ydl-font-md);
+  color: var(--ydl-text-secondary);
 
   &:hover {
     color: var(--el-color-primary);
@@ -673,10 +709,22 @@ onBeforeUnmount(() => {
   width: 20px;
   height: 16px;
   font-size: 11.5px;
-  font-weight: var(--yd-weight-semibold);
+  font-weight: var(--ydl-weight-semibold);
   letter-spacing: -0.4px;
   fill: currentColor;
   stroke: none;
+}
+
+// 设置按钮是 MDL2 字形（不是 SVG），单独给字号；与另两枚图标视觉等重
+.titlebar__glyph {
+  font-size: 14px;
+  line-height: 1;
+}
+
+// 设置按钮在当前页时点亮：主色字形 + 淡主色底（与侧栏选中项同一套语义）
+.titlebar__btn.titlebar__btn--settings.is-active {
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
 }
 
 /**
@@ -694,13 +742,13 @@ onBeforeUnmount(() => {
   //    设成 13px 会比系统窗口按钮明显大一圈。
   font-size: 10px;
   line-height: 1;
-  color: var(--yd-text-regular);
+  color: var(--ydl-text-regular);
   cursor: default;
   background: transparent;
   border: 0;
-  border-radius: var(--yd-radius-md);
+  border-radius: var(--ydl-radius-md);
 
-  transition: background-color var(--yd-dur-instant) var(--yd-ease-standard);
+  transition: background-color var(--ydl-dur-instant) var(--ydl-ease-standard);
 
   &:hover {
     background: var(--el-fill-color);
@@ -711,8 +759,8 @@ onBeforeUnmount(() => {
   }
 
   &:focus-visible {
-    outline: var(--yd-focus-ring);
-    outline-offset: calc(var(--yd-focus-offset) * -1);
+    outline: var(--ydl-focus-ring);
+    outline-offset: calc(var(--ydl-focus-offset) * -1);
   }
 }
 
@@ -721,8 +769,8 @@ onBeforeUnmount(() => {
 .titlebar__btn--favorite {
   .titlebar__favorite-glyph {
     font-size: 14px;
-    color: var(--yd-text-regular);
-    transition: color var(--yd-dur-instant) var(--yd-ease-standard);
+    color: var(--ydl-text-regular);
+    transition: color var(--ydl-dur-instant) var(--ydl-ease-standard);
   }
 
   &:hover .titlebar__favorite-glyph {
@@ -734,7 +782,7 @@ onBeforeUnmount(() => {
   }
 
   &:disabled .titlebar__favorite-glyph {
-    color: var(--yd-text-disabled);
+    color: var(--ydl-text-disabled);
   }
 }
 

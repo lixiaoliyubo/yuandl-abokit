@@ -81,7 +81,7 @@ export default {
     routeError: {
       title: "页面加载失败",
       reload: "重新加载",
-      home: "返回概览",
+      home: "返回首页",
     },
     nav: {
       /** 菜单为空（结构来自前端常量，正常不会出现；保留以防常量被清空） */

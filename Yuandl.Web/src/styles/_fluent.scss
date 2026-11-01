@@ -8,7 +8,7 @@
 //   ④ 弹簧动画 —— 弹层入场用 Fluent DecelerateMax 曲线，时长压到 150ms。
 //
 // 🔴 门禁约束：本文件不允许出现任何裸色值（check-hardcoded-colors.mjs 只豁免
-//    _palette.scss / _themes.scss），所有颜色一律 var(--yd-*) / var(--el-*)。
+//    _palette.scss / _themes.scss），所有颜色一律 var(--ydl-*) / var(--el-*)。
 //    新增弹层色必须先去 _themes.scss 的四个主题段各定义一份 token。
 //
 // 🔴 特异性策略：与 EP 原选择器同特异性、靠「本文件在 EP 之后加载」取胜；
@@ -22,10 +22,10 @@
 // EP 原选择器 `.el-popper.is-pure`（0,2,0）定义了 background/border/box-shadow/
 // border-radius；这里追加 :not(.el-tooltip__popper) 抬到 (0,3,0) 稳赢。
 .el-popper.is-pure:not(.el-tooltip__popper) {
-  background: var(--yd-flyout-bg);
-  border: 1px solid var(--yd-flyout-border);
-  border-radius: var(--yd-radius);
-  box-shadow: var(--yd-flyout-shadow);
+  background: var(--ydl-flyout-bg);
+  border: 1px solid var(--ydl-flyout-border);
+  border-radius: var(--ydl-radius);
+  box-shadow: var(--ydl-flyout-shadow);
   backdrop-filter: blur(24px) saturate(1.3);
   -webkit-backdrop-filter: blur(24px) saturate(1.3);
 }
@@ -57,14 +57,14 @@
 // item 才能呈现「圆角药丸」而不是「贴边色条」。
 .el-select-dropdown__list,
 .el-dropdown-menu {
-  padding: var(--yd-space-1);
+  padding: var(--ydl-space-1);
 }
 
 .el-select-dropdown__item {
   margin: 1px 2px;
-  padding: 0 var(--yd-space-3);
-  border-radius: var(--yd-radius-sm);
-  transition: background-color var(--yd-dur-instant) var(--yd-ease-standard);
+  padding: 0 var(--ydl-space-3);
+  border-radius: var(--ydl-radius-sm);
+  transition: background-color var(--ydl-dur-instant) var(--ydl-ease-standard);
 }
 
 // hover：中性灰底（Fluent 菜单的悬停从不带主色）
@@ -78,7 +78,7 @@
 .el-select-dropdown__item.is-selected {
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
-  font-weight: var(--yd-weight-semibold);
+  font-weight: var(--ydl-weight-semibold);
 }
 
 // 选中且悬停时仍保持选中底（hover 不抢戏）
@@ -88,9 +88,9 @@
 
 .el-dropdown-menu__item {
   margin: 1px 2px;
-  padding: var(--yd-space-1) var(--yd-space-3);
-  border-radius: var(--yd-radius-sm);
-  transition: background-color var(--yd-dur-instant) var(--yd-ease-standard);
+  padding: var(--ydl-space-1) var(--ydl-space-3);
+  border-radius: var(--ydl-radius-sm);
+  transition: background-color var(--ydl-dur-instant) var(--ydl-ease-standard);
 }
 
 // EP 原选择器即此形态（0,3,0），同特异性后加载取胜：
@@ -103,13 +103,13 @@
 
 // 级联菜单项同样药丸化
 .el-cascader__dropdown .el-cascader-menu {
-  padding: var(--yd-space-1);
+  padding: var(--ydl-space-1);
 }
 
 .el-cascader-node {
   margin: 1px 2px;
-  padding: 0 var(--yd-space-3);
-  border-radius: var(--yd-radius-sm);
+  padding: 0 var(--ydl-space-3);
+  border-radius: var(--ydl-radius-sm);
 }
 
 .el-cascader-node:not(.is-disabled):hover,
@@ -121,14 +121,14 @@
 .el-cascader-node.is-active {
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
-  font-weight: var(--yd-weight-semibold);
+  font-weight: var(--ydl-weight-semibold);
 }
 
 // 自动补全下拉项
 .el-autocomplete-suggestion__list li {
   margin: 1px 2px;
-  padding: 0 var(--yd-space-3);
-  border-radius: var(--yd-radius-sm);
+  padding: 0 var(--ydl-space-3);
+  border-radius: var(--ydl-radius-sm);
 }
 
 .el-autocomplete-suggestion__list li:hover,
@@ -143,17 +143,17 @@
 //   a) 三者**同构**：只要底部一条线 + 同一套焦点效果（背景微提亮 + 底线从中间向两边延展）。
 //      · el-select 撤掉 EP 的四边 ring 与上一轮的「轻立体」高光；
 //      · el-input-number 的 +/- 按钮去掉边框与常驻底色，改成 hover/active 才出浅填充；
-//   b) 焦点背景只是**极其轻微**提亮（--yd-input-focus-bg 各主题已收窄到 2~4 级明度差）；
+//   b) 焦点背景只是**极其轻微**提亮（--ydl-input-focus-bg 各主题已收窄到 2~4 级明度差）；
 //   c) el-input 底线延展动画**挂在 .el-input 根元素**上 —— wrapper 有左右
 //      padding，挂在 wrapper 上 (::after) 会被 padding 缩进，线到不了边；
 //      el-select 没有这层问题（wrapper 就是最外层盒子，伪元素 left/right:0 到边）；
 //   d) textarea 保留圆角与四边概念，焦点时描边从左侧起画完一整圈
-//      （conic-gradient 角度扫描 + mask 镂空 1.5px 环），动画放慢到 --yd-dur-slower；
+//      （conic-gradient 角度扫描 + mask 镂空 1.5px 环），动画放慢到 --ydl-dur-slower；
 //   e) 按压/hover 一律不做内阴影。
 // 🔴 .el-textarea__inner 是替换元素，伪元素不渲染 → 绘制环挂在 .el-textarea
 //    容器（::before），由 :focus-within 触发。@property 必须注册角度类型，
 //    否则 conic-gradient 的自定义属性无法插值（会跳变而不是动画）。
-@property --yd-draw {
+@property --ydl-draw {
   syntax: '<angle>';
   initial-value: 0deg;
   inherits: false;
@@ -161,13 +161,13 @@
 
 .el-input__wrapper {
   // 用户 2026-11-01（第 3 版）：圆角回归 radius-md（6px）
-  border-radius: var(--yd-radius-md);
+  border-radius: var(--ydl-radius-md);
   background-color: var(--el-input-bg-color);
   // 下划线风格：只有底边一条 1px 线（替代 EP 的四边 inset 描边）
   box-shadow: inset 0 -1px 0 0 var(--el-border-color);
   transition:
-    box-shadow var(--yd-dur-fast) var(--yd-ease-decelerate),
-    background-color var(--yd-dur-fast) var(--yd-ease-decelerate);
+    box-shadow var(--ydl-dur-fast) var(--ydl-ease-decelerate),
+    background-color var(--ydl-dur-fast) var(--ydl-ease-decelerate);
 }
 
 // 底线绘制：抽成 mixin（el-input 挂根元素 / el-input-number 挂 wrapper，两处复用）
@@ -179,7 +179,7 @@
   background: var(--el-color-primary);
   transform: scaleX(0);
   transform-origin: center;
-  transition: transform var(--yd-dur-slower) var(--yd-ease-decelerate);
+  transition: transform var(--ydl-dur-slower) var(--ydl-ease-decelerate);
   pointer-events: none;
 }
 
@@ -233,9 +233,9 @@
     background: transparent;
     color: var(--el-text-color-secondary);
     transition:
-      background-color var(--yd-dur-fast) var(--yd-ease-standard),
-      color var(--yd-dur-fast) var(--yd-ease-standard),
-      transform var(--yd-dur-instant) var(--yd-ease-standard);
+      background-color var(--ydl-dur-fast) var(--ydl-ease-standard),
+      color var(--ydl-dur-fast) var(--ydl-ease-standard),
+      transform var(--ydl-dur-instant) var(--ydl-ease-standard);
 
     &:hover:not(.is-disabled) {
       background: var(--el-fill-color);
@@ -252,11 +252,11 @@
 
   // 外侧两角跟随控件圆角 —— hover/active 的填充块才不会在圆角处戳出方角
   .el-input-number__decrease {
-    border-radius: var(--yd-radius-sm) 0 0 var(--yd-radius-sm);
+    border-radius: var(--ydl-radius-sm) 0 0 var(--ydl-radius-sm);
   }
 
   .el-input-number__increase {
-    border-radius: 0 var(--yd-radius-sm) var(--yd-radius-sm) 0;
+    border-radius: 0 var(--ydl-radius-sm) var(--ydl-radius-sm) 0;
   }
 
   // controls-position="right"：EP 用 (0,3,0) 的单条规则给上按钮加 border-bottom、
@@ -267,11 +267,11 @@
   }
 
   &.is-controls-right .el-input-number__increase {
-    border-radius: 0 var(--yd-radius-sm) 0 0;
+    border-radius: 0 var(--ydl-radius-sm) 0 0;
   }
 
   &.is-controls-right .el-input-number__decrease {
-    border-radius: 0 0 var(--yd-radius-sm) 0;
+    border-radius: 0 0 var(--ydl-radius-sm) 0;
   }
 
   // 🔴 EP 的 hover 反杀：+/- hover 时会给输入框 wrapper 加 `0 0 0 1px 主色 inset`
@@ -291,7 +291,7 @@
 //    程序化 focus（自动聚焦/测试/无头环境）拿不到类，纯 CSS 状态永不出错
 .el-input__wrapper:focus-within {
   // 焦点 = 背景微提亮 + 底线延展（延展线在根元素上，见 .el-input::after）
-  background-color: var(--yd-input-focus-bg);
+  background-color: var(--ydl-input-focus-bg);
   box-shadow: inset 0 -1px 0 0 var(--el-border-color-darker);
 }
 
@@ -302,14 +302,14 @@
 //    `position: relative` + `transform: translateZ(0)` 已建立包含块，left/right:0 到边。
 .el-select__wrapper {
   position: relative;
-  border-radius: var(--yd-radius-md);
+  border-radius: var(--ydl-radius-md);
   // 🔴 不能用 var(--el-input-bg-color)：那个变量定义在 .el-input 上，select 不在其中
   //    （实测会拿到 transparent）。--el-fill-color-blank 在四主题里都桥接到了输入井色。
   background-color: var(--el-fill-color-blank);
   box-shadow: inset 0 -1px 0 0 var(--el-border-color);
   transition:
-    box-shadow var(--yd-dur-fast) var(--yd-ease-decelerate),
-    background-color var(--yd-dur-fast) var(--yd-ease-decelerate);
+    box-shadow var(--ydl-dur-fast) var(--ydl-ease-decelerate),
+    background-color var(--ydl-dur-fast) var(--ydl-ease-decelerate);
 
   &::after {
     @include yd-underline-draw;
@@ -326,7 +326,7 @@
   // 焦点：背景微提亮 + 底线延展（无 ring，与 el-input 一致）
   &.is-focused,
   &:focus-within {
-    background-color: var(--yd-input-focus-bg);
+    background-color: var(--ydl-input-focus-bg);
     box-shadow: inset 0 -1px 0 0 var(--el-border-color-darker);
 
     &::after {
@@ -340,11 +340,20 @@
   }
 }
 
+// 🔴 filterable 下拉的内嵌输入框（.el-select__input）：聚焦时 Chromium 默认
+//    focus ring 是一整圈蓝框（用户 2026-11-01 截图反馈），与「只有底线」的
+//    输入体系冲突 —— 一律关掉，焦点反馈交给 wrapper 的背景提亮 + 底线延展。
+.el-select__input {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
 .el-textarea__inner {
-  border-radius: var(--yd-radius-md); // 与 el-input wrapper 统一
+  border-radius: var(--ydl-radius-md); // 与 el-input wrapper 统一
   transition:
-    box-shadow var(--yd-dur-fast) var(--yd-ease-decelerate),
-    background-color var(--yd-dur-fast) var(--yd-ease-decelerate);
+    box-shadow var(--ydl-dur-fast) var(--ydl-ease-decelerate),
+    background-color var(--ydl-dur-fast) var(--ydl-ease-decelerate);
 }
 
 .el-textarea__inner:hover {
@@ -354,7 +363,7 @@
 // textarea 焦点：去描边 + 背景微提亮（描边交给容器上的绘制环）
 .el-textarea__inner:focus {
   box-shadow: none;
-  background-color: var(--yd-input-focus-bg);
+  background-color: var(--ydl-input-focus-bg);
 }
 
 // 绘制环：conic-gradient 从 270deg（左边缘中点）顺时针扫描，
@@ -367,40 +376,40 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    border-radius: var(--yd-radius-md); // 与 textarea 内体统一
+    border-radius: var(--ydl-radius-md); // 与 textarea 内体统一
     padding: 1.5px; // 环厚（mask 镂空出描边环）
     background: conic-gradient(
       from 270deg,
-      var(--el-color-primary) var(--yd-draw),
+      var(--el-color-primary) var(--ydl-draw),
       transparent 0deg
     );
     // 镂空中间：只留 padding 环（双 mask 求异；色度键走 token，mask 只取 alpha）
     -webkit-mask:
-      linear-gradient(var(--yd-mask-key) 0 0) content-box,
-      linear-gradient(var(--yd-mask-key) 0 0);
+      linear-gradient(var(--ydl-mask-key) 0 0) content-box,
+      linear-gradient(var(--ydl-mask-key) 0 0);
     -webkit-mask-composite: xor;
     mask:
-      linear-gradient(var(--yd-mask-key) 0 0) content-box,
-      linear-gradient(var(--yd-mask-key) 0 0);
+      linear-gradient(var(--ydl-mask-key) 0 0) content-box,
+      linear-gradient(var(--ydl-mask-key) 0 0);
     mask-composite: exclude;
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--yd-dur-fast) var(--yd-ease-standard);
+    transition: opacity var(--ydl-dur-fast) var(--ydl-ease-standard);
   }
 
   &:focus-within::before {
     opacity: 1;
-    animation: yd-draw-border var(--yd-dur-slower) var(--yd-ease-decelerate) forwards;
+    animation: yd-draw-border var(--ydl-dur-slower) var(--ydl-ease-decelerate) forwards;
   }
 }
 
 @keyframes yd-draw-border {
   from {
-    --yd-draw: 0deg;
+    --ydl-draw: 0deg;
   }
 
   to {
-    --yd-draw: 360deg;
+    --ydl-draw: 360deg;
   }
 }
 
@@ -429,37 +438,37 @@
 .el-zoom-in-bottom-enter-active,
 .el-zoom-in-center-enter-active {
   transition:
-    opacity var(--yd-dur-fast) var(--yd-ease-decelerate),
-    transform var(--yd-dur-fast) var(--yd-ease-decelerate);
+    opacity var(--ydl-dur-fast) var(--ydl-ease-decelerate),
+    transform var(--ydl-dur-fast) var(--ydl-ease-decelerate);
 }
 
 .el-zoom-in-top-leave-active,
 .el-zoom-in-bottom-leave-active,
 .el-zoom-in-center-leave-active {
   transition:
-    opacity var(--yd-dur-instant) var(--yd-ease-standard),
-    transform var(--yd-dur-instant) var(--yd-ease-standard);
+    opacity var(--ydl-dur-instant) var(--ydl-ease-standard),
+    transform var(--ydl-dur-instant) var(--ydl-ease-standard);
 }
 
 // ===========================================================================
 // 对话框 / 消息框 / 通知 / 消息条：圆角与深度统一抬到 Fluent 档
 // ===========================================================================
 .el-dialog {
-  border-radius: var(--yd-radius-lg);
-  box-shadow: var(--yd-flyout-shadow);
+  border-radius: var(--ydl-radius-lg);
+  box-shadow: var(--ydl-flyout-shadow);
 }
 
 .el-message-box {
-  border: 1px solid var(--yd-flyout-border);
-  border-radius: var(--yd-radius-lg);
-  box-shadow: var(--yd-flyout-shadow);
+  border: 1px solid var(--ydl-flyout-border);
+  border-radius: var(--ydl-radius-lg);
+  box-shadow: var(--ydl-flyout-shadow);
 }
 
 .el-message,
 .el-notification {
-  border: 1px solid var(--yd-flyout-border);
-  border-radius: var(--yd-radius);
-  box-shadow: var(--yd-flyout-shadow);
+  border: 1px solid var(--ydl-flyout-border);
+  border-radius: var(--ydl-radius);
+  box-shadow: var(--ydl-flyout-shadow);
 }
 
 // ===========================================================================
@@ -473,15 +482,15 @@
 //    `.el-card`，同特异性下靠「本文件后加载」取胜；`:where` 归零特异性会被
 //    EP 的 `border` 简写整条盖掉（实测：圆角 / 底色都不生效）。
 .el-card {
-  // 🔴 面用 --yd-surface（不透明卡面）：原先沿用 --yd-glass-content-bg，
+  // 🔴 面用 --ydl-surface（不透明卡面）：原先沿用 --ydl-glass-content-bg，
   //    与外壳内容面同色同透明度 —— 暗色下"卡片跟背景一个颜色"（用户 2026-11-01）。
   //    改为不透明 surface 后，暗色系靠"卡面比内容面亮一档 + 真实投影"分层。
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
   // 🔴 无边框（用户 2026-11-01）：卡片层次只靠明度差 + 投影表达，
   //    暗色下描边会被感知为"生硬的框"（浅色下白描边本就近乎不可见，无损）。
   border-color: transparent;
   border-radius: 12px;
-  box-shadow: var(--yd-shadow-1);
+  box-shadow: var(--ydl-shadow-1);
 }
 
 // ===========================================================================
@@ -491,24 +500,24 @@
 //    因此这套类名必须写在全局层（本文件）。
 .yd-tool-menu__item {
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   align-items: center;
 }
 
 .yd-tool-menu__label {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 .yd-tool-menu__hint {
-  margin-left: var(--yd-space-2);
-  font-size: var(--yd-font-xs);
-  color: var(--yd-text-placeholder);
+  margin-left: var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
+  color: var(--ydl-text-placeholder);
 }
 
 // 选中项：主色 + 加粗（不唯颜色，WCAG 1.4.1）
 .el-dropdown-menu__item.yd-tool-menu__item.is-active {
   color: var(--el-color-primary);
-  font-weight: var(--yd-weight-semibold);
+  font-weight: var(--ydl-weight-semibold);
 }
 
 // ===========================================================================
@@ -516,29 +525,29 @@
 // ===========================================================================
 // 🔴 面板由 EP teleport 到 body，组件内 scoped 样式够不到，故写在全局层。
 .yd-theme-panel.el-popover.el-popper {
-  padding: var(--yd-space-3);
+  padding: var(--ydl-space-3);
   border-radius: 12px;
 }
 
 .yd-theme-panel__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .yd-theme-card {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-1);
-  padding: var(--yd-space-1);
+  gap: var(--ydl-space-1);
+  padding: var(--ydl-space-1);
   text-align: left;
   cursor: pointer;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 10px;
   transition:
-    background-color var(--yd-dur-fast) var(--yd-ease-standard),
-    border-color var(--yd-dur-fast) var(--yd-ease-standard);
+    background-color var(--ydl-dur-fast) var(--ydl-ease-standard),
+    border-color var(--ydl-dur-fast) var(--ydl-ease-standard);
 
   &:hover {
     background: var(--el-fill-color-light);
@@ -554,7 +563,7 @@
   display: block;
   height: 46px;
   overflow: hidden;
-  background: var(--yd-thumb-page);
+  background: var(--ydl-thumb-page);
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px var(--el-border-color-lighter);
 }
@@ -562,7 +571,7 @@
 .yd-theme-card__thumb-bar {
   display: block;
   height: 11px;
-  background: var(--yd-thumb-panel);
+  background: var(--ydl-thumb-panel);
   border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
@@ -575,51 +584,51 @@
 
 .yd-theme-card__thumb-aside {
   width: 16px;
-  background: var(--yd-thumb-panel);
+  background: var(--ydl-thumb-panel);
   border-radius: 4px;
 }
 
 .yd-theme-card__thumb-main {
   flex: 1;
-  background: var(--yd-thumb-panel);
-  border-top: 3px solid var(--yd-thumb-accent);
+  background: var(--ydl-thumb-panel);
+  border-top: 3px solid var(--ydl-thumb-accent);
   border-radius: 4px;
 }
 
 .yd-theme-card__name {
-  font-size: var(--yd-font-xs);
-  font-weight: var(--yd-weight-medium);
-  color: var(--yd-text-primary);
+  font-size: var(--ydl-font-xs);
+  font-weight: var(--ydl-weight-medium);
+  color: var(--ydl-text-primary);
 }
 
 .yd-theme-card.is-active .yd-theme-card__name {
   color: var(--el-color-primary);
-  font-weight: var(--yd-weight-semibold);
+  font-weight: var(--ydl-weight-semibold);
 }
 
 // 每张卡片的三色（页底 / 面板 / 主色）
 .yd-theme-card--light {
-  --yd-thumb-page: var(--yd-theme-preview-light-page);
-  --yd-thumb-panel: var(--yd-theme-preview-light-panel);
-  --yd-thumb-accent: var(--yd-theme-preview-light-accent);
+  --ydl-thumb-page: var(--ydl-theme-preview-light-page);
+  --ydl-thumb-panel: var(--ydl-theme-preview-light-panel);
+  --ydl-thumb-accent: var(--ydl-theme-preview-light-accent);
 }
 
 .yd-theme-card--dark {
-  --yd-thumb-page: var(--yd-theme-preview-dark-page);
-  --yd-thumb-panel: var(--yd-theme-preview-dark-panel);
-  --yd-thumb-accent: var(--yd-theme-preview-dark-accent);
+  --ydl-thumb-page: var(--ydl-theme-preview-dark-page);
+  --ydl-thumb-panel: var(--ydl-theme-preview-dark-panel);
+  --ydl-thumb-accent: var(--ydl-theme-preview-dark-accent);
 }
 
 .yd-theme-card--custom {
-  --yd-thumb-page: var(--yd-theme-preview-custom-page);
-  --yd-thumb-panel: var(--yd-theme-preview-custom-panel);
-  --yd-thumb-accent: var(--yd-theme-preview-custom-accent);
+  --ydl-thumb-page: var(--ydl-theme-preview-custom-page);
+  --ydl-thumb-panel: var(--ydl-theme-preview-custom-panel);
+  --ydl-thumb-accent: var(--ydl-theme-preview-custom-accent);
 }
 
 .yd-theme-card--jinqiu {
-  --yd-thumb-page: var(--yd-theme-preview-jinqiu-page);
-  --yd-thumb-panel: var(--yd-theme-preview-jinqiu-panel);
-  --yd-thumb-accent: var(--yd-theme-preview-jinqiu-accent);
+  --ydl-thumb-page: var(--ydl-theme-preview-jinqiu-page);
+  --ydl-thumb-panel: var(--ydl-theme-preview-jinqiu-panel);
+  --ydl-thumb-accent: var(--ydl-theme-preview-jinqiu-accent);
 }
 
 // ===========================================================================
@@ -632,7 +641,7 @@
 .el-menu--popup,
 .el-menu--popup-container .el-menu--popup {
   max-height: calc(
-    100vh - var(--yd-titlebar-height) - var(--yd-titlebar-sink) - 88px
+    100vh - var(--ydl-titlebar-height) - var(--ydl-titlebar-sink) - 88px
   );
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -658,20 +667,20 @@
 .el-button {
   position: relative;
   overflow: hidden;
-  border-radius: var(--yd-radius-md);
+  border-radius: var(--ydl-radius-md);
   transition:
-    background-color var(--yd-dur-fast) var(--yd-ease-standard),
-    border-color var(--yd-dur-fast) var(--yd-ease-standard),
-    color var(--yd-dur-fast) var(--yd-ease-standard),
-    box-shadow var(--yd-dur-instant) var(--yd-ease-standard),
-    transform var(--yd-dur-instant) var(--yd-ease-standard);
+    background-color var(--ydl-dur-fast) var(--ydl-ease-standard),
+    border-color var(--ydl-dur-fast) var(--ydl-ease-standard),
+    color var(--ydl-dur-fast) var(--ydl-ease-standard),
+    box-shadow var(--ydl-dur-instant) var(--ydl-ease-standard),
+    transform var(--ydl-dur-instant) var(--ydl-ease-standard);
 
   // 🔴 立体感（用户 2026-11-01 第 4 版，对齐「CSS 按钮生成器 → 立体按钮」预设）：
   //    底部 0 模糊的实色硬投影当「基座」，按钮浮在上面；表面纯色（不要上下渐变）。
   //    🔴 圆形（图标）按钮不要立体（用户 2026-11-01 第 5 条）：圆形本身没有「底边」
   //    可依附基座，加硬投影只会让直径外多出一圈错位的月牙。
   &:not(.is-text):not(.is-link):not(.is-disabled):not(.is-circle) {
-    box-shadow: 0 var(--yd-btn-edge) 0 0 var(--yd-btn-base);
+    box-shadow: 0 var(--ydl-btn-edge) 0 0 var(--ydl-btn-base);
   }
 
   // hover：整体抬起 1px，基座同步加厚 1px（预设的 hover lift:1）
@@ -681,7 +690,7 @@
   &:not(.is-text):not(.is-link):not(.is-disabled):hover {
     border-color: transparent;
     transform: translateY(-1px);
-    box-shadow: 0 calc(var(--yd-btn-edge) + 1px) 0 0 var(--yd-btn-base);
+    box-shadow: 0 calc(var(--ydl-btn-edge) + 1px) 0 0 var(--ydl-btn-base);
   }
 
   // 圆形（图标）按钮的「不浮起」在文件末尾统一覆盖（要压过后面的 :active 规则）
@@ -692,18 +701,18 @@
 // 🔴 不能用 `:not([class*='el-button--'])` 判「无 type」——el-button--small/large
 //    也命中该属性选择器，小号/大号按钮就漏掉了（实测 2026-11-01）。
 .el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info) {
-  --yd-btn-base: var(--el-fill-color-darker);
+  --ydl-btn-base: var(--el-fill-color-darker);
 }
 
 @each $type in (primary, success, warning, danger, info) {
   .el-button--#{$type}:not(.is-plain) {
-    --yd-btn-base: var(--el-color-#{$type}-dark-2);
+    --ydl-btn-base: var(--el-color-#{$type}-dark-2);
     // 实色按钮的涟漪用白色（WPF Feedback 笔刷），峰值透明度由脚本控制
-    --yd-ripple-color: var(--el-color-white);
+    --ydl-ripple-color: var(--el-color-white);
   }
 
   .el-button--#{$type}.is-plain {
-    --yd-btn-base: var(--el-color-#{$type}-light-7);
+    --ydl-btn-base: var(--el-color-#{$type}-light-7);
   }
 }
 
@@ -722,7 +731,7 @@
 
 // 默认型（无 type）按钮 hover：中性灰底，字色不变蓝，**描边转透明**（不描边）。
 // EP 原 hover 是「主色淡底 + 主色字 + 主色描边」（0,2,0），这里同特异性靠后加载取胜。
-// 🔴 用类型排除而不是 `:not([class*='el-button--'])`（见上面 --yd-btn-base 的注释）。
+// 🔴 用类型排除而不是 `:not([class*='el-button--'])`（见上面 --ydl-btn-base 的注释）。
 .el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info):not(.is-text):not(.is-link):not(.is-disabled):hover {
   color: var(--el-text-color-regular);
   background: var(--el-fill-color);
@@ -733,10 +742,10 @@
 //    整键下沉 4px（正好等于基座厚度），基座收为 0 —— 按钮贴到基座所在的平面，
 //    轮廓底边位置不变，读感就是被按进凹槽里。60ms 完成，跟手不飘。
 .el-button:not(.is-text):not(.is-link):not(.is-disabled):active {
-  transform: translateY(var(--yd-btn-edge));
-  box-shadow: 0 0 0 0 var(--yd-btn-base);
+  transform: translateY(var(--ydl-btn-edge));
+  box-shadow: 0 0 0 0 var(--ydl-btn-base);
   border-color: transparent;
-  transition-duration: var(--yd-dur-instant);
+  transition-duration: var(--ydl-dur-instant);
 }
 
 // 🔴 圆形（图标）按钮：不要立体（用户 2026-11-01 第 5 条）。
@@ -759,7 +768,7 @@
 .el-input-group .el-button:not(.is-text):not(.is-link):not(.is-disabled),
 .el-input-group .el-button:not(.is-text):not(.is-link):not(.is-disabled):hover,
 .el-input-group .el-button:not(.is-text):not(.is-link):not(.is-disabled):active {
-  --yd-btn-edge: 0;
+  --ydl-btn-edge: 0;
   transform: none;
   box-shadow: none;
 }
@@ -769,7 +778,7 @@
 .yd-ripple {
   position: absolute;
   border-radius: 50%;
-  background: var(--yd-ripple-color);
+  background: var(--ydl-ripple-color);
   opacity: 0;
   pointer-events: none;
   will-change: transform, opacity;
@@ -777,21 +786,21 @@
 
 // 小号按钮：基座收到 3px（24px 高的键帽配 4px 太厚）
 .el-button--small:not(.is-text):not(.is-link):not(.is-disabled) {
-  --yd-btn-edge: 3px;
+  --ydl-btn-edge: 3px;
 }
 
 // ===========================================================================
 // ⑩ 分段控件（el-radio-button）：连体「按钮组」形态
 // ===========================================================================
 // 用户 2026-11-01（第 2 版）：**不要边框**。改成「无边框分段控件」——
-// 组容器是一条浅凹槽（--yd-seg-bg + 内边距），选中段浮起成药丸
-// （--yd-seg-active-bg + 轻投影 + 主色字 + 加粗），段与段之间没有任何描边。
+// 组容器是一条浅凹槽（--ydl-seg-bg + 内边距），选中段浮起成药丸
+// （--ydl-seg-active-bg + 轻投影 + 主色字 + 加粗），段与段之间没有任何描边。
 // 普通字体 el-radio 的组（3 处，挂 .plain-radio-group）走下面的复位规则。
 .el-radio-group {
   gap: 0;
   padding: 2px;
-  border-radius: var(--yd-radius-md);
-  background: var(--yd-seg-bg);
+  border-radius: var(--ydl-radius-md);
+  background: var(--ydl-seg-bg);
 }
 
 // 普通 radio（不是按钮段）不参与凹槽：复位成原样
@@ -813,19 +822,19 @@
   //    不关掉的话每段外圈都会有一圈灰环（实测 2026-11-01）。键盘 focus 环是
   //    `:focus-visible` 的 (0,4,0) 规则，特异性更高不受影响。
   outline: none;
-  border-radius: var(--yd-radius-sm);
+  border-radius: var(--ydl-radius-sm);
   box-shadow: none;
   transition:
-    background-color var(--yd-dur-fast) var(--yd-ease-standard),
-    color var(--yd-dur-fast) var(--yd-ease-standard),
-    box-shadow var(--yd-dur-fast) var(--yd-ease-standard);
+    background-color var(--ydl-dur-fast) var(--ydl-ease-standard),
+    color var(--ydl-dur-fast) var(--ydl-ease-standard),
+    box-shadow var(--ydl-dur-fast) var(--ydl-ease-standard);
 }
 
 // 未选中段 hover：轻微提亮（不描边、不变色相）
 .el-radio-button__original-radio:not(:checked):not(:disabled)
   + .el-radio-button__inner:hover {
   color: var(--el-text-color-primary);
-  background: var(--yd-seg-hover);
+  background: var(--ydl-seg-hover);
 }
 
 // 选中段：浮起药丸（比凹槽亮一档 + 轻投影）+ 主色字 + 加粗（不唯颜色）。
@@ -835,12 +844,12 @@
 //    这里对齐到同形态再靠后加载取胜。
 .el-radio-button.is-active .el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner {
   color: var(--el-color-primary);
-  background: var(--yd-seg-active-bg);
+  background: var(--ydl-seg-active-bg);
   // 🔴 必须带 !important：EP 给 `:first-child .el-radio-button__inner` 写了
   //    `box-shadow: none !important`（用来合并相邻边框），不压过它的话
   //    组内第一段（默认选中段往往就是第一段）永远没有浮起投影。
-  box-shadow: var(--yd-seg-shadow) !important;
-  font-weight: var(--yd-weight-semibold);
+  box-shadow: var(--ydl-seg-shadow) !important;
+  font-weight: var(--ydl-weight-semibold);
 }
 
 // 禁用段维持 EP 的灰化语义（无边框）
@@ -857,7 +866,7 @@
 //    「音乐播放器操作菜单背景跟主题不匹配」—— 浅色主题里突兀。
 //    现改为：**深色主题下**深灰磨砂面板（html.dark / custom 都挂 dark 类），
 //    浅色主题回落 EP 默认浅色弹层 —— 面板永远跟随主题。
-//    token 见 _themes.scss 的 `--yd-menu-dark-*`。
+//    token 见 _themes.scss 的 `--ydl-menu-dark-*`。
 //
 // 🔴 仍只覆盖 el-dropdown（RowActionMenu / 更多操作菜单），不动 el-select /
 //    el-cascader 的弹层 —— 表单控件的下拉与「菜单」语义不同。
@@ -873,40 +882,40 @@ html.dark {
   .el-dropdown__popper.el-popper.is-light {
     background: transparent;
     border: none; // 深色 + 阴影定边界，不要 1px 浅色描边
-    border-radius: var(--yd-radius);
+    border-radius: var(--ydl-radius);
     backdrop-filter: blur(18px) saturate(1.4);
     -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    box-shadow: var(--yd-shadow-3);
+    box-shadow: var(--ydl-shadow-3);
 
     // 主面板：EP 的底色画在 .el-popper 根上，这里交给内层 ul（箭头要同步配色）
     .el-dropdown-menu {
-      background: var(--yd-menu-dark-bg);
+      background: var(--ydl-menu-dark-bg);
     }
 
     // 箭头：同底色、去描边（EP 的箭头是 ::before 旋转的方块）
     .el-popper__arrow::before {
-      background: var(--yd-menu-dark-bg);
+      background: var(--ydl-menu-dark-bg);
       border: none;
     }
 
     .el-dropdown-menu__item {
-      color: var(--yd-menu-dark-text);
+      color: var(--ydl-menu-dark-text);
     }
 
     // hover/focus：白 10% 叠加（覆盖 _fluent 上文的中性灰浅底规则，本块在后取胜）
     .el-dropdown-menu__item:not(.is-disabled):hover,
     .el-dropdown-menu__item:not(.is-disabled):focus {
-      color: var(--yd-menu-dark-text);
-      background: var(--yd-menu-dark-hover);
+      color: var(--ydl-menu-dark-text);
+      background: var(--ydl-menu-dark-hover);
     }
 
     .el-dropdown-menu__item.is-disabled {
-      color: var(--yd-menu-dark-text-dim);
+      color: var(--ydl-menu-dark-text-dim);
     }
 
     // 分隔线：白 8%（EP 默认 --el-border-color-extra-light 在深底上看不见）
     .el-dropdown-menu__item--divided {
-      border-top-color: var(--yd-menu-dark-divider);
+      border-top-color: var(--ydl-menu-dark-divider);
     }
 
     // 危险项保持红字（RowActionMenu 的 is-danger 挂在内层 span 上，天然继承）
@@ -914,7 +923,7 @@ html.dark {
 
   // 箭头描边单独压一层（EP 的箭头规则是 (0,3,1)，这里更高稳赢）
   .el-dropdown__popper.el-popper.is-light .el-popper__arrow::before {
-    background: var(--yd-menu-dark-bg);
+    background: var(--ydl-menu-dark-bg);
     border: none;
   }
 }

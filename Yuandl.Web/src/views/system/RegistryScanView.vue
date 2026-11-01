@@ -358,7 +358,7 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
 
 .hint {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 /* 表格占满剩余空间：height=100% 需要确定高度的父级，flex 子项由这里给尺寸 */

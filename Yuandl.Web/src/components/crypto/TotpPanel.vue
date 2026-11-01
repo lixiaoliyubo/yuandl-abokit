@@ -253,12 +253,12 @@ const hasAccounts = computed(() => accounts.value.length > 0)
 }
 
 .account-meta {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .ring-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   fill: var(--el-text-color-secondary);
 }
 
@@ -269,7 +269,7 @@ const hasAccounts = computed(() => accounts.value.length > 0)
   border-radius: var(--el-border-radius-base);
   background: var(--el-fill-color);
   color: var(--el-text-color-primary);
-  font-size: var(--yd-font-lg);
+  font-size: var(--ydl-font-lg);
   font-weight: 700;
   letter-spacing: 2px;
   cursor: pointer;

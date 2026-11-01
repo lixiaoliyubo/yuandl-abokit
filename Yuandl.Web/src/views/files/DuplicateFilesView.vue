@@ -806,13 +806,13 @@ function copyPaths(): void {
 }
 
 .progress-phase {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .progress-stat {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   b {
@@ -826,7 +826,7 @@ function copyPaths(): void {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   /* 路径可能很长：单行省略，鼠标悬停看完整路径 */
   overflow: hidden;
@@ -850,13 +850,13 @@ function copyPaths(): void {
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .field-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -889,12 +889,12 @@ function copyPaths(): void {
 }
 
 .summary-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-primary);
@@ -909,7 +909,7 @@ function copyPaths(): void {
 }
 
 .warning-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -938,7 +938,7 @@ function copyPaths(): void {
 }
 
 .selection-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -969,7 +969,7 @@ function copyPaths(): void {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .group-size {
@@ -990,7 +990,7 @@ function copyPaths(): void {
 
 .group-modified {
   margin-left: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   font-variant-numeric: tabular-nums;
 }
@@ -1008,7 +1008,7 @@ function copyPaths(): void {
   gap: 8px;
   padding: 3px 8px;
   border-radius: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   &:hover {
     background: var(--el-fill-color-light);
@@ -1020,7 +1020,7 @@ function copyPaths(): void {
 }
 
 .file-name {
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
   color: var(--el-text-color-primary);
   flex-shrink: 0;
 }
@@ -1028,7 +1028,7 @@ function copyPaths(): void {
 .badge-keep {
   padding: 0 6px;
   border-radius: 3px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 18px;
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
@@ -1040,7 +1040,7 @@ function copyPaths(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
 }
 
 .file-preview {
@@ -1048,12 +1048,12 @@ function copyPaths(): void {
   align-items: center;
   gap: 10px;
   margin: 4px 0 0 26px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .preview-path {
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1071,7 +1071,7 @@ function copyPaths(): void {
 }
 
 .empty-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
   text-align: center;

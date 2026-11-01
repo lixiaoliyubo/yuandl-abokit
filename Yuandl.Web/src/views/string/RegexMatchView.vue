@@ -383,7 +383,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
 }
 
 .tree-node {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   /* 英文节点名更长（如 Negative lookbehind）—— 允许折行，别把树撑破 */
   word-break: break-word;
 }
@@ -413,15 +413,15 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
   min-height: 60px;
   max-height: 160px;
   overflow: auto;
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-sm);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-sm);
   white-space: pre-wrap;
   word-break: break-all;
 }
 
 .highlight-box :deep(mark) {
-  background: var(--yd-mark-bg);
-  color: var(--yd-mark-fg);
+  background: var(--ydl-mark-bg);
+  color: var(--ydl-mark-fg);
   padding: 0;
 }
 
@@ -434,7 +434,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
   gap: 12px;
   padding: 2px 0;
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .group-name {
@@ -448,7 +448,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
   background: var(--el-fill-color-light);
   border-radius: 4px;
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: auto;
   max-height: 400px;
   white-space: pre;

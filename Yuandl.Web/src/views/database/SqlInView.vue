@@ -368,7 +368,7 @@ function clearInput(): void {
   gap: 10px;
 
   .count {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
 
     .sub {
@@ -382,7 +382,7 @@ function clearInput(): void {
 .input {
   :deep(textarea) {
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.7;
   }
 }
@@ -430,7 +430,7 @@ function clearInput(): void {
 }
 
 .lb {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -458,7 +458,7 @@ function clearInput(): void {
     border: 1px solid var(--el-border-color-lighter);
     background: var(--el-fill-color-lighter);
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.7;
     color: var(--el-text-color-primary);
     white-space: pre-wrap;
@@ -479,14 +479,14 @@ function clearInput(): void {
   border-radius: 6px;
   border: 1px solid var(--el-color-warning-light-7);
   background: var(--el-color-warning-light-9);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-color-warning);
 }
 
 .tip {
   margin-top: 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

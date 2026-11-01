@@ -387,7 +387,7 @@ const dropLoad: DropLoadOptions = {
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
   /* 英文标签更长（"Trailing comma"）—— 不允许被压扁，宁可整块换行 */
@@ -426,7 +426,7 @@ const dropLoad: DropLoadOptions = {
 .option-hint {
   display: block;
   margin-top: 2px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.4;
   color: var(--el-text-color-placeholder);
 }
@@ -501,7 +501,7 @@ const dropLoad: DropLoadOptions = {
   max-height: 140px;
   overflow: auto;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   white-space: pre;
   color: var(--el-text-color-regular);

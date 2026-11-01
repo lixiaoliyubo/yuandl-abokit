@@ -826,7 +826,7 @@ async function copyReport(): Promise<void> {
 
 .option-label {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -850,7 +850,7 @@ async function copyReport(): Promise<void> {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }
@@ -880,12 +880,12 @@ async function copyReport(): Promise<void> {
 }
 
 .summary-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -915,7 +915,7 @@ async function copyReport(): Promise<void> {
 .warning-list {
   max-height: 120px;
   overflow: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 
@@ -945,7 +945,7 @@ async function copyReport(): Promise<void> {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -968,7 +968,7 @@ async function copyReport(): Promise<void> {
 }
 
 .reason-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -991,7 +991,7 @@ async function copyReport(): Promise<void> {
 
 .empty-hint {
   max-width: 620px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-placeholder);
   text-align: center;

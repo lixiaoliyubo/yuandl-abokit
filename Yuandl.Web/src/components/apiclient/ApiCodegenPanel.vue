@@ -134,7 +134,7 @@ async function copy(): Promise<void> {
     padding: 10px 12px;
     border-radius: 6px;
     background: var(--el-fill-color-light);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
     overflow: auto;
     white-space: pre;

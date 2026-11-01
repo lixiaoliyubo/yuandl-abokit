@@ -23,7 +23,6 @@ const zh = {
   // ---- 侧边菜单分组标题 ----
   // 🔴 键必须与 `src/navigation/menu.ts` 的 `groupKey` 一一对应（门禁脚本校验）。
   group: {
-    common: "常用",
     ai: "AI 助手",
     encoding: "编码与加密",
     string: "字符串与文本",
@@ -39,7 +38,7 @@ const zh = {
     /** 浏览器直开时收纳 hostOnly 项的分组（menu.ts DESKTOP_ONLY_GROUP） */
     desktopOnly: "桌面专属",
   },
-  home: "概览",
+  home: "首页",
   aiCodeReview: "AI 代码审查",
   aiRegex: "AI 正则生成",
   aiDiagnose: "AI 报错诊断",
@@ -257,7 +256,6 @@ const zh = {
 const en: PageMessages<typeof zh> = {
   // ---- Sidebar menu group titles ----
   group: {
-    common: "Common",
     ai: "AI Assistant",
     encoding: "Encoding & Crypto",
     string: "String & Text",
@@ -273,7 +271,7 @@ const en: PageMessages<typeof zh> = {
     /** Group that collects hostOnly items when opened in a browser */
     desktopOnly: "Desktop only",
   },
-  home: "Overview",
+  home: "Home",
   aiCodeReview: "AI Code Review",
   aiRegex: "AI Regex Builder",
   aiDiagnose: "AI Error Diagnosis",

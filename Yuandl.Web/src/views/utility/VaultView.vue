@@ -370,21 +370,21 @@ onMounted(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .header-card {
   flex: none;
 
   :deep(.el-card__body) {
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -393,7 +393,7 @@ onMounted(() => {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -403,7 +403,7 @@ onMounted(() => {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .search-input {
@@ -422,7 +422,7 @@ onMounted(() => {
     height: 100%;
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
+    gap: var(--ydl-space-2);
     min-height: 0;
   }
 }
@@ -430,12 +430,12 @@ onMounted(() => {
 .storage-hint {
   display: flex;
   align-items: baseline;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex: none;
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -454,23 +454,23 @@ onMounted(() => {
 
 .empty {
   color: var(--el-text-color-placeholder);
-  font-size: var(--yd-font-xs);
-  padding: var(--yd-space-4) 0;
+  font-size: var(--ydl-font-xs);
+  padding: var(--ydl-space-4) 0;
 }
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .mono-input :deep(textarea) {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .muted {
   color: var(--el-text-color-placeholder);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .length {
@@ -486,7 +486,7 @@ onMounted(() => {
 }
 
 .dialog-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   line-height: 1.6;
 }

@@ -398,7 +398,7 @@ onMounted(async () => {
 }
 
 .profile-line {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 
   &.muted {
     color: var(--el-text-color-secondary);
@@ -468,7 +468,7 @@ onMounted(async () => {
   }
 
   :deep(.rule-sub) {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -484,7 +484,7 @@ onMounted(async () => {
 }
 
 .truncated-hint {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 

@@ -77,13 +77,13 @@ export type BodyKind = 'none' | 'raw' | 'urlencoded' | 'formdata' | 'binary'
 //   该字段是**展示元数据**，不是跨进程契约（`RequestInfoDto.method` 传的是数字序号），
 //   颜色从未参与序列化，故可安全 token 化 —— 主题切换后三种协议色自动跟随。
 export const HTTP_METHODS = [
-  { code: HttpMethodCode.GET, name: 'GET', color: 'var(--yd-method-get)' },
-  { code: HttpMethodCode.POST, name: 'POST', color: 'var(--yd-method-post)' },
-  { code: HttpMethodCode.PUT, name: 'PUT', color: 'var(--yd-method-put)' },
-  { code: HttpMethodCode.DELETE, name: 'DELETE', color: 'var(--yd-method-delete)' },
-  { code: HttpMethodCode.PATCH, name: 'PATCH', color: 'var(--yd-method-patch)' },
-  { code: HttpMethodCode.HEAD, name: 'HEAD', color: 'var(--yd-method-head)' },
-  { code: HttpMethodCode.OPTIONS, name: 'OPTIONS', color: 'var(--yd-method-options)' },
+  { code: HttpMethodCode.GET, name: 'GET', color: 'var(--ydl-method-get)' },
+  { code: HttpMethodCode.POST, name: 'POST', color: 'var(--ydl-method-post)' },
+  { code: HttpMethodCode.PUT, name: 'PUT', color: 'var(--ydl-method-put)' },
+  { code: HttpMethodCode.DELETE, name: 'DELETE', color: 'var(--ydl-method-delete)' },
+  { code: HttpMethodCode.PATCH, name: 'PATCH', color: 'var(--ydl-method-patch)' },
+  { code: HttpMethodCode.HEAD, name: 'HEAD', color: 'var(--ydl-method-head)' },
+  { code: HttpMethodCode.OPTIONS, name: 'OPTIONS', color: 'var(--ydl-method-options)' },
 ] as const
 
 /**

@@ -839,12 +839,12 @@ usePageTask({
   gap: 12px;
 }
 .card-head .title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 .card-head .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 .conn-card {
@@ -890,7 +890,7 @@ usePageTask({
   gap: 6px;
 }
 .fp-warn {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-warning);
 }
 .fp-actions {
@@ -925,11 +925,11 @@ usePageTask({
   min-width: 0;
 }
 .conn-info .ver {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 .conn-info .fp {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -990,7 +990,7 @@ usePageTask({
   min-height: 0;
 }
 .crumbs {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 .crumb-link {
   cursor: pointer;
@@ -1019,10 +1019,10 @@ usePageTask({
 }
 .dim-text {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 .sftp-tip {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 </style>

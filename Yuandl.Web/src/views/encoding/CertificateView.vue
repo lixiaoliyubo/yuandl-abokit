@@ -884,13 +884,13 @@ async function probeDomains(): Promise<void> {
 }
 
 .bar-label {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-regular);
   white-space: nowrap;
 }
 
 .bar-unit {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -947,7 +947,7 @@ async function probeDomains(): Promise<void> {
   gap: 12px;
   padding-top: 8px;
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .probe-truncated {
@@ -1008,13 +1008,13 @@ async function probeDomains(): Promise<void> {
 }
 
 .drop-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .file-path {
   margin-bottom: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1057,6 +1057,6 @@ async function probeDomains(): Promise<void> {
   height: 100%;
   resize: none;
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>

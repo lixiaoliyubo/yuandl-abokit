@@ -749,7 +749,7 @@ onBeforeUnmount(async () => {
   min-height: 0;
   border: 1px solid var(--el-border-color-light);
   border-radius: 6px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
   overflow: hidden;
 }
 
@@ -781,7 +781,7 @@ onBeforeUnmount(async () => {
 
 .session-name {
   font-weight: 700;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -792,7 +792,7 @@ onBeforeUnmount(async () => {
 .session-content {
   margin-top: 5px;
   width: 200px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -815,7 +815,7 @@ onBeforeUnmount(async () => {
   min-height: 0;
   overflow: auto;
   padding-right: 4px;
-  background-color: var(--yd-surface);
+  background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
 }
 
@@ -841,7 +841,7 @@ onBeforeUnmount(async () => {
 .message-role {
   margin-bottom: 5px;
   font-weight: 700;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -896,7 +896,7 @@ onBeforeUnmount(async () => {
 }
 
 .loading-ring {
-  font-size: var(--yd-font-lg);
+  font-size: var(--ydl-font-lg);
   color: var(--el-color-primary);
 }
 
@@ -921,7 +921,7 @@ onBeforeUnmount(async () => {
 
 .ctx-item {
   padding: 6px 16px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
 }
 

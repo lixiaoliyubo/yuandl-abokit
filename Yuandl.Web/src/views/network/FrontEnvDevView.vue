@@ -528,7 +528,7 @@ onUnmounted(() => {
 .frontenv {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-gap);
+  gap: var(--ydl-gap);
   height: 100%;
   min-height: 0;
 }
@@ -545,15 +545,15 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  padding: var(--yd-pad);
-  border: 1px solid var(--yd-surface-border);
+  padding: var(--ydl-pad);
+  border: 1px solid var(--ydl-surface-border);
   border-radius: 8px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .label {
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .drive-select {
@@ -570,10 +570,10 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 14px var(--yd-pad) 8px;
-  border: 1px solid var(--yd-surface-border);
+  padding: 14px var(--ydl-pad) 8px;
+  border: 1px solid var(--ydl-surface-border);
   border-radius: 8px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .progress-bar {
@@ -582,14 +582,14 @@ onUnmounted(() => {
 
 .progress-text {
   margin: 10px 0 0;
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 700;
 }
 
 .current-step {
   margin: 2px 0 0;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 /* 步骤卡：本身可滚动，避免步骤多时把下面的日志区挤没 */
@@ -597,10 +597,10 @@ onUnmounted(() => {
   flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: var(--yd-pad);
-  border: 1px solid var(--yd-surface-border);
+  padding: var(--ydl-pad);
+  border: 1px solid var(--ydl-surface-border);
   border-radius: 8px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .steps-head {
@@ -611,7 +611,7 @@ onUnmounted(() => {
   /* 🔴 英文的「N steps in total, N selected · registry <url>」比中文长得多 —— 窄屏必须允许换行 */
   flex-wrap: wrap;
   margin-bottom: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .steps-group {
@@ -637,7 +637,7 @@ onUnmounted(() => {
 .warn {
   margin: 8px 0 0;
   color: var(--el-color-danger);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 /* 🔴 日志区保留最小高度：上面三块都是内容驱动的固定高，
@@ -645,19 +645,19 @@ onUnmounted(() => {
 .pane-log {
   flex: 1 1 auto;
   min-height: 160px;
-  border: 1px solid var(--yd-surface-border);
+  border: 1px solid var(--ydl-surface-border);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .log-box {
   height: 100%;
   overflow: auto;
-  padding: 8px var(--yd-pad);
-  background: var(--yd-surface-sunken);
+  padding: 8px var(--ydl-pad);
+  background: var(--ydl-surface-sunken);
   font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
 }
 
@@ -669,7 +669,7 @@ onUnmounted(() => {
 
 .muted {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .log-box .muted {

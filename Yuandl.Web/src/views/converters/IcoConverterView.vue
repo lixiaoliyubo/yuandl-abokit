@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   border: 4px dashed var(--el-border-color);
   border-radius: 6px;
-  background-color: var(--yd-surface);
+  background-color: var(--ydl-surface);
   background-image:
     linear-gradient(45deg, var(--el-fill-color) 25%, transparent 25%, transparent 75%, var(--el-fill-color) 75%),
     linear-gradient(45deg, var(--el-fill-color) 25%, transparent 25%, transparent 75%, var(--el-fill-color) 75%);
@@ -446,7 +446,7 @@ onBeforeUnmount(() => {
 
 .ico__hint-sub {
   margin-top: 6px !important;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -466,7 +466,7 @@ onBeforeUnmount(() => {
 .ico__status {
   display: flex;
   gap: 16px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   min-height: 18px;
 }

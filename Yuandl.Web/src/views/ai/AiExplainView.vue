@@ -205,13 +205,13 @@ function clear(): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .bar-right {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -228,25 +228,25 @@ function clear(): void {
 }
 
 .context-head {
-  margin: var(--yd-space-3) 0 var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  margin: var(--ydl-space-3) 0 var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .result {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .summary {
   display: flex;
-  gap: var(--yd-space-2);
-  padding: var(--yd-space-2) var(--yd-space-3);
+  gap: var(--ydl-space-2);
+  padding: var(--ydl-space-2) var(--ydl-space-3);
   border-left: 2px solid var(--el-color-primary-light-5);
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
   border-radius: 4px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-regular);
   line-height: 1.6;
 }
@@ -260,17 +260,17 @@ function clear(): void {
 .block {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .block-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .muted {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -278,7 +278,7 @@ function clear(): void {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: var(--yd-space-3);
+  padding: var(--ydl-space-3);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
   background: var(--el-bg-color);
@@ -287,24 +287,24 @@ function clear(): void {
 .segment-head {
   display: flex;
   align-items: baseline;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .segment-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .segment-lines {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .segment-text {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   line-height: 1.65;
   color: var(--el-text-color-regular);
   white-space: pre-wrap;
@@ -314,9 +314,9 @@ function clear(): void {
 .complexity {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   flex-wrap: wrap;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-regular);
 }
 
@@ -324,15 +324,15 @@ function clear(): void {
   padding: 2px 8px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 4px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 
   code {
-    font-family: var(--yd-font-mono);
+    font-family: var(--ydl-font-mono);
   }
 }
 
 .note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -345,17 +345,17 @@ function clear(): void {
 .code-head {
   display: flex;
   justify-content: flex-end;
-  padding: 2px var(--yd-space-2);
+  padding: 2px var(--ydl-space-2);
   background: var(--el-fill-color-light);
 }
 
 .code {
   margin: 0;
-  padding: var(--yd-space-2);
+  padding: var(--ydl-space-2);
   max-height: 420px;
   overflow: auto;
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   white-space: pre;
   color: var(--el-text-color-regular);
@@ -364,7 +364,7 @@ function clear(): void {
 .tail-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   line-height: 1.7;
   color: var(--el-text-color-regular);
 }

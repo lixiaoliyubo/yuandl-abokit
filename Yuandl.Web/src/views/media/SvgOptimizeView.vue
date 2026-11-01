@@ -347,7 +347,7 @@ async function saveOutput(): Promise<void> {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -367,7 +367,7 @@ async function saveOutput(): Promise<void> {
   border: 1px dashed var(--el-color-primary);
   border-radius: 6px;
   background: var(--el-color-primary-light-9);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-primary);
   pointer-events: none;
 }
@@ -392,13 +392,13 @@ async function saveOutput(): Promise<void> {
 
 .lb {
   flex: 0 0 88px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -430,7 +430,7 @@ async function saveOutput(): Promise<void> {
   align-items: center;
   justify-content: center;
   min-height: 200px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -467,7 +467,7 @@ async function saveOutput(): Promise<void> {
 }
 
 .share-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -491,7 +491,7 @@ async function saveOutput(): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -525,7 +525,7 @@ async function saveOutput(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -533,7 +533,7 @@ async function saveOutput(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

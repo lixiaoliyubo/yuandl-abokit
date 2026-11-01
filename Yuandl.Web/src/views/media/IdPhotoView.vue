@@ -590,7 +590,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   &.active {
     color: var(--el-color-primary);
@@ -684,7 +684,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
   .ctrl-label {
     width: 110px;
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     flex-shrink: 0;
   }
 }
@@ -709,7 +709,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: #fff;
     text-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
     cursor: pointer;
@@ -738,7 +738,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
 
 .tip {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 </style>

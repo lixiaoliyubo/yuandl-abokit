@@ -332,7 +332,7 @@ function applyPreset(preset: CronPreset): void {
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
   white-space: nowrap;
@@ -391,7 +391,7 @@ function applyPreset(preset: CronPreset): void {
 }
 
 .presets-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -405,7 +405,7 @@ function applyPreset(preset: CronPreset): void {
   :deep(.el-input__inner),
   :deep(.el-textarea__inner) {
     font-family: var(--el-font-family-mono, monospace);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 

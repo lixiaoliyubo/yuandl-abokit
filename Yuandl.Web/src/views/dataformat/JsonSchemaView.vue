@@ -409,7 +409,7 @@ const sortedErrors = computed(() => {
 }
 
 .bar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -428,7 +428,7 @@ const sortedErrors = computed(() => {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 
@@ -485,7 +485,7 @@ const sortedErrors = computed(() => {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -515,12 +515,12 @@ const sortedErrors = computed(() => {
 
 .path-code {
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .expect {
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .arrow {

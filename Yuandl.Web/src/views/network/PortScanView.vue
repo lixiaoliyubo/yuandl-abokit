@@ -925,13 +925,13 @@ function formatMemory(bytes: number | undefined): string {
 }
 
 .progress-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .progress-stat {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   b {
@@ -969,7 +969,7 @@ function formatMemory(bytes: number | undefined): string {
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   white-space: nowrap;
 }
@@ -993,7 +993,7 @@ function formatMemory(bytes: number | undefined): string {
 }
 
 .unit {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1032,7 +1032,7 @@ function formatMemory(bytes: number | undefined): string {
   gap: 12px;
   align-items: center;
   padding: 6px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
 }
 
@@ -1083,7 +1083,7 @@ function formatMemory(bytes: number | undefined): string {
 
 .port-row--head {
   font-weight: 600;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   background-color: var(--el-fill-color-light);
   cursor: default;
@@ -1117,11 +1117,11 @@ function formatMemory(bytes: number | undefined): string {
 .port-banner {
   color: var(--el-text-color-regular);
   word-break: break-all;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -1129,7 +1129,7 @@ function formatMemory(bytes: number | undefined): string {
 .tips {
   margin: 0;
   padding-left: 20px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.8;
   color: var(--el-text-color-regular);
 }

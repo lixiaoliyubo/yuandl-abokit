@@ -320,7 +320,7 @@ watch([rateFrom, rateTo], () => {
     gap: 10px;
 
     code {
-      font-size: var(--yd-font-md);
+      font-size: var(--ydl-font-md);
       font-weight: 600;
       word-break: break-all;
     }
@@ -362,20 +362,20 @@ watch([rateFrom, rateTo], () => {
     border-radius: 6px;
 
     .big {
-      font-size: var(--yd-font-md);
+      font-size: var(--ydl-font-md);
       font-weight: 600;
     }
 
     .dim {
       color: var(--el-text-color-secondary);
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
     }
   }
 
   .tip {
     margin-top: 10px;
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 </style>

@@ -326,7 +326,7 @@ async function onOpenFile(path: string): Promise<void> {
   min-width: 90px;
   flex: none;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   text-align: right;
 }
 
@@ -367,7 +367,7 @@ async function onOpenFile(path: string): Promise<void> {
 
 .current-path {
   margin-top: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -382,7 +382,7 @@ async function onOpenFile(path: string): Promise<void> {
 
 .elapsed {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .file-path {

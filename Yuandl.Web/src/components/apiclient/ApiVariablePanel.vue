@@ -907,7 +907,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
 
   &__badge {
     font-style: normal;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     margin-left: 5px;
     padding: 0 5px;
     border-radius: 8px;
@@ -941,13 +941,13 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
   }
 
   &__title {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-weight: 600;
   }
 
   &__sub {
     display: block;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     margin-top: 2px;
   }
@@ -994,7 +994,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
 
   &__envname {
     flex: 1;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1014,7 +1014,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
     > span {
       width: 40px;
       flex: none;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
     }
   }

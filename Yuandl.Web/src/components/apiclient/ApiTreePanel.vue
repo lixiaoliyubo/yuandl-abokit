@@ -141,10 +141,10 @@ function requestKindLabel(row: TreeRow): string {
 /** 请求种类颜色。 */
 function requestKindColor(row: TreeRow): string {
   const protocol = protocolOfCode(row.protocol)
-  if (protocol === 'websocket') return 'var(--yd-proto-websocket)'
-  if (protocol === 'graphql') return 'var(--yd-proto-graphql)'
-  if (protocol === 'soap') return 'var(--yd-proto-soap)'
-  if (protocol === 'grpc') return 'var(--yd-proto-grpc)'
+  if (protocol === 'websocket') return 'var(--ydl-proto-websocket)'
+  if (protocol === 'graphql') return 'var(--ydl-proto-graphql)'
+  if (protocol === 'soap') return 'var(--ydl-proto-soap)'
+  if (protocol === 'grpc') return 'var(--ydl-proto-grpc)'
   return methodColor(row.method)
 }
 
@@ -658,9 +658,9 @@ function onDrop(
   gap: 8px;
   margin: 0 10px 6px;
   padding: 6px 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   background: var(--el-fill-color-light);
-  border-radius: var(--yd-radius);
+  border-radius: var(--ydl-radius);
 }
 
 .global-hint {
@@ -689,10 +689,10 @@ function onDrop(
   flex: none;
   min-width: 38px;
   padding: 0 5px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 700;
   line-height: 16px;
-  color: var(--yd-method-label);
+  color: var(--ydl-method-label);
   text-align: center;
   border-radius: 3px;
 }
@@ -700,7 +700,7 @@ function onDrop(
 .node-kind {
   flex: none;
   padding: 0 5px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 16px;
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color);
@@ -732,7 +732,7 @@ function onDrop(
   padding: 4px;
   background: var(--el-bg-color-overlay);
   border: 1px solid var(--el-border-color-light);
-  border-radius: var(--yd-radius);
+  border-radius: var(--ydl-radius);
   box-shadow: var(--el-box-shadow-light);
 }
 
@@ -741,7 +741,7 @@ function onDrop(
   width: 100%;
   padding: 6px 10px;
   font: inherit;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
   text-align: left;
   cursor: pointer;

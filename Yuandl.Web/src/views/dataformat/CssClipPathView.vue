@@ -884,7 +884,7 @@ async function copyOutput(): Promise<void> {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -943,7 +943,7 @@ async function copyOutput(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -992,7 +992,7 @@ async function copyOutput(): Promise<void> {
 .stage-hint {
   flex-shrink: 0;
   margin-top: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -1043,13 +1043,13 @@ async function copyOutput(): Promise<void> {
 }
 
 .section-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .section-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -1071,7 +1071,7 @@ async function copyOutput(): Promise<void> {
   padding: 4px 8px;
   border-radius: 6px;
   border: 1px solid var(--el-border-color-lighter);
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .point-index {
@@ -1082,7 +1082,7 @@ async function copyOutput(): Promise<void> {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
 }
@@ -1109,7 +1109,7 @@ async function copyOutput(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .field-label {
@@ -1130,7 +1130,7 @@ async function copyOutput(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -1138,7 +1138,7 @@ async function copyOutput(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

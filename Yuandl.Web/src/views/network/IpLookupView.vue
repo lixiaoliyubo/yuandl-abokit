@@ -256,12 +256,12 @@ onMounted(loadSelf)
 }
 
 .sources {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .dim {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -270,7 +270,7 @@ onMounted(loadSelf)
 }
 
 .big {
-  font-size: calc(var(--yd-font-base) + 8px);
+  font-size: calc(var(--ydl-font-base) + 8px);
   font-weight: 600;
 }
 

@@ -351,7 +351,7 @@ async function saveConfig(): Promise<void> {
 .columns {
   display: grid;
   grid-template-columns: minmax(360px, 5fr) minmax(0, 7fr);
-  gap: var(--yd-space-4);
+  gap: var(--ydl-space-4);
   min-height: 0;
   flex: 1;
 }
@@ -378,40 +378,40 @@ async function saveConfig(): Promise<void> {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   flex-wrap: wrap;
 }
 
 .tls-port {
-  margin-left: var(--yd-space-3);
+  margin-left: var(--ydl-space-3);
 }
 
 .detect-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
-  margin-top: var(--yd-space-3);
+  gap: var(--ydl-space-2);
+  margin-top: var(--ydl-space-3);
   flex-wrap: wrap;
 }
 
 .detect-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .result-alert {
-  margin-top: var(--yd-space-3);
+  margin-top: var(--ydl-space-3);
 }
 
 .validator-output {
-  margin: var(--yd-space-2) 0 0;
+  margin: var(--ydl-space-2) 0 0;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   white-space: pre-wrap;
   word-break: break-all;
   background: var(--el-fill-color-light);
   border-radius: 4px;
-  padding: var(--yd-space-2);
+  padding: var(--ydl-space-2);
   max-height: 160px;
   overflow: auto;
 }

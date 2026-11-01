@@ -669,7 +669,7 @@ onMounted(() => {
   padding: 4px 8px;
   border-radius: 4px;
   cursor: pointer;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .group-item:hover {
@@ -690,7 +690,7 @@ onMounted(() => {
 
 .group-count {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .group-ops {

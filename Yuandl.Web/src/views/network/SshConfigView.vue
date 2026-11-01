@@ -428,7 +428,7 @@ async function copyConnect(): Promise<void> {
     }
 
     .alias {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       font-weight: 600;
       color: var(--el-text-color-primary);
       overflow: hidden;
@@ -438,7 +438,7 @@ async function copyConnect(): Promise<void> {
 
     .target {
       font-family: Consolas, monospace;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -487,7 +487,7 @@ async function copyConnect(): Promise<void> {
   border-top: 1px solid var(--el-border-color-lighter);
 
   .global-title {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     margin-bottom: 8px;
   }
@@ -510,7 +510,7 @@ async function copyConnect(): Promise<void> {
   border-radius: 6px;
   border: 1px solid var(--el-color-warning-light-7);
   background: var(--el-color-warning-light-9);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.8;
   color: var(--el-color-warning);
 
@@ -536,7 +536,7 @@ async function copyConnect(): Promise<void> {
     border: 1px solid var(--el-border-color-lighter);
     background: var(--el-fill-color-lighter);
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.7;
     color: var(--el-text-color-primary);
     white-space: pre;
@@ -547,7 +547,7 @@ async function copyConnect(): Promise<void> {
 }
 
 .lb {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -555,13 +555,13 @@ async function copyConnect(): Promise<void> {
 .mono {
   :deep(.el-input__inner) {
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 
 .tip {
   margin-top: 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

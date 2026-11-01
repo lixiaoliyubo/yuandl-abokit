@@ -381,7 +381,7 @@ onMounted(() => {
 }
 
 .fav-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -447,7 +447,7 @@ onMounted(() => {
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .grid {
@@ -479,7 +479,7 @@ onMounted(() => {
 }
 
 .color-swatch-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   /* 英文态显示 WPF 名（如 LightGoldenrodYellow）比中文名长，截断而不是撑破色块 */

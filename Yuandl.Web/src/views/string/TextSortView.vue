@@ -583,7 +583,7 @@ const previewNote = computed(() => {
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -591,7 +591,7 @@ const previewNote = computed(() => {
 .option-hint {
   float: right;
   margin-left: 16px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -641,7 +641,7 @@ const previewNote = computed(() => {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -677,7 +677,7 @@ const previewNote = computed(() => {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -703,7 +703,7 @@ const previewNote = computed(() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -735,12 +735,12 @@ const previewNote = computed(() => {
 }
 
 .stat-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .stat-value {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--el-color-primary);
@@ -751,7 +751,7 @@ const previewNote = computed(() => {
 }
 
 .note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 
@@ -772,13 +772,13 @@ const previewNote = computed(() => {
 }
 
 .tool-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .tool-total {
   margin-left: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -796,7 +796,7 @@ const previewNote = computed(() => {
 
 .ratio-text {
   width: 46px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--el-text-color-secondary);

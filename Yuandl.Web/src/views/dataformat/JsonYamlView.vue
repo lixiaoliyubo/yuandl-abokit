@@ -319,7 +319,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }

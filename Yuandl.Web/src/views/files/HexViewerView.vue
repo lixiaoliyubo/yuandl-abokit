@@ -462,7 +462,7 @@ function formatSize(size: number): string {
 
 .lb {
   flex: 0 0 auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -480,7 +480,7 @@ function formatSize(size: number): string {
 }
 
 .file-path {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -492,13 +492,13 @@ function formatSize(size: number): string {
 }
 
 .file-size {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -524,7 +524,7 @@ function formatSize(size: number): string {
   overflow: auto;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
 }
 
 .hex-inner {
@@ -543,7 +543,7 @@ function formatSize(size: number): string {
   padding: 4px 12px;
   background: var(--el-fill-color-light);
   border-bottom: 1px solid var(--el-border-color-lighter);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -554,7 +554,7 @@ function formatSize(size: number): string {
   display: flex;
   gap: 16px;
   padding: 2px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 17px;
   white-space: pre;
   color: var(--el-text-color-primary);
@@ -595,7 +595,7 @@ function formatSize(size: number): string {
   align-items: center;
   justify-content: center;
   min-height: 300px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -607,7 +607,7 @@ function formatSize(size: number): string {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -615,7 +615,7 @@ function formatSize(size: number): string {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

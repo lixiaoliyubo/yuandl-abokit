@@ -179,7 +179,7 @@ const expiryText = computed(() => {
   flex-wrap: wrap;
 
   .meta {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -206,7 +206,7 @@ const expiryText = computed(() => {
   border-radius: 8px;
   background: var(--el-fill-color-light);
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-all;
@@ -216,7 +216,7 @@ const expiryText = computed(() => {
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .mt {
@@ -224,7 +224,7 @@ const expiryText = computed(() => {
 }
 
 .tips {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

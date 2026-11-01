@@ -270,7 +270,7 @@ function outputTitle(format: SourceFormat): string {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -285,7 +285,7 @@ function outputTitle(format: SourceFormat): string {
 
 .lb {
   flex: 0 0 88px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -316,7 +316,7 @@ function outputTitle(format: SourceFormat): string {
   align-items: center;
   justify-content: center;
   min-height: 160px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -328,7 +328,7 @@ function outputTitle(format: SourceFormat): string {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -336,7 +336,7 @@ function outputTitle(format: SourceFormat): string {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

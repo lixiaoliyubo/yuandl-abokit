@@ -576,13 +576,13 @@ onUnmounted(() => {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .panel-subtitle {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -610,13 +610,13 @@ onUnmounted(() => {
 }
 
 .env-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .env-value {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
 }
 
@@ -627,7 +627,7 @@ onUnmounted(() => {
 }
 
 .section-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -650,12 +650,12 @@ onUnmounted(() => {
 }
 
 .field-error {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-warning);
 }
 
 .field-path {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   word-break: break-all;
 }
@@ -667,7 +667,7 @@ onUnmounted(() => {
 }
 
 .switch-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -688,7 +688,7 @@ onUnmounted(() => {
 }
 
 .section-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -718,9 +718,9 @@ onUnmounted(() => {
   padding: 10px 12px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  background: var(--yd-surface);
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  background: var(--ydl-surface);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -760,7 +760,7 @@ onUnmounted(() => {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -768,7 +768,7 @@ onUnmounted(() => {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

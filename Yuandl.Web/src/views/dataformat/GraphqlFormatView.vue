@@ -468,19 +468,19 @@ query { user { ...F posts { ...F } } }`,
   flex-wrap: wrap;
 }
 .head .title {
-  font-size: var(--yd-font-md);
-  font-weight: var(--yd-weight-semibold);
+  font-size: var(--ydl-font-md);
+  font-weight: var(--ydl-weight-semibold);
   color: var(--el-text-color-primary);
 }
 .head .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 .grow {
   flex: 1;
 }
 .mono {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
 }
 .bar {
   display: flex;
@@ -525,7 +525,7 @@ query { user { ...F posts { ...F } } }`,
   align-items: center;
   justify-content: space-between;
   margin-bottom: 6px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 .info {
@@ -541,15 +541,15 @@ query { user { ...F posts { ...F } } }`,
   flex-wrap: wrap;
 }
 .ib-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   min-width: 70px;
 }
 .tag {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
 }
 .alias-count {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 .cheat {
@@ -566,13 +566,13 @@ query { user { ...F posts { ...F } } }`,
   padding: 10px;
 }
 .ci-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   margin-bottom: 6px;
 }
 .ci-code {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-primary);
   white-space: pre-wrap;

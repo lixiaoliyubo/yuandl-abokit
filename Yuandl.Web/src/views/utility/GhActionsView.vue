@@ -534,15 +534,15 @@ async function saveYaml(): Promise<void> {
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .path {
   overflow: hidden;
-  font-family: var(--yd-font-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, monospace);
+  font-size: var(--ydl-font-xs);
   font-weight: 400;
   color: var(--el-text-color-secondary);
   text-overflow: ellipsis;
@@ -559,7 +559,7 @@ async function saveYaml(): Promise<void> {
   margin-top: 4px;
   padding-top: 10px;
   border-top: 1px solid var(--el-border-color-lighter);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -577,7 +577,7 @@ async function saveYaml(): Promise<void> {
 
 .lb {
   flex: 0 0 92px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -601,7 +601,7 @@ async function saveYaml(): Promise<void> {
 
 .hint {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -624,8 +624,8 @@ async function saveYaml(): Promise<void> {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 4px;
   background: var(--el-fill-color-light);
-  font-family: var(--yd-font-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, monospace);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -646,7 +646,7 @@ async function saveYaml(): Promise<void> {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -687,7 +687,7 @@ async function saveYaml(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -695,7 +695,7 @@ async function saveYaml(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

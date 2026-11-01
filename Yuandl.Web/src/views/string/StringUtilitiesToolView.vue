@@ -236,7 +236,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 
 .sort-heading {
   margin: 12px 0 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -279,7 +279,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
     min-height: 0;
     padding: 12px;
     font-family: var(--el-font-family);
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
     line-height: 1.6;
     color: var(--el-text-color-primary);
   }
@@ -296,7 +296,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 }
 
 .stats-title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   margin-bottom: 6px;
 }
@@ -305,7 +305,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 2px 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .stats-grid .label {
@@ -328,7 +328,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
     height: 100%;
     min-height: 0;
     padding: 6px 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.5;
     font-family: var(--el-font-family);
     color: var(--el-text-color-primary);

@@ -48,20 +48,23 @@ watch(
 </template>
 
 <style scoped lang="scss">
+// 🔴 不画自己的背景（用户 2026-11-01）：原先写死 `--ydl-term-bg`（深色终端底），
+//    但这套 token 只在 light / dark / custom 三套主题里登记，jinqiu 主题下取值失败 ——
+//    表现为「换主题了这块底色不跟着变」，且深色底放在浅色卡片里也很突兀。
+//    现在直接透出所在容器的背景，四套主题天然一致；文字色仍走 term token。
 .debug-console {
   height: 100%;
   min-height: 0;
   overflow: auto;
   padding: 10px 12px;
   border-radius: var(--el-border-radius-base);
-  background: var(--yd-term-bg);
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
 .empty {
-  color: var(--yd-term-empty);
+  color: var(--ydl-term-empty, var(--el-text-color-placeholder));
 }
 
 .line {
@@ -73,20 +76,21 @@ watch(
 
 .time {
   flex: 0 0 auto;
-  color: var(--yd-term-time);
+  color: var(--ydl-term-time, var(--el-text-color-secondary));
 }
 
 .sep {
   flex: 0 0 auto;
-  color: var(--yd-term-sep);
+  color: var(--ydl-term-sep, var(--el-text-color-secondary));
 }
 
 .text {
   flex: 1 1 auto;
-  color: var(--yd-term-text);
+  color: var(--ydl-term-text, var(--el-text-color-primary));
 }
 
 .text.error {
-  color: var(--yd-term-error);
+  // 兜底：jinqiu 主题未登记 --ydl-term-error，退回 EP 危险色（四主题都有值）
+  color: var(--ydl-term-error, var(--el-color-danger));
 }
 </style>

@@ -439,7 +439,7 @@ async function reveal(path: string): Promise<void> {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -448,7 +448,7 @@ async function reveal(path: string): Promise<void> {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -461,25 +461,25 @@ async function reveal(path: string): Promise<void> {
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   min-height: 0;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -506,28 +506,28 @@ async function reveal(path: string): Promise<void> {
 .info-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .result-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
-  margin-top: var(--yd-space-1);
+  gap: var(--ydl-space-2);
+  margin-top: var(--ydl-space-1);
 }
 
 .result-box {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  padding: var(--yd-space-2);
+  padding: var(--ydl-space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .section-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -542,8 +542,8 @@ async function reveal(path: string): Promise<void> {
 .file-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
-  padding: 4px var(--yd-space-2);
+  gap: var(--ydl-space-2);
+  padding: 4px var(--ydl-space-2);
   border-bottom: 1px solid var(--el-border-color-lighter);
 
   &:last-child {
@@ -554,7 +554,7 @@ async function reveal(path: string): Promise<void> {
 .file-index {
   width: 28px;
   color: var(--el-text-color-placeholder);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .file-name {
@@ -567,12 +567,12 @@ async function reveal(path: string): Promise<void> {
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .empty {
-  margin: var(--yd-space-6) auto;
+  margin: var(--ydl-space-6) auto;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 </style>

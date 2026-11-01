@@ -316,7 +316,7 @@ async function saveCurrent(): Promise<void> {
 
 .count {
   margin-left: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -327,7 +327,7 @@ async function saveCurrent(): Promise<void> {
 .issue-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -355,8 +355,8 @@ async function saveCurrent(): Promise<void> {
 .override-label {
   width: 84px;
   flex-shrink: 0;
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -399,8 +399,8 @@ async function saveCurrent(): Promise<void> {
 }
 
 .tab-label {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
 }
 
 .code-head {
@@ -411,7 +411,7 @@ async function saveCurrent(): Promise<void> {
 }
 
 .note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -430,8 +430,8 @@ async function saveCurrent(): Promise<void> {
   border-radius: 8px;
   border: 1px solid var(--el-border-color-lighter);
   background: var(--el-fill-color-lighter);
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-primary);
   white-space: pre;
@@ -446,7 +446,7 @@ async function saveCurrent(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -454,7 +454,7 @@ async function saveCurrent(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

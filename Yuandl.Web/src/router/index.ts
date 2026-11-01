@@ -1259,7 +1259,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'debuggingSshConfig', icon: 'Connection' },
   },
   {
-    // CSS 变量管理：透视本应用当前主题全部 --el-*/--yd-* 变量，色块预览一键复制
+    // CSS 变量管理：透视本应用当前主题全部 --el-*/--ydl-* 变量，色块预览一键复制
     path: '/utility/css-vars',
     name: 'utility-css-vars',
     component: () => import('@/views/common/CssVarsView.vue'),

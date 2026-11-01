@@ -573,7 +573,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -621,12 +621,12 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .api-title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
 .overview-meta {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -649,13 +649,13 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .row-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .note-list {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -710,7 +710,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   gap: 8px;
   align-items: center;
   padding: 6px 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   border-radius: 4px;
   cursor: pointer;
 
@@ -730,7 +730,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .op-method {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 700;
 }
 
@@ -742,7 +742,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .op-empty {
   padding: 24px 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
 }
@@ -755,7 +755,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .detail-method {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 700;
 }
 
@@ -764,7 +764,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   min-width: 0;
   overflow: hidden;
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -777,12 +777,12 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .sum-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
 .sum-desc {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
   white-space: pre-wrap;
@@ -796,7 +796,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .sum-opid {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -815,7 +815,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .param-name {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .required-mark {
@@ -824,7 +824,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .cell-desc {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -837,12 +837,12 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .body-type {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .body-desc {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -872,7 +872,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -880,7 +880,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .response-type {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -893,7 +893,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 }
 
 .curl-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }
@@ -923,7 +923,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .schema-summary {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -946,7 +946,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
 
 .empty-hint {
   max-width: 560px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-placeholder);
   text-align: center;

@@ -398,12 +398,12 @@ async function copyBulk(alg: string) {
 
 .mono {
   font-family: Consolas, "Courier New", monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .dim {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .ml {
@@ -443,7 +443,7 @@ async function copyBulk(alg: string) {
   margin-bottom: 10px;
 
   .err-line {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 </style>

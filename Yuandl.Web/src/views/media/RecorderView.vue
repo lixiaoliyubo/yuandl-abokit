@@ -977,7 +977,7 @@ onUnmounted(() => {
 
 .field-label {
   margin-bottom: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1036,7 +1036,7 @@ onUnmounted(() => {
 
 .done-title {
   margin: 0;
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
@@ -1050,7 +1050,7 @@ onUnmounted(() => {
 
 .muted {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 </style>
 

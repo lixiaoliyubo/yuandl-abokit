@@ -2110,7 +2110,7 @@ async function flushSidePanelSave(): Promise<void> {
   }
 
   &__tabs-empty {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
   }
 
@@ -2121,7 +2121,7 @@ async function flushSidePanelSave(): Promise<void> {
     flex: none;
     max-width: 200px;
     padding: 6px 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-regular);
     cursor: pointer;
     border-radius: 6px 6px 0 0;
@@ -2139,7 +2139,7 @@ async function flushSidePanelSave(): Promise<void> {
   }
 
   &__tab-method {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-weight: 700;
     letter-spacing: 0.3px;
   }
@@ -2160,7 +2160,7 @@ async function flushSidePanelSave(): Promise<void> {
 
   &__tab-close {
     flex: none;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
     border-radius: 3px;
 
@@ -2173,7 +2173,7 @@ async function flushSidePanelSave(): Promise<void> {
   &__tab-add {
     flex: none;
     margin-left: 4px;
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
     color: var(--el-text-color-secondary);
     cursor: pointer;
     border-radius: 4px;
@@ -2193,7 +2193,7 @@ async function flushSidePanelSave(): Promise<void> {
 
   &__tool {
     padding: 5px;
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
     color: var(--el-text-color-secondary);
     cursor: pointer;
     border-radius: 4px;
@@ -2268,7 +2268,7 @@ async function flushSidePanelSave(): Promise<void> {
     min-height: 28px;
     margin-top: 4px;
     padding: 4px 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     border-top: 1px solid var(--el-border-color-lighter);
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color-light);
@@ -2316,7 +2316,7 @@ async function flushSidePanelSave(): Promise<void> {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     padding-bottom: 6px;
     flex: none;
   }
@@ -2328,8 +2328,8 @@ async function flushSidePanelSave(): Promise<void> {
     background: var(--el-text-color-placeholder);
 
     &.is-on {
-      background: var(--yd-status-ok);
-      box-shadow: 0 0 0 3px var(--yd-status-ok-bg);
+      background: var(--ydl-status-ok);
+      box-shadow: 0 0 0 3px var(--ydl-status-ok-bg);
     }
   }
 
@@ -2351,14 +2351,14 @@ async function flushSidePanelSave(): Promise<void> {
     align-items: baseline;
     gap: 8px;
     padding: 2px 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
 
     &.is-out .wsconsole__dir {
       color: var(--el-color-primary);
     }
 
     &.is-in .wsconsole__dir {
-      color: var(--yd-status-ok);
+      color: var(--ydl-status-ok);
     }
 
     &.is-system .wsconsole__text {
@@ -2370,7 +2370,7 @@ async function flushSidePanelSave(): Promise<void> {
   &__dir {
     flex: none;
     width: 52px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -2383,7 +2383,7 @@ async function flushSidePanelSave(): Promise<void> {
 
   &__tag {
     flex: none;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     padding: 0 4px;
     border-radius: 3px;
     background: var(--el-fill-color);
@@ -2392,7 +2392,7 @@ async function flushSidePanelSave(): Promise<void> {
 
   &__time {
     flex: none;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
   }
 

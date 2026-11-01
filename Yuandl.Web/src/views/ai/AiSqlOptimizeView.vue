@@ -222,25 +222,25 @@ function severityLabel(severity: string): string {
 }
 
 .schema-head {
-  margin: var(--yd-space-3) 0 var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  margin: var(--ydl-space-3) 0 var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .result {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .summary {
   display: flex;
-  gap: var(--yd-space-2);
-  padding: var(--yd-space-2) var(--yd-space-3);
+  gap: var(--ydl-space-2);
+  padding: var(--ydl-space-2) var(--ydl-space-3);
   border-left: 2px solid var(--el-color-primary-light-5);
-  background: var(--yd-surface);
+  background: var(--ydl-surface);
   border-radius: 4px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-regular);
   line-height: 1.6;
 }
@@ -254,17 +254,17 @@ function severityLabel(severity: string): string {
 .block {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .block-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .muted {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -272,7 +272,7 @@ function severityLabel(severity: string): string {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: var(--yd-space-3);
+  padding: var(--ydl-space-3);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
   background: var(--el-bg-color);
@@ -281,18 +281,18 @@ function severityLabel(severity: string): string {
 .issue-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .issue-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .line {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   line-height: 1.65;
   color: var(--el-text-color-regular);
   white-space: pre-wrap;
@@ -312,17 +312,17 @@ function severityLabel(severity: string): string {
 .sql-head {
   display: flex;
   justify-content: flex-end;
-  padding: 2px var(--yd-space-2);
+  padding: 2px var(--ydl-space-2);
   background: var(--el-fill-color-light);
 }
 
 .sql {
   margin: 0;
-  padding: var(--yd-space-2);
+  padding: var(--ydl-space-2);
   max-height: 300px;
   overflow: auto;
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   white-space: pre;
   color: var(--el-text-color-regular);
@@ -333,14 +333,14 @@ function severityLabel(severity: string): string {
 }
 
 .mono {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
 }
 
 .tail-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   line-height: 1.7;
   color: var(--el-text-color-regular);
 }

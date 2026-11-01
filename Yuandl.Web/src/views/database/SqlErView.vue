@@ -462,7 +462,7 @@ async function copyMermaid(): Promise<void> {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -471,7 +471,7 @@ async function copyMermaid(): Promise<void> {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -480,7 +480,7 @@ async function copyMermaid(): Promise<void> {
 .toolbar-actions {
   margin-left: auto;
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .layout {
@@ -488,14 +488,14 @@ async function copyMermaid(): Promise<void> {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .pane {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .pane-head {
@@ -508,12 +508,12 @@ async function copyMermaid(): Promise<void> {
     flex-shrink: 0;
     flex-wrap: nowrap;
   }
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   min-height: 28px;
 }
 
 .pane-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -521,12 +521,12 @@ async function copyMermaid(): Promise<void> {
 .pane-actions {
   margin-left: auto;
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .stat {
   margin-left: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -553,7 +553,7 @@ async function copyMermaid(): Promise<void> {
 
 .diagram {
   margin: auto;
-  padding: var(--yd-space-4);
+  padding: var(--ydl-space-4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -584,39 +584,39 @@ async function copyMermaid(): Promise<void> {
 }
 
 .inner-table {
-  padding: 0 var(--yd-space-3);
+  padding: 0 var(--ydl-space-3);
 }
 
 .flag-tag {
-  margin-right: var(--yd-space-1);
+  margin-right: var(--ydl-space-1);
 }
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .error-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-danger);
 }
 
 .warnings {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  padding: var(--yd-space-2);
+  padding: var(--ydl-space-2);
   background: var(--el-fill-color-lighter);
 }
 
 .warnings-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-color-warning);
   margin-bottom: 4px;
 }
 
 .warning-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   line-height: 1.6;
 }
@@ -624,7 +624,7 @@ async function copyMermaid(): Promise<void> {
 .empty {
   margin: auto;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 @media (max-width: 1180px) {

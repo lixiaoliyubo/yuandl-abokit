@@ -419,7 +419,7 @@ async function copy(text: string): Promise<void> {
   height: 100%;
   min-height: 260px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 .placeholder-icon {
@@ -469,7 +469,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .card-title {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -496,13 +496,13 @@ async function copy(text: string): Promise<void> {
 }
 
 .stat-value {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .stat-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -512,7 +512,7 @@ async function copy(text: string): Promise<void> {
   border-radius: 6px;
   background: var(--el-color-warning-light-9);
   color: var(--el-color-warning);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .kv-list {
@@ -525,7 +525,7 @@ async function copy(text: string): Promise<void> {
   align-items: baseline;
   gap: 8px;
   padding: 4px 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   & + .kv {
     border-top: 1px solid var(--el-border-color-extra-light);
@@ -562,7 +562,7 @@ async function copy(text: string): Promise<void> {
   justify-content: space-between;
   gap: 8px;
   padding: 3px 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   & + .ref-row {
     border-top: 1px solid var(--el-border-color-extra-light);
@@ -613,7 +613,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .ns-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -645,7 +645,7 @@ async function copy(text: string): Promise<void> {
 
 .vis-tag {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -653,7 +653,7 @@ async function copy(text: string): Promise<void> {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
   cursor: pointer;
 
@@ -665,13 +665,13 @@ async function copy(text: string): Promise<void> {
 .members {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .type-base {
   margin-top: 2px;
   padding-left: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   word-break: break-all;
 }
 
@@ -688,7 +688,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .nested-name {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   cursor: pointer;
 
@@ -700,12 +700,12 @@ async function copy(text: string): Promise<void> {
 .empty-hint {
   padding: 18px 12px;
   text-align: center;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .mono {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
 }
 
 .dim {

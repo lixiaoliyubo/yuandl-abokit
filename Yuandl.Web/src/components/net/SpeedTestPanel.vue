@@ -575,7 +575,7 @@ const METRIC_CARDS = computed(() => [
 /* 盘面文字一律走主题 token：浅色主题下是深字、深色主题自动变浅字 */
 .dial-value {
   /* 圆盘缩到 202px 后字号同比收：38 → 27，否则数字会把弧线挤满 */
-  font-size: calc(var(--yd-font-base) + 13px);
+  font-size: calc(var(--ydl-font-base) + 13px);
   font-weight: 700;
   line-height: 1.1;
   color: var(--el-text-color-primary);
@@ -583,13 +583,13 @@ const METRIC_CARDS = computed(() => [
 }
 
 .dial-unit {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .dial-phase {
   margin-top: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -617,12 +617,12 @@ const METRIC_CARDS = computed(() => [
 }
 
 .metric-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .metric-value {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
 
   &.is-primary {
@@ -655,7 +655,7 @@ const METRIC_CARDS = computed(() => [
 .history-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   th,
   td {

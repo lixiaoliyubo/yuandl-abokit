@@ -252,7 +252,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .lb {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -267,7 +267,7 @@ async function copy(text: string): Promise<void> {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     cursor: pointer;
 
     &:hover {
@@ -301,7 +301,7 @@ async function copy(text: string): Promise<void> {
     right: 10px;
     bottom: 10px;
     padding: 2px 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     border-radius: 6px;
     background: var(--el-bg-color);
     color: var(--el-text-color-secondary);
@@ -323,7 +323,7 @@ async function copy(text: string): Promise<void> {
     .pos {
       width: 42px;
       text-align: right;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
     }
   }
@@ -336,7 +336,7 @@ async function copy(text: string): Promise<void> {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     margin-bottom: 4px;
   }
@@ -347,7 +347,7 @@ async function copy(text: string): Promise<void> {
     border-radius: 8px;
     background: var(--el-fill-color-light);
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
     word-break: break-all;
     white-space: pre-wrap;
@@ -356,11 +356,11 @@ async function copy(text: string): Promise<void> {
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .tip {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

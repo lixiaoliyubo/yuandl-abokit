@@ -270,7 +270,7 @@ function applyResult(): void {
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -280,7 +280,7 @@ function applyResult(): void {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }
@@ -316,7 +316,7 @@ function applyResult(): void {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -346,13 +346,13 @@ function applyResult(): void {
 
 .note-title {
   margin-bottom: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .note-item {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -365,14 +365,14 @@ function applyResult(): void {
 }
 
 .note-empty {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .warn-block {
   flex-shrink: 0;
   padding: 6px 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-color-warning);
   background: var(--el-color-warning-light-9);
@@ -385,7 +385,7 @@ function applyResult(): void {
 
 .mongo-hint {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-placeholder);
 }

@@ -278,7 +278,7 @@ function copyAll(): void {
 
 .bar-label {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -303,7 +303,7 @@ function copyAll(): void {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
@@ -353,7 +353,7 @@ function copyAll(): void {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -374,7 +374,7 @@ function copyAll(): void {
   justify-content: space-between;
   gap: 6px;
   padding: 7px 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
   border-radius: 5px;
 
@@ -417,7 +417,7 @@ function copyAll(): void {
   padding: 4px 10px;
 
   :deep(.el-alert__title) {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.5;
   }
 }

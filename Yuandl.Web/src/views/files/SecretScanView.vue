@@ -406,7 +406,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .header-card {
@@ -415,15 +415,15 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    gap: var(--ydl-space-2);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -432,7 +432,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -442,7 +442,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .path-input {
@@ -452,12 +452,12 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 .advanced {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .adv-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -477,13 +477,13 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
   align-items: center;
   justify-content: center;
   color: var(--el-text-color-placeholder);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   align-items: start;
 }
 
@@ -495,14 +495,14 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
+    gap: var(--ydl-space-2);
   }
 }
 
 .card-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
@@ -515,7 +515,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 }
 
 .sev-filter {
-  margin-left: var(--yd-space-2);
+  margin-left: var(--ydl-space-2);
 }
 
 .key-input {
@@ -524,8 +524,8 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 
 .kv {
   display: flex;
-  gap: var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  gap: var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
   align-items: baseline;
   min-width: 0;
 }
@@ -549,7 +549,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .clickable {
@@ -563,7 +563,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .stat {
@@ -582,12 +582,12 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 }
 
 .stat-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .advice {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   line-height: 1.7;
 
@@ -601,12 +601,12 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .empty-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -619,8 +619,8 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
 .rule-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  gap: var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
 }
 
 .rule-tag {

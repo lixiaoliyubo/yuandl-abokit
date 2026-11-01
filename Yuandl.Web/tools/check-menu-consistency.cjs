@@ -40,6 +40,13 @@ const ROUTE_WHITELIST = new Set([
   "/encoding/jwt-verify",
   "/management/font-scale",
   "/utility/mime",
+  // 2026-11-01 用户要求从侧边菜单移出的三页，路由保留（收藏 / 卡片 / 直达仍可用）：
+  //   /settings         → 入口改为窗口右上角齿轮（TitleBar.vue）
+  //   /bridge           → 宿主桥接自检，仅调试直达
+  //   /utility/css-vars → CSS 变量管理，仅调试直达
+  "/settings",
+  "/bridge",
+  "/utility/css-vars",
 ]);
 
 const CJK = /[\u4e00-\u9fff]/;

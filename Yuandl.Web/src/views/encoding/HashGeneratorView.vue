@@ -488,7 +488,7 @@ function formatSize(bytes: number): string {
 }
 
 .field-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -511,7 +511,7 @@ function formatSize(bytes: number): string {
 .alg-label {
   width: 70px;
   flex: none;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -521,7 +521,7 @@ function formatSize(bytes: number): string {
 
 .alg-value :deep(input) {
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 /* -------- 对比表模式 -------- */
@@ -570,7 +570,7 @@ function formatSize(bytes: number): string {
   gap: 10px;
   align-items: center;
   padding: 7px 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
 }
 
@@ -584,13 +584,13 @@ function formatSize(bytes: number): string {
 }
 
 .row-value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
 }
 
 .row-len {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   text-align: right;
 }
@@ -606,7 +606,7 @@ function formatSize(bytes: number): string {
   grid-template-columns: 56px 76px minmax(0, 1fr);
   gap: 10px;
   align-items: center;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .check-alg {
@@ -619,7 +619,7 @@ function formatSize(bytes: number): string {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }

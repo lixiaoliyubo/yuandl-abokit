@@ -389,13 +389,13 @@ async function saveOutput(): Promise<void> {
 }
 
 .option-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .option-hint {
   margin-top: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -439,7 +439,7 @@ async function saveOutput(): Promise<void> {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -459,8 +459,8 @@ async function saveOutput(): Promise<void> {
   padding: 14px;
   border: 1px dashed var(--el-border-color);
   border-radius: 6px;
-  background: var(--yd-surface);
-  font-size: var(--yd-font-xs);
+  background: var(--ydl-surface);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   transition: border-color 0.15s;
 }
@@ -470,7 +470,7 @@ async function saveOutput(): Promise<void> {
 }
 
 .dropzone-icon {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   color: var(--el-text-color-placeholder);
 }
 
@@ -481,7 +481,7 @@ async function saveOutput(): Promise<void> {
 
 .row-note {
   margin-left: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -499,7 +499,7 @@ async function saveOutput(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -507,7 +507,7 @@ async function saveOutput(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

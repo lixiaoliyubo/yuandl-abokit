@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
 }
 
 .block-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -419,7 +419,7 @@ onBeforeUnmount(() => {
 }
 
 .row-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -439,7 +439,7 @@ onBeforeUnmount(() => {
 
 .slider-value {
   width: 46px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-secondary);
 }
@@ -485,7 +485,7 @@ onBeforeUnmount(() => {
 .font-name {
   flex-shrink: 0;
   width: 200px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -538,7 +538,7 @@ onBeforeUnmount(() => {
 .ruler {
   display: flex;
   width: calc(22px * v-bind(ZOOM_GRID) + 5px);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   text-align: center;
   user-select: none;
@@ -549,7 +549,7 @@ onBeforeUnmount(() => {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

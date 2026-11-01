@@ -634,13 +634,13 @@ async function copyCss(): Promise<void> {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .section-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -676,7 +676,7 @@ async function copyCss(): Promise<void> {
 }
 
 .stage-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -740,7 +740,7 @@ async function copyCss(): Promise<void> {
 }
 
 .preset-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -753,7 +753,7 @@ async function copyCss(): Promise<void> {
     height: 34px;
     padding: 0 2px;
     border-bottom: none;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-weight: 600;
     color: var(--el-text-color-regular);
   }
@@ -779,7 +779,7 @@ async function copyCss(): Promise<void> {
   justify-content: space-between;
   gap: 8px;
   padding-right: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -794,7 +794,7 @@ async function copyCss(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .field-label {

@@ -77,11 +77,11 @@ function textOf(key: string | number): string {
   &--small {
     .keys__item {
       margin: 0 3px;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
     }
 
     .keys__glyph {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
     }
 
     .keys__win {
@@ -101,14 +101,14 @@ function textOf(key: string | number): string {
       padding: 0 10px;
       color: var(--el-color-white);
       font-weight: 600;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       background: var(--el-color-primary);
       border: 1px solid var(--el-border-color);
       border-radius: 4px;
     }
 
     .keys__glyph {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
     }
 
     .keys__win {

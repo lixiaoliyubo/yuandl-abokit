@@ -527,7 +527,7 @@ function clearTrace(): void {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .header-card {
@@ -536,15 +536,15 @@ function clearTrace(): void {
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    gap: var(--ydl-space-2);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -553,7 +553,7 @@ function clearTrace(): void {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -563,7 +563,7 @@ function clearTrace(): void {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .top-select {
@@ -573,12 +573,12 @@ function clearTrace(): void {
 .sources {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .source-empty {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -631,12 +631,12 @@ function clearTrace(): void {
 .advanced {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .adv-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -660,27 +660,27 @@ function clearTrace(): void {
   align-items: center;
   justify-content: center;
   color: var(--el-text-color-placeholder);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .panel {
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
+    gap: var(--ydl-space-2);
   }
 }
 
 .card-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
@@ -700,20 +700,20 @@ function clearTrace(): void {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: var(--yd-space-2) 0 0;
+  padding: var(--ydl-space-2) 0 0;
 }
 
 .lane {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   min-width: 0;
 }
 
 .lane-label {
   flex: none;
   width: 150px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -757,13 +757,13 @@ function clearTrace(): void {
 .axis-ticks {
   position: relative;
   height: 16px;
-  margin-left: calc(150px + var(--yd-space-2));
+  margin-left: calc(150px + var(--ydl-space-2));
 }
 
 .tick {
   position: absolute;
   top: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   transform: translateX(-50%);
   font-family: var(--el-font-family-mono, monospace);
@@ -784,7 +784,7 @@ function clearTrace(): void {
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .muted {
@@ -804,12 +804,12 @@ function clearTrace(): void {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .empty-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -823,7 +823,7 @@ function clearTrace(): void {
   }
 
   .axis-ticks {
-    margin-left: calc(100px + var(--yd-space-2));
+    margin-left: calc(100px + var(--ydl-space-2));
   }
 }
 </style>

@@ -295,7 +295,7 @@ function clearAll(): void {
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }
@@ -359,7 +359,7 @@ function clearAll(): void {
 
   &__more {
     padding: 4px 8px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }

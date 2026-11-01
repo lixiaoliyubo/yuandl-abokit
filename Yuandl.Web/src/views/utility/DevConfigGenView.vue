@@ -334,13 +334,13 @@ async function save(): Promise<void> {
 
 .section-title {
   margin-bottom: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -368,14 +368,14 @@ async function save(): Promise<void> {
   margin-top: 6px;
 
   :deep(.el-textarea__inner) {
-    font-family: var(--yd-font-mono);
-    font-size: var(--yd-font-xs);
+    font-family: var(--ydl-font-mono);
+    font-size: var(--ydl-font-xs);
   }
 }
 
 .hint {
   margin-top: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -418,7 +418,7 @@ async function save(): Promise<void> {
 }
 
 .out-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -436,7 +436,7 @@ async function save(): Promise<void> {
 .issue-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -462,7 +462,7 @@ async function save(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -470,7 +470,7 @@ async function save(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

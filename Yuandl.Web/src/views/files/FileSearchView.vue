@@ -441,7 +441,7 @@ usePageTask({
 }
 
 .sub-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -463,7 +463,7 @@ usePageTask({
 
 .status {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .filter-panel {
@@ -498,7 +498,7 @@ usePageTask({
 
 .filter-value {
   flex: 1;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

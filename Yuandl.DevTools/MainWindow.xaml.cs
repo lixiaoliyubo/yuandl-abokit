@@ -11,6 +11,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shell;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
+using Yuandl.Common.Bridge;
 using Yuandl.DevTools.Bridge;
 using Yuandl.Platform.Interop;
 using Yuandl.Platform.Models;
@@ -340,6 +341,89 @@ public partial class MainWindow : Window, IShellWindowActions
     {
         _exitRequested = true;
         Close();
+    }
+
+    /// <summary>
+    /// 内容首帧就绪（导航完成，或已降级到错误兜底页）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 只触发一次：启动加载动画（<see cref="StartupSplash"/>）靠它收尾，
+    ///    而导航可能因为页面内跳转、失败重试再次触发 <c>NavigationCompleted</c> ——
+    ///    重复触发会让"关动画"这件事在几百毫秒后又跑一遍。
+    /// </remarks>
+    public event EventHandler? ContentReady;
+
+    private bool _contentReadyRaised;
+
+    /// <summary>
+    /// 内容是否已经就绪（导航完成或降级到错误页）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 供启动流程做「先注册后触发」的时序兜底：本地产物加载极快时，
+    ///    <see cref="ContentReady"/> 可能在订阅之前就已经触发过。
+    /// </remarks>
+    internal bool IsContentReady => _contentReadyRaised;
+
+    /// <summary>
+    /// 把窗口显示在**屏幕外**（启动加载动画期间）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 为什么不用 <c>Opacity=0</c> 或 <c>Visibility.Hidden</c>：WebView2 是 HWND 子窗口，
+    /// 不受 WPF 透明度影响（空域问题），而隐藏的宿主会让首帧渲染停摆 ——
+    /// 加载动画结束后用户面对的仍是一块没画完的界面。
+    /// </para>
+    /// <para>
+    /// 挪到屏幕外则两全：窗口处于"可见"状态（WebView2 正常初始化、合成、渲染），
+    /// 只是用户看不到。内容就绪后再由 <see cref="RevealFromStartup"/> 摆回屏幕中央。
+    /// </para>
+    /// </remarks>
+    internal void MoveOffscreenForStartup()
+    {
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = SystemParameters.VirtualScreenLeft - Width - 200;
+        Top = SystemParameters.VirtualScreenTop;
+    }
+
+    /// <summary>
+    /// 启动加载动画结束：把窗口摆回屏幕中央并置前。
+    /// </summary>
+    /// <remarks>
+    /// 位置按<see cref="SystemParameters.WorkArea"/>手算（等价于 XAML 里的 CenterScreen）——
+    /// <c>WindowStartupLocation</c> 只在首次 Show 时生效，之后改了也不重排。
+    /// </remarks>
+    internal void RevealFromStartup()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            Rect area = SystemParameters.WorkArea;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = area.Left + ((area.Width - Width) / 2);
+            Top = area.Top + ((area.Height - Height) / 2);
+
+            // 被挪到屏幕外的窗口可能处于最小化态（用户在此期间按了热键等）
+            if (WindowState == WindowState.Minimized)
+            {
+                WindowState = WindowState.Normal;
+            }
+
+            ShowInTaskbar = true;
+            Activate();
+        });
+    }
+
+    /// <summary>
+    /// 标记内容已就绪并通知订阅方（幂等）。
+    /// </summary>
+    private void RaiseContentReady()
+    {
+        if (_contentReadyRaised)
+        {
+            return;
+        }
+
+        _contentReadyRaised = true;
+        ContentReady?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -1021,6 +1105,309 @@ public partial class MainWindow : Window, IShellWindowActions
     }
 
     /// <summary>
+    /// 处理前端的开发者工具请求：开窗口，带坐标时再定位到该处的元素。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 <b>为什么要定位</b>（用户 2026-11-01）：在 Edge 里右键「检查」会直接跳到
+    /// Elements 面板并选中那个元素；本应用原先只是把 DevTools 窗口打开、停在
+    /// 上次的位置，排查时还得自己在 Elements 树里翻 —— 右键菜单语义等于废掉一半。
+    /// </para>
+    /// <para>
+    /// 坐标缺省（F12 / Ctrl+Shift+I 入口）时**不抢选中态**：快捷键的语义是"打开面板"，
+    /// 顺手改掉用户正在看的节点会让断点/改动失去参照。
+    /// </para>
+    /// </remarks>
+    private async void HandleDevToolsRequest(HostMessage message)
+    {
+        OpenDevTools();
+
+        DevToolsRequestPayload? payload = HostEventHub.PayloadAs<DevToolsRequestPayload>(message);
+        if (payload?.X is not double x || payload.Y is not double y)
+        {
+            return;
+        }
+
+        try
+        {
+            await InspectElementAtAsync(x, y);
+        }
+        catch (Exception ex)
+        {
+            // 定位失败不影响 DevTools 已经打开这件事，静默降级为"只开窗口"
+            StartupDiagnostics.Write($"[DevTools] 定位元素失败：{ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 让开发者工具定位到视口坐标 (x, y) 处的元素（Elements 面板选中并滚动到该节点）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 <b>关键结论（2026-11-01 实测）</b>：WebView2 的 DevTools 前端**没有**实现
+    /// <c>InspectorFrontendHost.inspectElement</c>（Edge 浏览器右键「检查」的底层通路），
+    /// 而且各 CDP 会话相互隔离 —— 从页面会话调 <c>inspect()</c> /
+    /// <c>DOM.setInspectedNode</c>，事件只会回到本会话，DevTools 前端收不到，面板不动。
+    /// </para>
+    /// <para>
+    /// 唯一可靠路径：DevTools 窗口本身就是一个可附着的 CDP 目标（
+    /// <c>Target.getTargets</c> 里 <c>devtools://</c> 开头的 page），附着后在其前端
+    /// 上下文里驱动它自己的 SDK —— <c>DOMModel.nodeForLocation(x,y)</c> 命中节点 +
+    /// <c>Revealer.reveal(node)</c> 切面板并选中，与用户在 DevTools 里点选行为一致。
+    /// </para>
+    /// <para>
+    /// 降级链（前端 SDK 模块路径随 Edge 版本可能变动）：
+    /// 前端驱动 → 页面会话 <c>inspect()</c> → CDP DOM 三连。
+    /// </para>
+    /// </remarks>
+    private async Task InspectElementAtAsync(double x, double y)
+    {
+        if (WebView.CoreWebView2 is not { } core)
+        {
+            return;
+        }
+
+        string cx = x.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        string cy = y.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+        try
+        {
+            // 🔴 DevTools 目标注册的瞬间会话可能绑到未完成引导的上下文（实测 import 出的
+            //    TargetManager 永远是空的），所以「附着 → 探活 → 失败就重新附着」循环最多 6 次。
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                string? sessionId = await AttachDevToolsFrontendAsync(core);
+                if (sessionId is null)
+                {
+                    break;
+                }
+
+                // 探活：确认这个会话里的模块与页面目标都活着
+                string probe = await core.CallDevToolsProtocolMethodForSessionAsync(
+                    sessionId,
+                    "Runtime.evaluate",
+                    BuildProbeArgs());
+
+                if (!probe.Contains("TMOKtrue", StringComparison.Ordinal))
+                {
+                    await Task.Delay(700);
+                    continue;
+                }
+
+                string reveal = await core.CallDevToolsProtocolMethodForSessionAsync(
+                    sessionId,
+                    "Runtime.evaluate",
+                    BuildRevealExpressionArgs(cx, cy));
+
+                if (!reveal.Contains("exceptionDetails", StringComparison.Ordinal)
+                    && reveal.Contains("OK:", StringComparison.Ordinal))
+                {
+                    StartupDiagnostics.Write($"[DevTools] 已在前端定位元素 ({cx}, {cy})（第 {attempt + 1} 次附着）");
+                    return;
+                }
+
+                StartupDiagnostics.Write($"[DevTools] 前端驱动未生效，降级 inspect()：{reveal}");
+                break;
+            }
+        }
+        catch (Exception ex)
+        {
+            StartupDiagnostics.Write($"[DevTools] 前端驱动异常，降级 inspect()：{ex.GetType().Name}: {ex.Message}");
+        }
+
+        // 降级 1：页面会话 CommandLineAPI 的 inspect()。会话隔离下通常不生效，
+        // 但语义正确且开销极小，留着给未来 WebView2 放开事件广播时的路径。
+        string args = System.Text.Json.JsonSerializer.Serialize(
+            new Dictionary<string, object?>
+            {
+                ["expression"] = $"inspect(document.elementFromPoint({cx}, {cy}))",
+                // 🔴 inspect() 属于 CommandLineAPI，不开这个开关就是 "inspect is not defined"
+                ["includeCommandLineAPI"] = true,
+                ["returnByValue"] = false,
+                ["silent"] = true,
+            },
+            BridgeJson.Api);
+
+        string result = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", args);
+        if (!result.Contains("exceptionDetails", StringComparison.Ordinal))
+        {
+            StartupDiagnostics.Write($"[DevTools] 已定位元素 ({cx}, {cy})");
+            return;
+        }
+
+        StartupDiagnostics.Write($"[DevTools] inspect() 不可用，改用 DOM 定位：{result}");
+        await InspectElementByDomAsync(core, cx, cy);
+    }
+
+    /// <summary>
+    /// 附着到 DevTools 前端目标并返回会话 ID；目标尚未出现时轮询等待。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <c>OpenDevToolsWindow</c> 是异步的：返回时 <c>devtools://</c> 目标往往还没注册，
+    /// 固定延时不可靠 —— 这里按 150ms 间隔轮询 <c>Target.getTargets</c>，最长约 6s。
+    /// </para>
+    /// </remarks>
+    /// <param name="core">已初始化的 WebView2 内核。</param>
+    /// <returns>DevTools 前端的 CDP 会话 ID；超时未出现返回 <see langword="null"/>。</returns>
+    private static async Task<string?> AttachDevToolsFrontendAsync(CoreWebView2 core)
+    {
+        const int maxAttempts = 40;
+        for (int attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            string targets = await core.CallDevToolsProtocolMethodAsync("Target.getTargets", "{}");
+            using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(targets);
+            if (doc.RootElement.TryGetProperty("targetInfos", out System.Text.Json.JsonElement infos))
+            {
+                foreach (System.Text.Json.JsonElement info in infos.EnumerateArray())
+                {
+                    if (info.TryGetProperty("url", out System.Text.Json.JsonElement url)
+                        && url.GetString()?.StartsWith("devtools://", StringComparison.Ordinal) == true
+                        && info.TryGetProperty("targetId", out System.Text.Json.JsonElement tid))
+                    {
+                        string targetId = tid.GetString()!;
+                        string attach = await core.CallDevToolsProtocolMethodAsync(
+                            "Target.attachToTarget",
+                            $"{{\"targetId\":\"{targetId}\",\"flatten\":true}}");
+
+                        using System.Text.Json.JsonDocument attachDoc = System.Text.Json.JsonDocument.Parse(attach);
+                        if (attachDoc.RootElement.TryGetProperty("sessionId", out System.Text.Json.JsonElement sid))
+                        {
+                            return sid.GetString();
+                        }
+
+                        // 找到了目标但附着被拒：不重试（结果不会变），直接返回
+                        StartupDiagnostics.Write($"[DevTools] attachToTarget 被拒：{attach}");
+                        return null;
+                    }
+                }
+            }
+
+            await Task.Delay(150);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 构造「会话探活」脚本参数：检查附着的会话里 DevTools SDK 是否已就绪。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 会话可能绑到 DevTools 引导未完成的陈旧上下文（<c>import()</c> 出的模块副本里
+    /// TargetManager 恒为空），探活失败就重新附着，别在这种会话上浪费时间。
+    /// </para>
+    /// </remarks>
+    /// <returns>可直接作为 <c>Runtime.evaluate</c> 参数的 JSON。</returns>
+    private static string BuildProbeArgs()
+    {
+        const string expression = """
+            (async () => {
+              const sdk = await import('./core/sdk/sdk.js');
+              const count = sdk.TargetManager.TargetManager.instance().targets().length;
+              return 'TMOK' + (count > 0);
+            })()
+            """;
+
+        return System.Text.Json.JsonSerializer.Serialize(
+            new Dictionary<string, object?>
+            {
+                ["expression"] = expression,
+                ["awaitPromise"] = true,
+                ["returnByValue"] = true,
+            },
+            BridgeJson.Api);
+    }
+
+    /// <summary>
+    /// 构造在 DevTools 前端上下文里执行的「定位并选中元素」脚本参数。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 用前端自己的 SDK（<c>core/sdk/sdk.js</c> 聚合模块）而非裸 CDP：
+    /// <c>nodeForLocation</c> 命中节点后由 <c>Revealer.reveal</c> 走 Elements 面板
+    /// 的标准显示流程（切面板、滚动展开、高亮、更新面包屑与样式面板）。
+    /// </para>
+    /// </remarks>
+    /// <param name="x">视口 X 坐标（不变文化字符串）。</param>
+    /// <param name="y">视口 Y 坐标（不变文化字符串）。</param>
+    /// <returns>可直接作为 <c>Runtime.evaluate</c> 参数的 JSON。</returns>
+    private static string BuildRevealExpressionArgs(string x, string y)
+    {
+        const string expression = """
+            (async () => {
+              const sdk = await import('./core/sdk/sdk.js');
+              const common = await import('./core/common/common.js');
+              const tm = sdk.TargetManager.TargetManager.instance();
+              // 🔴 Edge 的 DevTools 前端里目标 type 是 'tab' 而非 'page'，别按 type 过滤；
+              //    页面目标就绪时间不稳定，这里再做一小段轮询兜底
+              let target = null;
+              for (let i = 0; i < 12 && !target; i++) {
+                target = tm.primaryPageTarget();
+                if (!target) await new Promise(r => setTimeout(r, 250));
+              }
+              if (!target) return 'ERR:no page target;tm=' + tm.targets().length;
+              const domModel = target.model(sdk.DOMModel.DOMModel);
+              if (!domModel) return 'ERR:no domModel';
+              const node = await domModel.nodeForLocation(X, Y);
+              if (!node) return 'ERR:no node at point';
+              await common.Revealer.reveal(node);
+              return 'OK:' + (node.getAttribute('class') || node.nodeName());
+            })()
+            """;
+        string script = expression.Replace("X, Y", $"{x}, {y}", StringComparison.Ordinal);
+
+        return System.Text.Json.JsonSerializer.Serialize(
+            new Dictionary<string, object?>
+            {
+                ["expression"] = script,
+                // 前端脚本里有动态 import，必须等 Promise 落地才能拿到结果
+                ["awaitPromise"] = true,
+                ["returnByValue"] = true,
+            },
+            BridgeJson.Api);
+    }
+
+    /// <summary>
+    /// 兜底定位：直接走 CDP DOM 域把节点标记为「已检查」。
+    /// </summary>
+    /// <param name="core">已初始化的 WebView2 内核。</param>
+    /// <param name="x">视口 X 坐标（已格式化为不变文化的字符串）。</param>
+    /// <param name="y">视口 Y 坐标（已格式化为不变文化的字符串）。</param>
+    private static async Task InspectElementByDomAsync(CoreWebView2 core, string x, string y)
+    {
+        string located = await core.CallDevToolsProtocolMethodAsync(
+            "DOM.getNodeForLocation",
+            $"{{\"x\":{x},\"y\":{y},\"includeUserAgentShadowDOM\":false}}");
+
+        using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(located);
+        if (!doc.RootElement.TryGetProperty("backendNodeId", out System.Text.Json.JsonElement backend)
+            || backend.ValueKind != System.Text.Json.JsonValueKind.Number)
+        {
+            StartupDiagnostics.Write($"[DevTools] 该坐标没有命中元素：{located}");
+            return;
+        }
+
+        string pushed = await core.CallDevToolsProtocolMethodAsync(
+            "DOM.pushNodesByBackendIdsToFrontend",
+            $"{{\"backendNodeIds\":[{backend.GetInt32()}]}}");
+
+        using System.Text.Json.JsonDocument pushedDoc = System.Text.Json.JsonDocument.Parse(pushed);
+        if (!pushedDoc.RootElement.TryGetProperty("nodeIds", out System.Text.Json.JsonElement ids)
+            || ids.ValueKind != System.Text.Json.JsonValueKind.Array
+            || ids.GetArrayLength() == 0)
+        {
+            return;
+        }
+
+        await core.CallDevToolsProtocolMethodAsync(
+            "DOM.setInspectedNode",
+            $"{{\"nodeId\":{ids[0].GetInt32()}}}");
+
+        StartupDiagnostics.Write("[DevTools] 已通过 DOM 域标记检查节点（$0）");
+    }
+
+    /// <summary>
     /// 按域注册宿主对象，并接入消息通道。
     /// </summary>
     /// <remarks>
@@ -1101,6 +1488,9 @@ public partial class MainWindow : Window, IShellWindowActions
             // 推送一次当前窗口状态：前端标题栏挂载时也会主动读一次，
             // 这里补发保证「先导航完成、后挂载」的时序下状态也是对的。
             PublishWindowState();
+
+            // 内容已可交互：通知启动加载动画收尾（见 StartupSplash）
+            RaiseContentReady();
         });
     }
 
@@ -1191,7 +1581,7 @@ public partial class MainWindow : Window, IShellWindowActions
 
             case HostMessageNames.DevToolsRequest:
                 // 开发期：不限构建配置（见 ConfigureCoreWebView2 的说明）
-                OpenDevTools();
+                HandleDevToolsRequest(message);
                 break;
 
             case HostMessageNames.ReloadRequest:
@@ -1400,6 +1790,9 @@ public partial class MainWindow : Window, IShellWindowActions
             // 🔴 WebView2 不可用时前端标题栏也不存在 —— 必须把原生兜底条放回来，
             //    否则用户没有关闭按钮、也没法拖动窗口。
             SetNativeTitleBarVisible(true);
+
+            // 失败也要收尾启动动画：错误页本身就是要给用户看的，不能躲在屏幕外
+            RaiseContentReady();
         });
     }
 

@@ -651,12 +651,12 @@ async function onPublish(): Promise<void> {
 
 .hint .tip {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .ip {
@@ -677,7 +677,7 @@ async function onPublish(): Promise<void> {
   align-items: center;
   gap: 6px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .dot {
@@ -719,12 +719,12 @@ async function onPublish(): Promise<void> {
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .empty {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .client-list {
@@ -742,7 +742,7 @@ async function onPublish(): Promise<void> {
   padding: 4px 6px;
   border-radius: var(--el-border-radius-base);
   background: var(--el-fill-color-light);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .conn-id {
@@ -795,7 +795,7 @@ async function onPublish(): Promise<void> {
 .tip {
   margin: 0;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .main {

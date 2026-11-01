@@ -384,12 +384,12 @@ const visibleResults = computed(() =>
   flex-wrap: wrap;
 
   .label {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-regular);
   }
 
   .dim {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -400,7 +400,7 @@ const visibleResults = computed(() =>
   gap: 14px;
   flex-wrap: wrap;
   margin-top: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   .warn {
@@ -417,7 +417,7 @@ const visibleResults = computed(() =>
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .thumb {
@@ -430,16 +430,16 @@ const visibleResults = computed(() =>
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .err {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-danger);
 }
 
 .dim {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -452,7 +452,7 @@ const visibleResults = computed(() =>
 }
 
 .tips {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.9;
   color: var(--el-text-color-secondary);
 

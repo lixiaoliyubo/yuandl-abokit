@@ -350,7 +350,7 @@ function deleteSelection(): void {
   flex-wrap: wrap;
 
   .hint {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
   }
 }
@@ -362,7 +362,7 @@ function deleteSelection(): void {
   background: var(--el-color-primary);
   color: var(--el-color-white);
   cursor: pointer;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .file-chips {

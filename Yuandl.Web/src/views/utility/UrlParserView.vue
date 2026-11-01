@@ -504,7 +504,7 @@ function setHost(value: string): void {
 }
 
 .block-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -517,7 +517,7 @@ function setHost(value: string): void {
 .url-input {
   :deep(textarea) {
     font-family: 'Cascadia Mono', Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -534,7 +534,7 @@ function setHost(value: string): void {
 }
 
 .row-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -568,7 +568,7 @@ function setHost(value: string): void {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -612,7 +612,7 @@ function setHost(value: string): void {
   padding: 4px 10px;
 
   :deep(.el-alert__title) {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 
@@ -671,7 +671,7 @@ function setHost(value: string): void {
 
 .query-label {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -679,7 +679,7 @@ function setHost(value: string): void {
   flex: 1;
   min-width: 0;
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   word-break: break-all;
 }
 
@@ -691,7 +691,7 @@ function setHost(value: string): void {
 
 .result-text {
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   word-break: break-all;
   user-select: text;
 }
@@ -704,7 +704,7 @@ function setHost(value: string): void {
 
 .compare-label {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -712,13 +712,13 @@ function setHost(value: string): void {
   flex: 1;
   min-width: 0;
   font-family: 'Cascadia Mono', Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   word-break: break-all;
   color: var(--el-text-color-regular);
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 

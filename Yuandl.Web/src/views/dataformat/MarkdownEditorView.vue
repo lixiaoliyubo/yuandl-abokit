@@ -424,7 +424,7 @@ async function exportImage(): Promise<void> {
     `background:${bg}`,
     `color:${fg}`,
     'font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
-    // 🔴 这里刻意**不走** --yd-font-* 令牌：导出的是一张「图片」，
+    // 🔴 这里刻意**不走** --ydl-font-* 令牌：导出的是一张「图片」，
     //    它的版式（字号/行高/页边距）应当可预期，不随全局字体档位漂移。
     //    15px 也满足「任何地方不小于 13px」的下限。
     'font-size:15px',
@@ -883,7 +883,7 @@ watch(locale, () => {
   pointer-events: none;
   background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
   color: var(--el-color-primary);
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
@@ -905,7 +905,7 @@ watch(locale, () => {
 }
 
 .markdown-editor__title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
@@ -914,7 +914,7 @@ watch(locale, () => {
 }
 
 .markdown-editor__count {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -938,18 +938,18 @@ watch(locale, () => {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   align-items: center;
   justify-content: center;
-  padding: var(--yd-space-6);
+  padding: var(--ydl-space-6);
   text-align: center;
   background: var(--el-bg-color);
 }
 
 .markdown-editor__fallback-title {
   margin: 0;
-  font-family: var(--yd-font-sans);
-  font-size: var(--yd-font-md);
+  font-family: var(--ydl-font-sans);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -957,8 +957,8 @@ watch(locale, () => {
 .markdown-editor__fallback-desc {
   max-width: 480px;
   margin: 0;
-  font-family: var(--yd-font-sans);
-  font-size: var(--yd-font-sm);
+  font-family: var(--ydl-font-sans);
+  font-size: var(--ydl-font-sm);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
@@ -966,11 +966,11 @@ watch(locale, () => {
 /* 行内命令用等宽字体，与正文区分 */
 .markdown-editor__fallback-desc code {
   padding: 1px 5px;
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
-  border-radius: var(--yd-radius-xs);
+  border-radius: var(--ydl-radius-xs);
 }
 
 /* Vditor 内部高度撑满容器（scoped 下用 :deep 穿透） */

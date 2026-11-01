@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .host {
@@ -363,12 +363,12 @@ onBeforeUnmount(() => {
 }
 
 .stat-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .stat-value {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
 }
 
 .axis-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   fill: var(--el-text-color-secondary);
 }
 
@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
   padding: 60px 0;
   text-align: center;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .mono {

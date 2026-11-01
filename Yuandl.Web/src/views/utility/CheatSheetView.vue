@@ -291,7 +291,7 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -326,7 +326,7 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
   gap: 10px;
   align-items: baseline;
   padding: 7px 14px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
 }
 
@@ -385,7 +385,7 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
 }
 
 .note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-secondary);
 }
@@ -396,13 +396,13 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
 }
 
 .ua-value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
 }
 
 .ct-value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
 }

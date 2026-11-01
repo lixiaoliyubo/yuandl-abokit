@@ -93,10 +93,10 @@ function whenLabel(at: string): string {
 
 /** 状态码语义色（沿用响应面板的同一对语义色） */
 function statusColor(entry: ApiHistoryEntry): string {
-  if (!entry.ok) return 'var(--yd-status-error)'
-  if (entry.statusCode >= 200 && entry.statusCode < 300) return 'var(--yd-status-ok)'
-  if (entry.statusCode >= 300 && entry.statusCode < 400) return 'var(--yd-status-warn)'
-  return 'var(--yd-status-error)'
+  if (!entry.ok) return 'var(--ydl-status-error)'
+  if (entry.statusCode >= 200 && entry.statusCode < 300) return 'var(--ydl-status-ok)'
+  if (entry.statusCode >= 300 && entry.statusCode < 400) return 'var(--ydl-status-warn)'
+  return 'var(--ydl-status-error)'
 }
 
 /** 方法名（历史里存的是字符串，这里只做配色映射） */
@@ -198,7 +198,7 @@ function methodTint(entry: ApiHistoryEntry): string {
 
   &__stats {
     margin-left: auto;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -223,7 +223,7 @@ function methodTint(entry: ApiHistoryEntry): string {
     padding: 5px 8px;
     border-radius: 5px;
     cursor: pointer;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
 
     &:hover {
       background: var(--el-fill-color-light);
@@ -238,7 +238,7 @@ function methodTint(entry: ApiHistoryEntry): string {
     width: 52px;
     flex: none;
     font-weight: 700;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     letter-spacing: 0.3px;
   }
 
@@ -246,7 +246,7 @@ function methodTint(entry: ApiHistoryEntry): string {
     width: 62px;
     flex: none;
     font-weight: 600;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   &__url {
@@ -261,7 +261,7 @@ function methodTint(entry: ApiHistoryEntry): string {
   &__meta {
     flex: none;
     color: var(--el-text-color-secondary);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   &__time {
@@ -269,7 +269,7 @@ function methodTint(entry: ApiHistoryEntry): string {
     width: 130px;
     text-align: right;
     color: var(--el-text-color-placeholder);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   &__del {

@@ -824,13 +824,13 @@ async function copyCode(): Promise<void> {
 }
 
 .pane-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .pane-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -887,7 +887,7 @@ async function copyCode(): Promise<void> {
 }
 
 .section-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -907,7 +907,7 @@ async function copyCode(): Promise<void> {
 
 .muted {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -930,7 +930,7 @@ async function copyCode(): Promise<void> {
 .warn-list {
   margin: 4px 0 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 

@@ -1,4 +1,4 @@
-import { menuGroups, type MenuGroupDef } from "@/navigation/menu";
+import { HOME_MENU_ITEM, menuGroups, type MenuGroupDef } from "@/navigation/menu";
 
 /**
  * 侧边导航数据。
@@ -48,11 +48,13 @@ export const useNavStore = defineStore("nav", () => {
  * 用途：首页卡片墙需要与侧边栏**同功能项图标一致**。菜单里有的路由以菜单为准，
  * 没有的（无落点页 / 已并入别页的重定向路由）由调用方回落到宿主换算的码位。
  */
-export const menuGlyphByRoute: ReadonlyMap<string, string> = new Map(
-  menuGroups.flatMap((group) =>
+export const menuGlyphByRoute: ReadonlyMap<string, string> = new Map([
+  // 首页已提到一级、不属于任何分组（见 HOME_MENU_ITEM），要单独登记
+  [HOME_MENU_ITEM.route, HOME_MENU_ITEM.icon] as const,
+  ...menuGroups.flatMap((group) =>
     group.items.map((item) => [item.route, item.icon] as const),
   ),
-);
+]);
 
 
 // ---------------------------------------------------------------------------

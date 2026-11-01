@@ -1364,7 +1364,7 @@ usePageTask({
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1381,12 +1381,12 @@ usePageTask({
 }
 
 .card-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
 .dim {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1449,18 +1449,18 @@ usePageTask({
 }
 
 .cat-group-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
 .cat-group-count {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .cat-arrow {
   margin-left: auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1476,7 +1476,7 @@ usePageTask({
 }
 
 .cat-item :deep(.el-checkbox__label) {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1510,7 +1510,7 @@ usePageTask({
 }
 
 .hero-ring-text {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   /* 白色盘面上的深色渐变文字，明暗主题都可读 */
   background: linear-gradient(
@@ -1537,13 +1537,13 @@ usePageTask({
 }
 
 .hero-stat-num {
-  font-size: calc(var(--yd-font-base) + 8px);
+  font-size: calc(var(--ydl-font-base) + 8px);
   font-weight: 700;
   font-family: Consolas, monospace;
 }
 
 .hero-stat-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1554,7 +1554,7 @@ usePageTask({
 }
 
 .hero-tip {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   text-align: center;
   margin: 0;
@@ -1594,7 +1594,7 @@ usePageTask({
 }
 
 .run-ring-pct {
-  font-size: var(--yd-font-hero);
+  font-size: var(--ydl-font-hero);
   font-weight: 700;
   font-family: Consolas, monospace;
   line-height: 1;
@@ -1613,7 +1613,7 @@ usePageTask({
 }
 
 .run-ring-pct-sign {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   /* 白色盘面上用主色深档 */
   color: var(--el-color-primary-dark-2);
@@ -1621,7 +1621,7 @@ usePageTask({
 }
 
 .run-ring-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   /* 白色盘面上用主色深档保证可读 */
   color: var(--el-color-primary-dark-2);
   display: inline-flex;
@@ -1674,7 +1674,7 @@ usePageTask({
 }
 
 .run-current {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   margin: 0;
   word-break: break-all;
@@ -1718,7 +1718,7 @@ usePageTask({
   gap: 8px;
   padding: 5px 0;
   border-bottom: 1px dashed var(--el-border-color-lighter);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .found-row:last-child {
@@ -1799,12 +1799,12 @@ usePageTask({
 }
 
 .res-group-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
 .res-group-meta {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1833,13 +1833,13 @@ usePageTask({
 
 .group-name {
   font-weight: 600;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
 }
 
 .group-size,
 .group-count {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1859,7 +1859,7 @@ usePageTask({
   grid-template-columns: 22px 200px 90px 1fr;
   align-items: center;
   gap: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .detail-name,
@@ -1871,11 +1871,11 @@ usePageTask({
 
 .detail-path {
   justify-content: flex-start;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .detail-more {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   padding: 4px 0;
 }
@@ -1895,14 +1895,14 @@ usePageTask({
 }
 
 .sum-big {
-  font-size: calc(var(--yd-font-base) + 16px);
+  font-size: calc(var(--ydl-font-base) + 16px);
   font-weight: 700;
   font-family: Consolas, monospace;
   color: var(--el-color-primary);
 }
 
 .sum-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1920,7 +1920,7 @@ usePageTask({
 }
 
 .sum-bar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1970,12 +1970,12 @@ usePageTask({
 
 .done-title {
   margin: 0;
-  font-size: calc(var(--yd-font-base) + 8px);
+  font-size: calc(var(--ydl-font-base) + 8px);
 }
 
 .done-sub {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -2018,7 +2018,7 @@ usePageTask({
 }
 
 .bar-status {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2109,12 +2109,12 @@ usePageTask({
   height: 100%;
   overflow: auto;
   font-family: Consolas, "Courier New", monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 
 .log-empty {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   padding: 4px 0;
 }

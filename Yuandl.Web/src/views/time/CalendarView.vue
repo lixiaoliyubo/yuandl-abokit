@@ -302,7 +302,7 @@ watch(selected, () => {
   gap: 12px;
 
   .title {
-    font-size: var(--yd-font-md);
+    font-size: var(--ydl-font-md);
     font-weight: 700;
     min-width: 130px;
     text-align: center;
@@ -321,7 +321,7 @@ watch(selected, () => {
 
   span {
     text-align: center;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
@@ -357,14 +357,14 @@ watch(selected, () => {
   }
 
   .solar {
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
     font-weight: 700;
     display: flex;
     align-items: center;
     gap: 4px;
 
     .badge {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       padding: 0 4px;
       border-radius: 4px;
       font-weight: 400;
@@ -382,7 +382,7 @@ watch(selected, () => {
   }
 
   .lunar {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     margin-top: 2px;
 
@@ -397,7 +397,7 @@ watch(selected, () => {
   gap: 12px;
   padding: 2px 0;
   border-bottom: 1px dashed var(--el-border-color-lighter);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.4;
   align-items: flex-start;
 

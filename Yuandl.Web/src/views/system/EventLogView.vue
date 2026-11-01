@@ -343,7 +343,7 @@ onMounted(() => {
 }
 
 .panel-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
   font-variant-numeric: tabular-nums;
@@ -364,7 +364,7 @@ onMounted(() => {
 
 .lb {
   flex: 0 0 64px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -383,7 +383,7 @@ onMounted(() => {
   min-width: 0;
 
   :deep(.el-alert__title) {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 
@@ -416,7 +416,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   min-height: 120px;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
@@ -448,7 +448,7 @@ onMounted(() => {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
   background: var(--el-fill-color-light);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
@@ -464,7 +464,7 @@ onMounted(() => {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -472,7 +472,7 @@ onMounted(() => {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

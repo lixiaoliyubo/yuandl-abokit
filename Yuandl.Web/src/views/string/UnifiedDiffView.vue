@@ -638,13 +638,13 @@ function offsetText(offset: number): string {
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .field-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -690,7 +690,7 @@ function offsetText(offset: number): string {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -703,14 +703,14 @@ function offsetText(offset: number): string {
 }
 
 .stat-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-secondary);
 }
 
 .mono :deep(textarea) {
-  font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, 'Courier New', monospace);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 
@@ -739,8 +739,8 @@ function offsetText(offset: number): string {
   padding: 12px 16px;
   max-height: 420px;
   overflow: auto;
-  font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, 'Courier New', monospace);
+  font-size: var(--ydl-font-xs);
   line-height: 1.65;
   white-space: pre;
   color: var(--el-text-color-regular);
@@ -785,14 +785,14 @@ function offsetText(offset: number): string {
 }
 
 .verdict-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .error-box {
   margin: 12px 16px;
   padding: 10px 14px;
   border-radius: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-color-danger);
   background: var(--el-color-danger-light-9);
@@ -803,7 +803,7 @@ function offsetText(offset: number): string {
   margin: 10px 16px 0;
   padding: 8px 12px;
   border-radius: 6px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-warning);
   background: var(--el-color-warning-light-9);
 }
@@ -829,8 +829,8 @@ function offsetText(offset: number): string {
   display: flex;
   gap: 8px;
   padding: 1px 16px;
-  font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, 'Courier New', monospace);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   white-space: pre;
 
@@ -868,7 +868,7 @@ function offsetText(offset: number): string {
 }
 
 .problem-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -884,8 +884,8 @@ function offsetText(offset: number): string {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, 'Courier New', monospace);
+  font-size: var(--ydl-font-xs);
 }
 
 .file-old {
@@ -924,8 +924,8 @@ function offsetText(offset: number): string {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--yd-font-mono, Consolas, Monaco, 'Courier New', monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, 'Courier New', monospace);
+  font-size: var(--ydl-font-xs);
 
   code {
     color: var(--el-color-primary);
@@ -933,7 +933,7 @@ function offsetText(offset: number): string {
 }
 
 .hunk-section {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 

@@ -1306,7 +1306,7 @@ usePageTask({
   flex-direction: column;
   width: 300px;
   min-height: 0;
-  background-color: var(--yd-surface);
+  background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
 }
 
@@ -1350,26 +1350,26 @@ usePageTask({
   margin-bottom: 5px;
   color: var(--el-text-color-primary);
   font-weight: 700;
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
 }
 
 .task-desc {
   margin-bottom: 5px;
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.4;
   word-break: break-all;
 }
 
 .task-time {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .task-empty {
   padding: 16px 10px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   text-align: center;
 }
 
@@ -1399,7 +1399,7 @@ usePageTask({
 
 .placeholder {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .form-row {
@@ -1413,7 +1413,7 @@ usePageTask({
   flex: none;
   width: 72px;
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .form-control {
@@ -1434,7 +1434,7 @@ usePageTask({
 
 .unit {
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 /* 数据库配置：源 | 目标 */
@@ -1451,7 +1451,7 @@ usePageTask({
 .db-column-title {
   margin-bottom: 12px;
   font-weight: 700;
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
 }
 
 .db-divider {
@@ -1469,7 +1469,7 @@ usePageTask({
 
 .field-label {
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .field-control {
@@ -1498,7 +1498,7 @@ usePageTask({
 .status-text {
   margin-bottom: 12px;
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   word-break: break-all;
 }
@@ -1515,7 +1515,7 @@ usePageTask({
 
 .progress-item {
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .progress-label {
@@ -1532,7 +1532,7 @@ usePageTask({
   display: flex;
   gap: 10px;
   margin-bottom: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
 }
 
@@ -1553,7 +1553,7 @@ usePageTask({
 .tree-table-node {
   display: inline-flex;
   gap: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .tree-strong {
@@ -1564,7 +1564,7 @@ usePageTask({
   display: inline-flex;
   gap: 10px;
   color: var(--el-text-color-regular);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .tree-branch {

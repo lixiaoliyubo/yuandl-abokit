@@ -1153,7 +1153,7 @@ onMounted(async () => {
 }
 
 .card-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -1185,12 +1185,12 @@ onMounted(async () => {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   text-align: right;
   padding-right: 4px;
@@ -1240,7 +1240,7 @@ onMounted(async () => {
 .info-value {
   margin: 0;
   font-family: Consolas, "Courier New", monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
@@ -1266,7 +1266,7 @@ onMounted(async () => {
 }
 
 .setting-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   white-space: nowrap;
 }
 
@@ -1298,7 +1298,7 @@ onMounted(async () => {
 }
 
 .dialog-title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 

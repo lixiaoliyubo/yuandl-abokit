@@ -31,126 +31,126 @@
 // ===========================================================================
 :root {
   // — 布局（现状保持，勿改名：58 个页面依赖）—
-  --yd-aside-width: 220px;
+  --ydl-aside-width: 220px;
   // 侧栏折叠态宽度（由 App.vue 的悬浮按钮切换）。
   // 取值依据：icon 16px + 左右 padding 各 20px = 56px，再留 8px 余量给
   // 二级菜单的缩进线；低于此值子项图标会被压出可视区。
-  --yd-aside-collapsed-width: 64px;
-  --yd-header-height: 52px;
+  --ydl-aside-collapsed-width: 64px;
+  --ydl-header-height: 52px;
   // 前端自绘标题栏高度（宿主 CaptionHeight=0，窗口按钮由前端绘制）
   // 🔴 Fluent 化：36px → 46px（原 56px 再压低 10px）。页眉是「全宽浅白亚克力面板」，
   //    居中标题带一块中央高光，底边中央为下沉凹槽。
-  --yd-titlebar-height: 46px;
+  --ydl-titlebar-height: 46px;
   // 页眉底边中央的下沉凹槽（照搬参考图 / win-titlebar.html 的几何关系）：
-  //   --yd-titlebar-sink         下沉深度（页眉总高 = 主体高度 + 本值）
-  //   --yd-titlebar-notch-width  凹槽宽度（窄屏按比例收缩）
-  //   --yd-titlebar-notch-slope  凹槽左右斜切的水平投影宽度
-  --yd-titlebar-sink: 14px;
-  --yd-titlebar-notch-width: min(320px, 46%);
-  --yd-titlebar-notch-slope: 36px;
-  --yd-radius: 8px;
-  --yd-gap: 12px;
-  --yd-pad: 12px;
+  //   --ydl-titlebar-sink         下沉深度（页眉总高 = 主体高度 + 本值）
+  //   --ydl-titlebar-notch-width  凹槽宽度（窄屏按比例收缩）
+  //   --ydl-titlebar-notch-slope  凹槽左右斜切的水平投影宽度
+  --ydl-titlebar-sink: 14px;
+  --ydl-titlebar-notch-width: min(320px, 46%);
+  --ydl-titlebar-notch-slope: 36px;
+  --ydl-radius: 8px;
+  --ydl-gap: 12px;
+  --ydl-pad: 12px;
 
   // 侧边菜单底色。
   // 🔴 侧边菜单自本次改造起由**前端**渲染（原为宿主 WPF TreeView），
   //    因此需要一个"抬升于页面底、又不同于卡片面"的专用底色。
   //    Light: 纯白（比页面底 #f4f6f8 更亮，形成面板感）；
   //    Dark/Custom: 沿用 overlay 面（与卡片同色，靠右侧描边区分）。
-  // 🔴 Fluent 亚克力化：改为**半透明**，让外层玻璃卡（--yd-glass-panel-bg）
+  // 🔴 Fluent 亚克力化：改为**半透明**，让外层玻璃卡（--ydl-glass-panel-bg）
   //    的磨砂质感透上来；不透明底色会把玻璃层彻底盖死。
-  --yd-aside-bg: rgb(255 255 255 / 38%);
+  --ydl-aside-bg: rgb(255 255 255 / 38%);
   // 菜单「主分组标题行」底色 —— 比侧栏底略深一档，用于区分分组与子项两层。
   // 🔴 hover 态（--el-fill-color）是**实色**，分组行底色才可以是半透明：
   //    半透明叠在实色 hover 之上不会相乘出脏边；反之（实色底 + 半透明 hover）
   //    会因为 EL 的 hover 色本身带透明度而出现「一行比一行更脏」的阶梯。
   //    因此改色时务必确认对应主题的 --el-fill-color 是不透明色值。
-  --yd-menu-group-bg: rgb(255 255 255 / 52%);
+  --ydl-menu-group-bg: rgb(255 255 255 / 52%);
   // 子菜单（叶子项）底色 —— 与侧栏底同色，形成「分组深 / 子项浅」的两层结构。
-  --yd-menu-item-bg: transparent;
+  --ydl-menu-item-bg: transparent;
   // — 间距阶梯（01-视觉方向 §4.1，4pt 网格）—
-  --yd-space-1: 4px;
-  --yd-space-2: 8px;
-  --yd-space-3: 12px;
-  --yd-space-4: 16px;
-  --yd-space-5: 20px;
-  --yd-space-6: 24px;
-  --yd-space-8: 32px;
+  --ydl-space-1: 4px;
+  --ydl-space-2: 8px;
+  --ydl-space-3: 12px;
+  --ydl-space-4: 16px;
+  --ydl-space-5: 20px;
+  --ydl-space-6: 24px;
+  --ydl-space-8: 32px;
 
   // — 圆角阶梯（01-视觉方向 §5.1）—
   // 🔴 Fluent 化：控件 6px / 卡片与弹层 8px / 对话框 10px。
   //    4px 的圆角在 SaaS/桌面应用里显得太方正，提升到 6/8/10 后
   //    视觉柔和且符合 WinUI 3 / Fluent 2 的几何档。
-  --yd-radius-xs: 3px;
-  --yd-radius-sm: 4px;
-  --yd-radius-md: 6px;
-  --yd-radius-lg: 8px;
-  --yd-radius-full: 9999px;
+  --ydl-radius-xs: 3px;
+  --ydl-radius-sm: 4px;
+  --ydl-radius-md: 6px;
+  --ydl-radius-lg: 8px;
+  --ydl-radius-full: 9999px;
 
   // — 描边（01-视觉方向 §5.3）—
-  --yd-border-width: 1px;
-  --yd-border: 1px solid var(--el-border-color);
-  --yd-border-subtle: 1px solid var(--el-border-color-lighter);
+  --ydl-border-width: 1px;
+  --ydl-border: 1px solid var(--el-border-color);
+  --ydl-border-subtle: 1px solid var(--el-border-color-lighter);
 
   // — 字体（01-视觉方向 §3.1/3.2/3.3）—
-  --yd-font-sans:
+  --ydl-font-sans:
     'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
     'PingFang SC', 'Hiragino Sans GB', 'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif;
-  --yd-font-mono:
+  --ydl-font-mono:
     'Cascadia Mono', Consolas, 'Courier New', 'JetBrains Mono', 'SFMono-Regular', 'Menlo', monospace;
   // 🔴 字号下限 13px（全局硬性规范，任何地方不得低于此值）：
-  //    · 正常正文 / 按钮 / 表单 / 列表 = 14px（--yd-font-base）
-  //    · 紧凑控件文字（表格、小标签、小按钮） = 14px（--yd-font-sm）
-  //    · 13px 只用于「特殊提示」这一档（--yd-font-xs）
+  //    · 正常正文 / 按钮 / 表单 / 列表 = 14px（--ydl-font-base）
+  //    · 紧凑控件文字（表格、小标签、小按钮） = 14px（--ydl-font-sm）
+  //    · 13px 只用于「特殊提示」这一档（--ydl-font-xs）
   //    🔴 2xs 档已废除（曾为 11px）—— 它是唯一低于下限的一档，
-  //       删除后所有「最小号文字」都落在 --yd-font-xs（13px）。
-  --yd-font-xs: 13px;
-  --yd-font-sm: 14px;
-  --yd-font-base: 14px;
-  --yd-font-md: 16px;
-  --yd-font-lg: 20px;
-  --yd-font-xl: 24px;
+  //       删除后所有「最小号文字」都落在 --ydl-font-xs（13px）。
+  --ydl-font-xs: 13px;
+  --ydl-font-sm: 14px;
+  --ydl-font-base: 14px;
+  --ydl-font-md: 16px;
+  --ydl-font-lg: 20px;
+  --ydl-font-xl: 24px;
   // — 展示数值档（统计大数字 / 计时器 / 大色块）——
   // 🔴 这些不是"正文"而是**数据可视化**，仍需随全局字号缩放，
   //    否则用户调大字号时仪表盘数字会与正文脱节。
   //    用 calc 从 base 派生，任何缩放档都自动跟随，无需再维护一张对照表。
-  --yd-font-stat: calc(var(--yd-font-base) + 12px);
-  --yd-font-hero: calc(var(--yd-font-base) + 20px);
-  --yd-font-mega: calc(var(--yd-font-base) + 26px);
-  --yd-font-timer: calc(var(--yd-font-base) + 34px);
-  --yd-weight-regular: 400;
-  --yd-weight-medium: 500;
-  --yd-weight-semibold: 600;
-  --yd-tracking-tight: -0.01em;
-  --yd-tracking-normal: 0;
-  --yd-tracking-wide: 0.04em;
+  --ydl-font-stat: calc(var(--ydl-font-base) + 12px);
+  --ydl-font-hero: calc(var(--ydl-font-base) + 20px);
+  --ydl-font-mega: calc(var(--ydl-font-base) + 26px);
+  --ydl-font-timer: calc(var(--ydl-font-base) + 34px);
+  --ydl-weight-regular: 400;
+  --ydl-weight-medium: 500;
+  --ydl-weight-semibold: 600;
+  --ydl-tracking-tight: -0.01em;
+  --ydl-tracking-normal: 0;
+  --ydl-tracking-wide: 0.04em;
 
   // — 动效（01-视觉方向 §8.1）—
-  --yd-dur-instant: 80ms;
-  --yd-dur-fast: 150ms;
-  --yd-dur-base: 200ms;
-  --yd-dur-slow: 280ms;
+  --ydl-dur-instant: 80ms;
+  --ydl-dur-fast: 150ms;
+  --ydl-dur-base: 200ms;
+  --ydl-dur-slow: 280ms;
   // 边框绘制类动画（输入底线延展 / textarea 画环）：用户 2026-11-01 要求
   // 「不要执行那么快」，比 slow 再放一档。
-  --yd-dur-slower: 420ms;
-  --yd-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --yd-ease-out: cubic-bezier(0, 0, 0.2, 1);
-  --yd-ease-in-out: cubic-bezier(0.4, 0, 1, 1);
+  --ydl-dur-slower: 420ms;
+  --ydl-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ydl-ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ydl-ease-in-out: cubic-bezier(0.4, 0, 1, 1);
   // Fluent DecelerateMax：弹层/浮面的入场曲线（先快后缓、尾部悠长）
-  --yd-ease-decelerate: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --ydl-ease-decelerate: cubic-bezier(0.1, 0.9, 0.2, 1);
 
   // mask 镂空的色度键（mask 只取 alpha，颜色本身无语义；供 linear-gradient 铺底用）
-  --yd-mask-key: #000;
+  --ydl-mask-key: #000;
 
   // — 按钮立体（第 4 版 · 浮动键帽，2026-11-01 对齐「CSS 按钮生成器 → 立体按钮」预设）—
   // 🔴 预设实现：底部一条 **0 模糊的实色硬投影**（y=4px），按钮浮在深色基座上；
   //    hover 抬起 1px（基座增到 5px），按下整键下沉 4px 且基座收为 0 —— 真实「按进去」。
-  // 🔴 用户明确：**不要上下渐变**（原 --yd-btn-gloss 已删），表面保持纯色。
-  --yd-btn-edge: 4px;
+  // 🔴 用户明确：**不要上下渐变**（原 --ydl-btn-gloss 已删），表面保持纯色。
+  --ydl-btn-edge: 4px;
   // 基座色（各按钮类型在 _fluent.scss 里按色型覆盖：实色=dark-2 / plain=light-7）
-  --yd-btn-base: var(--el-fill-color-darker);
+  --ydl-btn-base: var(--el-fill-color-darker);
   // 涟漪色（WPF Ripple 的 Feedback 笔刷：实色按钮用白，浅底按钮用正文色）
-  --yd-ripple-color: var(--el-text-color-primary);
+  --ydl-ripple-color: var(--el-text-color-primary);
 
   // =========================================================================
   // ③ 组件桥接层：映射到 --el-*（Light）
@@ -204,10 +204,10 @@
   --el-fill-color-lighter: #f8f9fb;
   --el-fill-color-dark: #dde1e6;
   // 分段控件（el-radio-button 组）：凹槽底 + 选中药丸（药丸永远比凹槽亮一档）
-  --yd-seg-bg: #f4f6f8;
-  --yd-seg-active-bg: #ffffff;
-  --yd-seg-shadow: 0 1px 2px rgb(0 0 0 / 10%);
-  --yd-seg-hover: #eaedf1;
+  --ydl-seg-bg: #f4f6f8;
+  --ydl-seg-active-bg: #ffffff;
+  --ydl-seg-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+  --ydl-seg-hover: #eaedf1;
   --el-mask-color: rgb(255 255 255 / 72%);
 
   // 描边 / 分隔
@@ -230,10 +230,10 @@
   --el-border-radius-base: 6px;
   --el-card-border-radius: 8px;
   --el-tag-border-radius: 4px;
-  --el-box-shadow: var(--yd-shadow-2);
-  --el-box-shadow-light: var(--yd-shadow-1);
-  --el-box-shadow-lighter: var(--yd-shadow-1);
-  --el-box-shadow-dark: var(--yd-shadow-3);
+  --el-box-shadow: var(--ydl-shadow-2);
+  --el-box-shadow-light: var(--ydl-shadow-1);
+  --el-box-shadow-lighter: var(--ydl-shadow-1);
+  --el-box-shadow-dark: var(--ydl-shadow-3);
 
   // =========================================================================
   // ② 语义层：面 / 文本 / 状态 / 协议 / 代码 / 终端（Light）
@@ -241,106 +241,106 @@
   // 🔴 三级纵深的唯一出处：页面底 → 卡片抬升 → 内陷区。
   // 不要在各页直接写 --el-fill-color-blank 当卡片底色 —— 那个变量的语义是
   // "空白填充"（表单控件底），暗色下实测是 #141414，只比页面底亮一点点，卡片感几乎为零。
-  --yd-surface: var(--el-bg-color-overlay); // 卡片表面
-  --yd-surface-border: var(--el-border-color-lighter); // 统一描边
+  --ydl-surface: var(--el-bg-color-overlay); // 卡片表面
+  --ydl-surface-border: var(--el-border-color-lighter); // 统一描边
 
   // 🔴 输入井（表单控件 / 表格 / 编辑器的"底"）：用户要求（2026-11-01）
   //    输入框 / 表格 / 列表 / **-editor 的背景**不能与页面或卡片同色，必须能视觉区分。
   //    通过 --el-fill-color-blank 单点桥接到 EP 的 input/textarea/select/table。
-  --yd-input-well: #f6f7f9;
-  --el-fill-color-blank: var(--yd-input-well);
+  --ydl-input-well: #f6f7f9;
+  --el-fill-color-blank: var(--ydl-input-well);
   // 焦点背景（用户 2026-11-01：焦点只**极其轻微**提亮）——比井色亮 2~3 个明度级
-  --yd-input-focus-bg: #fafbfc;
+  --ydl-input-focus-bg: #fafbfc;
   // 表格斑马纹 / 编辑器行号槽：比输入井再深一档的偏移层
-  --yd-table-stripe: #eef0f4;
+  --ydl-table-stripe: #eef0f4;
 
   // 内陷区（日志 / 代码块）：🔴 **必须用半透明黑叠加**，不能用 --el-fill-color-lighter
   // —— 后者暗色下实测 #1d1d1d，与卡片表面 #1d1e1f 几乎同色，纵深会塌掉。
   // 叠加式的好处：无论父容器将来换成什么色，它永远比父容器"更深一档"，语义稳定。
-  --yd-surface-sunken: rgb(0 0 0 / 6%);
-  --yd-line: #edf0f3; // 分隔线
+  --ydl-surface-sunken: rgb(0 0 0 / 6%);
+  --ydl-line: #edf0f3; // 分隔线
 
-  --yd-text-primary: #17191c;
-  --yd-text-regular: #3f444b;
-  --yd-text-secondary: #6b7078;
-  --yd-text-placeholder: #a9afb8;
-  --yd-text-disabled: #c7ccd3;
-  --yd-text-inverted: #ffffff;
+  --ydl-text-primary: #17191c;
+  --ydl-text-regular: #3f444b;
+  --ydl-text-secondary: #6b7078;
+  --ydl-text-placeholder: #a9afb8;
+  --ydl-text-disabled: #c7ccd3;
+  --ydl-text-inverted: #ffffff;
 
   // 运行状态（01-视觉方向 §2.5 A）
-  --yd-status-ok: #2e7d32;
-  --yd-status-warn: #b26a00;
-  --yd-status-error: #d32f2f;
-  --yd-status-idle: #909399;
-  --yd-status-ok-bg: rgb(46 125 50 / 14%);
+  --ydl-status-ok: #2e7d32;
+  --ydl-status-warn: #b26a00;
+  --ydl-status-error: #d32f2f;
+  --ydl-status-idle: #909399;
+  --ydl-status-ok-bg: rgb(46 125 50 / 14%);
 
   // HTTP 方法色（01-视觉方向 §2.5 B）
-  --yd-method-get: #2f7fd1;
-  --yd-method-post: #2e9e63;
-  --yd-method-put: #c07a12;
-  --yd-method-delete: #d4372b;
-  --yd-method-patch: #177e67; // V2 F5 修正（原 #1fa88e 白字仅 2.98:1）
-  --yd-method-head: #7a8087;
-  --yd-method-options: #7a8087;
-  --yd-method-label: #ffffff;
+  --ydl-method-get: #2f7fd1;
+  --ydl-method-post: #2e9e63;
+  --ydl-method-put: #c07a12;
+  --ydl-method-delete: #d4372b;
+  --ydl-method-patch: #177e67; // V2 F5 修正（原 #1fa88e 白字仅 2.98:1）
+  --ydl-method-head: #7a8087;
+  --ydl-method-options: #7a8087;
+  --ydl-method-label: #ffffff;
 
   // 协议识别色（本次新增，01-视觉方向 §2.5 B 未覆盖）
-  --yd-proto-websocket: #8e44ad;
-  --yd-proto-graphql: #d6338f;
-  --yd-proto-soap: #5e35b1;
-  --yd-proto-grpc: #2874d8;
+  --ydl-proto-websocket: #8e44ad;
+  --ydl-proto-graphql: #d6338f;
+  --ydl-proto-soap: #5e35b1;
+  --ydl-proto-grpc: #2874d8;
 
   // JWT 三段配色（等宽展示，各自独立底色，故三主题共用同一组高辨识色相）
-  --yd-jwt-segment-1: #fb015b;
-  --yd-jwt-segment-2: #d65aff;
-  --yd-jwt-segment-3: #00b9f1;
+  --ydl-jwt-segment-1: #fb015b;
+  --ydl-jwt-segment-2: #d65aff;
+  --ydl-jwt-segment-3: #00b9f1;
 
   // 代码高亮
-  --yd-code-keyword: #a626a4;
-  --yd-code-string: #3e7b33;
-  --yd-code-number: #b76b01;
-  --yd-code-key: #4078f2;
-  --yd-code-comment: #6d737c; // V2 F2 修正（原 #8a9099 对白仅 3.22:1）
-  --yd-code-punct: #3f444b;
-  --yd-code-plain: #17191c;
-  --yd-code-fail: #d32f2f;
-  --yd-code-bg: rgb(0 0 0 / 5%);
+  --ydl-code-keyword: #a626a4;
+  --ydl-code-string: #3e7b33;
+  --ydl-code-number: #b76b01;
+  --ydl-code-key: #4078f2;
+  --ydl-code-comment: #6d737c; // V2 F2 修正（原 #8a9099 对白仅 3.22:1）
+  --ydl-code-punct: #3f444b;
+  --ydl-code-plain: #17191c;
+  --ydl-code-fail: #d32f2f;
+  --ydl-code-bg: rgb(0 0 0 / 5%);
 
   // 终端
-  --yd-term-bg: #1e2124;
-  --yd-term-text: #e8eaed;
-  --yd-term-time: #82868c;
-  --yd-term-sep: #82868c;
-  --yd-term-empty: #6e7278;
-  --yd-term-error: #ff8a80;
+  --ydl-term-bg: #1e2124;
+  --ydl-term-text: #e8eaed;
+  --ydl-term-time: #82868c;
+  --ydl-term-sep: #82868c;
+  --ydl-term-empty: #6e7278;
+  --ydl-term-error: #ff8a80;
 
   // 正则高亮
-  --yd-mark-bg: #bbfffe;
-  --yd-mark-fg: #17191c;
+  --ydl-mark-bg: #bbfffe;
+  --ydl-mark-fg: #17191c;
 
   // 预览 iframe 底（有意恒白：渲染的是被预览页面自身）
-  --yd-bg-iframe: #ffffff;
+  --ydl-bg-iframe: #ffffff;
 
-  --yd-scroll-thumb: rgb(0 0 0 / 18%);
-  --yd-scroll-thumb-hover: rgb(0 0 0 / 30%);
+  --ydl-scroll-thumb: rgb(0 0 0 / 18%);
+  --ydl-scroll-thumb-hover: rgb(0 0 0 / 30%);
 
   // 阴影（Light：可见投影，01-视觉方向 §6）
-  --yd-shadow-0: none;
-  --yd-shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
-  --yd-shadow-2: 0 2px 6px rgb(16 24 40 / 8%), 0 4px 12px rgb(16 24 40 / 8%);
-  --yd-shadow-3: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 8px rgb(16 24 40 / 8%);
+  --ydl-shadow-0: none;
+  --ydl-shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --ydl-shadow-2: 0 2px 6px rgb(16 24 40 / 8%), 0 4px 12px rgb(16 24 40 / 8%);
+  --ydl-shadow-3: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 8px rgb(16 24 40 / 8%);
 
   // =========================================================================
   // ② Mica 底纹 + 亚克力玻璃（Fluent Design / WinUI 3 质感）
   // ---------------------------------------------------------------------------
-  // 🔴 `--yd-mica-background` 是一整条 **background 简写值**（多层渐变），
+  // 🔴 `--ydl-mica-background` 是一整条 **background 简写值**（多层渐变），
   //    直接交给 body，业务样式不得自己拼背景 —— 换肤只改这一处。
   //    层次自下而上：基底灰白渐变 → 4 层柔光（radial-gradient） →
   //    1 层微光粒子点阵（1px 白点，26px 网格，低透明度）。
   // 🔴 浅色基线是**灰白**（基底 #eceef3），不是淡蓝：强蓝调会与内容区的白色卡片
   //    打架，灰白底更耐看，也让卡片/面板的层次靠明度而不是靠色相区分。
   // =========================================================================
-  --yd-mica-background:
+  --ydl-mica-background:
     radial-gradient(1100px 620px at 12% -8%, rgb(255 255 255 / 80%) 0%, transparent 62%),
     radial-gradient(900px 520px at 88% 2%, rgb(238 240 245 / 85%) 0%, transparent 58%),
     radial-gradient(1000px 680px at 78% 96%, rgb(230 233 240 / 80%) 0%, transparent 64%),
@@ -350,45 +350,45 @@
 
   // 页眉（顶部全宽亚克力面板）
   // 🔴 灰白底上「中央高光」只靠白色叠加是看不出来的（都接近纯白），
-  //    所以改成三层：两端压一档冷灰（--yd-header-edge）+ 中央纯白柔光 + 底色。
-  --yd-glass-header-bg: rgb(255 255 255 / 88%);
-  --yd-glass-header-line: rgb(224 227 233 / 80%);
+  //    所以改成三层：两端压一档冷灰（--ydl-header-edge）+ 中央纯白柔光 + 底色。
+  --ydl-glass-header-bg: rgb(255 255 255 / 88%);
+  --ydl-glass-header-line: rgb(224 227 233 / 80%);
   // 页眉轮廓投影色（供 filter: drop-shadow 使用，只给颜色，不带偏移/模糊）
-  --yd-header-shadow: rgb(31 35 43 / 22%);
+  --ydl-header-shadow: rgb(31 35 43 / 22%);
   // 页眉中央高光 + 两端压暗一档的冷灰（两者配合才让「中间亮」成立）
-  --yd-header-glow: rgb(255 255 255 / 100%);
-  --yd-header-edge: rgb(228 232 240 / 60%);
+  --ydl-header-glow: rgb(255 255 255 / 100%);
+  --ydl-header-edge: rgb(228 232 240 / 60%);
 
   // 外壳面板（侧栏 + 内容的外层玻璃卡）
-  --yd-glass-panel-bg: rgb(255 255 255 / 52%);
-  --yd-glass-panel-border: rgb(255 255 255 / 76%);
-  --yd-glass-panel-shadow:
+  --ydl-glass-panel-bg: rgb(255 255 255 / 52%);
+  --ydl-glass-panel-border: rgb(255 255 255 / 76%);
+  --ydl-glass-panel-shadow:
     0 24px 60px rgb(31 35 43 / 14%),
     0 4px 14px rgb(31 35 43 / 7%);
 
   // 内容卡（主内容区白色亚克力圆角卡）
-  --yd-glass-content-bg: rgb(255 255 255 / 84%);
-  --yd-glass-content-border: rgb(255 255 255 / 92%);
-  --yd-glass-content-shadow: 0 8px 24px rgb(31 35 43 / 8%);
+  --ydl-glass-content-bg: rgb(255 255 255 / 84%);
+  --ydl-glass-content-border: rgb(255 255 255 / 92%);
+  --ydl-glass-content-shadow: 0 8px 24px rgb(31 35 43 / 8%);
 
   // 玻璃层之间的分隔线（比实色边框更轻，避免玻璃上出现硬边）
-  --yd-glass-divider: rgb(23 25 28 / 7%);
+  --ydl-glass-divider: rgb(23 25 28 / 7%);
 
   // — 主题选择器卡片的缩略图配色 —
   // 这三组值描述「每一套主题长什么样」，**不随当前主题变化**，
   // 因此定义在 :root（各主题段不覆盖它们）。
-  --yd-theme-preview-light-page: #eceef3;
-  --yd-theme-preview-light-panel: #ffffff;
-  --yd-theme-preview-light-accent: #2e6be6;
-  --yd-theme-preview-dark-page: #0a0b0c;
-  --yd-theme-preview-dark-panel: #1d1e1f;
-  --yd-theme-preview-dark-accent: #4c8df7;
-  --yd-theme-preview-custom-page: #12161a;
-  --yd-theme-preview-custom-panel: #1c2329;
-  --yd-theme-preview-custom-accent: #58a0ff;
-  --yd-theme-preview-jinqiu-page: #f5f9ff;
-  --yd-theme-preview-jinqiu-panel: #ffffff;
-  --yd-theme-preview-jinqiu-accent: #3966ac;
+  --ydl-theme-preview-light-page: #eceef3;
+  --ydl-theme-preview-light-panel: #ffffff;
+  --ydl-theme-preview-light-accent: #2e6be6;
+  --ydl-theme-preview-dark-page: #0a0b0c;
+  --ydl-theme-preview-dark-panel: #1d1e1f;
+  --ydl-theme-preview-dark-accent: #4c8df7;
+  --ydl-theme-preview-custom-page: #12161a;
+  --ydl-theme-preview-custom-panel: #1c2329;
+  --ydl-theme-preview-custom-accent: #58a0ff;
+  --ydl-theme-preview-jinqiu-page: #f5f9ff;
+  --ydl-theme-preview-jinqiu-panel: #ffffff;
+  --ydl-theme-preview-jinqiu-accent: #3966ac;
 
   // =========================================================================
   // ② Fluent 弹层（亚克力）：下拉菜单 / 下拉面板 / 气泡确认框 专用
@@ -397,16 +397,16 @@
   // + 深度阴影。底色透明度刻意不拉满（88~92%）：太低文字对比度受损，
   // 太高失去「浮在内容之上」的通透感。暗色主题用 overlay 实色的同值半透明版。
   // =========================================================================
-  --yd-flyout-bg: rgb(255 255 255 / 90%);
-  --yd-flyout-border: rgb(16 24 40 / 8%);
-  --yd-flyout-shadow: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 6px rgb(16 24 40 / 8%);
+  --ydl-flyout-bg: rgb(255 255 255 / 90%);
+  --ydl-flyout-border: rgb(16 24 40 / 8%);
+  --ydl-flyout-shadow: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 6px rgb(16 24 40 / 8%);
 
   // 焦点环（02-体验规范 §3.4）
-  --yd-focus-ring: 2px solid var(--el-color-primary);
-  --yd-focus-offset: 2px;
+  --ydl-focus-ring: 2px solid var(--el-color-primary);
+  --ydl-focus-offset: 2px;
 
   // 移动端触控目标（02-体验规范 §2.5，桌面不生效，见 _base.scss @media）
-  --yd-component-size-touch: 40px;
+  --ydl-component-size-touch: 40px;
 }
 
 // ===========================================================================
@@ -415,11 +415,11 @@
 html.dark {
   // 侧边菜单底（暗色下与卡片面同色，靠右侧描边区分；见 :root 段说明）
   // 半透明：让外层玻璃卡的磨砂质感透上来（同 Light 段说明）。
-  --yd-aside-bg: rgb(29 30 31 / 34%);
+  --ydl-aside-bg: rgb(29 30 31 / 34%);
   // 分组标题行底色：比侧栏底**更暗**（分组是"容器"，容器通常压暗而非抬亮，
   // 与浅色主题方向相反 —— 浅色主题里容器抬亮为白、子项回落为灰）。
-  --yd-menu-group-bg: rgb(0 0 0 / 22%);
-  --yd-menu-item-bg: transparent;
+  --ydl-menu-group-bg: rgb(0 0 0 / 22%);
+  --ydl-menu-item-bg: transparent;
 
   // 一级色
   --el-color-primary: #4c8df7;  --el-color-primary-light-3: #72a3f9;
@@ -464,21 +464,21 @@ html.dark {
   // 🔴 表单控件底（el-input/el-textarea/el-select/table 的 --el-fill-color-blank）：
   //    EP 暗色默认是中性纯黑 #141414 且不带主题色调；EP 还自带
   //    `html.dark .el-card` 把卡内 blank 改指向卡底 —— 造成「卡内外割裂」与
-  //    「输入框与卡片同色」。统一桥接到 --yd-input-well（比卡片面亮一档，
+  //    「输入框与卡片同色」。统一桥接到 --ydl-input-well（比卡片面亮一档，
   //    满足"输入框 ≠ 卡片底"），EP 那条规则在本文件末尾的桥接层反杀。
-  --el-fill-color-blank: var(--yd-input-well);
-  --yd-input-well: #24262a;
-  --yd-input-focus-bg: #282b2f; // 焦点背景：井色 + 微亮一丁点（用户：只稍微提亮）
-  --yd-table-stripe: #202225;
+  --el-fill-color-blank: var(--ydl-input-well);
+  --ydl-input-well: #24262a;
+  --ydl-input-focus-bg: #282b2f; // 焦点背景：井色 + 微亮一丁点（用户：只稍微提亮）
+  --ydl-table-stripe: #202225;
   --el-fill-color-light: #1d1e1f;
   --el-fill-color: #24262a;
   --el-fill-color-lighter: #202225;
   --el-fill-color-dark: #2e3135;
   // 分段控件：深色里「亮一档」= 数值更大（凹槽比卡面亮、药丸比凹槽再亮）
-  --yd-seg-bg: #24262a;
-  --yd-seg-active-bg: #2e3135;
-  --yd-seg-shadow: 0 1px 2px rgb(0 0 0 / 35%);
-  --yd-seg-hover: #2b2e33;
+  --ydl-seg-bg: #24262a;
+  --ydl-seg-active-bg: #2e3135;
+  --ydl-seg-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  --ydl-seg-hover: #2b2e33;
   --el-mask-color: rgb(0 0 0 / 62%);
 
   // 描边 / 分隔
@@ -501,68 +501,68 @@ html.dark {
   //    EP 的 `.el-alert--info.is-light` 取 `color: var(--el-color-info)`。
   //    暗色下 `--el-color-info` = #7c838c，叠在 info-light-9 的 #202121 上仅 **3.9:1**（< AA 4.5:1）。
   //    把 info 提到 #aab3bc（对 #202121 = 7.1:1）后，alert-信息态与 info tag 均达标。
-  //    仅覆盖 ③ 桥接层值，不动 ② 语义层（--yd-status-idle 仍是 #8b9096，语义不同）。
+  //    仅覆盖 ③ 桥接层值，不动 ② 语义层（--ydl-status-idle 仍是 #8b9096，语义不同）。
   --el-color-info: #aab3bc;
   --el-color-info-light-3: #bcc4cb;
   --el-color-info-light-5: #cdd3d9;
   --el-color-info-dark-2: #8a939b;
 
   // 语义层
-  --yd-surface: var(--el-bg-color-overlay);
-  --yd-surface-border: var(--el-border-color-lighter);
-  --yd-surface-sunken: rgb(0 0 0 / 28%);
-  --yd-line: #222427;
+  --ydl-surface: var(--el-bg-color-overlay);
+  --ydl-surface-border: var(--el-border-color-lighter);
+  --ydl-surface-sunken: rgb(0 0 0 / 28%);
+  --ydl-line: #222427;
 
-  --yd-text-primary: #f2f4f6;
-  --yd-text-regular: #d6d9dd;
-  --yd-text-secondary: #a3a7ae;
-  --yd-text-placeholder: #6e7278;
-  --yd-text-disabled: #4a4d53;
-  --yd-text-inverted: #ffffff;
+  --ydl-text-primary: #f2f4f6;
+  --ydl-text-regular: #d6d9dd;
+  --ydl-text-secondary: #a3a7ae;
+  --ydl-text-placeholder: #6e7278;
+  --ydl-text-disabled: #4a4d53;
+  --ydl-text-inverted: #ffffff;
 
-  --yd-status-ok: #5cb574;
-  --yd-status-warn: #d9a03c;
-  --yd-status-error: #f0736b;
-  --yd-status-idle: #8b9096;
-  --yd-status-ok-bg: rgb(92 181 116 / 22%);
+  --ydl-status-ok: #5cb574;
+  --ydl-status-warn: #d9a03c;
+  --ydl-status-error: #f0736b;
+  --ydl-status-idle: #8b9096;
+  --ydl-status-ok-bg: rgb(92 181 116 / 22%);
 
-  --yd-method-get: #61affe;
-  --yd-method-post: #49cc90;
-  --yd-method-put: #fca130;
-  --yd-method-delete: #f93e3e;
-  --yd-method-patch: #50e3c2;
-  --yd-method-head: #909399;
-  --yd-method-options: #909399;
-  --yd-method-label: #ffffff;
+  --ydl-method-get: #61affe;
+  --ydl-method-post: #49cc90;
+  --ydl-method-put: #fca130;
+  --ydl-method-delete: #f93e3e;
+  --ydl-method-patch: #50e3c2;
+  --ydl-method-head: #909399;
+  --ydl-method-options: #909399;
+  --ydl-method-label: #ffffff;
 
-  --yd-proto-websocket: #c39bd3;
-  --yd-proto-graphql: #f078c0;
-  --yd-proto-soap: #9e86ea;
-  --yd-proto-grpc: #6aa9f5;
+  --ydl-proto-websocket: #c39bd3;
+  --ydl-proto-graphql: #f078c0;
+  --ydl-proto-soap: #9e86ea;
+  --ydl-proto-grpc: #6aa9f5;
 
-  --yd-code-keyword: #c678dd;
-  --yd-code-string: #98c379;
-  --yd-code-number: #d19a66;
-  --yd-code-key: #61afef;
-  --yd-code-comment: #6e7278;
-  --yd-code-punct: #abb2bf;
-  --yd-code-plain: #eaeaea;
-  --yd-code-fail: #ff6b6b;
-  --yd-code-bg: rgb(0 0 0 / 28%);
+  --ydl-code-keyword: #c678dd;
+  --ydl-code-string: #98c379;
+  --ydl-code-number: #d19a66;
+  --ydl-code-key: #61afef;
+  --ydl-code-comment: #6e7278;
+  --ydl-code-punct: #abb2bf;
+  --ydl-code-plain: #eaeaea;
+  --ydl-code-fail: #ff6b6b;
+  --ydl-code-bg: rgb(0 0 0 / 28%);
 
-  --yd-term-bg: #121314;
-  --yd-term-text: #eaeaea;
-  --yd-term-time: #7b7b7b;
-  --yd-term-sep: #7b7b7b;
-  --yd-term-empty: #6b6b6b;
-  --yd-term-error: #ff6b6b;
+  --ydl-term-bg: #121314;
+  --ydl-term-text: #eaeaea;
+  --ydl-term-time: #7b7b7b;
+  --ydl-term-sep: #7b7b7b;
+  --ydl-term-empty: #6b6b6b;
+  --ydl-term-error: #ff6b6b;
 
-  --yd-mark-bg: rgb(88 160 255 / 30%);
-  --yd-mark-fg: #f2f4f6;
-  --yd-bg-iframe: #ffffff;
+  --ydl-mark-bg: rgb(88 160 255 / 30%);
+  --ydl-mark-fg: #f2f4f6;
+  --ydl-bg-iframe: #ffffff;
 
-  --yd-scroll-thumb: rgb(255 255 255 / 16%);
-  --yd-scroll-thumb-hover: rgb(255 255 255 / 28%);
+  --ydl-scroll-thumb: rgb(255 255 255 / 16%);
+  --ydl-scroll-thumb-hover: rgb(255 255 255 / 28%);
 
   // 阴影（Dark：真投影 —— 用户要求（2026-11-01）暗色下阴影必须可见、
   // 不允许用 1px 白环模拟描边（那个白环在深底上被感知为"边框"）。
@@ -570,41 +570,41 @@ html.dark {
   //    浅色那套 2~3px 贴边几何搬过来完全不可见（实测采样 0 变化）——
   //    必须把两层拉开：1~2px 接触影贴底 + 4~16px 偏移的大模糊柔影往下沉，
   //    上缘被 offset 抵进卡片背后（blur/2 ≤ offset），下缘拖出 10~30px 渐深。
-  --yd-shadow-0: none;
-  --yd-shadow-1: 0 1px 2px rgb(0 0 0 / 32%), 0 4px 12px rgb(0 0 0 / 22%);
-  --yd-shadow-2: 0 2px 4px rgb(0 0 0 / 36%), 0 8px 24px rgb(0 0 0 / 28%);
-  --yd-shadow-3: 0 4px 8px rgb(0 0 0 / 40%), 0 16px 48px rgb(0 0 0 / 32%);
+  --ydl-shadow-0: none;
+  --ydl-shadow-1: 0 1px 2px rgb(0 0 0 / 32%), 0 4px 12px rgb(0 0 0 / 22%);
+  --ydl-shadow-2: 0 2px 4px rgb(0 0 0 / 36%), 0 8px 24px rgb(0 0 0 / 28%);
+  --ydl-shadow-3: 0 4px 8px rgb(0 0 0 / 40%), 0 16px 48px rgb(0 0 0 / 32%);
 
   // — Mica 底纹 + 亚克力玻璃（同 Light 语义，暗色取向）—
-  --yd-mica-background:
+  --ydl-mica-background:
     radial-gradient(1100px 620px at 12% -8%, rgb(58 105 180 / 30%) 0%, transparent 62%),
     radial-gradient(900px 520px at 88% 2%, rgb(66 120 190 / 24%) 0%, transparent 58%),
     radial-gradient(1000px 680px at 78% 96%, rgb(46 92 160 / 22%) 0%, transparent 64%),
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 10%) 1px, transparent 1.4px) 0 0 / 28px 28px,
     linear-gradient(158deg, #101317 0%, #0a0c0f 48%, #0d1014 100%);
 
-  --yd-glass-header-bg: rgb(26 28 31 / 58%);
-  --yd-glass-header-line: rgb(255 255 255 / 8%);
-  --yd-header-shadow: rgb(0 0 0 / 55%);
-  --yd-header-glow: rgb(255 255 255 / 12%);
-  --yd-header-edge: rgb(0 0 0 / 22%);
+  --ydl-glass-header-bg: rgb(26 28 31 / 58%);
+  --ydl-glass-header-line: rgb(255 255 255 / 8%);
+  --ydl-header-shadow: rgb(0 0 0 / 55%);
+  --ydl-header-glow: rgb(255 255 255 / 12%);
+  --ydl-header-edge: rgb(0 0 0 / 22%);
 
-  --yd-glass-panel-bg: rgb(29 30 31 / 48%);
-  --yd-glass-panel-border: rgb(255 255 255 / 8%);
-  --yd-glass-panel-shadow:
+  --ydl-glass-panel-bg: rgb(29 30 31 / 48%);
+  --ydl-glass-panel-border: rgb(255 255 255 / 8%);
+  --ydl-glass-panel-shadow:
     0 24px 60px rgb(0 0 0 / 50%),
     0 4px 14px rgb(0 0 0 / 36%);
 
-  --yd-glass-content-bg: rgb(20 21 23 / 72%);
-  --yd-glass-content-border: rgb(255 255 255 / 7%);
-  --yd-glass-content-shadow: 0 8px 24px rgb(0 0 0 / 34%);
+  --ydl-glass-content-bg: rgb(20 21 23 / 72%);
+  --ydl-glass-content-border: rgb(255 255 255 / 7%);
+  --ydl-glass-content-shadow: 0 8px 24px rgb(0 0 0 / 34%);
 
-  --yd-glass-divider: rgb(255 255 255 / 8%);
+  --ydl-glass-divider: rgb(255 255 255 / 8%);
 
   // Fluent 弹层（Dark）：overlay 实色 #1d1e1f 的 88% 半透明版 + 亮描边 + 深投影
-  --yd-flyout-bg: rgb(29 30 31 / 88%);
-  --yd-flyout-border: rgb(255 255 255 / 10%);
-  --yd-flyout-shadow: 0 12px 32px rgb(0 0 0 / 36%), 0 2px 8px rgb(0 0 0 / 22%);
+  --ydl-flyout-bg: rgb(29 30 31 / 88%);
+  --ydl-flyout-border: rgb(255 255 255 / 10%);
+  --ydl-flyout-shadow: 0 12px 32px rgb(0 0 0 / 36%), 0 2px 8px rgb(0 0 0 / 22%);
 
   // 🔴 V2 F1：暗色主题的 light-8/9 是「浅底」，配亮色文字不可读（1.95:1）。
   //    统一改为「主色 12% 半透明叠加」——它叠在深色卡片面上仍得到柔和浅底，
@@ -630,10 +630,10 @@ html.dark {
 // ===========================================================================
 html[data-yd-theme='custom'] {
   // 侧边菜单底（同 Dark 策略）
-  --yd-aside-bg: rgb(28 35 41 / 34%);
-  // 分组标题行底色：同 Dark 策略但带青灰倾向（色相与 --yd-aside-bg 一致）
-  --yd-menu-group-bg: rgb(0 0 0 / 22%);
-  --yd-menu-item-bg: transparent;
+  --ydl-aside-bg: rgb(28 35 41 / 34%);
+  // 分组标题行底色：同 Dark 策略但带青灰倾向（色相与 --ydl-aside-bg 一致）
+  --ydl-menu-group-bg: rgb(0 0 0 / 22%);
+  --ydl-menu-item-bg: transparent;
 
   // 一级色
   --el-color-primary: #58a0ff;
@@ -677,19 +677,19 @@ html[data-yd-theme='custom'] {
   --el-bg-color: #1a2025;
   --el-bg-color-overlay: #1c2329;
   // 同 Dark 段：blank 桥接到输入井（比卡片面亮一档），卡内外一致
-  --el-fill-color-blank: var(--yd-input-well);
-  --yd-input-well: #232b31;
-  --yd-input-focus-bg: #262e35; // 焦点背景：井色 + 微亮一丁点（用户：只稍微提亮）
-  --yd-table-stripe: #20272d;
+  --el-fill-color-blank: var(--ydl-input-well);
+  --ydl-input-well: #232b31;
+  --ydl-input-focus-bg: #262e35; // 焦点背景：井色 + 微亮一丁点（用户：只稍微提亮）
+  --ydl-table-stripe: #20272d;
   --el-fill-color-light: #1c2329;
   --el-fill-color: #232b31;
   --el-fill-color-lighter: #212831;
   --el-fill-color-dark: #2c353c;
   // 分段控件：青灰夜景同样「凹槽 < 药丸」逐级提亮
-  --yd-seg-bg: #232b31;
-  --yd-seg-active-bg: #2c353c;
-  --yd-seg-shadow: 0 1px 2px rgb(0 0 0 / 35%);
-  --yd-seg-hover: #2a343c;
+  --ydl-seg-bg: #232b31;
+  --ydl-seg-active-bg: #2c353c;
+  --ydl-seg-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  --ydl-seg-hover: #2a343c;
   --el-mask-color: rgb(6 12 16 / 66%);
 
   // 描边 / 分隔
@@ -717,101 +717,101 @@ html[data-yd-theme='custom'] {
   --el-color-info-dark-2: #93a0a8;
 
   // 语义层
-  --yd-surface: var(--el-bg-color-overlay);
-  --yd-surface-border: var(--el-border-color-lighter);
-  --yd-surface-sunken: rgb(0 0 0 / 24%);
-  --yd-line: #232a30;
+  --ydl-surface: var(--el-bg-color-overlay);
+  --ydl-surface-border: var(--el-border-color-lighter);
+  --ydl-surface-sunken: rgb(0 0 0 / 24%);
+  --ydl-line: #232a30;
 
-  --yd-text-primary: #e8eef2;
-  --yd-text-regular: #c2cdd4;
-  --yd-text-secondary: #8c9aa3;
-  --yd-text-placeholder: #5f6d76;
-  --yd-text-disabled: #47535b;
-  --yd-text-inverted: #ffffff;
+  --ydl-text-primary: #e8eef2;
+  --ydl-text-regular: #c2cdd4;
+  --ydl-text-secondary: #8c9aa3;
+  --ydl-text-placeholder: #5f6d76;
+  --ydl-text-disabled: #47535b;
+  --ydl-text-inverted: #ffffff;
 
-  --yd-status-ok: #57c08a;
-  --yd-status-warn: #e0a94a;
-  --yd-status-error: #ff8a7a;
-  --yd-status-idle: #8c9aa3;
-  --yd-status-ok-bg: rgb(87 192 138 / 22%);
+  --ydl-status-ok: #57c08a;
+  --ydl-status-warn: #e0a94a;
+  --ydl-status-error: #ff8a7a;
+  --ydl-status-idle: #8c9aa3;
+  --ydl-status-ok-bg: rgb(87 192 138 / 22%);
 
-  --yd-method-get: #5ab0ff;
-  --yd-method-post: #4ed39a;
-  --yd-method-put: #fcab42;
-  --yd-method-delete: #ff5a57;
-  --yd-method-patch: #4fe6c6;
-  --yd-method-head: #93a1aa;
-  --yd-method-options: #93a1aa;
-  --yd-method-label: #0e1316; // Custom 方法色明度更高，用深字（01-视觉方向 §2.5 B）
+  --ydl-method-get: #5ab0ff;
+  --ydl-method-post: #4ed39a;
+  --ydl-method-put: #fcab42;
+  --ydl-method-delete: #ff5a57;
+  --ydl-method-patch: #4fe6c6;
+  --ydl-method-head: #93a1aa;
+  --ydl-method-options: #93a1aa;
+  --ydl-method-label: #0e1316; // Custom 方法色明度更高，用深字（01-视觉方向 §2.5 B）
 
-  --yd-proto-websocket: #c8a2d8;
-  --yd-proto-graphql: #f58ac4;
-  --yd-proto-soap: #a894ec;
-  --yd-proto-grpc: #74b0f7;
+  --ydl-proto-websocket: #c8a2d8;
+  --ydl-proto-graphql: #f58ac4;
+  --ydl-proto-soap: #a894ec;
+  --ydl-proto-grpc: #74b0f7;
 
-  --yd-code-keyword: #c79be8;
-  --yd-code-string: #9cd08a;
-  --yd-code-number: #dda96f;
-  --yd-code-key: #6cb4f5;
-  --yd-code-comment: #7c8a93;
-  --yd-code-punct: #a7b3bb;
-  --yd-code-plain: #e3e9ec;
-  --yd-code-fail: #ff8a7a;
-  --yd-code-bg: rgb(0 0 0 / 24%);
+  --ydl-code-keyword: #c79be8;
+  --ydl-code-string: #9cd08a;
+  --ydl-code-number: #dda96f;
+  --ydl-code-key: #6cb4f5;
+  --ydl-code-comment: #7c8a93;
+  --ydl-code-punct: #a7b3bb;
+  --ydl-code-plain: #e3e9ec;
+  --ydl-code-fail: #ff8a7a;
+  --ydl-code-bg: rgb(0 0 0 / 24%);
 
-  --yd-term-bg: #0e1518;
-  --yd-term-text: #e3e9ec;
-  --yd-term-time: #84949e;
-  --yd-term-sep: #84949e;
-  --yd-term-empty: #6e7c85;
-  --yd-term-error: #ff8a7a;
+  --ydl-term-bg: #0e1518;
+  --ydl-term-text: #e3e9ec;
+  --ydl-term-time: #84949e;
+  --ydl-term-sep: #84949e;
+  --ydl-term-empty: #6e7c85;
+  --ydl-term-error: #ff8a7a;
 
-  --yd-mark-bg: rgb(88 160 255 / 28%);
-  --yd-mark-fg: #e8eef2;
-  --yd-bg-iframe: #ffffff;
+  --ydl-mark-bg: rgb(88 160 255 / 28%);
+  --ydl-mark-fg: #e8eef2;
+  --ydl-bg-iframe: #ffffff;
 
-  --yd-scroll-thumb: rgb(255 255 255 / 18%);
-  --yd-scroll-thumb-hover: rgb(255 255 255 / 30%);
+  --ydl-scroll-thumb: rgb(255 255 255 / 18%);
+  --ydl-scroll-thumb-hover: rgb(255 255 255 / 30%);
 
   // 阴影（Custom：层结构同 Dark，α 按「底色偏亮」口径取 ~85%）
-  --yd-shadow-0: none;
-  --yd-shadow-1: 0 1px 2px rgb(0 0 0 / 27%), 0 4px 12px rgb(0 0 0 / 19%);
-  --yd-shadow-2: 0 2px 4px rgb(0 0 0 / 31%), 0 8px 24px rgb(0 0 0 / 24%);
-  --yd-shadow-3: 0 4px 8px rgb(0 0 0 / 34%), 0 16px 48px rgb(0 0 0 / 27%);
+  --ydl-shadow-0: none;
+  --ydl-shadow-1: 0 1px 2px rgb(0 0 0 / 27%), 0 4px 12px rgb(0 0 0 / 19%);
+  --ydl-shadow-2: 0 2px 4px rgb(0 0 0 / 31%), 0 8px 24px rgb(0 0 0 / 24%);
+  --ydl-shadow-3: 0 4px 8px rgb(0 0 0 / 34%), 0 16px 48px rgb(0 0 0 / 27%);
 
   // — Mica 底纹 + 亚克力玻璃（青灰夜景取向）—
-  --yd-mica-background:
+  --ydl-mica-background:
     radial-gradient(1100px 620px at 12% -8%, rgb(64 118 170 / 30%) 0%, transparent 62%),
     radial-gradient(900px 520px at 88% 2%, rgb(72 132 176 / 24%) 0%, transparent 58%),
     radial-gradient(1000px 680px at 78% 96%, rgb(52 102 140 / 22%) 0%, transparent 64%),
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 1%) 1px, transparent 1.4px) 0 0 / 28px 28px,
     linear-gradient(158deg, #141a1f 0%, #0d1216 48%, #101720 100%);
 
-  --yd-glass-header-bg: rgb(28 35 41 / 58%);
-  --yd-glass-header-line: rgb(255 255 255 / 8%);
-  --yd-header-shadow: rgb(0 0 0 / 55%);
+  --ydl-glass-header-bg: rgb(28 35 41 / 58%);
+  --ydl-glass-header-line: rgb(255 255 255 / 8%);
+  --ydl-header-shadow: rgb(0 0 0 / 55%);
   // 🔴 青灰夜景的基底比纯暗（dark）略亮一档（偏蓝），高光若沿用 dark 的 12%
   //    会被偏亮的底吃掉，抬到 14% 让中央柔光仍能读出来；边缘压暗也同步到 22%
   //    以维持「中间亮、两端暗」的对比梯度。
-  --yd-header-glow: rgb(255 255 255 / 14%);
-  --yd-header-edge: rgb(0 0 0 / 22%);
+  --ydl-header-glow: rgb(255 255 255 / 14%);
+  --ydl-header-edge: rgb(0 0 0 / 22%);
 
-  --yd-glass-panel-bg: rgb(28 35 41 / 48%);
-  --yd-glass-panel-border: rgb(255 255 255 / 8%);
-  --yd-glass-panel-shadow:
+  --ydl-glass-panel-bg: rgb(28 35 41 / 48%);
+  --ydl-glass-panel-border: rgb(255 255 255 / 8%);
+  --ydl-glass-panel-shadow:
     0 24px 60px rgb(0 0 0 / 52%),
     0 4px 14px rgb(0 0 0 / 38%);
 
-  --yd-glass-content-bg: rgb(21 27 32 / 72%);
-  --yd-glass-content-border: rgb(255 255 255 / 7%);
-  --yd-glass-content-shadow: 0 8px 24px rgb(0 0 0 / 36%);
+  --ydl-glass-content-bg: rgb(21 27 32 / 72%);
+  --ydl-glass-content-border: rgb(255 255 255 / 7%);
+  --ydl-glass-content-shadow: 0 8px 24px rgb(0 0 0 / 36%);
 
-  --yd-glass-divider: rgb(255 255 255 / 8%);
+  --ydl-glass-divider: rgb(255 255 255 / 8%);
 
   // Fluent 弹层（Custom）：overlay 实色 #1c2329 的 88% 半透明版
-  --yd-flyout-bg: rgb(28 35 41 / 88%);
-  --yd-flyout-border: rgb(255 255 255 / 10%);
-  --yd-flyout-shadow: 0 12px 32px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 18%);
+  --ydl-flyout-bg: rgb(28 35 41 / 88%);
+  --ydl-flyout-border: rgb(255 255 255 / 10%);
+  --ydl-flyout-shadow: 0 12px 32px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 18%);
 
   // V2 F1：Custom 同样把 light-8/9 改半透明叠加（避免亮黄字 + 亮米底）
   --el-color-primary-light-9: rgb(88 160 255 / 12%);
@@ -833,7 +833,7 @@ html[data-yd-theme='custom'] {
 // 加载 → 此规则必胜。jinqiu 是浅色系（无 dark 类），不受 EP 该规则影响。
 // ===========================================================================
 html.dark .el-card {
-  --el-fill-color-blank: var(--yd-input-well);
+  --el-fill-color-blank: var(--ydl-input-well);
 }
 
 // ===========================================================================
@@ -866,11 +866,11 @@ html.dark .el-card {
 html[data-yd-theme='jinqiu'] {
   // 侧边菜单底：直接取皮肤的 --cb-sidebar-bg（浅蓝面板，与白色内容区形成主色倾向）
   // 半透明化：与 Light 段同源策略，让玻璃卡质感透上来。
-  --yd-aside-bg: rgb(236 243 255 / 46%);
+  --ydl-aside-bg: rgb(236 243 255 / 46%);
   // 分组标题行：在侧栏底上再压深一档，维持"容器深 / 子项浅"的两层结构
   //（皮肤同族档位 #DFEAFD 留给 hover，故此处取 #E1EBFB 与之拉开）
-  --yd-menu-group-bg: rgb(225 235 251 / 78%);
-  --yd-menu-item-bg: transparent;
+  --ydl-menu-group-bg: rgb(225 235 251 / 78%);
+  --ydl-menu-item-bg: transparent;
 
   // ————————————— 一级色（基色取自皮肤 / 皮肤头部注释）—————————————
   --el-color-primary: #3966ac;
@@ -925,15 +925,15 @@ html[data-yd-theme='jinqiu'] {
   --el-fill-color-light: #f5f9ff;
   --el-fill-color: #e6efff;
   // 分段控件：蓝调凹槽用皮肤的极浅蓝，药丸纯白
-  --yd-seg-bg: #f5f9ff;
-  --yd-seg-active-bg: #ffffff;
-  --yd-seg-shadow: 0 1px 2px rgb(0 0 0 / 10%);
-  --yd-seg-hover: #e6efff;
+  --ydl-seg-bg: #f5f9ff;
+  --ydl-seg-active-bg: #ffffff;
+  --ydl-seg-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+  --ydl-seg-hover: #e6efff;
   // 输入井 / 斑马纹：蓝调井色（白卡上能读出"可输入的下陷面"），同段注释见 :root
-  --el-fill-color-blank: var(--yd-input-well);
-  --yd-input-well: #f3f7fc;
-  --yd-input-focus-bg: #f8fbfe; // 焦点背景：井色 + 微亮一丁点（用户：只稍微提亮）
-  --yd-table-stripe: #e9f1fb;
+  --el-fill-color-blank: var(--ydl-input-well);
+  --ydl-input-well: #f3f7fc;
+  --ydl-input-focus-bg: #f8fbfe; // 焦点背景：井色 + 微亮一丁点（用户：只稍微提亮）
+  --ydl-table-stripe: #e9f1fb;
   // 🔴 fill-color-lighter 同时是**表格斑马纹**的底色（见 _base.scss）：
   //    它必须比卡片面 #FFFFFF 略深才看得见，但不能深到像选中行。
   //    皮肤里的 --cb-sidebar-secondary #F4F8FF 正合此位。
@@ -960,44 +960,44 @@ html[data-yd-theme='jinqiu'] {
   --el-text-color-inverted: #ffffff;
 
   // ————————————— 语义层 —————————————
-  --yd-surface: var(--el-bg-color-overlay);
-  --yd-surface-border: var(--el-border-color-lighter);
+  --ydl-surface: var(--el-bg-color-overlay);
+  --ydl-surface-border: var(--el-border-color-lighter);
   // 内陷区用"墨色叠加"而非纯黑：在蓝调底上纯黑会发灰脏，皮肤同族用 #001F4F
-  --yd-surface-sunken: rgb(0 31 79 / 6%);
-  --yd-line: #e7f0ff;
+  --ydl-surface-sunken: rgb(0 31 79 / 6%);
+  --ydl-line: #e7f0ff;
 
-  --yd-text-primary: #0f2a52;
-  --yd-text-regular: #33507c;
-  --yd-text-secondary: #5b7396;
-  --yd-text-placeholder: #93a6c4;
-  --yd-text-disabled: #b9c7dc;
-  --yd-text-inverted: #ffffff;
+  --ydl-text-primary: #0f2a52;
+  --ydl-text-regular: #33507c;
+  --ydl-text-secondary: #5b7396;
+  --ydl-text-placeholder: #93a6c4;
+  --ydl-text-disabled: #b9c7dc;
+  --ydl-text-inverted: #ffffff;
 
-  --yd-status-ok: #2e7d52;
-  --yd-status-warn: #b8960f; // 状态点要亮一档，用皮肤原生的金色
-  --yd-status-error: #d93a33;
-  --yd-status-idle: #7c8da6;
-  --yd-status-ok-bg: rgb(46 125 82 / 14%);
+  --ydl-status-ok: #2e7d52;
+  --ydl-status-warn: #b8960f; // 状态点要亮一档，用皮肤原生的金色
+  --ydl-status-error: #d93a33;
+  --ydl-status-idle: #7c8da6;
+  --ydl-status-ok-bg: rgb(46 125 82 / 14%);
 
   // 正则/搜索命中高亮：主题里唯一让"秋金"露脸的非告警位置。
   // 底色取金色浅档、字用深金墨（实测 10.4:1）
-  --yd-mark-bg: #fbe38a;
-  --yd-mark-fg: #3b2e00;
+  --ydl-mark-bg: #fbe38a;
+  --ydl-mark-fg: #3b2e00;
 
-  --yd-bg-iframe: #ffffff;
+  --ydl-bg-iframe: #ffffff;
 
-  --yd-scroll-thumb: rgb(0 31 79 / 18%);
-  --yd-scroll-thumb-hover: rgb(0 31 79 / 30%);
+  --ydl-scroll-thumb: rgb(0 31 79 / 18%);
+  --ydl-scroll-thumb-hover: rgb(0 31 79 / 30%);
 
   // 阴影：几何沿用 Light（同一套"可见投影"规格），只把墨色换成皮肤墨色 #001F4F，
   // 使投影带一点蓝调而不是中性灰
-  --yd-shadow-0: none;
-  --yd-shadow-1: 0 1px 2px rgb(0 31 79 / 6%), 0 1px 3px rgb(0 31 79 / 8%);
-  --yd-shadow-2: 0 2px 6px rgb(0 31 79 / 8%), 0 4px 12px rgb(0 31 79 / 8%);
-  --yd-shadow-3: 0 8px 24px rgb(0 31 79 / 12%), 0 2px 8px rgb(0 31 79 / 8%);
+  --ydl-shadow-0: none;
+  --ydl-shadow-1: 0 1px 2px rgb(0 31 79 / 6%), 0 1px 3px rgb(0 31 79 / 8%);
+  --ydl-shadow-2: 0 2px 6px rgb(0 31 79 / 8%), 0 4px 12px rgb(0 31 79 / 8%);
+  --ydl-shadow-3: 0 8px 24px rgb(0 31 79 / 12%), 0 2px 8px rgb(0 31 79 / 8%);
 
   // — Mica 底纹 + 亚克力玻璃（沿用皮肤蓝调，浅色取向）—
-  --yd-mica-background:
+  --ydl-mica-background:
     radial-gradient(1100px 620px at 12% -8%, rgb(163 194 240 / 40%) 0%, transparent 62%),
     radial-gradient(900px 520px at 88% 2%, rgb(186 210 245 / 34%) 0%, transparent 58%),
     radial-gradient(1000px 680px at 78% 96%, rgb(206 224 250 / 32%) 0%, transparent 64%),
@@ -1005,50 +1005,50 @@ html[data-yd-theme='jinqiu'] {
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 62%) 1px, transparent 1.4px) 0 0 / 26px 26px,
     linear-gradient(158deg, #f7faff 0%, #eef4ff 46%, #f3f8ff 100%);
 
-  --yd-glass-header-bg: rgb(255 255 255 / 82%);
-  --yd-glass-header-line: rgb(220 232 255 / 80%);
-  --yd-header-shadow: rgb(0 31 79 / 18%);
-  --yd-header-glow: rgb(255 255 255 / 100%);
+  --ydl-glass-header-bg: rgb(255 255 255 / 82%);
+  --ydl-glass-header-line: rgb(220 232 255 / 80%);
+  --ydl-header-shadow: rgb(0 31 79 / 18%);
+  --ydl-header-glow: rgb(255 255 255 / 100%);
   // 🔴 金秋龙狮的页面底是浅蓝 #F5F9FF，若边缘沿用 Light 的冷灰（228,232,240），
   //    在蓝底上会被同化成「几乎看不出的灰」。改为偏蓝的软阴影色（明度再压一档），
   //    让「中间白、两端蓝灰」的梯度在浅蓝页面上仍清晰可辨。
-  --yd-header-edge: rgb(206 222 244 / 62%);
+  --ydl-header-edge: rgb(206 222 244 / 62%);
 
-  --yd-glass-panel-bg: rgb(255 255 255 / 54%);
-  --yd-glass-panel-border: rgb(255 255 255 / 78%);
-  --yd-glass-panel-shadow:
+  --ydl-glass-panel-bg: rgb(255 255 255 / 54%);
+  --ydl-glass-panel-border: rgb(255 255 255 / 78%);
+  --ydl-glass-panel-shadow:
     0 24px 60px rgb(0 31 79 / 14%),
     0 4px 14px rgb(0 31 79 / 8%);
 
-  --yd-glass-content-bg: rgb(255 255 255 / 86%);
-  --yd-glass-content-border: rgb(255 255 255 / 92%);
-  --yd-glass-content-shadow: 0 8px 24px rgb(0 31 79 / 8%);
+  --ydl-glass-content-bg: rgb(255 255 255 / 86%);
+  --ydl-glass-content-border: rgb(255 255 255 / 92%);
+  --ydl-glass-content-shadow: 0 8px 24px rgb(0 31 79 / 8%);
 
-  --yd-glass-divider: rgb(0 31 79 / 7%);
+  --ydl-glass-divider: rgb(0 31 79 / 7%);
 
   // Fluent 弹层（Jinqiu）：白底 92% + 蓝调墨色描边/投影（与皮肤阴影同源）
-  --yd-flyout-bg: rgb(255 255 255 / 92%);
-  --yd-flyout-border: rgb(0 31 79 / 10%);
-  --yd-flyout-shadow: 0 8px 24px rgb(0 31 79 / 12%), 0 2px 6px rgb(0 31 79 / 8%);
+  --ydl-flyout-bg: rgb(255 255 255 / 92%);
+  --ydl-flyout-border: rgb(0 31 79 / 10%);
+  --ydl-flyout-shadow: 0 8px 24px rgb(0 31 79 / 12%), 0 2px 6px rgb(0 31 79 / 8%);
 
-  --yd-focus-ring: 2px solid var(--el-color-primary);
+  --ydl-focus-ring: 2px solid var(--el-color-primary);
 }
 
 // ===========================================================================
 // 全局字号档位（O1）
 // ---------------------------------------------------------------------------
 // `stores/font.ts` 只往 <html> 挂 `data-yd-font="xs|sm|md|lg|xl"`，
-// 真正的数值在这里重算 —— 令牌层是字号的唯一出口，页面里凡是 `var(--yd-font-*)`
+// 真正的数值在这里重算 —— 令牌层是字号的唯一出口，页面里凡是 `var(--ydl-font-*)`
 // 的地方自动跟随，不需要逐页改样式。
 //
 // 🔴 为什么整档重算而不是乘法缩放：
 //   设计令牌的层级是 13/14/16/20/24，差距非等比（14→16 是 +14%，16→20 是 +25%）。
-//   用 `calc(var(--yd-font-base) * 1.14)` 这类写法在放大档会把 20px 顶到 22.8px，
+//   用 `calc(var(--ydl-font-base) * 1.14)` 这类写法在放大档会把 20px 顶到 22.8px，
 //   标题与正文的视觉落差被拉平，层级感消失。所以每档给一套**人工定过的**数值。
 //
 // 🔴 为什么同时覆盖 --el-font-size-*：
 //   Element Plus 组件的字号读的是它自己的变量（按钮 14、小按钮 12…），
-//   只改 --yd-font-* 会让「自家文字变大了、按钮文字没变」的割裂感出现。
+//   只改 --ydl-font-* 会让「自家文字变大了、按钮文字没变」的割裂感出现。
 //
 // 🔴 每一档的最小值都必须 ≥ 13px（下限硬规）：
 //   lg/xl/xxl/xxxl 档原本从 12px 起（低于下限），已全部提到 13px 起。
@@ -1058,12 +1058,12 @@ html[data-yd-theme='jinqiu'] {
 // ===========================================================================
 
 @mixin yd-font-tokens($xs, $sm, $base, $md, $lg, $xl, $elmedium, $ellarge, $elxlarge) {
-  --yd-font-xs: #{$xs};
-  --yd-font-sm: #{$sm};
-  --yd-font-base: #{$base};
-  --yd-font-md: #{$md};
-  --yd-font-lg: #{$lg};
-  --yd-font-xl: #{$xl};
+  --ydl-font-xs: #{$xs};
+  --ydl-font-sm: #{$sm};
+  --ydl-font-base: #{$base};
+  --ydl-font-md: #{$md};
+  --ydl-font-lg: #{$lg};
+  --ydl-font-xl: #{$xl};
 
   --el-font-size-extra-small: #{$xs};
   --el-font-size-small: #{$sm};
@@ -1108,13 +1108,13 @@ html[data-yd-font='xxxl'] {
 // 🔴 这里是 token 单点定义处（门禁白名单文件），_base.scss 只消费变量。
 :root {
   // 面板底：96% 不透明深灰 + 磨砂（弹层背后透一点内容轮廓）
-  --yd-menu-dark-bg: rgb(43 43 43 / 96%);
+  --ydl-menu-dark-bg: rgb(43 43 43 / 96%);
   // 文字：白 92%（对比度 ≈ 12:1，AA 大幅达标）
-  --yd-menu-dark-text: rgb(255 255 255 / 92%);
+  --ydl-menu-dark-text: rgb(255 255 255 / 92%);
   // 次级文字（分组名 / 快捷键提示）
-  --yd-menu-dark-text-dim: rgb(255 255 255 / 55%);
+  --ydl-menu-dark-text-dim: rgb(255 255 255 / 55%);
   // 悬停底：白 10% 叠加（深色面板的通用 hover 语义）
-  --yd-menu-dark-hover: rgb(255 255 255 / 10%);
+  --ydl-menu-dark-hover: rgb(255 255 255 / 10%);
   // 分隔线：白 8%
-  --yd-menu-dark-divider: rgb(255 255 255 / 8%);
+  --ydl-menu-dark-divider: rgb(255 255 255 / 8%);
 }

@@ -788,7 +788,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
   padding: 0 6px;
   border-radius: 8px;
   background: var(--el-fill-color);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -807,7 +807,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
   gap: 10px;
 
   .tasks-note-text {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
     color: var(--el-text-color-secondary);
   }
@@ -828,7 +828,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
 
 .task-path {
   display: block;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -865,13 +865,13 @@ function detailRows(d: FileDetails): Array<[string, string]> {
 }
 
 .details-head-name {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .details-head-path {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   word-break: break-all;
 }
@@ -881,7 +881,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
   gap: 12px;
   padding: 4px 0;
   border-bottom: 1px solid var(--el-border-color-lighter);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .detail-label {

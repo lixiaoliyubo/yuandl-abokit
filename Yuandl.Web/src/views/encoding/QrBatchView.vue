@@ -321,7 +321,7 @@ async function exportAll(): Promise<void> {
   flex-wrap: wrap;
 
   > span {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }

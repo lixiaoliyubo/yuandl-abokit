@@ -2299,12 +2299,12 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
 .settings__hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2367,12 +2367,12 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__card-title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
 .settings__badge {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -2403,18 +2403,18 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__row-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-primary);
 }
 
 .settings__row-desc {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   line-height: 1.6;
 }
 
 .settings__row-value {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   margin-left: auto;
 }
@@ -2518,7 +2518,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__font-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -2560,7 +2560,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__sub-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
   width: 76px;
@@ -2581,7 +2581,7 @@ function messageOf(cause: unknown): string {
 /* ---- AI 供应商 ---- */
 
 .settings__group-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
   padding: 10px 0 4px;
@@ -2589,7 +2589,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__group-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 400;
   color: var(--el-text-color-secondary);
 }
@@ -2613,13 +2613,13 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__provider-name {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .settings__key-input {
-  font-family: var(--yd-font-mono, monospace);
+  font-family: var(--ydl-font-mono, monospace);
 }
 
 .settings__test-result {
@@ -2689,12 +2689,12 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__footer-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .mono {
-  font-family: var(--yd-font-mono, monospace);
+  font-family: var(--ydl-font-mono, monospace);
 }
 </style>
 

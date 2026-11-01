@@ -815,7 +815,7 @@ function onAutoSendChange(checked: boolean): void {
   flex: none;
   width: 52px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .port-select {
@@ -843,7 +843,7 @@ function onAutoSendChange(checked: boolean): void {
 .tip {
   margin: 6px 0 0;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.4;
 }
 
@@ -851,7 +851,7 @@ function onAutoSendChange(checked: boolean): void {
   margin-top: 8px;
   overflow: hidden;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -875,7 +875,7 @@ function onAutoSendChange(checked: boolean): void {
     min-height: 0;
     padding: 10px 12px;
     font-family: Consolas, "Cascadia Mono", monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.55;
   }
 }

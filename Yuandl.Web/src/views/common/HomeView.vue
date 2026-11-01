@@ -723,7 +723,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -758,16 +758,16 @@ onBeforeUnmount(() => {
   cursor: pointer;
   background: var(--el-bg-color-overlay);
   border: 1px solid var(--el-border-color-lighter);
-  border-radius: var(--yd-radius, 8px);
-  box-shadow: var(--yd-shadow-1);
+  border-radius: var(--ydl-radius, 8px);
+  box-shadow: var(--ydl-shadow-1);
   transition:
-    border-color var(--yd-dur-fast) var(--yd-ease-out),
-    box-shadow var(--yd-dur-fast) var(--yd-ease-out),
-    transform var(--yd-dur-fast) var(--yd-ease-out);
+    border-color var(--ydl-dur-fast) var(--ydl-ease-out),
+    box-shadow var(--ydl-dur-fast) var(--ydl-ease-out),
+    transform var(--ydl-dur-fast) var(--ydl-ease-out);
 
   &:hover {
     border-color: var(--el-color-primary);
-    box-shadow: var(--yd-shadow-2);
+    box-shadow: var(--ydl-shadow-2);
     transform: translateY(-2px);
 
     .card__icon {
@@ -787,7 +787,7 @@ onBeforeUnmount(() => {
 
     &:hover {
       border-color: var(--el-border-color);
-      box-shadow: var(--yd-shadow-1);
+      box-shadow: var(--ydl-shadow-1);
       transform: none;
 
       .card__icon {
@@ -807,11 +807,11 @@ onBeforeUnmount(() => {
   &__icon {
     flex: 0 0 auto;
     padding: 6px;
-    font-size: var(--yd-font-xl);
+    font-size: var(--ydl-font-xl);
     line-height: 1;
     color: var(--el-text-color-primary);
     background: var(--el-fill-color);
-    border-radius: var(--yd-radius, 8px);
+    border-radius: var(--ydl-radius, 8px);
     transition:
       color 0.15s ease,
       background-color 0.15s ease;
@@ -825,7 +825,7 @@ onBeforeUnmount(() => {
     flex: 1;
     min-width: 0;
     font-weight: 600;
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
     line-height: 1.3;
     color: var(--el-text-color-primary);
     word-break: break-word;
@@ -852,7 +852,7 @@ onBeforeUnmount(() => {
     display: -webkit-box;
     margin-top: 8px;
     overflow: hidden;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.55;
     color: var(--el-text-color-secondary);
     -webkit-box-orient: vertical;
@@ -883,7 +883,7 @@ onBeforeUnmount(() => {
   &__badge {
     margin-left: auto;
     padding: 1px 6px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color);
     border-radius: 3px;
@@ -897,7 +897,7 @@ onBeforeUnmount(() => {
 
   &__hint {
     margin: 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-regular);
   }
 
@@ -909,19 +909,19 @@ onBeforeUnmount(() => {
   }
 
   &__empty {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
   }
 
   &__tip {
     margin: 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-regular);
   }
 
   &__target {
     margin: 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }

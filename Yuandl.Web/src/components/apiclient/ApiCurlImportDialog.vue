@@ -332,7 +332,7 @@ function confirm(): void {
 .curl-import {
   &__subtitle {
     margin: 0 0 10px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     line-height: 1.6;
   }
@@ -355,8 +355,8 @@ function confirm(): void {
 
   &__input {
     :deep(.el-textarea__inner) {
-      font-family: var(--yd-font-mono);
-      font-size: var(--yd-font-xs);
+      font-family: var(--ydl-font-mono);
+      font-size: var(--ydl-font-xs);
       line-height: 1.6;
       tab-size: 2;
     }
@@ -364,14 +364,14 @@ function confirm(): void {
 
   &__hint {
     margin: 6px 0 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   &__preview {
     margin-top: 12px;
     padding: 10px 12px;
-    border: 1px solid var(--yd-border-subtle);
+    border: 1px solid var(--ydl-border-subtle);
     border-radius: 6px;
     background: var(--el-fill-color-light);
     min-height: 88px;
@@ -385,7 +385,7 @@ function confirm(): void {
   }
 
   &__preview-title {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-weight: 600;
     color: var(--el-text-color-regular);
   }
@@ -393,7 +393,7 @@ function confirm(): void {
   &__empty,
   &__error {
     margin: 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 
@@ -414,16 +414,16 @@ function confirm(): void {
 
   &__method {
     flex: none;
-    font-family: var(--yd-font-mono);
-    font-size: var(--yd-font-xs);
+    font-family: var(--ydl-font-mono);
+    font-size: var(--ydl-font-xs);
     font-weight: 600;
   }
 
   &__url {
     flex: 1;
     min-width: 0;
-    font-family: var(--yd-font-mono);
-    font-size: var(--yd-font-xs);
+    font-family: var(--ydl-font-mono);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-regular);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -435,7 +435,7 @@ function confirm(): void {
     grid-template-columns: auto 1fr;
     gap: 4px 12px;
     margin: 8px 0 0;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
 
     dt {
       color: var(--el-text-color-secondary);
@@ -461,7 +461,7 @@ function confirm(): void {
     padding: 1px 6px;
     border-radius: 4px;
     background: var(--el-fill-color-dark);
-    font-family: var(--yd-font-mono);
+    font-family: var(--ydl-font-mono);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -470,12 +470,12 @@ function confirm(): void {
   &__warns {
     margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px dashed var(--yd-border-subtle);
+    border-top: 1px dashed var(--ydl-border-subtle);
   }
 
   &__warns-title {
     margin: 0 0 4px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-weight: 600;
     color: var(--el-color-warning);
   }
@@ -483,7 +483,7 @@ function confirm(): void {
   &__warns-list {
     margin: 0;
     padding-left: 16px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     line-height: 1.7;
   }

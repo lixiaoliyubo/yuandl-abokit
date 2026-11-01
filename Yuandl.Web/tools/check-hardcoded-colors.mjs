@@ -8,7 +8,7 @@
 //   ① 原始色板层   —— 唯一定义处，允许 HEX
 //   ② 主题语义层   —— 允许 var() 与「半透明叠加」（如 rgb(0 0 0 / 28%)，本身就是叠加语义）
 //   ③ 组件桥接层   —— 允许 var()
-//   业务样式（components/views/*.vue）—— 一律 var(--yd-*) / var(--el-*)，禁止裸色值
+//   业务样式（components/views/*.vue）—— 一律 var(--ydl-*) / var(--el-*)，禁止裸色值
 //
 // 豁免（ALLOW）分三类，每类都必须在注释里写明理由：
 //   - 单点定义：_palette.scss / _themes.scss
@@ -217,7 +217,7 @@ for (const file of walk(SRC)) {
 
 if (violations.length) {
   console.error(
-    `\n❌ 检出 ${violations.length} 处硬编码色（业务样式必须走 --yd-* / --el-* token）：\n`,
+    `\n❌ 检出 ${violations.length} 处硬编码色（业务样式必须走 --ydl-* / --el-* token）：\n`,
   )
   for (const v of violations) console.error('  ' + v)
   console.error(

@@ -191,7 +191,7 @@ onMounted(loadMachines)
 
 .mono {
   font-family: Consolas, 'Courier New', monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .wake-bar {
@@ -222,7 +222,7 @@ onMounted(loadMachines)
 .tip {
   margin-top: 12px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 

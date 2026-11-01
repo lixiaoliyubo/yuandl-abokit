@@ -660,12 +660,12 @@ function onClearClientLog(): void {
 
 .hint .tip {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .label {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .ip {
@@ -691,7 +691,7 @@ function onClearClientLog(): void {
   align-items: center;
   gap: 6px;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .dot {
@@ -733,12 +733,12 @@ function onClearClientLog(): void {
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .empty {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .client-list {
@@ -757,7 +757,7 @@ function onClearClientLog(): void {
   padding: 4px 6px;
   border-radius: var(--el-border-radius-base);
   background: var(--el-fill-color-light);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .conn-id {

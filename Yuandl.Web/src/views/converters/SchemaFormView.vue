@@ -371,21 +371,21 @@ function dateFormat(field: FormFieldConfig): string {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .header-card {
   flex: none;
 
   :deep(.el-card__body) {
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -394,7 +394,7 @@ function dateFormat(field: FormFieldConfig): string {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -404,7 +404,7 @@ function dateFormat(field: FormFieldConfig): string {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .col-select {
@@ -416,7 +416,7 @@ function dateFormat(field: FormFieldConfig): string {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .pane {
@@ -424,10 +424,10 @@ function dateFormat(field: FormFieldConfig): string {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  padding: var(--yd-space-2) var(--yd-space-3) var(--yd-space-3);
+  padding: var(--ydl-space-2) var(--ydl-space-3) var(--ydl-space-3);
   background: var(--el-bg-color);
 }
 
@@ -435,22 +435,22 @@ function dateFormat(field: FormFieldConfig): string {
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .pane-title {
   font-weight: 600;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 .head-actions {
   margin-left: auto;
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .stat-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -468,12 +468,12 @@ function dateFormat(field: FormFieldConfig): string {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding-right: var(--yd-space-1);
+  padding-right: var(--ydl-space-1);
 }
 
 .error-line {
   flex: none;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-danger);
 }
 
@@ -483,7 +483,7 @@ function dateFormat(field: FormFieldConfig): string {
   align-items: center;
   justify-content: center;
   color: var(--el-text-color-placeholder);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   border: 1px dashed var(--el-border-color-lighter);
   border-radius: 6px;
 }
@@ -492,8 +492,8 @@ function dateFormat(field: FormFieldConfig): string {
   flex: none;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  gap: var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -518,7 +518,7 @@ function dateFormat(field: FormFieldConfig): string {
 }
 
 .field-desc {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   line-height: 1.4;
 }

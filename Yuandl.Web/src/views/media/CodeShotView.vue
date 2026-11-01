@@ -214,7 +214,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
 }
 
 .label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   white-space: nowrap;
 }
@@ -352,7 +352,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
 
 .shot-title {
   margin-left: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: #c9d1d9;
   font-family: Consolas, monospace;
 }
@@ -370,7 +370,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
 }
 
 .shot-line-no {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: #6a737d;
   font-family: Consolas, monospace;
@@ -384,7 +384,7 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
   // 编辑器在截图卡内固定深色（One Dark 系），与 .shot-card 背景一致
   :deep(.cm-editor) {
     background: transparent;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 
   :deep(.cm-scroller) {

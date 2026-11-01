@@ -1637,11 +1637,11 @@ onUnmounted(async () => {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: var(--yd-font-md);
+    font-size: var(--ydl-font-md);
     font-weight: 600;
 
     .author {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       font-weight: 400;
       color: var(--el-text-color-secondary);
     }
@@ -1653,7 +1653,7 @@ onUnmounted(async () => {
 
   .now-lyric {
     margin-top: 4px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
@@ -1700,7 +1700,7 @@ onUnmounted(async () => {
     .menu-count {
       margin-left: auto;
       flex-shrink: 0;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
     }
   }
@@ -1724,7 +1724,7 @@ onUnmounted(async () => {
 
       .list-sub {
         margin-left: 8px;
-        font-size: var(--yd-font-xs);
+        font-size: var(--ydl-font-xs);
         color: var(--el-text-color-secondary);
       }
     }
@@ -1770,7 +1770,7 @@ onUnmounted(async () => {
 
       .list-sub {
         margin-left: 8px;
-        font-size: var(--yd-font-xs);
+        font-size: var(--ydl-font-xs);
         color: var(--el-text-color-secondary);
       }
 
@@ -1805,7 +1805,7 @@ onUnmounted(async () => {
 
       &__text {
         min-width: 58px;
-        font-size: var(--yd-font-xs);
+        font-size: var(--ydl-font-xs);
         color: var(--el-text-color-secondary);
         text-align: center;
         font-variant-numeric: tabular-nums;
@@ -1818,7 +1818,7 @@ onUnmounted(async () => {
 
     .cloud-hint {
       flex-shrink: 0;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
     }
 
@@ -1836,7 +1836,7 @@ onUnmounted(async () => {
     .cloud-guide-tip {
       max-width: 460px;
       margin-bottom: 14px;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       line-height: 1.7;
       color: var(--el-text-color-secondary);
       text-align: center;
@@ -1931,7 +1931,7 @@ onUnmounted(async () => {
 
   .time-text {
     width: 42px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     text-align: center;
     font-variant-numeric: tabular-nums;
@@ -1958,7 +1958,7 @@ onUnmounted(async () => {
 
   .queue-index {
     width: 24px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     text-align: center;
   }
@@ -1966,7 +1966,7 @@ onUnmounted(async () => {
   .queue-name {
     flex: 1;
     overflow: hidden;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     text-overflow: ellipsis;
     white-space: nowrap;
 
@@ -1989,7 +1989,7 @@ onUnmounted(async () => {
 .lyric-textarea {
   :deep(textarea) {
     font-family: Consolas, "Courier New", monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.7;
   }
 }

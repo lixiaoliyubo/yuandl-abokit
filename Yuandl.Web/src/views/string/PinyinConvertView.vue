@@ -168,7 +168,7 @@ async function copyText(value: string): Promise<void> {
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--el-fill-color-light);
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   line-height: 1.8;
   word-break: break-all;
   white-space: pre-wrap;
@@ -188,7 +188,7 @@ async function copyText(value: string): Promise<void> {
     padding: 2px 8px;
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 6px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 
@@ -198,7 +198,7 @@ async function copyText(value: string): Promise<void> {
 
 .tip {
   margin-top: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   line-height: 1.7;
 }

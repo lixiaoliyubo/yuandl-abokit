@@ -437,21 +437,21 @@ function formatSize(bytes: number): string {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .header-card {
   flex: none;
 
   :deep(.el-card__body) {
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -460,7 +460,7 @@ function formatSize(bytes: number): string {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -469,7 +469,7 @@ function formatSize(bytes: number): string {
 .toolbar-actions {
   margin-left: auto;
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .scroll {
@@ -481,7 +481,7 @@ function formatSize(bytes: number): string {
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   align-items: start;
 }
 
@@ -489,7 +489,7 @@ function formatSize(bytes: number): string {
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
+    gap: var(--ydl-space-2);
   }
 }
 
@@ -500,7 +500,7 @@ function formatSize(bytes: number): string {
 .card-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .card-title {
@@ -510,7 +510,7 @@ function formatSize(bytes: number): string {
 .head-actions {
   margin-left: auto;
   display: flex;
-  gap: var(--yd-space-1);
+  gap: var(--ydl-space-1);
 }
 
 .path-list {
@@ -524,7 +524,7 @@ function formatSize(bytes: number): string {
 .path-item {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .path-text {
@@ -538,13 +538,13 @@ function formatSize(bytes: number): string {
 .row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   flex-wrap: wrap;
 }
 
 .k {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   white-space: nowrap;
 }
 
@@ -569,25 +569,25 @@ function formatSize(bytes: number): string {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .hint-inline {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .empty-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
-  padding: var(--yd-space-2) 0;
+  padding: var(--ydl-space-2) 0;
 }
 
 .stats {
   display: flex;
-  gap: var(--yd-space-4);
-  margin-bottom: var(--yd-space-2);
+  gap: var(--ydl-space-4);
+  margin-bottom: var(--ydl-space-2);
 }
 
 .stat {
@@ -606,13 +606,13 @@ function formatSize(bytes: number): string {
 }
 
 .stat-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .accent {
@@ -628,7 +628,7 @@ function formatSize(bytes: number): string {
 }
 
 .errors-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-color-danger);
 }

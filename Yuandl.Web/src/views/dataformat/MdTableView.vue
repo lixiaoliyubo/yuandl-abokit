@@ -460,7 +460,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 }
 
 .bar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -497,14 +497,14 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 .column-name {
   max-width: 110px;
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--el-text-color-regular);
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 
@@ -547,7 +547,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -570,7 +570,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 }
 
 .note-item {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -583,12 +583,12 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 }
 
 .block-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
 .width-note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -602,7 +602,7 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
 .md-preview {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   th,
   td {

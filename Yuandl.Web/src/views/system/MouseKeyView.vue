@@ -1245,7 +1245,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1309,7 +1309,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__card-title {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
 }
 
@@ -1344,7 +1344,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__shortcut-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }
@@ -1364,7 +1364,7 @@ function messageOf(cause: unknown): string {
   gap: 8px;
   padding: 6px 10px;
   cursor: pointer;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   border-bottom: 1px solid var(--el-border-color-lighter);
 
   &:last-child {
@@ -1392,7 +1392,7 @@ function messageOf(cause: unknown): string {
 
 .mousekey__list-meta {
   flex-shrink: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1421,8 +1421,8 @@ function messageOf(cause: unknown): string {
   flex-shrink: 0;
 
   :deep(.el-textarea__inner) {
-    font-family: var(--yd-font-mono, monospace);
-    font-size: var(--yd-font-xs);
+    font-family: var(--ydl-font-mono, monospace);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -1436,7 +1436,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }
@@ -1470,7 +1470,7 @@ function messageOf(cause: unknown): string {
 }
 
 .mousekey__remaining-value {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   color: var(--el-color-warning);
 }
@@ -1486,7 +1486,7 @@ function messageOf(cause: unknown): string {
 
 .mousekey__preview-head {
   padding: 6px 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color-lighter);
 }
@@ -1501,8 +1501,8 @@ function messageOf(cause: unknown): string {
   align-items: center;
   gap: 8px;
   padding: 3px 10px;
-  font-size: var(--yd-font-xs);
-  font-family: var(--yd-font-mono, monospace);
+  font-size: var(--ydl-font-xs);
+  font-family: var(--ydl-font-mono, monospace);
 
   &:nth-child(even) {
     background: var(--el-fill-color-lighter);
@@ -1550,7 +1550,7 @@ function messageOf(cause: unknown): string {
 
 .hotkey-dialog__hint {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1564,20 +1564,20 @@ function messageOf(cause: unknown): string {
 }
 
 .hotkey-dialog__empty {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .hotkey-dialog__tip,
 .hotkey-dialog__target {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   line-height: 1.7;
 }
 
 .mono {
-  font-family: var(--yd-font-mono, monospace);
+  font-family: var(--ydl-font-mono, monospace);
 }
 </style>
 

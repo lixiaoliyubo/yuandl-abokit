@@ -269,7 +269,7 @@ function copy(item: Cmd): void {
     .cmd {
       width: 340px;
       flex-shrink: 0;
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       font-weight: 600;
       word-break: break-all;
 
@@ -279,7 +279,7 @@ function copy(item: Cmd): void {
     }
 
     .desc {
-      font-size: var(--yd-font-xs);
+      font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
       display: flex;
       align-items: center;
@@ -294,7 +294,7 @@ function copy(item: Cmd): void {
 
 .tip {
   padding-top: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 </style>

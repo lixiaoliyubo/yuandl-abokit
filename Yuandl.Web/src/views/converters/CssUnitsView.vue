@@ -261,7 +261,7 @@ async function copyTable(): Promise<void> {
 }
 
 .field-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -286,7 +286,7 @@ async function copyTable(): Promise<void> {
 
 .basis-title {
   margin-bottom: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -305,13 +305,13 @@ async function copyTable(): Promise<void> {
 }
 
 .basis-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .basis-hint {
   grid-column: 2;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-secondary);
 }
@@ -340,7 +340,7 @@ async function copyTable(): Promise<void> {
 }
 
 .result-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -359,24 +359,24 @@ async function copyTable(): Promise<void> {
 
 .empty-hint {
   margin: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .unit-name {
-  font-family: var(--yd-font-mono);
+  font-family: var(--ydl-font-mono);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .unit-value {
-  font-family: var(--yd-font-mono);
-  font-size: var(--yd-font-md);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-md);
   color: var(--el-color-primary);
 }
 
 .unit-formula {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -388,7 +388,7 @@ async function copyTable(): Promise<void> {
 }
 
 .note-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-secondary);
 }
@@ -396,7 +396,7 @@ async function copyTable(): Promise<void> {
 .note-list {
   margin: 0;
   padding-left: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

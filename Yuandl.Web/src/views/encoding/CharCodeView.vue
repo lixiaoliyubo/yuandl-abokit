@@ -571,7 +571,7 @@ function onDropLoad(content: string): void {
 }
 
 .option-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -580,7 +580,7 @@ function onDropLoad(content: string): void {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -619,7 +619,7 @@ function onDropLoad(content: string): void {
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -636,7 +636,7 @@ function onDropLoad(content: string): void {
 .rows {
   display: flex;
   flex-direction: column;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .row {
@@ -658,7 +658,7 @@ function onDropLoad(content: string): void {
   top: 0;
   z-index: 1;
   font-weight: 600;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   background-color: var(--el-bg-color);
   border-bottom: 1px solid var(--el-border-color-lighter);
@@ -673,7 +673,7 @@ function onDropLoad(content: string): void {
 
 .cell--char,
 .char-cell {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   font-weight: 600;
   color: var(--el-color-primary);
   text-align: center;
@@ -685,7 +685,7 @@ function onDropLoad(content: string): void {
 }
 
 .url-cell {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   word-break: break-all;
   white-space: normal;
@@ -697,14 +697,14 @@ function onDropLoad(content: string): void {
 }
 
 .name {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
 .dim {
   font-style: normal;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .faded {
@@ -722,7 +722,7 @@ function onDropLoad(content: string): void {
 
   :deep(.el-textarea__inner) {
     font-family: var(--el-font-family-mono, monospace);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -748,7 +748,7 @@ function onDropLoad(content: string): void {
 }
 
 .col-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -761,7 +761,7 @@ function onDropLoad(content: string): void {
 
 .escape-textarea {
   :deep(.el-textarea__inner) {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }
@@ -785,7 +785,7 @@ function onDropLoad(content: string): void {
 .codepoint-value {
   flex: 1;
   min-width: 0;
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   color: var(--el-text-color-primary);
   word-break: break-all;
 }

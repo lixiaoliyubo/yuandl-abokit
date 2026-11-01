@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .list {
@@ -463,12 +463,12 @@ onBeforeUnmount(() => {
 
 .type {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .time {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   flex-shrink: 0;
 }
 </style>

@@ -284,7 +284,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
@@ -302,7 +302,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   :deep(.el-textarea__inner) {
     height: 100%;
     font-family: var(--el-font-family-mono, monospace);
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
   }
 }

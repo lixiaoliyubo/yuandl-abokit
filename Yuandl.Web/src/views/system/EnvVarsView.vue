@@ -942,12 +942,12 @@ async function cleanPath(): Promise<void> {
 }
 
 .summary-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .summary-value {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--el-text-color-primary);
@@ -962,7 +962,7 @@ async function cleanPath(): Promise<void> {
 }
 
 .warning-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
 }
 
@@ -996,7 +996,7 @@ async function cleanPath(): Promise<void> {
   align-items: flex-start;
   gap: 12px;
   padding: 7px 16px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .table-head {
@@ -1050,24 +1050,24 @@ async function cleanPath(): Promise<void> {
 }
 
 .path-expanded {
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
   color: var(--el-text-color-primary);
   word-break: break-all;
 }
 
 .path-raw {
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   word-break: break-all;
 }
 
 .issue-tag {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .ok-mark {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-success);
 }
 
@@ -1081,7 +1081,7 @@ async function cleanPath(): Promise<void> {
 }
 
 .count-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -1108,19 +1108,19 @@ async function cleanPath(): Promise<void> {
 }
 
 .var-name {
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
 .scope-tag {
   height: 18px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .shadow-hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-color-primary);
 }
 
@@ -1132,8 +1132,8 @@ async function cleanPath(): Promise<void> {
 
 .var-value {
   margin-top: 3px;
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-regular);
   word-break: break-all;
@@ -1141,8 +1141,8 @@ async function cleanPath(): Promise<void> {
 
 .var-raw {
   margin-top: 2px;
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   word-break: break-all;
 }
@@ -1150,7 +1150,7 @@ async function cleanPath(): Promise<void> {
 /* ── 同名命令 ── */
 .conflict-tip {
   margin: 12px 16px 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .conflict-list {
@@ -1170,8 +1170,8 @@ async function cleanPath(): Promise<void> {
 .conflict-name {
   width: 180px;
   flex-shrink: 0;
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
-  font-size: var(--yd-font-xs);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -1188,7 +1188,7 @@ async function cleanPath(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 
   &.winner {
@@ -1206,14 +1206,14 @@ async function cleanPath(): Promise<void> {
 }
 
 .dir-path {
-  font-family: var(--yd-font-mono, Consolas, Monaco, "Courier New", monospace);
+  font-family: var(--ydl-font-mono, Consolas, Monaco, "Courier New", monospace);
   word-break: break-all;
 }
 
 .dir-badge {
   padding: 0 5px;
   border-radius: 3px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 16px;
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
@@ -1242,7 +1242,7 @@ async function cleanPath(): Promise<void> {
   text-align: left;
   padding: 6px 12px;
   border-radius: 4px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.5;
   color: var(--el-text-color-primary);
   cursor: pointer;

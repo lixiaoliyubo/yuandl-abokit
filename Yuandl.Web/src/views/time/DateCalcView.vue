@@ -576,7 +576,7 @@ const summary = computed(() => {
 }
 
 .block-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -593,13 +593,13 @@ const summary = computed(() => {
 }
 
 .row-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-text-color-regular);
 }
 
 .row-note {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -644,12 +644,12 @@ const summary = computed(() => {
 }
 
 .card-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .card-value {
-  font-size: var(--yd-font-xl);
+  font-size: var(--ydl-font-xl);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -657,19 +657,19 @@ const summary = computed(() => {
 
   em {
     margin-left: 3px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-style: normal;
     font-weight: 400;
     color: var(--el-text-color-secondary);
   }
 
   &.small {
-    font-size: var(--yd-font-md);
+    font-size: var(--ydl-font-md);
   }
 }
 
 .card-sub {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
@@ -678,7 +678,7 @@ const summary = computed(() => {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
@@ -701,7 +701,7 @@ const summary = computed(() => {
 }
 
 .shift-date {
-  font-size: var(--yd-font-stat);
+  font-size: var(--ydl-font-stat);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.5px;
@@ -709,7 +709,7 @@ const summary = computed(() => {
 }
 
 .shift-weekday {
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
   color: var(--el-text-color-regular);
 }
 
@@ -738,12 +738,12 @@ const summary = computed(() => {
   .ref-key {
     flex-shrink: 0;
     width: 84px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .ref-value {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     font-variant-numeric: tabular-nums;
     color: var(--el-text-color-primary);
   }

@@ -13,6 +13,7 @@
  *    有自己的查找键位，命中时直接放行（见 `onGlobalKeydown`）。
  */
 import { useNavStore, glyphFromHex, menuGlyphByRoute } from "@/stores/nav";
+import { HOME_MENU_ITEM } from "@/navigation/menu";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -45,6 +46,25 @@ interface MenuHit {
 const hits = computed<MenuHit[]>(() => {
   const kw = keyword.value.trim().toLowerCase();
   const result: MenuHit[] = [];
+
+  // 首页是**一级项**（用户 2026-11-01 起不再属于任何分组），单独排在第一位，
+  // 否则命令面板里搜不到「首页」—— 它是应用里最常回的一个落点。
+  const homeTitle = t("pages.routeTitles." + routeTitleKey(HOME_MENU_ITEM.route));
+  if (
+    !kw ||
+    homeTitle.toLowerCase().includes(kw) ||
+    HOME_MENU_ITEM.route.toLowerCase().includes(kw)
+  ) {
+    result.push({
+      route: HOME_MENU_ITEM.route,
+      title: homeTitle,
+      group: "",
+      glyph: glyphFromHex(
+        menuGlyphByRoute.get(HOME_MENU_ITEM.route) ?? HOME_MENU_ITEM.icon,
+      ),
+    });
+  }
+
   for (const group of nav.groups) {
     const groupTitle = t("pages.routeTitles.group." + group.groupKey);
     for (const item of group.items) {
@@ -248,13 +268,13 @@ onBeforeUnmount(() => {
   max-height: 68vh;
   overflow: hidden;
   background: var(--el-bg-color-overlay);
-  border-radius: var(--yd-radius);
-  box-shadow: var(--yd-shadow-3);
+  border-radius: var(--ydl-radius);
+  box-shadow: var(--ydl-shadow-3);
 }
 
 .menu-search__input {
   flex: 0 0 auto;
-  padding: var(--yd-space-2);
+  padding: var(--ydl-space-2);
 
   :deep(.el-input__wrapper) {
     padding: 4px 10px;
@@ -262,25 +282,25 @@ onBeforeUnmount(() => {
 
   :deep(.el-input__inner) {
     height: 32px;
-    font-size: var(--yd-font-base);
+    font-size: var(--ydl-font-base);
   }
 }
 
 .menu-search__glyph {
-  font-size: var(--yd-font-sm);
-  color: var(--yd-text-placeholder);
+  font-size: var(--ydl-font-sm);
+  color: var(--ydl-text-placeholder);
 }
 
 .menu-search__list {
   flex: 1;
   min-height: 0;
-  padding: 0 var(--yd-space-2) var(--yd-space-2);
+  padding: 0 var(--ydl-space-2) var(--ydl-space-2);
   overflow-y: auto;
 }
 
 .menu-search__item {
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   align-items: center;
   width: 100%;
   padding: 7px 10px;
@@ -289,7 +309,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
   background: transparent;
   border: none;
-  border-radius: var(--yd-radius-sm);
+  border-radius: var(--ydl-radius-sm);
 
   &.is-active {
     color: var(--el-color-primary);
@@ -299,7 +319,7 @@ onBeforeUnmount(() => {
 
 .menu-search__item-glyph {
   flex: 0 0 auto;
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 
   .is-active & {
@@ -313,27 +333,27 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
 }
 
 .menu-search__item-group {
   flex: 0 0 auto;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .menu-search__empty {
-  padding: var(--yd-space-4) 0;
+  padding: var(--ydl-space-4) 0;
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   text-align: center;
 }
 
 .menu-search__foot {
   flex: 0 0 auto;
-  padding: var(--yd-space-1) var(--yd-space-3);
+  padding: var(--ydl-space-1) var(--ydl-space-3);
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   border-top: 1px solid var(--el-border-color-lighter);
 }
 </style>

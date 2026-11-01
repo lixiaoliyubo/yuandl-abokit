@@ -539,13 +539,13 @@ async function pasteImageFromClipboard(): Promise<void> {
 }
 
 .dropzone-icon {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
   color: var(--el-color-primary);
 }
 
 .dropzone-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -578,7 +578,7 @@ async function pasteImageFromClipboard(): Promise<void> {
 .meta-item {
   display: flex;
   gap: 10px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .meta-label {
@@ -592,7 +592,7 @@ async function pasteImageFromClipboard(): Promise<void> {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
   color: var(--el-text-color-secondary);
 }
@@ -603,7 +603,7 @@ async function pasteImageFromClipboard(): Promise<void> {
 }
 
 .mono :deep(.el-textarea__inner) {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.6;
 }
 </style>

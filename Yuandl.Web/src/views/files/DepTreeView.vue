@@ -374,21 +374,21 @@ async function copy(text: string): Promise<void> {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
 }
 
 .header-card {
   flex: none;
 
   :deep(.el-card__body) {
-    padding: var(--yd-space-3) var(--el-card-padding, 16px);
+    padding: var(--ydl-space-3) var(--el-card-padding, 16px);
   }
 }
 
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .panel-title {
@@ -397,7 +397,7 @@ async function copy(text: string): Promise<void> {
 
 .subtitle {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -407,7 +407,7 @@ async function copy(text: string): Promise<void> {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .path-input {
@@ -430,13 +430,13 @@ async function copy(text: string): Promise<void> {
   align-items: center;
   justify-content: center;
   color: var(--el-text-color-placeholder);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   align-items: start;
 }
 
@@ -448,14 +448,14 @@ async function copy(text: string): Promise<void> {
   :deep(.el-card__body) {
     display: flex;
     flex-direction: column;
-    gap: var(--yd-space-2);
+    gap: var(--ydl-space-2);
   }
 }
 
 .card-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .card-title {
@@ -468,8 +468,8 @@ async function copy(text: string): Promise<void> {
 
 .kv {
   display: flex;
-  gap: var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  gap: var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
   align-items: baseline;
   min-width: 0;
 }
@@ -493,7 +493,7 @@ async function copy(text: string): Promise<void> {
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .muted {
@@ -503,7 +503,7 @@ async function copy(text: string): Promise<void> {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .stat {
@@ -522,12 +522,12 @@ async function copy(text: string): Promise<void> {
 }
 
 .stat-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .advice {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
   line-height: 1.7;
 
@@ -546,28 +546,28 @@ async function copy(text: string): Promise<void> {
 }
 
 .hint {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .empty-line {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .occ-list {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
-  padding: var(--yd-space-2) var(--yd-space-3);
+  gap: var(--ydl-space-2);
+  padding: var(--ydl-space-2) var(--ydl-space-3);
 }
 
 .occ {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   min-width: 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .occ-version {
@@ -594,26 +594,26 @@ async function copy(text: string): Promise<void> {
 
 .chain-input {
   display: flex;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .chain-list {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .chain {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  padding: var(--yd-space-2);
+  padding: var(--ydl-space-2);
   background: var(--el-fill-color-lighter);
 }
 
 .chain-head {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
   min-width: 0;
 }
 
@@ -632,7 +632,7 @@ async function copy(text: string): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  margin-top: var(--yd-space-1);
+  margin-top: var(--ydl-space-1);
 }
 
 .step-name {
@@ -645,7 +645,7 @@ async function copy(text: string): Promise<void> {
 
 .arrow {
   color: var(--el-text-color-placeholder);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 @media (max-width: 1180px) {

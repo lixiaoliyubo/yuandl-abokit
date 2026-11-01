@@ -526,7 +526,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   flex-direction: column;
   height: 100%;
   overflow: auto;
-  background-color: var(--yd-surface);
+  background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
 }
 
@@ -545,7 +545,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 .pick-icon,
 .empty-icon {
   margin-right: 6px;
-  font-size: var(--yd-font-base);
+  font-size: var(--ydl-font-base);
 }
 
 .history-strip {
@@ -604,11 +604,11 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 .settings-button {
   flex: none;
   margin-top: 0;
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
 }
 
 .settings-icon {
-  font-size: var(--yd-font-md);
+  font-size: var(--ydl-font-md);
 }
 
 .toolbar-divider {
@@ -650,7 +650,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   flex: none;
   width: 72px;
   overflow: hidden;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -660,7 +660,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   flex: 1 1 auto;
   overflow: hidden;
   font-family: Consolas, Menlo, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -686,12 +686,12 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 
 .empty-icon {
   margin: 0;
-  font-size: var(--yd-font-mega);
+  font-size: var(--ydl-font-mega);
 }
 
 .empty-text {
   margin: 16px 24px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 /* 右键菜单 */
@@ -709,7 +709,7 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 .ctx-item {
   position: relative;
   padding: 6px 16px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   cursor: pointer;
 }
 

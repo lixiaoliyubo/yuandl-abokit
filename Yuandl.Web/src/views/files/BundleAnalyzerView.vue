@@ -381,7 +381,7 @@ function sharePercent(bytes: number): string {
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-4);
+  gap: var(--ydl-space-4);
   min-height: 0;
   height: 100%;
 }
@@ -406,13 +406,13 @@ function sharePercent(bytes: number): string {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   flex-wrap: wrap;
 }
 
 .warn-text {
   color: var(--el-color-warning);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 .group-switch {
@@ -423,11 +423,11 @@ function sharePercent(bytes: number): string {
   border: 1px dashed var(--el-border-color);
   border-radius: 6px;
   background: var(--el-fill-color-extra-light);
-  padding: var(--yd-space-4);
+  padding: var(--ydl-space-4);
   min-height: 420px;
   display: flex;
   flex-direction: column;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   min-height: 0;
   flex: 1;
   overflow: auto;
@@ -445,15 +445,15 @@ function sharePercent(bytes: number): string {
 }
 
 .format-hint {
-  margin-top: var(--yd-space-2);
-  font-size: var(--yd-font-xs);
+  margin-top: var(--ydl-space-2);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
 }
 
 .stats-row {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-3);
+  gap: var(--ydl-space-3);
   flex-wrap: wrap;
 }
 
@@ -466,7 +466,7 @@ function sharePercent(bytes: number): string {
 
 .stat {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
 }
 
 .treemap-wrap {
@@ -492,20 +492,20 @@ function sharePercent(bytes: number): string {
 }
 
 .list-title {
-  font-size: var(--yd-font-sm);
+  font-size: var(--ydl-font-sm);
   color: var(--el-text-color-secondary);
 }
 
 .mono {
   font-family: var(--el-font-family-mono, monospace);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   word-break: break-all;
 }
 
 .share-cell {
   display: flex;
   align-items: center;
-  gap: var(--yd-space-2);
+  gap: var(--ydl-space-2);
 }
 
 .share-bar {
@@ -516,7 +516,7 @@ function sharePercent(bytes: number): string {
 }
 
 .share-text {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 </style>

@@ -404,12 +404,12 @@ async function onKill(process: ProcessInfo): Promise<void> {
   gap: 8px;
 
   .col-title {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 
   .col-hint {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
     color: var(--el-text-color-placeholder);
   }
@@ -428,14 +428,14 @@ async function onKill(process: ProcessInfo): Promise<void> {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
   }
 }
 
 .count {
   color: var(--el-text-color-secondary);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 /* 命令行读不到时（权限不足的系统 / 他人进程）用弱化色显示占位符，
@@ -450,7 +450,7 @@ async function onKill(process: ProcessInfo): Promise<void> {
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .parent-cell {
@@ -469,7 +469,7 @@ async function onKill(process: ProcessInfo): Promise<void> {
 
   .parent-pid {
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-placeholder);
     flex-shrink: 0;
   }

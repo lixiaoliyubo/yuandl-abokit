@@ -473,7 +473,7 @@ function cssRgb(c: Rgb): string {
   width: 34px;
   flex: none;
   text-align: center;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 

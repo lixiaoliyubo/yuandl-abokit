@@ -405,13 +405,13 @@ async function copySummary(): Promise<void> {
 }
 
 .lb {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
 .mono {
   font-family: Consolas, monospace;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .main {
@@ -445,14 +445,14 @@ async function copySummary(): Promise<void> {
 
 .hint {
   margin-top: 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
 
 .cvd-title {
   margin: 16px 0 8px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -481,7 +481,7 @@ async function copySummary(): Promise<void> {
 .check {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   th {
     text-align: left;
@@ -507,7 +507,7 @@ async function copySummary(): Promise<void> {
   margin-top: 16px;
 
   .suggest-title {
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     margin-bottom: 6px;
   }
@@ -528,7 +528,7 @@ async function copySummary(): Promise<void> {
 
 .tip {
   margin-top: 14px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

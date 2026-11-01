@@ -892,7 +892,7 @@ function describeCause(cause: unknown): string {
 
   .port-tag {
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
   }
 }
 
@@ -910,7 +910,7 @@ function describeCause(cause: unknown): string {
   border: 1px solid var(--el-border-color);
   border-radius: 4px;
   background: var(--el-fill-color-light);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 }
 
 .status-bar b {

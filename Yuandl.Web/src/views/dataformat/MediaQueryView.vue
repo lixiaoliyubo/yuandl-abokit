@@ -331,7 +331,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .lb {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -349,7 +349,7 @@ async function copy(text: string): Promise<void> {
 .bp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
 
   th {
     text-align: left;
@@ -429,7 +429,7 @@ async function copy(text: string): Promise<void> {
 
 .range-text {
   margin-top: 2px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-regular);
 }
 
@@ -440,7 +440,7 @@ async function copy(text: string): Promise<void> {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     color: var(--el-text-color-secondary);
     margin-bottom: 4px;
   }
@@ -451,7 +451,7 @@ async function copy(text: string): Promise<void> {
     border-radius: 8px;
     background: var(--el-fill-color-light);
     font-family: Consolas, monospace;
-    font-size: var(--yd-font-xs);
+    font-size: var(--ydl-font-xs);
     line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-all;
@@ -459,7 +459,7 @@ async function copy(text: string): Promise<void> {
 }
 
 .tip {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

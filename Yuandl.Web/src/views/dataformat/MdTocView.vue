@@ -246,7 +246,7 @@ function clearInput(): void {
 }
 
 .bar-label {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
 }
 
@@ -286,7 +286,7 @@ function clearInput(): void {
 }
 
 .pane-title {
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   font-weight: 600;
 }
 
@@ -300,7 +300,7 @@ function clearInput(): void {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-placeholder);
   pointer-events: none;
 }
@@ -310,7 +310,7 @@ function clearInput(): void {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   line-height: 1.7;
   color: var(--el-text-color-secondary);
 }

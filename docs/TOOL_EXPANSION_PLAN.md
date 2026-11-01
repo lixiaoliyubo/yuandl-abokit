@@ -11,7 +11,7 @@
 
 1. **分层**：`Yuandl.DevTools`（壳）→ `Yuandl.Services.Desktop`（窗口型服务）→ `Yuandl.Services`（业务服务，无 WPF）→ `Yuandl.Platform`（系统/WPF 能力）→ `Yuandl.Common` / `Yuandl.Entity`。禁止反向引用。
 2. **文案**：宿主只回 `code + messageKey + messageParams`；界面文案 100% 在前端 `src/locales/pages/<域>/<页面>.ts`（zh/en 同文件成对）。
-3. **样式**：禁止裸色值，只能用 `--el-*` / `--yd-*`；`el-main` 溢出遵守「超出可滚动、未超出自适应」。
+3. **样式**：禁止裸色值，只能用 `--el-*` / `--ydl-*`；`el-main` 溢出遵守「超出可滚动、未超出自适应」。
 4. **注释**：C# 的 `<summary>/<param>/<returns>/<remarks>` 独占一行；TS 的 JSDoc `/**` 后换行、`*/` 前换行。
 5. **异常与日志**：方法需 try/catch；日志走 `AppLog`（NLog），**不得写入 Key / Token / 用户内容全文**。
 6. **不做 diff / 对比类工具**（用户定案）：本方案内除「十六进制查看器」自带的二进制视图外，不再新增 diff 形态页面。

@@ -893,7 +893,7 @@ onUnmounted(() => {
 
 .hint {
   margin: 10px 0 0;
-  font-size: var(--yd-font-xs);
+  font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   line-height: 1.7;
 }
