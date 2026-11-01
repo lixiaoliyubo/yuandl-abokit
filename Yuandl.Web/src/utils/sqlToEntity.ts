@@ -1,6 +1,5 @@
 /**
  * SQL 表结构 → 实体类（纯前端）
- * ----------------------------------------------------------------------------
  * 方言自动识别（MySQL / PostgreSQL / SQL Server / Oracle），
  * 解析 CREATE TABLE 的列定义 → 按目标语言映射生成实体类。
  * 支持：列名、类型、可空、主键、注释（COMMENT / -- 注释）；数值类型长度标注。
@@ -10,20 +9,30 @@ export type SqlDialect = 'mysql' | 'postgresql' | 'sqlserver' | 'oracle'
 export type EntityLanguage = 'csharp' | 'java' | 'typescript' | 'go' | 'python'
 
 export interface SqlColumn {
+  /** 列名，保留 SQL 里的原始大小写 */
   name: string
+  /** 声明类型原文（含长度，如 `varchar(64)`） */
   sqlType: string
+  /** 是否允许 NULL（由 `NOT NULL` 反推） */
   nullable: boolean
+  /** 是否为主键列（行内 PRIMARY KEY 或表级约束都会标记） */
   isPrimaryKey: boolean
+  /** 列注释（`COMMENT '...'` 或紧邻的 `--` 注释），无则空串 */
   comment: string
   /** 原始类型里的长度，如 varchar(64) 的 64 */
   length?: number
+  /** 数值类型的总位数，如 decimal(10,2) 的 10 */
   precision?: number
+  /** 数值类型的小数位数，如 decimal(10,2) 的 2 */
   scale?: number
 }
 
 export interface ParsedTable {
+  /** 表名（去掉库名前缀后的裸表名） */
   tableName: string
+  /** 自动识别出的 SQL 方言，决定类型映射表 */
   dialect: SqlDialect
+  /** 按声明顺序排列的列 */
   columns: SqlColumn[]
   /** 表级注释（MySQL COMMENT='...' 或解析到的首个表注释） */
   comment: string
@@ -49,9 +58,7 @@ export class SqlEntityError extends Error {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 方言识别                                                                    */
-/* -------------------------------------------------------------------------- */
 
 export function detectDialect(sql: string): SqlDialect {
   const s = sql.toUpperCase()
@@ -66,9 +73,7 @@ export function detectDialect(sql: string): SqlDialect {
   return 'mysql'
 }
 
-/* -------------------------------------------------------------------------- */
 /* 解析                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 去注释（-- 行注释 与 /* 块注释 ）、去 MySQL 反引号与方括号。 */
 function stripComments(sql: string): string {
@@ -212,13 +217,14 @@ export function parseCreateTable(sql: string, dialectHint?: SqlDialect): ParsedT
   return { tableName, dialect, columns, comment: tableComment }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 目标语言映射与生成                                                           */
-/* -------------------------------------------------------------------------- */
 
 interface LangSpec {
+  /** 语言显示名（如 `C#`），用于生成文件头注释 */
   label: string
+  /** 生成文件的扩展名（含点，如 `.cs`） */
   extension: string
+  /** 语义类别 → 该语言的具体类型名 */
   types: Record<SqlTypeCategory, string>
   /** 可空时包装（如 C# 的 `?` / Go 的指针） */
   optionalWrap?: (type: string, col: SqlColumn) => string

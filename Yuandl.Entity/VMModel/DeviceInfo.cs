@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/VMModel/DeviceInfo.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 using System.Net;
 using Yuandl.Entity.Enums;
 
@@ -143,9 +145,19 @@ public class DeviceInfo
     /// </remarks>
     public Dictionary<string, string> Properties { get; set; } = new();
 
+    /// <summary>
+    /// 是否为模拟器（<see cref="Type"/> 为 <see cref="DeviceType.Emulator"/>）。
+    /// </summary>
     public bool IsEmulator => Type == DeviceType.Emulator;
+
+    /// <summary>
+    /// 当前是否已连接（<see cref="State"/> 为 <see cref="DeviceState.Online"/>）。
+    /// </summary>
     public bool IsConnected => State == DeviceState.Online;
 
-    // 显示名称
+    /// <summary>
+    /// 供界面展示的设备名称：<see cref="Model"/> 为空时退回 <see cref="Name"/>，
+    /// 否则为「制造商 + 型号」。
+    /// </summary>
     public string DisplayName => string.IsNullOrEmpty(Model) ? Name : $"{Manufacturer} {Model}";
 }

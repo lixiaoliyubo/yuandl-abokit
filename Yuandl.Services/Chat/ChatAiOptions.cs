@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Chat/ChatAiOptions.cs
+// 【前端入口】经宿主桥接 NativeBridge.Settings、NativeBridge.Chat 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using Yuandl.Services.Config;
 using Yuandl.Entity.Enums;
 
@@ -74,12 +76,9 @@ internal static class ChatAiOptions
     /// <summary>
     /// 解析平台名（前端传来的是字符串）。
     /// </summary>
-    /// <param name="name">
-    /// 平台名，如 <c>GiteeAI</c>；大小写不敏感。
-    /// </param>
-    /// <param name="platform">
-    /// 解析结果。
-    /// </param>
+    /// <param name="name">平台名，如 <c>GiteeAI</c>；大小写不敏感。</param>
+    /// <param name="platform">解析结果。</param>
+    /// <returns>名称非空且能匹配到平台枚举时为 <c>true</c>；否则 <c>false</c> 且 <paramref name="platform"/> 为默认值。</returns>
     public static bool TryParsePlatform(string? name, out AIPlatformType platform)
     {
         platform = default;
@@ -89,18 +88,16 @@ internal static class ChatAiOptions
     /// <summary>
     /// 取某平台的接入点。
     /// </summary>
-    /// <param name="platform">
-    /// 平台。
-    /// </param>
+    /// <param name="platform">平台。</param>
+    /// <returns>该平台的基地址（含结尾 <c>/</c>）与 API Key（未配置时为空串）。</returns>
     public static ChatAiTarget Resolve(AIPlatformType platform) =>
         new(ResolveBaseUrl(platform), ResolveApiKey(platform));
 
     /// <summary>
     /// 取某平台的基地址（环境变量优先，否则代码常量）。
     /// </summary>
-    /// <param name="platform">
-    /// 平台。
-    /// </param>
+    /// <param name="platform">平台。</param>
+    /// <returns>基地址，始终以 <c>/</c> 结尾，可直接与相对路径拼接。</returns>
     public static string ResolveBaseUrl(AIPlatformType platform)
     {
         string? overridden = TrimToNull(Environment.GetEnvironmentVariable(BaseUrlEnvPrefix + EnvSuffix(platform)));
@@ -126,9 +123,8 @@ internal static class ChatAiOptions
     ///         把大写的名字拿去查配置会静默查不到（表现为"请求少了 Authorization 头"）。</item>
     /// </list>
     /// </remarks>
-    /// <param name="platform">
-    /// 平台。
-    /// </param>
+    /// <param name="platform">平台。</param>
+    /// <returns>密钥原文；两处都未配置时返回空串（调用方据此不发 <c>Authorization</c> 头）。</returns>
     public static string ResolveApiKey(AIPlatformType platform) =>
         TrimToNull(Environment.GetEnvironmentVariable(ApiKeyEnvPrefix + EnvSuffix(platform)))
         ?? TrimToNull(AppSettingsFile.ReadString(ApiKeysSection, platform.ToString()))
@@ -137,14 +133,17 @@ internal static class ChatAiOptions
     /// <summary>
     /// 平台名的大写形态 —— **仅用于环境变量后缀**（如 <c>YUANDL_AI_KEY_GITEEAI</c>）。
     /// </summary>
+    /// <param name="platform">平台。</param>
+    /// <returns>枚举成员名的全大写形式，不含前缀（如 <c>GITEEAI</c>）。</returns>
     /// <remarks>
     /// ⚠️ 不要拿它去查 <c>appsettings.json</c>：那是大小写敏感的，键名是枚举成员名原样。
     /// </remarks>
-    /// <param name="platform">
-    /// 平台。
-    /// </param>
     private static string EnvSuffix(AIPlatformType platform) => platform.ToString().ToUpperInvariant();
 
+    /// <summary>
+    /// 构建「平台名 → 枚举」的大小写不敏感查找表。
+    /// </summary>
+    /// <returns>键为枚举成员原名、比较器为 <see cref="StringComparer.OrdinalIgnoreCase"/> 的字典。</returns>
     private static Dictionary<string, AIPlatformType> BuildPlatformMap()
     {
         Dictionary<string, AIPlatformType> map = new(StringComparer.OrdinalIgnoreCase);
@@ -156,6 +155,11 @@ internal static class ChatAiOptions
         return map;
     }
 
+    /// <summary>
+    /// 去掉首尾空白，空白串归一为 <c>null</c>。
+    /// </summary>
+    /// <param name="value">原始字符串，可为 <c>null</c>。</param>
+    /// <returns>修剪后的非空串；输入为 <c>null</c> 或仅空白时返回 <c>null</c>。</returns>
     private static string? TrimToNull(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

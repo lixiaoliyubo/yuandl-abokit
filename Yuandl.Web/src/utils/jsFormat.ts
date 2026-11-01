@@ -1,6 +1,5 @@
 /**
  * JS / TS / JSON 格式化 —— Prettier 浏览器端封装
- * ----------------------------------------------------------------------------
  * 用 `prettier/standalone` + babel / estree 插件，纯前端完成格式化，不触系统边界。
  *
  * ## 为什么选 Prettier 而不是 js-beautify
@@ -40,6 +39,7 @@ export type TrailingComma = 'none' | 'es5' | 'all'
 
 /** 格式化选项。 */
 export interface JsFormatOptions {
+  /** 解析器：`babel` 处理 JS/JSX，`babel-ts` 处理 TS/TSX，`json` 处理 JSON */
   parser: JsParser
   /** 缩进宽度（useTabs 为真时表示制表符宽度） */
   indent: number
@@ -74,9 +74,13 @@ const MAX_CHARS = 2_000_000
 
 /** 格式化失败的结构化信息（页面据此渲染行列 + 代码帧）。 */
 export interface JsFormatErrorInfo {
+  /** 错误摘要（Prettier 原文，通常是英文语法提示） */
   message: string
+  /** 出错行号，1 基；解析器不给位置时为空 */
   line?: number
+  /** 出错列号，1 基 */
   column?: number
+  /** 带上下文与 `>` 指示符的代码帧文本，用于在详情里直接定位 */
   codeFrame?: string
 }
 
@@ -116,7 +120,9 @@ export function detectParser(fileName: string): JsParser | null {
 
 /** Prettier 抛出的 SyntaxError 上挂的位置信息（Prettier 3 未在类型里声明）。 */
 interface PrettierSyntaxError extends Error {
+  /** Prettier 挂上的出错位置（行列均为 1 基） */
   loc?: { start?: { line?: number; column?: number } }
+  /** Prettier 生成的代码帧，含出错行的上下文 */
   codeFrame?: string
 }
 

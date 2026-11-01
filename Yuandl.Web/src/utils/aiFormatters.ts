@@ -1,6 +1,5 @@
 /**
  * AI 工具输出的结构化转换（方案 §5.2）。
- * ---------------------------------------------------------------------------
  * 模型被要求**只输出一个 JSON 对象**（`response_format = json_object`），但现实里仍会出现
  * 三种偏差：包了 ```json 围栏、前后带一句解释、字段名大小写飘。所以这里的原则是：
  *
@@ -31,10 +30,13 @@ export interface AiParsed<T> {
 export interface AiReviewIssue {
   /** `blocker` / `major` / `minor` / `nit`（非法值归一为 `minor`） */
   severity: string
+  /** 一句话问题标题，列表项主文案 */
   title: string
   /** 文件:行号 或 函数名 */
   location: string
+  /** 问题详情：复现条件、影响范围 */
   detail: string
+  /** 修复建议的自然语言描述 */
   suggestion: string
   /** 可直接替换的补丁；空串表示无需补丁 */
   patch: string
@@ -42,34 +44,47 @@ export interface AiReviewIssue {
 
 /** 代码审查：规范化结果 */
 export interface AiReviewValue {
+  /** 整体结论（模型给的概述，可能为空） */
   summary: string
+  /** 逐条问题；空数组表示未发现问题 */
   issues: AiReviewIssue[]
+  /** 值得肯定的写法，卡片里以绿色列表展示 */
   positives: string[]
+  /** 建议的后续动作（补充测试 / 上线前回归等） */
   nextSteps: string[]
 }
 
 /** 正则生成：一段解释 */
 export interface AiRegexPart {
+  /** 正则片段原文（如 `(?<year>\d{4})`） */
   part: string
+  /** 该片段的作用说明 */
   meaning: string
 }
 
 /** 正则生成：一条用例 */
 export interface AiRegexCase {
+  /** 测试输入串 */
   input: string
   /** 应当匹配 / 不应当匹配 */
   shouldMatch: boolean
+  /** 用例要验证的点 */
   note: string
 }
 
 /** 正则生成：规范化结果 */
 export interface AiRegexValue {
+  /** 不含首尾 `/` 的正则主体 */
   pattern: string
+  /** 标志位，已过滤为合法的 `dgimsuvy` 子集 */
   flags: string
   /** `JavaScript` / `PCRE` / `.NET` */
   flavor: string
+  /** 逐片段拆解，用于"逐段解释"表格 */
   explanation: AiRegexPart[]
+  /** 正反用例，页面据此标注通过/失败 */
   cases: AiRegexCase[]
+  /** 使用注意事项（回溯风险、边界条件等） */
   caveats: string[]
 }
 
@@ -77,7 +92,9 @@ export interface AiRegexValue {
 export interface AiDiagnoseCause {
   /** `high` / `medium` / `low`（非法值归一为 `medium`） */
   probability: string
+  /** 根因候选的一句话标题 */
   title: string
+  /** 判为该根因的推理依据 */
   reason: string
   /** 怎么验证 */
   verify: string
@@ -87,9 +104,13 @@ export interface AiDiagnoseCause {
 
 /** 报错诊断：规范化结果 */
 export interface AiDiagnoseValue {
+  /** 对报错现象的整体判断 */
   summary: string
+  /** 按可能性从高到低排列的根因候选 */
   causes: AiDiagnoseCause[]
+  /** 建议的排查步骤 */
   nextSteps: string[]
+  /** 可直接应用的修复补丁；空串表示无需/无法给出补丁 */
   patch: string
 }
 
@@ -97,50 +118,69 @@ export interface AiDiagnoseValue {
 export interface AiSqlIssue {
   /** `high` / `medium` / `low`（非法值归一为 `medium`） */
   severity: string
+  /** 问题标题，列表项主文案 */
   title: string
+  /** 问题详情：为何慢、影响多少行 */
   detail: string
+  /** 修改建议（改写方式、可加的条件等） */
   suggestion: string
 }
 
 /** SQL 优化：一条索引建议 */
 export interface AiSqlIndex {
+  /** 目标表名 */
   table: string
+  /** 索引列，按查询条件顺序排列 */
   columns: string[]
   /** 索引类型，如 `BTREE`；模型没给时留空 */
   type: string
+  /** 建该索引的理由（命中哪条查询/排序） */
   reason: string
 }
 
 /** SQL 优化：规范化结果 */
 export interface AiSqlValue {
+  /** 性能瓶颈的整体概述 */
   summary: string
+  /** 逐条问题 */
   issues: AiSqlIssue[]
   /** 重写后的完整 SQL；空串表示"不建议重写" */
   rewrittenSql: string
+  /** 建议新建的索引 */
   indexes: AiSqlIndex[]
+  /** 改写可能引入的风险（语义变化、锁范围等） */
   risks: string[]
 }
 
 /** 代码解释：一个段落 */
 export interface AiExplainSegment {
+  /** 段落小节标题（如"初始化连接池"） */
   title: string
   /** 行号范围或关键语句 */
   lines: string
+  /** 该段代码在做什么 */
   explanation: string
 }
 
 /** 代码解释：复杂度 */
 export interface AiExplainComplexity {
+  /** 时间复杂度，如 `O(n log n)` */
   time: string
+  /** 空间复杂度，如 `O(n)` */
   space: string
+  /** 补充说明（主导项、常数因子等） */
   note: string
 }
 
 /** 代码解释：规范化结果 */
 export interface AiExplainValue {
+  /** 代码整体用途概述 */
   summary: string
+  /** 按代码顺序切分的讲解段落 */
   segments: AiExplainSegment[]
+  /** 复杂度评估 */
   complexity: AiExplainComplexity
+  /** 潜在风险/副作用提示 */
   risks: string[]
   /** 补全中文注释后的完整代码 */
   commentedCode: string

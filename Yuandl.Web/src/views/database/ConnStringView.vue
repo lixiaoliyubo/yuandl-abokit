@@ -1,3 +1,9 @@
+<!--
+  工具：连接串解析器（菜单：数据库）
+  路由：/utility/conn-string
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**

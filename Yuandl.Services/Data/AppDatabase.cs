@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿// 【模块】Yuandl.Services/Data/AppDatabase.cs
+// 【前端入口】经宿主桥接 NativeBridge、NativeBridge.Settings 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
+using System.IO;
 using System.Text.Json;
 using SqlSugar;
 using Yuandl.Services.Config;
@@ -67,12 +69,29 @@ internal sealed class AppDatabase : IDisposable
     /// </summary>
     public const string DefaultConfigId = "MainDb";
 
+    /// <summary>
+    /// 延迟创建的单例持有者，保证进程内只有一个实例。
+    /// </summary>
     private static readonly Lazy<AppDatabase> LazyShared = new(() => new AppDatabase());
 
+    /// <summary>
+    /// 保护客户端创建与释放的互斥锁。
+    /// </summary>
     private readonly object _gate = new();
+
+    /// <summary>
+    /// 延迟创建的 SqlSugar 作用域；未取用前为 <c>null</c>。
+    /// </summary>
     private SqlSugarScope? _client;
+
+    /// <summary>
+    /// 是否已释放。
+    /// </summary>
     private bool _disposed;
 
+    /// <summary>
+    /// 解析配置并初始化实例（仅供 <see cref="LazyShared"/> 调用）。
+    /// </summary>
     private AppDatabase()
     {
         (string? connection, string? providerName, string? problem, string? problemKey, Dictionary<string, string>? problemParams) = ResolveConfiguration();
@@ -165,6 +184,9 @@ internal sealed class AppDatabase : IDisposable
     /// <summary>
     /// 取共享客户端；未配置时返回 <see langword="false"/> 并给出 <paramref name="problem"/>。
     /// </summary>
+    /// <param name="client">成功时输出共享客户端；失败时为 <c>null</c>。</param>
+    /// <param name="problem">失败时的原因原文；成功时为 <c>null</c>。</param>
+    /// <returns>配置可用且客户端就绪返回 true。</returns>
     public bool TryGetClient(out SqlSugarScope? client, out string? problem)
     {
         if (!IsConfigured)
@@ -205,12 +227,9 @@ internal sealed class AppDatabase : IDisposable
     /// e2e 用环境变量把库落到临时目录，避免往用户的远程生产库写数据；
     /// 本地文件库允许建表（<see cref="AllowsSchemaInit"/> 为真）。
     /// </remarks>
-    /// <param name="file">
-    /// 库文件路径（相对路径按当前工作目录解析）。
-    /// </param>
-    /// <param name="aop">
-    /// 可选的 AOP 配置回调。
-    /// </param>
+    /// <param name="file">库文件路径（相对路径按当前工作目录解析）。</param>
+    /// <param name="aop">可选的 AOP 配置回调。</param>
+    /// <returns>指向该本地库文件的 SqlSugar 作用域，由调用方负责释放。</returns>
     public static SqlSugarScope OpenLocalSqlite(string file, Action<SqlSugarClient>? aop = null)
     {
         string fullPath = Path.GetFullPath(file);
@@ -246,12 +265,8 @@ internal sealed class AppDatabase : IDisposable
     /// provider / 脱敏目标 / 常见病因补在前面，原始异常照旧挂在 <c>InnerException</c> 上。
     /// </para>
     /// </remarks>
-    /// <param name="client">
-    /// 目标客户端。
-    /// </param>
-    /// <param name="entityTypes">
-    /// 要确保存在的实体类型。
-    /// </param>
+    /// <param name="client">目标客户端。</param>
+    /// <param name="entityTypes">要确保存在的实体类型。</param>
     /// <exception cref="InvalidOperationException">建表失败（附 provider、脱敏目标与常见病因）。</exception>
     public void InitTablesIfLocal(SqlSugarScope client, params Type[] entityTypes)
     {
@@ -291,10 +306,12 @@ internal sealed class AppDatabase : IDisposable
         }
     }
 
-    // ---------------------------------------------------------------------
     // 配置解析
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 按「环境变量 → appsettings.json」顺序解析配置。
+    /// </summary>
+    /// <returns>连接串、provider 名、失败原因原文、失败词条键与占位参数。</returns>
     private static (string? Connection, string? Provider, string? Problem, string? ProblemKey, Dictionary<string, string>? ProblemParams) ResolveConfiguration()
     {
         string? envConnection = TrimToNull(Environment.GetEnvironmentVariable(ConnectionEnvVar));
@@ -370,6 +387,9 @@ internal sealed class AppDatabase : IDisposable
     /// （MySQL 连接串允许用 <c>Data Source</c> 当 <c>Server</c> 的别名），判不出对错，乱改才危险。
     /// </para>
     /// </remarks>
+    /// <param name="name">声明的 provider 名（可为空）。</param>
+    /// <param name="connection">连接串（可为空）。</param>
+    /// <returns>最终采用的 <see cref="DbType"/> 与可选的纠正提示。</returns>
     private static (DbType Provider, string? Warning) ParseProvider(string? name, string? connection)
     {
         DbType declared = DbType.MySql;
@@ -410,6 +430,10 @@ internal sealed class AppDatabase : IDisposable
         return (DbType.MySql, null);
     }
 
+    /// <summary>
+    /// 给出配置来源标识（环境变量名或配置文件名）。
+    /// </summary>
+    /// <returns>环境变量名 <c>YUANDL_DB_CONNECTION</c> 或配置文件名。</returns>
     private static string DescribeSource()
     {
         if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionEnvVar)))
@@ -424,6 +448,9 @@ internal sealed class AppDatabase : IDisposable
     /// <summary>
     /// 构造脱敏描述：只保留 provider 与 host/database，**丢弃一切口令字段**。
     /// </summary>
+    /// <param name="provider">数据库类型。</param>
+    /// <param name="connection">原始连接串，可为 <c>null</c>。</param>
+    /// <returns>形如 <c>MySql server=…;database=…</c> 的脱敏描述。</returns>
     private static string BuildDescription(DbType provider, string? connection)
     {
         if (string.IsNullOrWhiteSpace(connection))
@@ -462,6 +489,11 @@ internal sealed class AppDatabase : IDisposable
         return parts.Count == 0 ? provider.ToString() : $"{provider} {string.Join(";", parts)}";
     }
 
+    /// <summary>
+    /// 去掉首尾空白；结果为空时返回 <c>null</c>。
+    /// </summary>
+    /// <param name="value">原始字符串，可为 <c>null</c>。</param>
+    /// <returns>修剪后的非空字符串，或 <c>null</c>。</returns>
     private static string? TrimToNull(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

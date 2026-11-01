@@ -1,3 +1,10 @@
+<!--
+  工具：Ico 转换（菜单：转换器）
+  路由：/converters/ico
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/bridge、@/api/drop
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -27,7 +34,6 @@ const { t } = useI18n()
 
 /**
  * Ico 转换
- * ----------------------------------------------------------------------------
  *
  * **"怎么转"整个在前端**：ICO 容器拼装是纯字节逻辑（`@/utils/ico`），缩放与 PNG 编码走
  * canvas —— 都不触碰系统边界，搬去 C# 只会多两次桥接往返。宿主只提供三件前端做不到的事：
@@ -42,10 +48,8 @@ const selectedSize = ref<number | null>(null)
 const previewUrl = ref('')
 const busy = ref(false)
 
-// ---------------------------------------------------------------------------
 // 预览的拖拽 / 滚轮缩放
 // （左键拖动 + 滚轮缩放，下限 0.5、上限"缩放后不超过容器"）。用 CSS transform 实现。
-// ---------------------------------------------------------------------------
 
 const stageRef = ref<HTMLElement | null>(null)
 const imageRef = ref<HTMLImageElement | null>(null)
@@ -119,11 +123,9 @@ function onWheel(event: WheelEvent): void {
   scale.value = next
 }
 
-// ---------------------------------------------------------------------------
 // 拖拽投放（路径只能由宿主回填，见 README §6.48）
 // 高亮用**嵌套计数**：dragenter/dragleave 会随子元素穿梭成对触发，
 // 只用一个布尔会在进出子元素时闪烁。
-// ---------------------------------------------------------------------------
 
 const dragDepth = ref(0)
 const dragOver = computed(() => dragDepth.value > 0)
@@ -186,9 +188,7 @@ async function onDrop(event: DragEvent): Promise<void> {
   await loadImage(path)
 }
 
-// ---------------------------------------------------------------------------
 // 载入 / 转换
-// ---------------------------------------------------------------------------
 
 /**
  * 异常转可读文本。

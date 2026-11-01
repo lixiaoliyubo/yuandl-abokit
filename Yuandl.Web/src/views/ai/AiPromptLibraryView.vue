@@ -1,3 +1,9 @@
+<!--
+  工具：AI 提示词模板库（菜单：AI 助手）
+  路由：/ai/prompts
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * AI 提示词模板库（#47）。

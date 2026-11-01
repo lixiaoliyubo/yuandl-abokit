@@ -1,5 +1,11 @@
-<script setup lang="ts">
+<!--
+  工具：磁盘空间分析（菜单：文件工具）
+  路由：/management/disk-usage
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file、@/api/messages、@/api/bridge
+-->
 
+<script setup lang="ts">
 
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames } from '@/api/messages'
@@ -13,7 +19,6 @@ defineOptions({ name: "management-disk-usage" });
 
 /**
  * 磁盘空间分析（Treemap 下钻）
- * ----------------------------------------------------------------------------
  * 交互模型：**一次只扫一层**。点一个目录 → 把它设为根再请求一次；
  * 面包屑回退。宿主侧的 `native.DiskUsageScan` 内部递归累加体积，
  * 但只把该层的直接子项回给前端 —— 整棵树序列化进渲染进程会直接卡死。
@@ -72,9 +77,7 @@ const othersSize = computed(() => outcome.value?.othersSize ?? 0)
 
 const totalSize = computed(() => outcome.value?.totalSize ?? 0)
 
-/* -------------------------------------------------------------------------- */
 /* 数据                                                                         */
-/* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
   return formatHostError(cause)
@@ -154,7 +157,7 @@ function isScanCancelled(cause: unknown): boolean {
   return cause instanceof HostCallError && cause.code === 'ScanCancelled'
 }
 
-/* ------------------------------ 实时进度 ------------------------------ */
+/* 实时进度 */
 /**
  * 扫描进度（宿主 `diskusage.progress` 事件回推）。
  *
@@ -163,13 +166,21 @@ function isScanCancelled(cause: unknown): boolean {
  * 事件由宿主侧节流（400 文件 / 120ms），前端直接渲染即可，不必再做防抖。
  */
 interface ScanProgressPayload {
+  /** 当前正在统计的目录绝对路径（进度条上方显示的那一行） */
   currentDir: string
+  /** 已累计的字节数（扫描过的文件大小求和） */
   scannedBytes: number
+  /** 已统计的文件个数 */
   scannedFiles: number
+  /** 已进入过的目录个数 */
   scannedDirs: number
+  /** 已访问的条目数，是算百分比的分子（对齐宿主的 MaxWalkEntries 预算） */
   scannedEntries: number
+  /** 条目预算上限（宿主固定 400000），百分比的分母 */
   totalBudget: number
+  /** 进度百分比 0–100，按 entries/budget 推算，未完成前不会到 100 */
   percent: number
+  /** 本次扫描已耗时，单位毫秒 */
   elapsedMs: number
 }
 
@@ -245,9 +256,7 @@ async function openNode(node: DiskUsageNode): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 树图                                                                         */
-/* -------------------------------------------------------------------------- */
 
 const rects = computed<TreemapRect[]>(() => {
   if (boxWidth.value <= 0 || boxHeight.value <= 0) {
@@ -352,9 +361,7 @@ function driveBarColor(drive: DiskUsageDrive): string {
   return 'var(--el-color-primary)'
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生命周期                                                                     */
-/* -------------------------------------------------------------------------- */
 
 watch(boxWidth, () => {
   // 尺寸变化时清掉悬停态，否则高亮框会停在旧位置

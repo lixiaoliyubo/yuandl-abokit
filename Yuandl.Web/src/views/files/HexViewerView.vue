@@ -1,3 +1,10 @@
+<!--
+  工具：十六进制查看器（菜单：文件工具）
+  路由：/management/hex-viewer
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file
+-->
+
 <script setup lang="ts">
 /**
  * 十六进制查看器 —— 虚拟滚动 + 跳转偏移 + 字节搜索（`??` 通配）+ 双文件字节级对比（§2.10）。
@@ -19,7 +26,7 @@ const { t } = useI18n()
 
 const nativeAvailable = isDomainAvailable('native')
 
-/* ---- 虚拟滚动常量 ---- */
+/* 虚拟滚动常量 */
 const BYTES_PER_ROW = 16
 const ROW_HEIGHT = 21
 const CHUNK_BYTES = 64 * 1024
@@ -28,25 +35,25 @@ const OVERSCAN_ROWS = 12
 /** 缓存分块数上限（超过整体清空，防长会话内存膨胀） */
 const MAX_CHUNKS = 256
 
-/* ---- 文件状态 ---- */
+/* 文件状态 */
 const fileA = ref<HexFileInfoDto | null>(null)
 const fileB = ref<HexFileInfoDto | null>(null)
 const compareOn = ref(false)
 
-/* ---- 分块缓存（key = chunkIndex；value = 字节；Promise 进行中不放进来） ---- */
+/* 分块缓存（key = chunkIndex；value = 字节；Promise 进行中不放进来） */
 const chunksA = ref(new Map<number, Uint8Array>())
 const chunksB = ref(new Map<number, Uint8Array>())
 const pendingA = new Map<number, Promise<Uint8Array | null>>()
 const pendingB = new Map<number, Promise<Uint8Array | null>>()
 
-/* ---- 视口 ---- */
+/* 视口 */
 const scrollerRef = ref<HTMLElement | null>(null)
 const firstRow = ref(0)
 const visibleCount = ref(40)
 /** 缓存更新计数：触发行渲染重新求值 */
 const cacheVersion = ref(0)
 
-/* ---- 工具条 ---- */
+/* 工具条 */
 const jumpText = ref('')
 const searchPattern = ref('')
 const searching = ref(false)
@@ -76,7 +83,7 @@ const windowRows = computed(() => {
   return rows
 })
 
-/* ---- 取数 ---- */
+/* 取数 */
 
 /** 取某行 16 字节（未加载则触发加载并返回 undefined） */
 function rowBytes(which: 'a' | 'b', row: number): Uint8Array | undefined {
@@ -134,7 +141,7 @@ function base64ToBytes(base64: string): Uint8Array {
   return bytes
 }
 
-/* ---- 视口滚动 ---- */
+/* 视口滚动 */
 
 function onScroll(): void {
   const scroller = scrollerRef.value
@@ -179,7 +186,7 @@ function jump(): void {
   }
 }
 
-/* ---- 打开 / 对比 ---- */
+/* 打开 / 对比 */
 
 async function pickFile(which: 'a' | 'b'): Promise<void> {
   try {
@@ -220,7 +227,7 @@ function toggleCompare(enabled: boolean): void {
   }
 }
 
-/* ---- 搜索 ---- */
+/* 搜索 */
 
 async function runSearch(): Promise<void> {
   if (!fileA.value) return
@@ -282,7 +289,7 @@ function jumpToOffset(offset: number): void {
   }
 }
 
-/* ---- 单元格渲染辅助 ---- */
+/* 单元格渲染辅助 */
 
 const HEX_DIGITS = '0123456789ABCDEF'
 

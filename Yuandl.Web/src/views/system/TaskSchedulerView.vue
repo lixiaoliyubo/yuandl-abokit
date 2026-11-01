@@ -1,3 +1,10 @@
+<!--
+  工具：计划任务（菜单：系统管理）
+  路由：/management/task-scheduler
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：@/api/host
+-->
+
 <script setup lang="ts">
 /**
  * 计划任务管理（#37）—— 独立页面。

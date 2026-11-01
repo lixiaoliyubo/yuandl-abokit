@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/WindowInspectService.cs
+// 【前端入口】经宿主桥接 NativeBridge.WindowSpy 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -29,10 +31,14 @@ namespace Yuandl.Services.SystemInfo;
 /// </remarks>
 public static class WindowInspectService
 {
-    /// <summary>一次展开的最大节点数。</summary>
+    /// <summary>
+    /// 一次展开的最大节点数。
+    /// </summary>
     public const int MaxNodes = 500;
 
-    /// <summary>顶层窗口枚举的常见「噪声」类名（IME、输入法、隐形消息窗）。</summary>
+    /// <summary>
+    /// 顶层窗口枚举的常见「噪声」类名（IME、输入法、隐形消息窗）。
+    /// </summary>
     private static readonly HashSet<string> NoiseClasses = new(StringComparer.Ordinal)
     {
         "IME",
@@ -223,6 +229,7 @@ public static class WindowInspectService
     /// <param name="hwnd">窗口句柄。</param>
     /// <param name="depth">层级（顶层为 0）。</param>
     /// <param name="processNames">进程名缓存。</param>
+    /// <returns>节点信息（含标题、类名、矩形与直接子窗口数）。</returns>
     private static WindowNodeInfo BuildNode(nint hwnd, int depth, Dictionary<int, string> processNames)
     {
         int pid = GetProcessId(hwnd);
@@ -248,6 +255,7 @@ public static class WindowInspectService
     /// 取窗口所属进程 Id。
     /// </summary>
     /// <param name="hwnd">窗口句柄。</param>
+    /// <returns>进程 Id；失败返回 0。</returns>
     private static int GetProcessId(nint hwnd)
     {
         _ = Win32Api.GetWindowThreadProcessId(hwnd, out int pid);
@@ -258,6 +266,7 @@ public static class WindowInspectService
     /// 取窗口矩形（屏幕坐标）；失败时回全 0。
     /// </summary>
     /// <param name="hwnd">窗口句柄。</param>
+    /// <returns>屏幕坐标下的左上角 X / Y 与宽高（像素）；失败时全为 0。</returns>
     private static (int X, int Y, int Width, int Height) GetBounds(nint hwnd)
     {
         if (!Win32Api.GetWindowRect(hwnd, out Win32Api.RECT rect))
@@ -273,6 +282,7 @@ public static class WindowInspectService
     /// </summary>
     /// <param name="pid">进程 Id。</param>
     /// <param name="cache">缓存（可空）。</param>
+    /// <returns>进程名；进程不存在或权限不足时为空串。</returns>
     private static string GetProcessName(int pid, Dictionary<int, string>? cache)
     {
         if (pid <= 0)
@@ -309,6 +319,7 @@ public static class WindowInspectService
     /// 取进程可执行文件路径与启动时间（权限不足时回空）。
     /// </summary>
     /// <param name="pid">进程 Id。</param>
+    /// <returns>可执行文件路径（取不到为空串）与 UTC 启动时间（取不到为 <see langword="null"/>）。</returns>
     private static (string Path, DateTimeOffset? StartTime) GetProcessInfo(int pid)
     {
         if (pid <= 0)
@@ -342,6 +353,7 @@ public static class WindowInspectService
     /// 统计直接子窗口数量。
     /// </summary>
     /// <param name="hwnd">窗口句柄。</param>
+    /// <returns>直接子窗口数，上限 9999。</returns>
     private static int CountDirectChildren(nint hwnd)
     {
         int count = 0;
@@ -363,6 +375,7 @@ public static class WindowInspectService
     /// 取窗口层级（顶层 = 0）。
     /// </summary>
     /// <param name="hwnd">窗口句柄。</param>
+    /// <returns>向上追溯到无父窗口为止的层数，上限 64。</returns>
     private static int GetDepth(nint hwnd)
     {
         int depth = 0;
@@ -389,6 +402,7 @@ public static class WindowInspectService
     /// </summary>
     /// <param name="style">窗口样式（GWL_STYLE）。</param>
     /// <param name="exStyle">扩展样式（GWL_EXSTYLE）。</param>
+    /// <returns>命中的样式标志名列表，未命中任何位时为空列表。</returns>
     private static IReadOnlyList<string> DescribeStyle(long style, long exStyle)
     {
         var flags = new List<string>(16);
@@ -443,6 +457,7 @@ public static class WindowInspectService
     /// 长整型句柄 → 原生句柄。
     /// </summary>
     /// <param name="handle">前端传来的句柄数值。</param>
+    /// <returns>可直接传给 Win32 API 的原生句柄。</returns>
     private static nint ToHandle(long handle) => unchecked((nint)handle);
 }
 

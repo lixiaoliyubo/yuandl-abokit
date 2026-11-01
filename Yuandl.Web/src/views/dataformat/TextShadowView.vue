@@ -1,3 +1,9 @@
+<!--
+  工具：text-shadow 生成器（菜单：数据格式）
+  路由：/dataformat/text-shadow
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * 文字阴影生成器 —— 纯前端。
@@ -113,13 +119,16 @@ function removeLayer(id: number): void {
  * 阴影层数据不翻译。id 由 applyPreset 统一分配。
  */
 interface TextShadowPreset {
+  /** 预设名词条后缀，页面拼成 `pages.textShadow.<key>` 显示 */
   key: string
+  /** 该预设的阴影层（偏移/模糊单位为 px，`color` 为 CSS 颜色串） */
   layers: Array<{ x: number; y: number; blur: number; color: string }>
   /**
    * 预设自带的文字颜色 / 背景色。
    * 发光、浮雕、镂空这类效果**必须**配合特定底色才成立，只给 text-shadow 复现不出来。
    */
   textColor?: string
+  /** 预设需要的背景色（CSS 颜色串）；不填表示沿用页面当前背景 */
   bg?: string
 }
 

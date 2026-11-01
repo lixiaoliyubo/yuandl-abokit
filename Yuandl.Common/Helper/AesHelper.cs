@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Common/Helper/AesHelper.cs
+// 【性质】通用工具库（宿主与 Services 共用，无前端直连）
 using System.Security.Cryptography;
 using System.Text;
 
@@ -36,12 +38,8 @@ public static class AesHelper
     /// <summary>
     /// 使用默认密钥加密数据
     /// </summary>
-    /// <param name="aesData">
-    /// 要加密的数据
-    /// </param>
-    /// <returns>
-    /// 加密后的Base64字符串
-    /// </returns>
+    /// <param name="aesData">要加密的数据</param>
+    /// <returns>加密后的Base64字符串</returns>
     public static string EncryptData(string aesData)
     {
         string key = DefaultKey;
@@ -51,15 +49,9 @@ public static class AesHelper
     /// <summary>
     /// 使用指定密钥加密数据
     /// </summary>
-    /// <param name="aesData">
-    /// 要加密的数据
-    /// </param>
-    /// <param name="key">
-    /// 加密密钥
-    /// </param>
-    /// <returns>
-    /// 加密后的Base64字符串
-    /// </returns>
+    /// <param name="aesData">要加密的数据</param>
+    /// <param name="key">加密密钥</param>
+    /// <returns>加密后的Base64字符串</returns>
     public static string EncryptData(string aesData, string key)
     {
         // 检查数据是否为空
@@ -87,12 +79,8 @@ public static class AesHelper
     /// <summary>
     /// 使用默认密钥解密数据
     /// </summary>
-    /// <param name="encryptedData">
-    /// 加密后的Base64字符串
-    /// </param>
-    /// <returns>
-    /// 解密后的原始字符串
-    /// </returns>
+    /// <param name="encryptedData">加密后的Base64字符串</param>
+    /// <returns>解密后的原始字符串</returns>
     public static string DecryptData(string encryptedData)
     {
         string key = DefaultKey;
@@ -102,15 +90,9 @@ public static class AesHelper
     /// <summary>
     /// 使用指定密钥解密数据
     /// </summary>
-    /// <param name="encryptedData">
-    /// 加密后的Base64字符串
-    /// </param>
-    /// <param name="key">
-    /// 解密密钥
-    /// </param>
-    /// <returns>
-    /// 解密后的原始字符串
-    /// </returns>
+    /// <param name="encryptedData">加密后的Base64字符串</param>
+    /// <param name="key">解密密钥</param>
+    /// <returns>解密后的原始字符串</returns>
     public static string DecryptData(string encryptedData, string key)
     {
         // 检查加密数据是否为空
@@ -147,15 +129,9 @@ public static class AesHelper
     /// <summary>
     /// 将Base64字符串解密为字节数组
     /// </summary>
-    /// <param name="data">
-    /// Base64编码的加密数据
-    /// </param>
-    /// <param name="key">
-    /// 解密密钥
-    /// </param>
-    /// <returns>
-    /// 解密后的字节数组
-    /// </returns>
+    /// <param name="data">Base64编码的加密数据</param>
+    /// <param name="key">解密密钥</param>
+    /// <returns>解密后的字节数组</returns>
     public static byte[] DecryptToBytes(string data, string key)
     {
         return Decrypt(Convert.FromBase64String(data), key);
@@ -164,15 +140,9 @@ public static class AesHelper
     /// <summary>
     /// AES加密内部实现
     /// </summary>
-    /// <param name="decodeBytes">
-    /// 要加密的字节数组
-    /// </param>
-    /// <param name="key">
-    /// 加密密钥
-    /// </param>
-    /// <returns>
-    /// 加密后的字节数组（包含IV）
-    /// </returns>
+    /// <param name="decodeBytes">要加密的字节数组</param>
+    /// <param name="key">加密密钥</param>
+    /// <returns>加密后的字节数组（包含IV）</returns>
     private static byte[] Encrypt(byte[] decodeBytes, string key)
     {
         // 创建AES实例
@@ -202,15 +172,9 @@ public static class AesHelper
     /// <summary>
     /// AES解密内部实现
     /// </summary>
-    /// <param name="encodeBytes">
-    /// 加密后的字节数组（包含IV）
-    /// </param>
-    /// <param name="key">
-    /// 解密密钥
-    /// </param>
-    /// <returns>
-    /// 解密后的原始字节数组
-    /// </returns>
+    /// <param name="encodeBytes">加密后的字节数组（包含IV）</param>
+    /// <param name="key">解密密钥</param>
+    /// <returns>解密后的原始字节数组</returns>
     private static byte[] Decrypt(byte[] encodeBytes, string key)
     {
         // 创建AES实例
@@ -244,12 +208,8 @@ public static class AesHelper
     /// <summary>
     /// 检查并处理密钥，确保密钥长度为32字节（256位）
     /// </summary>
-    /// <param name="key">
-    /// 原始密钥字符串
-    /// </param>
-    /// <returns>
-    /// 32字节的密钥数组
-    /// </returns>
+    /// <param name="key">原始密钥字符串</param>
+    /// <returns>32字节的密钥数组</returns>
     private static byte[] CheckKey(string key)
     {
         // 创建32字节的密钥数组

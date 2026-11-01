@@ -1,3 +1,9 @@
+<!--
+  工具：Prettier / ESLint 配置（菜单：其他工具）
+  路由：/utility/lint-config
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * Prettier / ESLint 配置生成器 —— 纯前端：按技术栈与代码风格勾选，
@@ -38,9 +44,7 @@ const arrowParens = ref<ArrowParens>('always')
 /** 是否同时生成「保存时自动格式化」的 VS Code 设置 */
 const withVscode = ref(true)
 
-/* -------------------------------------------------------------------------- */
 /* .prettierrc                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /** Prettier 配置对象（Vue 项目额外带 vueIndentScriptAndStyle） */
 const prettierObject = computed<Record<string, unknown>>(() => {
@@ -87,9 +91,7 @@ const ignoreCode = computed(() =>
   ].join('\n'),
 )
 
-/* -------------------------------------------------------------------------- */
 /* eslint.config.js（flat config）                                              */
-/* -------------------------------------------------------------------------- */
 
 /** 当前技术栈需要的开发依赖 */
 const devDeps = computed(() => {
@@ -182,9 +184,7 @@ const eslintCode = computed(() => {
   return lines.join('\n')
 })
 
-/* -------------------------------------------------------------------------- */
 /* .vscode/settings.json                                                       */
-/* -------------------------------------------------------------------------- */
 
 /** VS Code 工作区设置：保存时先 ESLint 修，再由 Prettier 统一格式 */
 const vscodeCode = computed(() => {
@@ -201,17 +201,17 @@ const vscodeCode = computed(() => {
   return `${JSON.stringify(settings, null, 2)}\n`
 })
 
-/* -------------------------------------------------------------------------- */
 /* 输出面板                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** 输出块定义 */
 interface OutputBlock {
+  /** 块标识（`prettier` / `ignore` / `eslint` …），用于折叠状态与 key */
   key: string
   /** 文件名（不翻译） */
   file: string
   /** 说明词条 */
   noteKey: string
+  /** 该文件的完整内容（按当前表单实时生成） */
   code: string
 }
 

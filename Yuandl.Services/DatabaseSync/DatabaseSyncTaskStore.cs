@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/DatabaseSyncTaskStore.cs
+// 【前端入口】经宿主桥接 NativeBridge.DatabaseSync 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using SqlSugar;
 using Yuandl.Services.Data;
@@ -35,10 +37,27 @@ public sealed class DatabaseSyncTaskStore : IDisposable
     /// </summary>
     public const string DefaultDatabaseFile = "mydatabase.db";
 
+    /// <summary>
+    /// 任务库客户端（远程共享或本地覆盖之一）。
+    /// </summary>
     private readonly SqlSugarScope _db;
+
+    /// <summary>
+    /// 客户端是否由本实例创建（决定 <see cref="Dispose"/> 时是否释放）。
+    /// </summary>
     private readonly bool _ownsClient;
+
+    /// <summary>
+    /// 串行化本实例全部数据库访问的锁对象。
+    /// </summary>
     private readonly object _gate = new();
 
+    /// <summary>
+    /// 用已解析的客户端构造任务库。
+    /// </summary>
+    /// <param name="client">数据库客户端。</param>
+    /// <param name="target">目标描述（脱敏，排障用）。</param>
+    /// <param name="ownsClient">该客户端是否归本实例所有（自有才在释放时 Dispose）。</param>
     private DatabaseSyncTaskStore(SqlSugarScope client, string target, bool ownsClient)
     {
         _db = client;
@@ -59,10 +78,7 @@ public sealed class DatabaseSyncTaskStore : IDisposable
     /// <summary>
     /// 解析连接并创建任务库。
     /// </summary>
-    /// <returns>
-    /// 成功时 <c>Store</c> 非空；失败（数据库未配置）时返回 <c>null</c> 与原因，
-    /// 由调用方回 <c>{ok:false, code:"DbNotConfigured"}</c>。
-    /// </returns>
+    /// <returns>成功时 <c>Store</c> 非空；失败（数据库未配置）时返回 <c>null</c> 与原因，由调用方回 <c>{ok:false, code:"DbNotConfigured"}</c>。</returns>
     public static (DatabaseSyncTaskStore? Store, string? Error) Create()
     {
         string? overrideFile = Environment.GetEnvironmentVariable(DatabaseFileEnvVar);
@@ -102,6 +118,7 @@ public sealed class DatabaseSyncTaskStore : IDisposable
     /// <summary>
     /// 按创建时间升序取全部任务（与旧 VM <c>LoadSyncTasks</c> 同序）。
     /// </summary>
+    /// <returns>按创建时间升序的任务列表；库中无任务时为空列表。</returns>
     public List<DatabaseSyncInfo> QueryAll()
     {
         lock (_gate)
@@ -113,12 +130,8 @@ public sealed class DatabaseSyncTaskStore : IDisposable
     /// <summary>
     /// 插入任务并回填自增主键（对应旧 VM 的 <c>ExecuteReturnIdentityAsync</c>）。
     /// </summary>
-    /// <param name="info">
-    /// 任务实体。
-    /// </param>
-    /// <returns>
-    /// 新主键；失败返回 0。
-    /// </returns>
+    /// <param name="info">任务实体。</param>
+    /// <returns>新主键；失败返回 0。</returns>
     public int Insert(DatabaseSyncInfo info)
     {
         lock (_gate)
@@ -130,12 +143,8 @@ public sealed class DatabaseSyncTaskStore : IDisposable
     /// <summary>
     /// 按主键更新任务（对应旧 VM 的 <c>Updateable(info).Where(a =&gt; a.Id == …)</c>）。
     /// </summary>
-    /// <param name="info">
-    /// 任务实体。
-    /// </param>
-    /// <returns>
-    /// 受影响行数。
-    /// </returns>
+    /// <param name="info">任务实体。</param>
+    /// <returns>受影响行数。</returns>
     public int Update(DatabaseSyncInfo info)
     {
         lock (_gate)
@@ -147,12 +156,8 @@ public sealed class DatabaseSyncTaskStore : IDisposable
     /// <summary>
     /// 按主键删除任务（对应旧 VM 的 <c>Deleteable&lt;DatabaseSyncInfo&gt;()</c>）。
     /// </summary>
-    /// <param name="id">
-    /// 任务主键。
-    /// </param>
-    /// <returns>
-    /// 受影响行数。
-    /// </returns>
+    /// <param name="id">任务主键。</param>
+    /// <returns>受影响行数。</returns>
     public int Delete(int id)
     {
         lock (_gate)

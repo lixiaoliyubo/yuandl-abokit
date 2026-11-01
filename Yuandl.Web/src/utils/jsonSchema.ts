@@ -1,6 +1,5 @@
 /**
  * JSON Schema 生成与校验
- * ----------------------------------------------------------------------------
  * 两件事，都不引第三方库：
  *
  * 1. **从数据反推 schema**：给一段 JSON，推出一份 draft-07 的 schema
@@ -25,43 +24,73 @@
  * 前端点一下就能定位到数据里的位置。
  */
 
-/* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 简化的 JSON Schema 类型（够用即可，不做完整类型体操） */
 export interface JsonSchema {
+  /** Schema 元版本 URI，如 `https://json-schema.org/draft-07/schema` */
   $schema?: string
+  /** 本 Schema 的唯一标识 URI，同时作为 `$ref` 相对路径的解析基址 */
   $id?: string
+  /** 人类可读标题，编辑器的补全/悬浮里显示这一行 */
   title?: string
+  /** 字段用途说明，比 title 长，用于提示文案 */
   description?: string
+  /** 允许的 JSON 类型；写数组表示联合类型（如 `["string","null"]`） */
   type?: string | string[]
+  /** 对象类型各成员的定义，键为字段名 */
   properties?: Record<string, JsonSchema>
+  /** 必填字段名列表，只列字段名、不再重复类型 */
   required?: string[]
+  /** 未在 `properties` 中声明的多余键：false 一律禁止，给 Schema 则按它校验 */
   additionalProperties?: boolean | JsonSchema
+  /** 数组元素定义；数组形式表示按下标一一对应（元组） */
   items?: JsonSchema | JsonSchema[]
+  /** 数组最少元素个数 */
   minItems?: number
+  /** 数组最多元素个数 */
   maxItems?: number
+  /** true 时数组内元素不得重复（按深比较） */
   uniqueItems?: boolean
+  /** 字符串最小长度，按 Unicode 码点计 */
   minLength?: number
+  /** 字符串最大长度，按 Unicode 码点计 */
   maxLength?: number
+  /** 字符串必须匹配的正则（ECMA-262，未隐式锚定首尾） */
   pattern?: string
+  /** 数值下界（含等于） */
   minimum?: number
+  /** 数值上界（含等于） */
   maximum?: number
+  /** 数值下界（不含），draft-07 里是数值而非布尔 */
   exclusiveMinimum?: number
+  /** 数值上界（不含） */
   exclusiveMaximum?: number
+  /** 数值必须是它的整数倍 */
   multipleOf?: number
+  /** 对象最少键数 */
   minProperties?: number
+  /** 对象最多键数 */
   maxProperties?: number
+  /** 枚举允许的全部取值，命中其一即通过 */
   enum?: unknown[]
+  /** 唯一允许的固定值，与 enum 作用类似但只容一个 */
   const?: unknown
+  /** 必须全部通过的子 Schema，多条约束叠加时用 */
   allOf?: JsonSchema[]
+  /** 至少通过其中一个子 Schema */
   anyOf?: JsonSchema[]
+  /** 恰好通过一个子 Schema，多选多则不合法 */
   oneOf?: JsonSchema[]
+  /** 必须**不**通过的 Schema，用于排除特例 */
   not?: JsonSchema
+  /** 可复用子 Schema 的容器，供 `$ref` 以 `#/definitions/名字` 引用 */
   definitions?: Record<string, JsonSchema>
+  /** 指向本文件 `definitions` 或外部 Schema 的引用串 */
   $ref?: string
+  /** 缺省值；本工具只透传，不参与校验 */
   default?: unknown
+  /** 示例值列表，仅用于文档展示 */
   examples?: unknown[]
   /** 推导时记录「哪些元素贡献了这个字段」，方便人工核对 */
   'x-observed'?: number
@@ -91,12 +120,15 @@ export interface SchemaError {
   message: string
   /** 期望值 / 实际值的摘要（可空） */
   expected?: string
+  /** 实际值摘要；与 `expected` 成对出现，便于并排对比 */
   actual?: string
 }
 
 /** 校验结果 */
 export interface ValidateResult {
+  /** 是否整体校验通过（true 时 errors 必为空） */
   ok: boolean
+  /** 全部校验错误，逐条给出路径与期望/实际 */
   errors: SchemaError[]
   /** schema 里出现但本实现不支持的关键字（去重后） */
   unsupported: string[]
@@ -104,9 +136,7 @@ export interface ValidateResult {
   elapsed: number
 }
 
-/* -------------------------------------------------------------------------- */
 /* 工具                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 取值的 JSON 类型名（`null` 单独算，因为 draft-07 里 null 是一种 type） */
 export function jsonTypeOf(value: unknown): string {
@@ -144,9 +174,7 @@ function preview(value: unknown): string {
   return text.length > 60 ? `${text.slice(0, 60)}…` : text
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生成 schema                                                                 */
-/* -------------------------------------------------------------------------- */
 
 const DEFAULT_GENERATE: GenerateOptions = {
   allRequired: false,
@@ -328,9 +356,7 @@ export function mergeSchemas(list: JsonSchema[]): JsonSchema {
   return result
 }
 
-/* -------------------------------------------------------------------------- */
 /* 校验                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 本实现支持的关键字（其余进 unsupported 列表） */
 const SUPPORTED_KEYWORDS = new Set([
@@ -699,9 +725,7 @@ function safeStringify(value: unknown): string {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 示例                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export const DEMO_DATA = `{
   "id": "8f14e45f-ceea-467a-9e4b-7c1c2a5f9d31",

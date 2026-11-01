@@ -1,6 +1,5 @@
 /**
  * 测试假数据生成器 —— 纯前端，无依赖
- * ----------------------------------------------------------------------------
  * 字段：中文姓名 / 手机号（真实号段）/ 邮箱 / 地址 / 公司名 / 身份证号
  * （校验位正确，仅作测试，页面显著标注）/ UUID / IPv4 / 日期。
  * 输出：JSON / CSV / SQL INSERT 三种格式。
@@ -10,10 +9,13 @@
 
 import { generateUuid } from '@/utils/uuid'
 
+/** 可生成的假数据字段类型：姓名 / 手机号 / 邮箱 / 地址 / 公司名 / 身份证号 / UUID / IPv4 / 日期 */
 export type FakeFieldType = 'name' | 'phone' | 'email' | 'address' | 'company' | 'idcard' | 'uuid' | 'ipv4' | 'date'
+/** 导出格式：`json` 对象数组 / `csv` 逗号分隔（首行表头）/ `sql` 批量 INSERT 语句 */
 export type FakeOutputFormat = 'json' | 'csv' | 'sql'
 
 export interface FakeFieldConfig {
+  /** 生成器类型，决定该列每个单元格由哪个生成函数产出 */
   type: FakeFieldType
   /**
    * 导出数据里的**列名**（JSON 的 key / CSV 的表头 / SQL 的列名）。
@@ -24,6 +26,7 @@ export interface FakeFieldConfig {
   label: string
   /** 界面上的显示文案（i18n key），走 `pages.fakeData.fields.<key>` */
   labelKey: string
+  /** 该列是否参与本次生成（false 时不出现在输出与预览里） */
   enabled: boolean
 }
 
@@ -45,9 +48,7 @@ export const FAKE_FIELDS: { type: FakeFieldType; label: string; labelKey: string
   { type: 'date', label: '日期', labelKey: 'date' },
 ]
 
-/* -------------------------------------------------------------------------- */
 /* 基础语料                                                                    */
-/* -------------------------------------------------------------------------- */
 
 const SURNAMES = '李王张刘陈杨黄赵吴周徐孙马朱胡郭何林罗高郑梁谢宋唐许韩冯邓曹彭曾萧田董袁潘蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤'.split('')
 const GIVEN_1 = '伟芳娜秀英敏静丽强磊军洋勇艳杰娟涛明超霞平刚桂英华玉兰春梅晓东文博晨昊子轩雨桐思远浩然欣怡志强建国立新嘉懿睿渊'.split('')
@@ -73,9 +74,7 @@ function randInt(min: number, max: number): number {
   return min + Math.floor(Math.random() * (max - min + 1))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 各字段生成器                                                                */
-/* -------------------------------------------------------------------------- */
 
 type FieldGenerator = () => string | number
 

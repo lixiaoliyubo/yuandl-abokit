@@ -1,3 +1,9 @@
+<!--
+  工具：无障碍配色检查（菜单：其他工具）
+  路由：/debugging/a11y-color
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * WCAG 无障碍配色检查 —— 纯前端：算对比度、判 AA/AAA、模拟三种色觉、
@@ -20,9 +26,7 @@ const bg = ref('#FFFFFF')
 const fgText = ref(fg.value)
 const bgText = ref(bg.value)
 
-/* -------------------------------------------------------------------------- */
 /* 颜色与对比度                                                                */
-/* -------------------------------------------------------------------------- */
 
 /** #RRGGBB / #RGB → [r, g, b]（0–255）；非法输入返回 null */
 function parseHex(input: string): [number, number, number] | null {
@@ -75,9 +79,13 @@ const ratio = computed(() => contrast(fgRgb.value, bgRgb.value))
 
 /** 三个判定项：普通文本 / 大号文本 / 界面组件 */
 interface CheckRow {
+  /** 判定项标识（normal / large / ui），仅作行 key 与稳定引用 */
   key: string
+  /** 行标题词条 key（`pages.a11yColor.*`） */
   labelKey: string
+  /** WCAG AA 级的最低对比度阈值（普通文本 4.5、大文本与组件 3） */
   aa: number
+  /** WCAG AAA 级的最低对比度阈值（普通文本 7、大文本 4.5） */
   aaa: number
   /** 该行是否参与 AAA 判定（界面组件只有 AA 要求） */
   withAAA: boolean
@@ -94,9 +102,7 @@ function passes(threshold: number): boolean {
   return ratio.value >= threshold
 }
 
-/* -------------------------------------------------------------------------- */
 /* 色觉模拟                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 三种色觉缺失的近似矩阵（Viénot 1999 的 sRGB 简化版）。
@@ -140,9 +146,7 @@ const cvdViews = computed(() => {
   return list
 })
 
-/* -------------------------------------------------------------------------- */
 /* 达标建议                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** RGB → HSL（h 0–360，s/l 0–1），用于按亮度搜索达标色 */
 function rgbToHsl(rgb: [number, number, number]): [number, number, number] {
@@ -211,9 +215,7 @@ function applySuggestion(): void {
   fgText.value = suggestion.value.hex
 }
 
-/* -------------------------------------------------------------------------- */
 /* 双向同步（选择器 ↔ 文本框）                                                  */
-/* -------------------------------------------------------------------------- */
 
 /** 选择器变化 → 文本框跟着变 */
 watch(fg, (value) => {

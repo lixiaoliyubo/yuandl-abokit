@@ -1,3 +1,10 @@
+<!--
+  工具：字体预览与放大镜（菜单：其他工具）
+  路由：/utility/font-zoom
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -11,7 +18,6 @@ defineOptions({ name: "utility-font-zoom" });
 
 /**
  * 字体预览 + 屏幕放大镜标尺
- * ----------------------------------------------------------------------------
  * 两个「看像素」的工具合成一页：
  *
  * **字体预览**：列出系统已安装字体（`document.fonts` 拿不到全量，走宿主
@@ -46,9 +52,7 @@ async function copyWithToast(text: string, label = t('pages.fontZoom.content')):
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 字体预览                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 预览样张（中英混排 + 数字 + 特殊符号，暴露字体的真实覆盖面）。
@@ -194,9 +198,7 @@ function fontStack(name: string): string {
   return `"${name}", "Microsoft YaHei UI", sans-serif`
 }
 
-/* -------------------------------------------------------------------------- */
 /* 放大镜标尺                                                                   */
-/* -------------------------------------------------------------------------- */
 
 const ZOOM_GRID = 16 // 取样区 16×16 像素
 const zoomEnabled = ref(false)
@@ -207,8 +209,11 @@ let zoomTimer: number | null = null
 
 /** 每格像素的颜色（宿主返回 base64 PNG + 像素色数组时渲染网格） */
 interface ZoomPixel {
+  /** 该像素块在网格中的列号（0 起，范围 0 ~ `ZOOM_GRID - 1`） */
   x: number
+  /** 该像素块在网格中的行号（0 起，范围 0 ~ `ZOOM_GRID - 1`） */
   y: number
+  /** 该像素的颜色，`#RRGGBB` 形式；点击后可复制到剪贴板 */
   hex: string
 }
 const zoomPixels = ref<ZoomPixel[]>([])

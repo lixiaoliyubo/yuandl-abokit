@@ -1,3 +1,9 @@
+<!--
+  工具：正则代码生成（菜单：字符串与文本）
+  路由：/string/regex-codegen
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -20,7 +26,6 @@ defineOptions({ name: "string-regex-codegen" });
 
 /**
  * 正则跨语言代码生成
- * ----------------------------------------------------------------------------
  * 与「正则表达式」页的分工：那个在浏览器里**测**正则，本页把它**搬到目标语言**里。
  *
  * 三处差异是本页存在的理由（都在 `utils/regexCodegen.ts` 里处理）：

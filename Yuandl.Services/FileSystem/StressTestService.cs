@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/StressTestService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Stress 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
@@ -51,6 +53,9 @@ public sealed class StressTestService
     /// <summary>
     /// 读取实时快照（未运行也返回上次归零后的累计值）。
     /// </summary>
+    /// <param name="taskId">任务 id，原样回填到快照。</param>
+    /// <param name="startedAtTimestamp">起始 <see cref="Stopwatch.GetTimestamp"/> 值；0 表示不计算已用时长。</param>
+    /// <returns>当前累计值构成的实时快照，速率按已用时长折算（已用 0 时按 1 毫秒计）。</returns>
     public static StressSnapshot ReadSnapshot(string taskId, long startedAtTimestamp)
     {
         long elapsedMs = startedAtTimestamp == 0
@@ -92,6 +97,13 @@ public sealed class StressTestService
     /// <summary>
     /// 压测启动参数
     /// </summary>
+    /// <param name="Url">目标地址，必须是 http/https 绝对地址。</param>
+    /// <param name="Method">HTTP 方法（如 GET / POST）。</param>
+    /// <param name="Concurrency">并发 worker 数，有效范围 1~500。</param>
+    /// <param name="DurationSeconds">压测时长，有效范围 1~600 秒。</param>
+    /// <param name="TimeoutMs">单请求超时，单位毫秒（内部钳制不小于 500）。</param>
+    /// <param name="Headers">自定义请求头原文，每行 <c>Key: Value</c>，以 <c>#</c> 开头的行视为注释。</param>
+    /// <param name="Body">请求体；仅 POST/PUT/PATCH/DELETE 且非空时发送。</param>
     public sealed record StressOptions(
         string Url,
         string Method,
@@ -104,11 +116,35 @@ public sealed class StressTestService
     /// <summary>
     /// 延迟直方图分桶结果（<c>ToMs</c> 为 -1 表示无上界）
     /// </summary>
+    /// <param name="FromMs">桶下界，单位毫秒（含）。</param>
+    /// <param name="ToMs">桶上界，单位毫秒（不含）；-1 表示无上界。</param>
+    /// <param name="Count">落在该桶内的请求数。</param>
     public sealed record LatencyBucket(int FromMs, int ToMs, int Count);
 
     /// <summary>
     /// 压测结果摘要
     /// </summary>
+    /// <param name="TaskId">任务 id。</param>
+    /// <param name="Url">目标地址。</param>
+    /// <param name="Method">HTTP 方法。</param>
+    /// <param name="Concurrency">本轮并发数。</param>
+    /// <param name="DurationSeconds">本轮设定时长，单位秒。</param>
+    /// <param name="TotalRequests">已发出的请求总数。</param>
+    /// <param name="SuccessCount">2xx/3xx 且无传输错误的请求数。</param>
+    /// <param name="FailCount">其余请求数（含超时、socket 错误、4xx/5xx）。</param>
+    /// <param name="Qps">平均每秒请求数。</param>
+    /// <param name="AvgMs">平均延迟，单位毫秒。</param>
+    /// <param name="P50Ms">50 分位延迟，单位毫秒。</param>
+    /// <param name="P90Ms">90 分位延迟，单位毫秒。</param>
+    /// <param name="P99Ms">99 分位延迟，单位毫秒。</param>
+    /// <param name="MinMs">最小延迟，单位毫秒。</param>
+    /// <param name="MaxMs">最大延迟，单位毫秒。</param>
+    /// <param name="Histogram">延迟直方图分桶。</param>
+    /// <param name="StatusCodes">状态码分布，键为状态码字符串。</param>
+    /// <param name="ErrorKinds">错误类型分布，键如 <c>timeout</c>、<c>http:500</c>。</param>
+    /// <param name="TotalBytes">响应体字节数合计（仅 Content-Length 可得的响应）。</param>
+    /// <param name="Canceled">是否因取消而提前结束。</param>
+    /// <param name="Error">参数校验失败等整体性错误文案；正常结束为空串。</param>
     public sealed record StressReport(
         string TaskId,
         string Url,
@@ -135,6 +171,18 @@ public sealed class StressTestService
     /// <summary>
     /// 实时快照（压测进行中每 500ms 拉一次，供页面画曲线）
     /// </summary>
+    /// <param name="TaskId">任务 id。</param>
+    /// <param name="Running">当前是否有压测在跑。</param>
+    /// <param name="TotalRequests">累计请求数。</param>
+    /// <param name="SuccessCount">累计成功数。</param>
+    /// <param name="FailCount">累计失败数。</param>
+    /// <param name="Qps">按已用时长折算的每秒请求数。</param>
+    /// <param name="AvgMs">平均延迟，单位毫秒。</param>
+    /// <param name="P90Ms">90 分位延迟；实时快照暂不统计，恒为 0。</param>
+    /// <param name="P99Ms">99 分位延迟；实时快照暂不统计，恒为 0。</param>
+    /// <param name="ElapsedMs">已运行时长，单位毫秒。</param>
+    /// <param name="Phase">阶段标识：<c>running</c> 或 <c>idle</c>。</param>
+    /// <param name="TotalBytes">累计响应体字节数。</param>
     public sealed record StressSnapshot(
         string TaskId,
         bool Running,
@@ -172,6 +220,10 @@ public sealed class StressTestService
     /// <summary>
     /// 启动一轮压测并等待完成（同步等待，页面用轮询拿进度）。
     /// </summary>
+    /// <param name="taskId">任务 id。</param>
+    /// <param name="options">压测参数。</param>
+    /// <param name="outer">外部取消令牌，取消时本轮压测提前收尾并标记 <c>Canceled</c>。</param>
+    /// <returns>本轮压测结果；参数非法时返回全零摘要并在 <c>Error</c> 中给出原因。</returns>
     public async Task<StressReport> RunAsync(string taskId, StressOptions options, CancellationToken outer = default)
     {
         StressReport fail = new(
@@ -455,6 +507,9 @@ public sealed class StressTestService
     /// <summary>
     /// 解析 "Key: Value" 多行请求头；格式错误返回错误文案。
     /// </summary>
+    /// <param name="raw">请求头原文，每行 <c>Key: Value</c>；空行与 <c>#</c> 开头的行忽略。</param>
+    /// <param name="error">格式错误时的提示文案；成功为空串。</param>
+    /// <returns>键不区分大小写的请求头字典。</returns>
     private static Dictionary<string, string> ParseHeaders(string raw, out string error)
     {
         Dictionary<string, string> map = new(StringComparer.OrdinalIgnoreCase);

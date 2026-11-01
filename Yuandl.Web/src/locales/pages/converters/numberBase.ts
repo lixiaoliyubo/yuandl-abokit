@@ -11,7 +11,7 @@
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // ---- 进制名称（utils/numberBase.ts 的 labelKey 指向这里）----
+  // 进制名称（utils/numberBase.ts 的 labelKey 指向这里）
   formats: {
     binary: "二进制",
     octal: "八进制",
@@ -25,7 +25,7 @@ const zh = {
     custom: "自定义格式",
   },
 
-  // ---- 转换错误（utils/numberBase.ts 抛出）----
+  // 转换错误（utils/numberBase.ts 抛出）
   errors: {
     negativeNotAllowed: "{name} 不支持负数",
     invalidDigit: "当前输入的数字不是有效的 {name}",
@@ -34,13 +34,13 @@ const zh = {
     baseTooSmall: "基数应该大于1。",
   },
 
-  // ---- 开关 ----
+  // 开关
   formatToggle: "数字格式化",
   formatToggleHint: "开启后按进制分组显示（二进制/十六进制每 4 位，十进制/八进制每 3 位）",
   advancedToggle: "高级模式",
   advancedToggleHint: "支持 RFC-4648 Base16 / Base32 / Base32Hex / Base64 / Base64Url 与自定义字典互转",
 
-  // ---- 面板 ----
+  // 面板
   errorTitle: "转换提示",
   basicTitle: "基础转换",
   inputBase: "输入进制：{name}",
@@ -49,10 +49,10 @@ const zh = {
   paste: "粘贴",
   copy: "复制",
 
-  // ---- 基础模式 ----
+  // 基础模式
   basicPlaceholder: "输入 {name} 数值，其余进制自动换算",
 
-  // ---- 高级模式 ----
+  // 高级模式
   inputDictionary: "输入字典",
   outputDictionary: "输出字典",
   selectPlaceholder: "请选择",
@@ -64,7 +64,7 @@ const zh = {
   charCount: "{count} 字符",
   resultPlaceholder: "转换结果",
 
-  // ---- 提示消息 ----
+  // 提示消息
   copySucceeded: "复制成功",
   copyFailed: "复制失败：{msg}",
   pasteFailed: "粘贴失败：{msg}",

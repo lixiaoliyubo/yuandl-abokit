@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/network/NativeBridge.PortManager.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Diagnostics;
 using System.IO;
 using Yuandl.Services.Network;
@@ -31,13 +34,12 @@ public sealed partial class NativeBridge
     /// </summary>
     private static readonly PortManagerService PortManagerServiceInstance = new();
 
-    // ---------------------------------------------------------------------
     // 端口查询
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 枚举全部活动端口（含占用进程的完整画像）。
     /// </summary>
+    /// <returns><c>{ ports: [...] }</c> 的结果 JSON；查询抛异常时为 <c>ok:false</c> 并带错误码 <c>ListFailed</c>。</returns>
     /// <remarks>
     /// 枚举与进程信息读取都是同步阻塞调用（<c>Process.MainModule</c> 会去开进程句柄，
     /// 几十上百个端口时会明显占时间），故放到线程池，避免卡住 WebView2 的调用线程。
@@ -56,16 +58,13 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 进程动作
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 停止指定进程。
     /// </summary>
-    /// <param name="pid">
-    /// 进程 ID（桥接参数只支持字符串）。
-    /// </param>
+    /// <param name="pid">进程 ID（桥接参数只支持字符串）。</param>
+    /// <returns><c>{ stopped: true }</c> 表示已终止；PID 非法为 <c>InvalidPid</c>，终止失败为 <c>StopFailed</c>。</returns>
     public Task<string> PortManagerStopProcess(string pid)
     {
         if (!int.TryParse(pid, out int processId) || processId <= 0)
@@ -87,15 +86,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 重启指定进程：杀掉后用原可执行文件路径重新拉起。
     /// </summary>
-    /// <param name="pid">
-    /// 进程 ID。
-    /// </param>
-    /// <param name="commandLine">
-    /// 命令行（拿不到原路径时用它兜底）。
-    /// </param>
-    /// <param name="workingDirectory">
-    /// 工作目录（兜底）。
-    /// </param>
+    /// <param name="pid">进程 ID。</param>
+    /// <param name="commandLine">命令行（拿不到原路径时用它兜底）。</param>
+    /// <param name="workingDirectory">工作目录（兜底）。</param>
+    /// <returns><c>{ restarted: true }</c> 表示新旧进程交接完成；PID 非法为 <c>InvalidPid</c>，重启失败为 <c>RestartFailed</c>。</returns>
     public Task<string> PortManagerRestartProcess(string pid, string commandLine, string workingDirectory)
     {
         if (!int.TryParse(pid, out int processId) || processId <= 0)
@@ -117,9 +111,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 强制释放端口（结束占用它的进程）。
     /// </summary>
-    /// <param name="port">
-    /// 端口号。
-    /// </param>
+    /// <param name="port">端口号。</param>
+    /// <returns><c>{ killed: true }</c> 表示占用进程已结束；端口非法为 <c>InvalidPort</c>，结束失败为 <c>KillFailed</c>。</returns>
     public Task<string> PortManagerKillPort(string port)
     {
         if (!int.TryParse(port, out int portNumber) || portNumber <= 0)
@@ -138,27 +131,26 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 打开位置
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 在资源管理器中选中并显示指定文件（<c>explorer /select</c>）。
     /// </summary>
+    /// <param name="path">文件完整路径。</param>
+    /// <returns><c>{ revealed: true, isDirectory }</c>；路径为空为 <c>InvalidPath</c>，不存在为 <c>NotFound</c>，启动失败为 <c>LaunchFailed</c>。</returns>
     /// <remarks>
     /// 实现体已提升为 <see cref="RevealInExplorerJson"/>：启动项页也要用同一动作，
     /// 保留本方法只是不破坏既有桥接契约（前端 <c>portManager.revealInExplorer</c> 仍在调它）。
     /// "打开文件夹"直接复用已有的
     /// <see cref="OpenPath"/> —— 语义完全一致，不重复造一个方法。
     /// </remarks>
-    /// <param name="path">
-    /// 文件完整路径。
-    /// </param>
     public Task<string> PortManagerRevealInExplorer(string path) => Task.FromResult(RevealInExplorerJson(path));
 
     /// <summary>
     /// 在资源管理器中定位指定路径（文件则选中，目录则打开该目录）的共用实现。
     /// </summary>
+    /// <param name="path">文件或目录的完整路径。</param>
+    /// <returns>成功为 <c>{ revealed: true, isDirectory }</c>；空路径 <c>InvalidPath</c>、不存在 <c>NotFound</c>、启动失败 <c>LaunchFailed</c>。</returns>
     /// <remarks>
     /// <para>
     /// 🔴 目录与文件都要支持：软件管理页的「打开位置」拿到的
@@ -168,9 +160,6 @@ public sealed partial class NativeBridge
     /// exe 路径会**直接启动那个程序** —— 这正是「打开位置却打开了程序」的成因。
     /// </para>
     /// </remarks>
-    /// <param name="path">
-    /// 文件或目录的完整路径。
-    /// </param>
     internal static string RevealInExplorerJson(string path)
     {
         if (string.IsNullOrWhiteSpace(path))

@@ -1,3 +1,9 @@
+<!--
+  工具：WebSocket 调试（菜单：网络与调试）
+  路由：/debugging/ws-debug
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -10,11 +16,17 @@ import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "debugging-ws-debug" });
 
 interface WsMessage {
+  /** 消息序号（自增，仅用于列表 key） */
   id: number
+  /** 方向：`out` 本端发出 / `in` 对端收到 / `sys` 系统提示（连接、断开、错误） */
   dir: 'out' | 'in' | 'sys'
+  /** 消息正文：文本帧原样；二进制帧是十六进制的字节串 */
   text: string
+  /** 时间戳文本：按当前语言格式化的 `HH:mm:ss` 再拼 3 位毫秒 */
   time: string
+  /** 是否为二进制帧（true 时界面默认只显示「N 字节」提示，切十六进制视图才显示 `text`） */
   binary?: boolean
+  /** 帧长度：二进制帧为字节数，文本帧为字符数（界面仅在 `binary` 时展示） */
   size?: number
 }
 

@@ -1,4 +1,7 @@
-﻿﻿using System.Collections.Concurrent;
+﻿// 【宿主桥接】Yuandl.DevTools/Bridge/common/FileBridge.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.file.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -54,9 +57,17 @@ public sealed class FileBridge
     /// <summary>
     /// 按「错误码 + 词条键 + 参数」产出失败回复（不留界面文案）。
     /// </summary>
+    /// <param name="code">错误码，前端据此分支处理。</param>
+    /// <param name="failure">失败原因，含词条键与参数。</param>
+    /// <returns>序列化后的 <see cref="BridgeResult"/> 失败 JSON。</returns>
     private static string FailWith(string code, FileFailure failure) =>
         BridgeResult.FailJson(code, failure.Detail ?? string.Empty, failure.MessageKey, failure.MessageParams);
 
+    /// <summary>
+    /// 创建 <c>file</c> 域桥接对象。
+    /// </summary>
+    /// <param name="dispatcher">宿主 UI 线程调度器，用于弹出原生对话框。</param>
+    /// <param name="eventHub">消息通道，用于回推批量替换进度。</param>
     internal FileBridge(Dispatcher dispatcher, HostEventHub eventHub)
     {
         _dispatcher = dispatcher;
@@ -66,6 +77,8 @@ public sealed class FileBridge
     /// <summary>
     /// 判断路径是否存在，并区分文件 / 目录。
     /// </summary>
+    /// <param name="path">待检测的文件或目录路径，相对路径按宿主工作目录解析。</param>
+    /// <returns>含 <c>path</c>、<c>exists</c>、<c>isDirectory</c> 的 JSON；路径非法时返回失败回复。</returns>
     public Task<string> Exists(string path)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -86,6 +99,8 @@ public sealed class FileBridge
     /// <summary>
     /// 读取文本文件（自动识别 BOM，无 BOM 按 UTF-8）。
     /// </summary>
+    /// <param name="path">要读取的文件绝对路径。</param>
+    /// <returns>含路径、正文、字符数与实测编码名的 JSON；文件不存在或无权限时返回失败回复。</returns>
     public Task<string> ReadText(string path)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -124,6 +139,8 @@ public sealed class FileBridge
     /// 新增文本读取接口：<see cref="ReadText"/> 会把二进制
     /// 按 UTF-8 解码而损坏内容，前端要读图片必须先拿到原始字节。
     /// </remarks>
+    /// <param name="path">要读取的文件绝对路径。</param>
+    /// <returns>含路径、Base64 正文、字节数与推断 MIME 类型的 JSON；读取失败时返回失败回复。</returns>
     public Task<string> ReadBase64(string path)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -157,6 +174,9 @@ public sealed class FileBridge
     /// <summary>
     /// 写入文本文件（UTF-8 无 BOM，自动创建上级目录）。
     /// </summary>
+    /// <param name="path">目标文件绝对路径。</param>
+    /// <param name="content">要写入的文本；<c>null</c> 按空串处理。</param>
+    /// <returns>含目标路径与写入字符数的 JSON；写入失败时返回失败回复。</returns>
     public Task<string> WriteText(string path, string content)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -192,6 +212,9 @@ public sealed class FileBridge
     /// 否则字节会被编码器改写。桥接参数**只支持字符串**，故二进制一律以 Base64 传递。
     /// 新增 ICO 落盘接口（前端拼好 ICO 容器后要落盘）。
     /// </remarks>
+    /// <param name="path">目标文件绝对路径。</param>
+    /// <param name="base64">文件内容的 Base64 文本。</param>
+    /// <returns>含目标路径与写入字节数的 JSON；Base64 非法或写入失败时返回失败回复。</returns>
     public Task<string> WriteBase64(string path, string base64)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -230,6 +253,8 @@ public sealed class FileBridge
     /// <summary>
     /// 列出目录内容（目录优先，其次按名称不区分大小写排序）。
     /// </summary>
+    /// <param name="path">要列举的目录绝对路径。</param>
+    /// <returns>含目录路径、条目数与条目数组的 JSON；目录不存在或读取失败时返回失败回复。</returns>
     public Task<string> List(string path)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -267,6 +292,8 @@ public sealed class FileBridge
     /// <summary>
     /// 取路径的详细信息（大小 / 时间 / 属性）。
     /// </summary>
+    /// <param name="path">文件或目录的绝对路径。</param>
+    /// <returns>单个 <see cref="FileEntryDto"/> 的 JSON；路径不存在或读取失败时返回失败回复。</returns>
     public Task<string> GetInfo(string path)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -295,10 +322,8 @@ public sealed class FileBridge
     /// <summary>
     /// 取系统特殊目录的绝对路径。
     /// </summary>
-    /// <param name="name">
-    /// <c>desktop</c> / <c>documents</c> / <c>downloads</c> / <c>pictures</c> /
-    /// <c>appdata</c> / <c>localappdata</c> / <c>temp</c>（大小写不敏感）。
-    /// </param>
+    /// <param name="name"><c>desktop</c> / <c>documents</c> / <c>downloads</c> / <c>pictures</c> / <c>appdata</c> / <c>localappdata</c> / <c>temp</c>（大小写不敏感）。</param>
+    /// <returns>含规范化目录名与绝对路径的 JSON；名称不支持时返回失败回复。</returns>
     public Task<string> GetSpecialFolder(string name)
     {
         string key = (name ?? string.Empty).Trim().ToLowerInvariant();
@@ -324,9 +349,8 @@ public sealed class FileBridge
     /// <summary>
     /// 弹出系统"打开文件"对话框，返回用户选中的绝对路径。
     /// </summary>
-    /// <param name="optionsJson">
-    /// 可选的 JSON：<c>{ title, filter, multiselect, initialDirectory }</c>。
-    /// </param>
+    /// <param name="optionsJson">可选的 JSON：<c>{ title, filter, multiselect, initialDirectory }</c>。</param>
+    /// <returns>含 <c>canceled</c> 与 <c>paths</c>（多选时为多个路径）的 JSON。</returns>
     public async Task<string> PickOpen(string optionsJson)
     {
         FileDialogOptions options = ParseOptions(optionsJson);
@@ -354,9 +378,8 @@ public sealed class FileBridge
     /// <summary>
     /// 弹出系统"选择文件夹"对话框。
     /// </summary>
-    /// <param name="optionsJson">
-    /// 可选的 JSON：<c>{ title, initialDirectory }</c>。
-    /// </param>
+    /// <param name="optionsJson">可选的 JSON：<c>{ title, initialDirectory }</c>。</param>
+    /// <returns>含 <c>canceled</c> 与 <c>path</c>（取消时为 <c>null</c>）的 JSON。</returns>
     public async Task<string> PickFolder(string optionsJson)
     {
         FileDialogOptions options = ParseOptions(optionsJson);
@@ -381,9 +404,8 @@ public sealed class FileBridge
     /// <summary>
     /// 弹出系统"另存为"对话框。
     /// </summary>
-    /// <param name="optionsJson">
-    /// 可选的 JSON：<c>{ title, filter, fileName, initialDirectory }</c>。
-    /// </param>
+    /// <param name="optionsJson">可选的 JSON：<c>{ title, filter, fileName, initialDirectory }</c>。</param>
+    /// <returns>含 <c>canceled</c> 与 <c>path</c>（取消时为 <c>null</c>）的 JSON。</returns>
     public async Task<string> PickSave(string optionsJson)
     {
         FileDialogOptions options = ParseOptions(optionsJson);
@@ -406,13 +428,15 @@ public sealed class FileBridge
         });
     }
 
-    // ---------------------------------------------------------------------
     // 内部辅助
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 规范化路径；失败时给出可直接展示的原因。
     /// </summary>
+    /// <param name="path">用户传入的原始路径，可为空。</param>
+    /// <param name="full">规范化后的绝对路径；失败时为空串。</param>
+    /// <param name="failure">失败原因；成功时为 <c>null</c>。</param>
+    /// <returns>规范化成功返回 <c>true</c>。</returns>
     private static bool TryNormalizePath(string? path, out string full, out FileFailure? failure)
     {
         full = string.Empty;
@@ -447,6 +471,8 @@ public sealed class FileBridge
     /// 前端据此决定能否直接预览。**刻意不做内容嗅探** —— 读魔数会引入额外 IO，
     /// 对当前场景收益不成正比。
     /// </remarks>
+    /// <param name="path">文件路径，仅取其扩展名。</param>
+    /// <returns>MIME 类型；未知扩展名返回 <c>application/octet-stream</c>。</returns>
     private static string GuessMimeType(string path) =>
         Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -460,6 +486,11 @@ public sealed class FileBridge
             _ => "application/octet-stream",
         };
 
+    /// <summary>
+    /// 把 <see cref="FileSystemInfo"/> 转换为前端可见的目录项。
+    /// </summary>
+    /// <param name="info">文件或目录信息对象。</param>
+    /// <returns>填充好名称、路径、大小与修改时间等字段的 DTO。</returns>
     private static FileEntryDto ToEntryDto(FileSystemInfo info)
     {
         bool isDirectory = info is DirectoryInfo;
@@ -488,6 +519,11 @@ public sealed class FileBridge
         };
     }
 
+    /// <summary>
+    /// 反序列化对话框选项；空白或解析失败时退回默认值，保证对话框仍能弹出。
+    /// </summary>
+    /// <param name="optionsJson">前端传入的选项 JSON，可为空。</param>
+    /// <returns>可用的对话框选项实例，永不为 <c>null</c>。</returns>
     private static FileDialogOptions ParseOptions(string? optionsJson)
     {
         if (string.IsNullOrWhiteSpace(optionsJson))
@@ -514,6 +550,8 @@ public sealed class FileBridge
     /// （都继承 <see cref="CommonDialog"/>），只有各自声明了 <c>InitialDirectory</c>，
     /// 故此处按实际类型分派，不能统一当作 <see cref="FileDialog"/> 处理。
     /// </remarks>
+    /// <param name="dialog">待设置的对话框。</param>
+    /// <param name="initialDirectory">初始目录；为空或不存在时保持系统默认。</param>
     private static void ApplyInitialDirectory(CommonDialog dialog, string? initialDirectory)
     {
         if (string.IsNullOrWhiteSpace(initialDirectory) || !Directory.Exists(initialDirectory))
@@ -535,19 +573,20 @@ public sealed class FileBridge
     /// <summary>
     /// 优先以主窗口为 Owner 弹框（保证模态正确、居中于窗口）。
     /// </summary>
+    /// <param name="dialog">要显示的系统对话框。</param>
+    /// <returns>用户确认返回 <c>true</c>，取消返回 <c>false</c>，关闭返回 <c>null</c>。</returns>
     private static bool? ShowDialog(CommonDialog dialog)
     {
         Window? owner = Application.Current?.MainWindow;
         return owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
     }
 
-    // ---------------------------------------------------------------------
     // 文本批量查找 / 替换
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 返回系统可用的编码列表（供"更改编码"下拉）。
     /// </summary>
+    /// <returns>含编码名、显示名与代码页的 JSON 数组。</returns>
     public Task<string> GetEncodings()
     {
         var encodings = Encoding.GetEncodings()
@@ -560,12 +599,8 @@ public sealed class FileBridge
     /// <summary>
     /// 批量文本查找 / 替换 / 还原备份（**同步**一次调用完成，供无进度需求的场景 / e2e 用）。
     /// </summary>
-    /// <param name="paramsJson">
-    /// 参数 JSON，见 <see cref="TextReplaceParams"/>。
-    /// </param>
-    /// <returns>
-    /// 匹配到的文件路径列表 + 统计 + 耗时。
-    /// </returns>
+    /// <param name="paramsJson">参数 JSON，见 <see cref="TextReplaceParams"/>。</param>
+    /// <returns>匹配到的文件路径列表 + 统计 + 耗时。</returns>
     public Task<string> TextReplace(string paramsJson)
     {
         if (!TryParseParams(paramsJson, out TextReplaceParams? p, out FileFailure? error))
@@ -581,6 +616,8 @@ public sealed class FileBridge
     /// 启动批量替换（**异步**），进度经消息通道 <c>textreplace.progress</c> 回推，
     /// 完成经 <c>textreplace.done</c> 回推。返回任务 ID，可用 <see cref="TextReplaceCancel"/> 取消。
     /// </summary>
+    /// <param name="paramsJson">参数 JSON，见 <see cref="TextReplaceParams"/>。</param>
+    /// <returns>含 <c>taskId</c> 的 JSON；参数非法时返回失败回复。</returns>
     public Task<string> TextReplaceStart(string paramsJson)
     {
         if (!TryParseParams(paramsJson, out TextReplaceParams? p, out FileFailure? error))
@@ -620,6 +657,8 @@ public sealed class FileBridge
     /// <summary>
     /// 取消进行中的批量替换任务。
     /// </summary>
+    /// <param name="taskId">启动时返回的任务 ID。</param>
+    /// <returns>成功取消返回 <c>canceled=true</c>；ID 为空或任务不存在时返回失败回复。</returns>
     public Task<string> TextReplaceCancel(string taskId)
     {
         if (string.IsNullOrWhiteSpace(taskId))
@@ -639,6 +678,10 @@ public sealed class FileBridge
     /// <summary>
     /// 解析并校验参数；失败时返回错误说明。
     /// </summary>
+    /// <param name="paramsJson">前端传入的参数 JSON。</param>
+    /// <param name="parsed">解析成功后的参数对象；失败时为 <c>null</c>。</param>
+    /// <param name="failure">失败原因（解析失败或必填项缺失）；成功时为 <c>null</c>。</param>
+    /// <returns>参数完整可用返回 <c>true</c>。</returns>
     private static bool TryParseParams(string paramsJson, out TextReplaceParams? parsed, out FileFailure? failure)
     {
         parsed = null;
@@ -685,6 +728,11 @@ public sealed class FileBridge
         return true;
     }
 
+    /// <summary>
+    /// 把执行结果转换为前端约定的 JSON 结构。
+    /// </summary>
+    /// <param name="outcome">批量替换的执行结果。</param>
+    /// <returns>含命中文件列表、个数与耗时的 JSON。</returns>
     private static string ToResultJson(TextReplaceOutcome outcome) =>
         BridgeResult.OkJson(new
         {
@@ -693,11 +741,25 @@ public sealed class FileBridge
             elapsedMs = outcome.ElapsedMs,
         });
 
+    /// <summary>
+    /// 文本批量查找/替换的单次执行结果（命中文件列表、命中个数与耗时毫秒）。
+    /// </summary>
+    /// <summary>
+    /// 批量替换的一次执行结果（同步返回与异步回推共用）。
+    /// </summary>
+    /// <param name="Files">命中查找文本的文件绝对路径列表。</param>
+    /// <param name="Count">命中文件个数。</param>
+    /// <param name="ElapsedMs">扫描与替换的总耗时（毫秒）。</param>
+    /// <returns>经 <see cref="ToResultJson"/> 转成前端 JSON 的结果对象。</returns>
     private sealed record TextReplaceOutcome(List<string> Files, int Count, long ElapsedMs);
 
     /// <summary>
     /// 文本批量查找 / 替换的搜索部分（支持 <c>$n</c> 反向引用等规则）。
     /// </summary>
+    /// <param name="p">已校验的替换参数。</param>
+    /// <param name="token">取消令牌，触发后停止遍历剩余目录。</param>
+    /// <param name="onProgress">进度回调（百分比 0–100、当前目录）；为 <c>null</c> 时不回报。</param>
+    /// <returns>命中文件列表、命中个数与耗时（毫秒）。</returns>
     private static TextReplaceOutcome ExecuteCore(
         TextReplaceParams p,
         CancellationToken token,
@@ -861,6 +923,9 @@ public sealed class FileBridge
     /// <summary>
     /// 递归收集所有子目录。
     /// </summary>
+    /// <param name="path">起始目录，会先加入结果列表。</param>
+    /// <param name="folderList">接收目录路径的列表（原地追加）。</param>
+    /// <param name="includeSub">是否继续递归子目录。</param>
     private static void CollectFolders(string path, List<string> folderList, bool includeSub)
     {
         folderList.Add(path);
@@ -888,6 +953,8 @@ public sealed class FileBridge
     /// <summary>
     /// 读取注册表选项。
     /// </summary>
+    /// <param name="p">替换参数，提供编译 / 忽略大小写 / 多行等开关。</param>
+    /// <returns>与开关组合对应的 <see cref="RegexOptions"/>。</returns>
     private static RegexOptions GetRegexOptions(TextReplaceParams p)
     {
         RegexOptions ret = RegexOptions.None;
@@ -902,6 +969,11 @@ public sealed class FileBridge
     /// <summary>
     /// 正则替换（支持 <c>$n</c> 反向引用，逐个匹配替换）。
     /// </summary>
+    /// <param name="text">原文。</param>
+    /// <param name="pattern">匹配模式。</param>
+    /// <param name="replacement">替换文本，可用 <c>$n</c> 引用捕获组。</param>
+    /// <param name="options">正则选项。</param>
+    /// <returns>替换后的文本。</returns>
     private static string RegexReplaceAll(string text, string pattern, string replacement, RegexOptions options)
     {
         foreach (Match match in Regex.Matches(text, pattern, options))
@@ -917,14 +989,15 @@ public sealed class FileBridge
         return text;
     }
 
-    // ---------------------------------------------------------------------
     // 证书解析（X509Certificate2 + ASN.1 扩展解析在 C# 侧）
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 解码证书字符串（Base64 / PEM / PFX），返回证书详情。
     /// 证书解码（X509Certificate2 + ASN.1 扩展解析在 C# 侧）。
     /// </summary>
+    /// <param name="data">证书原文（Base64 / PEM / PFX）；空白时直接返回空结果。</param>
+    /// <param name="password">PFX 密码，非 PFX 可传空串。</param>
+    /// <returns>含 <c>ok</c>、解码文本与提示词条键的 JSON。</returns>
     public Task<string> DecodeCertificate(string data, string password)
     {
         if (string.IsNullOrWhiteSpace(data))
@@ -939,6 +1012,8 @@ public sealed class FileBridge
     /// <summary>
     /// 读取证书文件并解码（返回原始字符串 + 详情）。
     /// </summary>
+    /// <param name="path">证书文件绝对路径。</param>
+    /// <returns>含原始证书文本、解码结果与提示词条键的 JSON；文件不存在或读取失败时返回失败回复。</returns>
     public Task<string> ParseCertificateFile(string path)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -970,6 +1045,8 @@ public sealed class FileBridge
     /// <summary>
     /// 导出证书的原始文本（Base64 / PEM 形态）。
     /// </summary>
+    /// <param name="data">证书文件字节。</param>
+    /// <returns>本身是 PEM 文本时原样返回，否则返回整段字节的 Base64。</returns>
     private static string GetRawCertificateString(byte[] data)
     {
         string value = Encoding.UTF8.GetString(data);
@@ -983,18 +1060,11 @@ public sealed class FileBridge
     /// <summary>
     /// 解码证书。
     /// </summary>
-    /// <param name="input">
-    /// 证书原文（Base64 / PEM / PFX）。
-    /// </param>
-    /// <param name="password">
-    /// PFX 密码。
-    /// </param>
-    /// <param name="decoded">
-    /// 解码后的证书文本；失败或提示态为 <see langword="null"/>。
-    /// </param>
-    /// <param name="messageKey">
-    /// 提示词条键（不支持 CSR / 密码错误）；界面文案由前端渲染。
-    /// </param>
+    /// <param name="input">证书原文（Base64 / PEM / PFX）。</param>
+    /// <param name="password">PFX 密码。</param>
+    /// <param name="decoded">解码后的证书文本；失败或提示态为 <see langword="null"/>。</param>
+    /// <param name="messageKey">提示词条键（不支持 CSR / 密码错误）；界面文案由前端渲染。</param>
+    /// <returns>证书可解析（含提示态）返回 <c>true</c>，格式非法返回 <c>false</c>。</returns>
     private static bool TryDecodeCertificate(string input, string? password, out string? decoded, out string? messageKey)
     {
         decoded = null;
@@ -1049,6 +1119,8 @@ public sealed class FileBridge
     /// <summary>
     /// 格式化 ASN.1 扩展。
     /// </summary>
+    /// <param name="certificate">已解析的证书。</param>
+    /// <returns>逐条扩展的多行文本；解析异常时返回空串。</returns>
     private static string DecodeExtensions(X509Certificate2 certificate)
     {
         try
@@ -1072,9 +1144,7 @@ public sealed class FileBridge
         return string.Empty;
     }
 
-    // ---------------------------------------------------------------------
     // 目录哈希清单（文件校验批量生成）
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 枚举目录并计算每个文件的哈希，返回清单 JSON。
@@ -1084,9 +1154,8 @@ public sealed class FileBridge
     /// 大文件流式哈希也必须走原生 IO；Task.Run 后台执行，不阻塞宿主 UI。
     /// 文件数上限 20000 防误扫系统盘全库；单文件失败只记 error 不中断整体。
     /// </remarks>
-    /// <param name="paramsJson">
-    /// { path, recursive, algorithms:["MD5","SHA1","SHA256"], pattern?, maxBytes? }
-    /// </param>
+    /// <param name="paramsJson">{ path, recursive, algorithms:["MD5","SHA1","SHA256"], pattern?, maxBytes? }</param>
+    /// <returns>含目录、文件清单（路径 / 大小 / 各算法哈希）、跳过项与耗时的 JSON；参数非法、目录不存在或文件超 20000 个时返回失败回复。</returns>
     public Task<string> HashDirectory(string paramsJson)
     {
         if (string.IsNullOrWhiteSpace(paramsJson))
@@ -1248,16 +1317,34 @@ public sealed class FileBridge
 /// </summary>
 internal sealed class FileEntryDto
 {
+    /// <summary>
+    /// 文件或目录名（不含路径）。
+    /// </summary>
     public string Name { get; init; } = "";
 
+    /// <summary>
+    /// 完整绝对路径。
+    /// </summary>
     public string FullPath { get; init; } = "";
 
+    /// <summary>
+    /// 是否为目录。
+    /// </summary>
     public bool IsDirectory { get; init; }
 
+    /// <summary>
+    /// 文件字节数；目录恒为 0。
+    /// </summary>
     public long Size { get; init; }
 
+    /// <summary>
+    /// 最后修改时间，格式 <c>yyyy-MM-dd HH:mm:ss</c>。
+    /// </summary>
     public string LastWriteTime { get; init; } = "";
 
+    /// <summary>
+    /// 扩展名（含点）；目录为空串。
+    /// </summary>
     public string Extension { get; init; } = "";
 }
 
@@ -1266,14 +1353,29 @@ internal sealed class FileEntryDto
 /// </summary>
 internal sealed class FileDialogOptions
 {
+    /// <summary>
+    /// 对话框标题；为空时用系统默认标题。
+    /// </summary>
     public string? Title { get; init; }
 
+    /// <summary>
+    /// 文件类型过滤串（Win32 格式，如 <c>文本|*.txt</c>）；为空表示不过滤。
+    /// </summary>
     public string? Filter { get; init; }
 
+    /// <summary>
+    /// 是否允许选择多个文件。
+    /// </summary>
     public bool Multiselect { get; init; }
 
+    /// <summary>
+    /// 初始目录；为空或不存在时用系统默认位置。
+    /// </summary>
     public string? InitialDirectory { get; init; }
 
+    /// <summary>
+    /// 「另存为」对话框的默认文件名。
+    /// </summary>
     public string? FileName { get; init; }
 }
 
@@ -1282,30 +1384,69 @@ internal sealed class FileDialogOptions
 /// </summary>
 internal sealed class TextReplaceParams
 {
+    /// <summary>
+    /// 要扫描的根目录绝对路径；必填。
+    /// </summary>
     public string? FolderPath { get; init; }
 
+    /// <summary>
+    /// 是否递归处理子目录。
+    /// </summary>
     public bool ChildCheck { get; init; }
 
+    /// <summary>
+    /// 参与匹配的扩展名列表，用 <c>/</c> <c>|</c> <c>-</c> 空格或逗号分隔；<c>*.*</c> 表示全部。
+    /// </summary>
     public string? FileTypes { get; init; }
 
+    /// <summary>
+    /// 查找 / 替换的原文；正则模式下为正则表达式。
+    /// </summary>
     public string? BeforeText { get; init; }
 
+    /// <summary>
+    /// 替换后的文本；为空时只查找不替换。
+    /// </summary>
     public string? AfterText { get; init; }
 
+    /// <summary>
+    /// 是否把原文当作正则表达式。
+    /// </summary>
     public bool RegularCheck { get; init; }
 
+    /// <summary>
+    /// 正则是否忽略大小写。
+    /// </summary>
     public bool IgnoreCase { get; init; }
 
+    /// <summary>
+    /// 正则是否启用单行模式（<c>.</c> 匹配换行）。
+    /// </summary>
     public bool Singleline { get; init; }
 
+    /// <summary>
+    /// 正则是否启用多行模式（<c>^</c> <c>$</c> 匹配行首行尾）。
+    /// </summary>
     public bool Multiline { get; init; }
 
+    /// <summary>
+    /// 是否预编译正则（大批量替换时可提速）。
+    /// </summary>
     public bool Compiled { get; init; }
 
+    /// <summary>
+    /// 正则是否只捕获显式命名的分组。
+    /// </summary>
     public bool ExplicitCapture { get; init; }
 
+    /// <summary>
+    /// 写入时使用的编码名（如 <c>utf-8</c>）；为空则沿用检测到的编码。
+    /// </summary>
     public string? Coding { get; init; }
 
+    /// <summary>
+    /// 替换前是否把原文件备份为 <c>.bak</c>。
+    /// </summary>
     public bool BeforeBackup { get; init; }
 
     /// <summary>

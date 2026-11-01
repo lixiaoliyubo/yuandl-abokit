@@ -1,3 +1,10 @@
+<!--
+  工具：文件时间戳批量修改（菜单：文件工具）
+  路由：/management/file-time
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * 文件时间戳批量修改（#46）。

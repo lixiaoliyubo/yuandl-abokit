@@ -1,3 +1,10 @@
+<!--
+  工具：GIF 录制（菜单：多媒体）
+  路由：/mediaing/gif
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.gif、hostApi.file、hostApi.native、@/api/messages、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
@@ -14,7 +21,6 @@ defineOptions({ name: "mediaing-gif" });
 
 /**
  * GIF 录制
- * ----------------------------------------------------------------------------
  *
  * 🔴 **链路分工**：屏幕捕获、全屏选区覆盖层、逐帧 GIF 编码**全部在宿主**
  * （浏览器碰不到屏幕 DC，产物又是本地文件）；本页只做三件事 ——
@@ -162,9 +168,7 @@ function describeError(cause: unknown): string {
   return formatHostError(cause);
 }
 
-// ----------------------------------------------------------------------------
 // 宿主消息
-// ----------------------------------------------------------------------------
 
 function applyState(payload: GifStatePayload): void {
   phase.value = payload.phase;
@@ -225,9 +229,7 @@ async function onDone(payload: GifDonePayload): Promise<void> {
   await loadPreview();
 }
 
-// ----------------------------------------------------------------------------
 // 动作
-// ----------------------------------------------------------------------------
 
 async function onBegin(): Promise<void> {
   if (!nativeBridgeAvailable) {
@@ -358,9 +360,7 @@ async function onSaveAs(): Promise<void> {
   }
 }
 
-// ----------------------------------------------------------------------------
 // 生命周期
-// ----------------------------------------------------------------------------
 
 const disposers: Array<() => void> = [];
 

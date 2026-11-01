@@ -1,3 +1,5 @@
+// 【模块】Yuandl.DevTools/AssemblyInfo.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Windows;
 
 [assembly:ThemeInfo(

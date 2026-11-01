@@ -1,3 +1,10 @@
+<!--
+  工具：API 客户端（菜单：网络与调试）
+  路由：/debugging/api-client
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.data、hostApi.apiClient、@/api/bridge、@/api/appData、@/api/messages
+-->
+
 <script setup lang="ts">
 
 import { Clock, Close, Coin, Delete, Download, Finished, MagicStick, Plus, Promotion } from "@element-plus/icons-vue";
@@ -67,7 +74,6 @@ defineOptions({ name: "debugging-api-client" });
 
 /**
  * API 客户端（Postman / Bruno 级）
- * ----------------------------------------------------------------------------
  *
  * ## 架构说明
  * - **数据落远程库**（D2 决策）：资源树与请求使用 `RequestGroup_info` /
@@ -171,9 +177,7 @@ function openDrawer(kind: DrawerKind): void {
   drawerVisible.value = true;
 }
 
-// ---------------------------------------------------------------------------
 // 请求页签（Bruno 的多页签）
-// ---------------------------------------------------------------------------
 /**
  * 已打开的请求页签（存 Id，渲染时回树里找模型 —— rebuild 后对象身份会变，
  * 存对象会拿到一份"死"模型）。
@@ -250,9 +254,7 @@ async function addTabRequest(): Promise<void> {
   await onAddRequest(target);
 }
 
-// ---------------------------------------------------------------------------
 // 可拖分隔条
-// ---------------------------------------------------------------------------
 /** 请求区占工作区高度的百分比（持久化到 localStorage，下次进来保持用户的习惯） */
 const SPLIT_KEY = "apiclient.splitPct";
 const splitPct = ref(Number(localStorage.getItem(SPLIT_KEY)) || 42);
@@ -296,10 +298,15 @@ function endSplitDrag(): void {
 const wsSessionId = ref("");
 const wsConnected = ref(false);
 interface WsMessage {
+  /** 会话内自增序号，用作列表 key（`wsSeq` 递增得来） */
   id: number;
+  /** 方向：`out`=本端发出 / `in`=服务端推送 / `system`=连接状态等系统提示 */
   direction: "in" | "out" | "system";
+  /** 消息正文；系统提示是渲染好的词条文案，收发帧是原始数据（不翻译） */
   text: string;
+  /** 该帧是否为二进制帧（二进制帧的 text 只是占位说明，不是原始字节） */
   binary: boolean;
+  /** 追加时刻，本地时区的 ISO 串（`nowLocalIso()` 产出） */
   at: string;
 }
 const wsMessages = ref<WsMessage[]>([]);
@@ -308,9 +315,7 @@ let wsSeq = 0;
 
 const unsubscribers: Array<() => void> = [];
 
-// ---------------------------------------------------------------------------
 // 派生状态
-// ---------------------------------------------------------------------------
 /** 当前请求所属的节点（决定环境 / Cookie / 节点变量的作用域） */
 const ownerNode = computed<ApiNodeModel | null>(() => {
   if (selectedRequest.value) {
@@ -358,9 +363,7 @@ const mergedVariables = computed(() => mergeScopes(scopes.value));
 /** 「插入变量」面板用的清单（带来源层） */
 const variables = computed(() => describeVariables(scopes.value));
 
-// ---------------------------------------------------------------------------
 // 加载与装配
-// ---------------------------------------------------------------------------
 /** 按 DTO 重新装配树（只在结构变动后调用） */
 function rebuild(): void {
   tree.value = buildTree(groups.value, requests.value);
@@ -444,9 +447,7 @@ function restoreSelection(keep: boolean): void {
   selectedNodeId.value = tree.value.roots[0]?.id ?? null;
 }
 
-// ---------------------------------------------------------------------------
 // 保存
-// ---------------------------------------------------------------------------
 /**
  * 把当前请求落库（`id === 0` 走插入，否则走更新）。
  *
@@ -514,9 +515,7 @@ async function saveIfDirty(): Promise<void> {
   await saveRequest();
 }
 
-// ---------------------------------------------------------------------------
 // 选中
-// ---------------------------------------------------------------------------
 async function onSelectNode(node: ApiNodeModel): Promise<void> {
   await saveIfDirty();
   // ownerNode 要变了，先把侧栏对旧节点的改动落库，否则会被算到新节点头上
@@ -539,9 +538,7 @@ async function onSelectRequest(request: ApiRequestModel): Promise<void> {
   wsMessages.value = [];
 }
 
-// ---------------------------------------------------------------------------
 // 树操作
-// ---------------------------------------------------------------------------
 async function onAddNode(payload: {
   nodeType: number;
   parentId: number;
@@ -961,9 +958,7 @@ async function renumber(
   await Promise.all(ids.map((id, index) => write(id, (index + 1) * 10)));
 }
 
-// ---------------------------------------------------------------------------
 // 请求组装
-// ---------------------------------------------------------------------------
 /** 请求体 Content-Type（raw / binary 用） */
 function contentTypeOf(
   request: ApiRequestModel,
@@ -1137,9 +1132,7 @@ const codegenHint = computed(() => {
   return undefined;
 });
 
-// ---------------------------------------------------------------------------
 // 发送
-// ---------------------------------------------------------------------------
 /** 把有效请求转成宿主能吃的发送包 */
 function toSendRequest(eff: EffectiveRequest): ApiSendRequest {
   const body: ApiRequestBody = (() => {
@@ -1263,9 +1256,7 @@ async function cancel(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // WebSocket
-// ---------------------------------------------------------------------------
 function appendWs(
   direction: WsMessage["direction"],
   text: string,
@@ -1365,9 +1356,7 @@ async function sendWsMessage(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 历史
-// ---------------------------------------------------------------------------
 /**
  * 记录一条历史到**所属集合**。
  *
@@ -1471,9 +1460,7 @@ async function removeHistory(id: string): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 导入 cURL（清单 ⑧.64）
-// ---------------------------------------------------------------------------
 /** 导入对话框可见性 */
 const curlVisible = ref(false);
 
@@ -1579,9 +1566,7 @@ async function onCurlImport(payload: {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 生命周期
-// ---------------------------------------------------------------------------
 onMounted(async () => {
   await load(false);
 
@@ -1682,9 +1667,7 @@ function createFirstRequest(): void {
   void onAddRequest(target);
 }
 
-// ---------------------------------------------------------------------------
 // 侧栏改动落库（防抖）
-// ---------------------------------------------------------------------------
 /**
  * 侧栏（变量 / 环境 / Cookie）每次输入都会报 `dirty`。
  *

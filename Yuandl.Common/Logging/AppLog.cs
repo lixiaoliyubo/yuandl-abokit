@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Common/Logging/AppLog.cs
+// 【性质】通用工具库（宿主与 Services 共用，无前端直连）
 using System.IO;
 using NLog;
 
@@ -27,55 +29,39 @@ public static class AppLog
     /// <summary>
     /// 写一条调试日志。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     public static void Debug(string message) => Logger.Debug(message);
 
     /// <summary>
     /// 写一条信息日志。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     public static void Info(string message) => Logger.Info(message);
 
     /// <summary>
     /// 写一条警告日志。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     public static void Warn(string message) => Logger.Warn(message);
 
     /// <summary>
     /// 写一条警告日志（带异常）。
     /// </summary>
-    /// <param name="exception">
-    /// 异常对象（会写入堆栈）。
-    /// </param>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="exception">异常对象（会写入堆栈）。</param>
+    /// <param name="message">日志正文。</param>
     public static void Warn(Exception exception, string message) => Logger.Warn(exception, message);
 
     /// <summary>
     /// 写一条错误日志。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     public static void Error(string message) => Logger.Error(message);
 
     /// <summary>
     /// 写一条错误日志（带异常）。
     /// </summary>
-    /// <param name="exception">
-    /// 异常对象（会写入堆栈）。
-    /// </param>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="exception">异常对象（会写入堆栈）。</param>
+    /// <param name="message">日志正文。</param>
     public static void Error(Exception exception, string message) => Logger.Error(exception, message);
 
     /// <summary>

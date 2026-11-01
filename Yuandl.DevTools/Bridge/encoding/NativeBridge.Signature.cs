@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/encoding/NativeBridge.Signature.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Security.Cryptography;
 using Yuandl.Common.Bridge;
 using Yuandl.Services.Crypto;
@@ -9,8 +12,11 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 public sealed partial class NativeBridge
 {
-    /// <summary>生成密钥对（RSA/ECDSA，输出 PEM + JWK）。</summary>
+    /// <summary>
+    /// 生成密钥对（RSA/ECDSA，输出 PEM + JWK）。
+    /// </summary>
     /// <param name="requestJson"><c>{ "algo": "rsa", "rsaKeySize": 2048, "ecCurve": "P-256" }</c></param>
+    /// <returns>桥接 JSON：成功为密钥对结果（PEM + JWK），失败为错误码 <c>SignatureKeyGenFailed</c> 与异常信息。</returns>
     public async Task<string> SignatureGenerateKeyPair(string requestJson)
     {
         try
@@ -27,8 +33,11 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>对数据签名。</summary>
+    /// <summary>
+    /// 对数据签名。
+    /// </summary>
     /// <param name="requestJson"><see cref="SignRequest"/></param>
+    /// <returns>桥接 JSON：成功为签名结果，失败为错误码 <c>SignatureSignFailed</c> 与异常信息。</returns>
     public async Task<string> SignatureSign(string requestJson)
     {
         try
@@ -45,8 +54,11 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>验签（RSA 自动试 PSS/PKCS1，ECDSA 自动试 DER/裸 r||s）。</summary>
+    /// <summary>
+    /// 验签（RSA 自动试 PSS/PKCS1，ECDSA 自动试 DER/裸 r||s）。
+    /// </summary>
     /// <param name="requestJson"><see cref="VerifyRequest"/></param>
+    /// <returns>桥接 JSON：成功为验签结果（含命中的填充/编码方式），失败为错误码 <c>SignatureVerifyFailed</c> 与异常信息。</returns>
     public async Task<string> SignatureVerify(string requestJson)
     {
         try

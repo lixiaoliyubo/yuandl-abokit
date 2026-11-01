@@ -1,3 +1,9 @@
+<!--
+  工具：Unicode 编码转换（菜单：编码与加密）
+  路由：/encoding/unicode-convert
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * Unicode 编码转换 —— 纯前端。
@@ -19,15 +25,25 @@ const { t } = useI18n()
 
 /** 支持的口径（text 即纯文本） */
 type Fmt =
+  /** 纯文本，不做编码 */
   | 'text'
+  /** `\u4e2d` 形式：逐 UTF-16 码元转义，ASCII 原样透传（JS / JSON 口径） */
   | 'unicode'
+  /** `\u{4E2D}` 形式（ES6 码点转义，增补平面按单个码点书写） */
   | 'unicodeBraces'
+  /** `U+4E2D` 形式（Unicode 码点标准写法，空格分隔） */
   | 'uplus'
+  /** `\u4E2D` 形式：全部码元转义、ASCII 也不透传（C# 口径） */
   | 'csharp'
+  /** `&#20013;` 形式（HTML 十进制实体） */
   | 'htmlDec'
+  /** `&#x4E2D;` 形式（HTML 十六进制实体） */
   | 'htmlHex'
+  /** `%E4%B8%AD` 形式（URL 百分号编码，UTF-8） */
   | 'percent'
+  /** `E4 B8 AD` 形式（UTF-8 字节十六进制） */
   | 'utf8Hex'
+  /** `4E2D` 形式（UTF-16 码元十六进制） */
   | 'utf16Hex'
 
 /** 口径 → 下拉词条后缀 */
@@ -60,7 +76,7 @@ const forward = ref(true)
 /** 解析失败标记 */
 const invalid = ref(false)
 
-/* ------------------------------- 编码实现 ------------------------------- */
+/* 编码实现 */
 
 /** 码点 → 十六进制，最低 4 位补零 */
 function hex4(codePoint: number): string {
@@ -210,7 +226,7 @@ watch(converted, (value) => {
   output.value = value
 })
 
-/* ------------------------------- 统计与明细 ------------------------------- */
+/* 统计与明细 */
 
 /** 统计：基于「解码后的纯文本」 */
 const plainText = computed(() => {
@@ -232,9 +248,13 @@ const stats = computed(() => {
 
 /** 逐字符明细行 */
 interface DetailRow {
+  /** 该字符本身（可能是一个 emoji，占 2 个 UTF-16 单元） */
   char: string
+  /** 码点，`U+` 开头、至少 4 位大写十六进制（如 `U+4E2D`） */
   codePoint: string
+  /** UTF-8 字节，空格分隔的大写十六进制（如 `E4 B8 AD`） */
   utf8: string
+  /** UTF-16 码元，空格分隔的 4 位大写十六进制 */
   utf16: string
 }
 
@@ -259,7 +279,7 @@ const details = computed<DetailRow[]>(() => {
   return rows
 })
 
-/* ------------------------------- 交互 ------------------------------- */
+/* 交互 */
 
 /** 交换输入与输出 */
 function swapIo(): void {

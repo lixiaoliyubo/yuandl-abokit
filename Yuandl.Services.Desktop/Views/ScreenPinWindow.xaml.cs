@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿// 【模块】Yuandl.Services.Desktop/Views/ScreenPinWindow.xaml.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
@@ -151,6 +153,10 @@ public partial class ScreenPinWindow : Window
         };
     }
 
+    /// <summary>
+    /// 控制条当前是否可见。
+    /// </summary>
+    /// <value>控制条可见为 <c>true</c>；随鼠标进出图片弹出/收起。</value>
     private bool IsBarShown => PinBar.Visibility == Visibility.Visible;
 
     private void ShowBar()
@@ -216,6 +222,7 @@ public partial class ScreenPinWindow : Window
     /// <summary>
     /// 图片左上角（DIP）所在的显示器工作区（物理像素矩形）。
     /// </summary>
+    /// <returns>该显示器的工作区（物理像素，虚拟桌面坐标，已排除任务栏）。</returns>
     private ScreenRect WorkAreaOf()
     {
         double scale = MonitorLayout.GetDpiScale(this);
@@ -224,6 +231,11 @@ public partial class ScreenPinWindow : Window
             (int)Math.Round(_imageTopDip * scale));
     }
 
+    /// <summary>
+    /// 控制条「置顶」按钮 Click 事件处理：切换 <c>Topmost</c> 并同步按钮图标与提示（须在 UI 线程）。
+    /// </summary>
+    /// <param name="sender">事件源（<c>PinTopmostButton</c>）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnTopmostClick(object sender, RoutedEventArgs e)
     {
         Topmost = !Topmost;
@@ -233,6 +245,11 @@ public partial class ScreenPinWindow : Window
             : NativeShellText.Current.PinTopmost;
     }
 
+    /// <summary>
+    /// 控制条「最大化」按钮 Click 事件处理：在工作区内最大化（保纵横比、预留控制条高度）与还原之间切换。
+    /// </summary>
+    /// <param name="sender">事件源（<c>PinMaximizeButton</c>）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnMaximizeClick(object sender, RoutedEventArgs e)
     {
         if (_maximized)
@@ -245,6 +262,11 @@ public partial class ScreenPinWindow : Window
         }
     }
 
+    /// <summary>
+    /// 控制条「最小化」按钮 Click 事件处理：先收起窗口再临时 <c>ShowInTaskbar=true</c> 进任务栏（顺序错了会闪一帧）。
+    /// </summary>
+    /// <param name="sender">事件源（<c>PinMinimizeButton</c>）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnMinimizeClick(object sender, RoutedEventArgs e)
     {
         // 先收起再进任务栏：ShowInTaskbar 触发 HWND 重建，若在可见状态重建会闪现一帧
@@ -252,6 +274,11 @@ public partial class ScreenPinWindow : Window
         ShowInTaskbar = true;
     }
 
+    /// <summary>
+    /// 控制条「关闭」按钮 Click 事件处理：关闭钉图窗口（钉图生命周期独立于截图会话）。
+    /// </summary>
+    /// <param name="sender">事件源（<c>PinCloseButton</c>）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
     private void MaximizeToWorkArea()

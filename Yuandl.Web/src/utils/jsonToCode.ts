@@ -1,6 +1,5 @@
 /**
  * JSON → 实体类代码（7 种目标语言）
- * ----------------------------------------------------------------------------
  * **纯字符串生成**，不触碰系统边界 → 前端实现。
  *
  * ## 保真度
@@ -22,10 +21,9 @@
 //    这样 Node 的 `--experimental-strip-types` 才能直接加载本模块跑单测（Vite 同样识别）。
 import { parseJson, type JsonNode } from './jsonParser.ts'
 
-/* -------------------------------------------------------------------------- */
 /* 对外类型                                                                    */
-/* -------------------------------------------------------------------------- */
 
+/** 可生成代码的目标语言标识（与 `TARGET_LANGUAGES` 的 `id` 一一对应） */
 export type TargetLanguage =
   | 'csharp'
   | 'java'
@@ -36,6 +34,7 @@ export type TargetLanguage =
   | 'xml'
 
 export interface TargetLanguageInfo {
+  /** 语言标识（选择状态下发，也是 `languageInfo()` 的查找键） */
   readonly id: TargetLanguage
   /** 下拉显示名（技术名词，不翻译） */
   readonly label: string
@@ -78,9 +77,7 @@ export const TARGET_LANGUAGES: readonly TargetLanguageInfo[] = [
 
 const CRLF = '\r\n'
 
-/* -------------------------------------------------------------------------- */
 /* JSON 值语义辅助                                                             */
-/* -------------------------------------------------------------------------- */
 
 const CJK_PATTERN = /[\u4e00-\u9fa5]/
 
@@ -166,41 +163,56 @@ function capitalize(text: string): string {
   return text.length === 0 ? text : text[0].toUpperCase() + text.slice(1)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 语言档案                                                                    */
-/* -------------------------------------------------------------------------- */
 
 interface MemberSpec {
   /** 最终标识符（可能已做关键字规避） */
   name: string
   /** 原始属性名（Go 的 json tag 用它） */
   rawName: string
+  /** 该成员在目标语言中的类型文本（如 `int?` / `[]string`，由 `TypeMapping` 产出） */
   type: string
+  /** 成员注释文本（仅当 JSON 值为含中文的字符串时非空；换行已压成空格） */
   comment: string
 }
 
 interface ClassSpec {
+  /** 类型定义名（已按语言规则做首字母大写等变换） */
   name: string
+  /** 该类型的成员列表，顺序与 JSON 中键的出现顺序一致 */
   members: MemberSpec[]
 }
 
+/** 各语言的「JSON 值 → 类型文本」映射表 */
 interface TypeMapping {
+  /** 数字字面量 → 整数或浮点类型（按是否带小数点判定） */
   number(raw: string): string
+  /** 字符串 → 字符串类型；`isDateTime` 为真时映射到日期时间类型 */
   string(isDateTime: boolean): string
+  /** 布尔 → 布尔类型 */
   boolean(): string
+  /** null → 可空类型（各语言写法不同） */
   null(): string
+  /** 数组 → 该语言的数组/集合类型，`itemType` 是元素类型 */
   arrayItem(itemType: string): string
+  /** 空数组（无法从元素推断）→ 该语言的通用数组类型 */
   emptyArray(): string
+  /** 嵌套对象 → 生成的类名 `className` */
   object(className: string): string
+  /** 无法判定的兜底类型（通常是 object / any） */
   fallback(): string
 }
 
 interface LanguageProfile {
+  /** 该语言的展示信息（名称 / 扩展名 / 保存过滤器词条 key） */
   readonly info: TargetLanguageInfo
+  /** 该语言的关键字集合，用于成员名与类型名的规避（`@` / `_` 前缀等） */
   readonly keywords: ReadonlySet<string>
+  /** 关键字规避：命中 `keywords` 时按语言习惯改名 */
   fixKeyword(name: string): string
   /** 声明名的变换（仅 Go 首字母大写） */
   declareName(name: string): string
+  /** 该语言的类型映射表（JSON 值种类 → 类型文本） */
   readonly types: TypeMapping
   /** 注释块；无注释返回空串 */
   commentBlock(text: string): string
@@ -221,7 +233,7 @@ function languageInfo(id: TargetLanguage): TargetLanguageInfo {
   return found
 }
 
-/* -------------------------------- 关键字表 -------------------------------- */
+/* 关键字表 */
 
 const CSHARP_KEYWORDS = new Set([
   'abstract', 'as', 'base', 'bool', 'break', 'byte', 'case', 'catch', 'char', 'checked', 'class',
@@ -284,7 +296,7 @@ const TYPESCRIPT_KEYWORDS = new Set([
   'module', 'require', 'number', 'set', 'string', 'symbol', 'type', 'from', 'of', 'as', 'readonly',
 ])
 
-/* -------------------------------- 档案定义 -------------------------------- */
+/* 档案定义 */
 
 const CSHARP: LanguageProfile = {
   info: languageInfo('csharp'),
@@ -469,9 +481,7 @@ export const CLASS_PROFILES: Readonly<Record<Exclude<TargetLanguage, 'xml'>, Lan
   typescript: TYPESCRIPT,
 }
 
-/* -------------------------------------------------------------------------- */
 /* 类模型构建（对应 GenClassCode / GenTypeByProp 的递归）                       */
-/* -------------------------------------------------------------------------- */
 
 function buildClass(
   node: JsonNode,
@@ -530,12 +540,12 @@ function resolveType(
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* XML                                                                         */
-/* -------------------------------------------------------------------------- */
 
 interface XmlElement {
+  /** 元素名（已按 XML 命名规则清洗过） */
   name: string
+  /** 子元素列表；为空表示叶子节点 */
   children: XmlElement[]
   /** 文本内容；`null` 表示未设置过 InnerText（→ 自闭合 `<x />`） */
   text: string | null
@@ -650,9 +660,7 @@ function generateXml(root: JsonNode, rootName: string): string {
   return `${declaration}${CRLF}${prettyPrint(element, 0)}`
 }
 
-/* -------------------------------------------------------------------------- */
 /* 入口                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 把 JSON 文本转换为目标语言的实体类代码。

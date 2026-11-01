@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Gif/RectangleProvider.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -43,6 +45,11 @@ public class RectangleProvider : IImageProvider
         }
     }
 
+    /// <summary>
+    /// 把当前鼠标光标绘制到指定设备上下文中（先画红色圆圈再画图标）。
+    /// </summary>
+    /// <param name="deviceContext">目标设备上下文句柄，调用方负责保持有效。</param>
+    /// <param name="transform">可选的坐标换算（屏幕坐标 → 目标位图坐标），为 <c>null</c> 时按原坐标绘制。</param>
     private void MouseDraw(IntPtr deviceContext, Func<Point, Point> transform = null)
     {
         var hIcon = GetIcon(transform, out var location);
@@ -70,6 +77,12 @@ public class RectangleProvider : IImageProvider
             DestroyIcon(hIcon);
         }
     }
+    /// <summary>
+    /// 复制当前系统光标图标，并计算其绘制位置（已扣除热点偏移）。
+    /// </summary>
+    /// <param name="transform">可选的坐标换算，作用于最终位置。</param>
+    /// <param name="location">输出：图标左上角应在的目标坐标（像素）；失败时为 <see cref="Point.Empty"/>。</param>
+    /// <returns>光标图标句柄，调用方需 <c>DestroyIcon</c> 释放；光标不可见或取图标失败时返回 <see cref="IntPtr.Zero"/>。</returns>
     private IntPtr GetIcon(Func<Point, Point> transform, out Point location)
     {
         location = Point.Empty;
@@ -101,6 +114,10 @@ public class RectangleProvider : IImageProvider
 
         return hIcon;
     }
+    /// <summary>
+    /// 抓取一次当前屏幕区域，返回该区域的一张位图快照。
+    /// </summary>
+    /// <returns>宽高等于 <see cref="Width"/>、<see cref="Height"/> 的位图，调用方负责释放。</returns>
     public Bitmap Capture()
     {
         OnCapture();

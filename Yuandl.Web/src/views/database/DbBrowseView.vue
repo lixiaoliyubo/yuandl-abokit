@@ -1,8 +1,14 @@
+<!--
+  工具：数据库管理（菜单：数据库）
+  路由：/debugging/db-browse
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：@/api/host
+-->
+
 <script setup lang="ts">
 
 /**
  * 数据库浏览 / SQL 控制台
- * ----------------------------------------------------------------------------
  * 定位：连接串粘贴即用（自动识别类型），左侧表/视图列表 +
  * 右侧「表数据预览 / 字段结构 / SQL 控制台」三标签。结果可导出 CSV。
  *
@@ -31,7 +37,7 @@ defineOptions({ name: "debugging-db-browse" });
 
 const nativeAvailable = true;
 
-/* ------------------------------ 连接 ------------------------------ */
+/* 连接 */
 /** 默认本地 MySQL（用户名/密码都是 root），粘贴即用的场景之外一键连本机 */
 const LOCAL_MYSQL =
   "Server=localhost;Port=3306;Database=mysql;Uid=root;Pwd=root;";
@@ -90,7 +96,7 @@ onBeforeUnmount(() => {
   void doDisconnect();
 });
 
-/* ------------------------------ 表列表 ------------------------------ */
+/* 表列表 */
 const tables = ref<TableBrief[]>([]);
 const tablesLoading = ref(false);
 const tableFilter = ref("");
@@ -127,7 +133,7 @@ function pickTable(tbl: TableBrief) {
   void previewTable(tbl);
 }
 
-/* ------------------------------ 数据预览 / 字段 ------------------------------ */
+/* 数据预览 / 字段 */
 const activeTab = ref<"data" | "schema" | "query">("data");
 const columns = ref<ColumnBrief[]>([]);
 const rows = ref<string[][]>([]);
@@ -177,7 +183,7 @@ async function loadColumns(tbl: TableBrief) {
   }
 }
 
-/* ------------------------------ 读写模式 ------------------------------ */
+/* 读写模式 */
 /**
  * true=只读（默认），false=读写。
  *
@@ -213,7 +219,7 @@ async function toggleReadonly(next: boolean | string | number) {
   }
 }
 
-/* ------------------------------ SQL 控制台 ------------------------------ */
+/* SQL 控制台 */
 const querySql = ref("");
 const queryLoading = ref(false);
 const queryResult = reactive<{
@@ -282,7 +288,7 @@ async function runQuery() {
   }
 }
 
-/* ----------------- 快捷输入提示（表名 / 字段名 / 关键字） ----------------- */
+/* 快捷输入提示（表名 / 字段名 / 关键字） */
 /**
  * SQL 编辑器引用：CodeEditor 暴露了 focus / getValue。
  * 执行查询用 Ctrl+Enter，走 `extraKeymap`（排在内置 keymap 之前）。
@@ -426,7 +432,7 @@ const sqlKeymap: KeyBinding[] = [
   },
 ];
 
-/* ------------------------------ 快捷模板 ------------------------------ */
+/* 快捷模板 */
 /** 快捷插入当前表的 SELECT 语句 */
 function useTableTemplate(tbl: TableBrief) {
   activeTab.value = "query";
@@ -434,11 +440,11 @@ function useTableTemplate(tbl: TableBrief) {
   void nextTick(() => sqlEditorRef.value?.focus());
 }
 
-/* ------------------------------ 侧栏折叠 ------------------------------ */
+/* 侧栏折叠 */
 /** 左侧表列表折叠开关：小屏 / 想全宽看数据时收起 */
 const sideCollapsed = ref(false);
 
-/* ------------------------------ 右键菜单（表行） ------------------------------ */
+/* 右键菜单（表行） */
 const menuVisible = ref(false);
 const menuX = ref(0);
 const menuY = ref(0);
@@ -532,7 +538,7 @@ function buildCreateTable(name: string, cols: ColumnBrief[]): string {
   return `CREATE TABLE \`${name}\` (\n${lines.join(",\n")}\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`;
 }
 
-/* ------------------------------ 多格式导出 ------------------------------ */
+/* 多格式导出 */
 type ExportFormat = "csv" | "json" | "xlsx" | "sql" | "md";
 
 /** 下载文本。 */

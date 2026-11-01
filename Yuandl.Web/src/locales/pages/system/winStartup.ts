@@ -11,11 +11,11 @@
 import type { PageMessages } from "../../catalog-types/types";
 
 const zh = {
-  // ---- 工具栏 ----
+  // 工具栏
   addStartup: "添加启动项",
   refresh: "刷新",
 
-  // ---- 表格列 ----
+  // 表格列
   colIcon: "图标",
   colName: "名称",
   colCommand: "命令",
@@ -51,7 +51,7 @@ const zh = {
   scopeAllUsers: "所有用户",
   scopeCurrentUser: "当前用户",
 
-  // ---- 行操作菜单 ----
+  // 行操作菜单
   actionEdit: "编辑",
   actionOpenRegistry: "打开所在注册表",
   actionOpenFileLocation: "打开所在文件位置",
@@ -59,7 +59,7 @@ const zh = {
   actionFileDetails: "文件详细信息",
   actionDelete: "删除",
 
-  // ---- 添加 / 编辑对话框 ----
+  // 添加 / 编辑对话框
   dialogTitleEdit: "修改启动项",
   namePlaceholder: "启动项名称",
   fieldPath: "程序路径",
@@ -72,7 +72,7 @@ const zh = {
   confirm: "确定",
   save: "保存",
 
-  // ---- 详情对话框 ----
+  // 详情对话框
   detailsTitle: "启动项详细信息",
   detailFileType: "文件类型",
   detailProductName: "产品名称",
@@ -91,7 +91,7 @@ const zh = {
   yes: "是",
   no: "否",
 
-  // ---- 原生「打开文件」对话框 ----
+  // 原生「打开文件」对话框
   pickTitle: "选择启动程序",
   /** filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
   pickFilterExe: "可执行文件(*.exe)",
@@ -105,7 +105,7 @@ const zh = {
   pickFilterAll: "所有文件(*.*)",
   pickFilterAllPattern: "*.*",
 
-  // ---- 提示消息 ----
+  // 提示消息
   refreshFailed: "刷新失败：{msg}",
   pickFailed: "选择文件失败：{msg}",
   needNameAndPath: "请输入名称和程序路径",

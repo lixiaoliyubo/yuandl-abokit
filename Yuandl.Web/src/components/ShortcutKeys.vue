@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
  * 快捷键按键可视化
- * ----------------------------------------------------------------------------
  * 两种尺寸：
  *
  * - `small`（卡片右下角预览）：**无底无边框**，10px 文字，`Margin 3,0`，视觉上只剩文字。
@@ -73,7 +72,7 @@ function textOf(key: string | number): string {
     justify-content: center;
   }
 
-  // ---- small：卡片上的紧凑预览（无底、无框）----
+  // small：卡片上的紧凑预览（无底、无框）
   &--small {
     .keys__item {
       margin: 0 3px;
@@ -91,7 +90,7 @@ function textOf(key: string | number): string {
     }
   }
 
-  // ---- large：设置对话框中央的强调色方块 ----
+  // large：设置对话框中央的强调色方块
   &--large {
     gap: 10px;
 

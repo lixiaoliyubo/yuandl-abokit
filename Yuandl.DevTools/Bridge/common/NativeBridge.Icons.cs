@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/common/NativeBridge.Icons.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Text.Json;
 using Yuandl.Services.Icons;
 
@@ -25,10 +28,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 批量取文件图标。入参是**路径数组的 JSON**（前端已去重，宿主仍会再去一次）。
     /// </summary>
-    /// <returns>
-    /// <c>{ ok:true, data:[{ path, dataUri }] }</c>。<c>path</c> 是**前端原样回传的串**，
-    /// 不是规范化后的路径 —— 前端按自己发来的串查表，省掉"前后端归一化口径不一致"的隐患。
-    /// </returns>
+    /// <param name="pathsJson">路径数组 JSON，如 <c>["C:\\a.exe","C:\\b.exe"]</c>。</param>
+    /// <returns><c>{ ok:true, data:[{ path, dataUri }] }</c>。<c>path</c> 是**前端原样回传的串**，不是规范化后的路径 —— 前端按自己发来的串查表，省掉"前后端归一化口径不一致"的隐患。</returns>
     public Task<string> GetFileIcons(string pathsJson)
     {
         if (string.IsNullOrWhiteSpace(pathsJson))

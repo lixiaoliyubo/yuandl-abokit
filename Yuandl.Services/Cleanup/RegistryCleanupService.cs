@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Cleanup/RegistryCleanupService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Cleanup 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
@@ -22,6 +24,7 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 初始化注册表清理命令。
     /// </summary>
+    /// <returns>10 个注册表清理命令，覆盖卸载项、文件关联、COM、启动项、字体等类别。</returns>
     public List<CleanupCommand> InitializeCommands()
     {
         var commands = new List<CleanupCommand>
@@ -125,6 +128,10 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描注册表，找出指向不存在文件/目录的无效项。
     /// </summary>
+    /// <param name="commands">待扫描的清理命令集合，每项含一类注册表的根路径。</param>
+    /// <param name="cancellationToken">取消令牌，循环中逐项检查。</param>
+    /// <param name="progressCallback">进度回调；为 <c>null</c> 时不汇报进度。</param>
+    /// <returns>扫描后的命令集合，<c>Details</c> 为命中的无效项，<c>Size</c> 为按 1KB/项 估算的合计大小。</returns>
     public List<CleanupCommand> Scan(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -221,6 +228,10 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 清理扫描结果中勾选的无效注册表项。
     /// </summary>
+    /// <param name="commands">扫描结果，只有 <c>IsSelected</c> 为 <c>true</c> 的明细会被删除。</param>
+    /// <param name="cancellationToken">取消令牌；取消时抛出 <see cref="OperationCanceledException"/>。</param>
+    /// <param name="progressCallback">进度回调；为 <c>null</c> 时不汇报进度。</param>
+    /// <returns>清理汇总，含成功、失败、取消的命令数与合计大小。</returns>
     public async Task<CleanupSummary> CleanAsync(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -336,6 +347,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的软件卸载条目（InstallLocation/UninstallString/DisplayIcon 均不存在）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供待扫描的 Uninstall 根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidUninstallEntries(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -400,6 +414,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的文件关联（扩展名指向不存在的 ProgId）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供待扫描的类根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidFileAssociations(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -446,6 +463,10 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描文件关联的辅助方法。
     /// </summary>
+    /// <param name="classesRoot">已打开的 HKEY_CLASSES_ROOT（或其子键）。</param>
+    /// <param name="basePath">根键全路径，用于拼出明细的完整路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanFileAssociations(IRegistryKey classesRoot, string basePath, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         var subKeyNames = classesRoot.GetSubKeyNames();
@@ -501,6 +522,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的 COM 组件（组件文件不存在）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供待扫描的 CLSID 根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidCOMEntries(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -586,6 +610,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的启动项（启动程序不存在）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供待扫描的 Run/RunOnce 根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidStartupEntries(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -663,6 +690,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的类注册（类关联的可执行文件不存在）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供待扫描的类根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidClassEntries(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -709,6 +739,10 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描类注册的辅助方法。
     /// </summary>
+    /// <param name="classesRoot">已打开的 HKEY_CLASSES_ROOT（或其子键）。</param>
+    /// <param name="basePath">根键全路径，用于拼出明细的完整路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanClassEntries(IRegistryKey classesRoot, string basePath, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         var subKeyNames = classesRoot.GetSubKeyNames();
@@ -772,6 +806,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 创建注册表明细项。
     /// </summary>
+    /// <param name="name">明细显示名（子键名或值名）。</param>
+    /// <param name="fullPath">注册表完整路径。</param>
+    /// <returns>默认勾选、大小按 1KB 估算的注册表明细项。</returns>
     private static ScanResultDetailItem CreateRegistryDetail(string name, string fullPath)
     {
         return new ScanResultDetailItem
@@ -788,6 +825,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的共享DLL残留（值名指向不存在的DLL文件）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供 SharedDLLs 根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidSharedDlls(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -836,6 +876,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的应用程序路径（App Paths 默认值指向不存在的程序）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供 App Paths 根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidAppPaths(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -886,6 +929,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的MUI缓存（值名指向不存在的文件）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供 MuiCache 根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidMuiCache(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -939,6 +985,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的帮助文件（值指向不存在的 .hlp/.chm 文件）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供 Windows Help 根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidHelpFiles(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -991,6 +1040,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 扫描无效的字体注册（字体文件不存在）。
     /// </summary>
+    /// <param name="command">清理命令，其 <c>Command</c> 提供 Fonts 根路径。</param>
+    /// <param name="scanResult">无效明细的写入目标。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private static void ScanInvalidFonts(CleanupCommand command, CleanupCommand scanResult, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -1047,6 +1099,8 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 去掉 MUI 缓存值名的属性后缀，还原文件路径。
     /// </summary>
+    /// <param name="valueName">MuiCache 的值名（可能带属性后缀）。</param>
+    /// <returns>展开环境变量后的文件路径；无法解析时返回空串。</returns>
     private static string StripMuiCacheSuffix(string valueName)
     {
         if (string.IsNullOrEmpty(valueName))
@@ -1074,6 +1128,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 提取帮助文件路径（优先取值为路径，其次取值名）。
     /// </summary>
+    /// <param name="valueName">注册表值名，作为备选路径来源。</param>
+    /// <param name="value">注册表值内容，优先作为路径来源。</param>
+    /// <returns>展开环境变量后的帮助文件路径；不是 .hlp/.chm 时返回空串。</returns>
     private static string ExtractHelpFilePath(string valueName, string value)
     {
         string candidate = value;
@@ -1093,6 +1150,8 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 判断路径是否为帮助文件（.hlp/.chm）。
     /// </summary>
+    /// <param name="path">待判断的路径或文件名。</param>
+    /// <returns>扩展名为 <c>.hlp</c> 或 <c>.chm</c>（忽略大小写）时为 <c>true</c>。</returns>
     private static bool IsHelpFile(string path)
     {
         return path.EndsWith(".hlp", StringComparison.OrdinalIgnoreCase) ||
@@ -1102,18 +1161,10 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 执行注册表清理（删除勾选的子键或键值）。
     /// </summary>
-    /// <param name="command">
-    /// 清理命令。
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌。
-    /// </param>
-    /// <param name="backupPath">
-    /// 清理前导出的 .reg 备份目录（失败时为空串）。
-    /// </param>
-    /// <returns>
-    /// 执行结果（成功 / 失败数量与失败明细）。
-    /// </returns>
+    /// <param name="command">清理命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <param name="backupPath">清理前导出的 .reg 备份目录（失败时为空串）。</param>
+    /// <returns>执行结果（成功 / 失败数量与失败明细）。</returns>
     /// <remarks>
     /// 注册表删除不可撤销，因此**先导出备份再删**：备份失败不阻塞删除（否则清理功能直接不可用），
     /// 但删除失败的项必须如实统计并留在列表里。
@@ -1207,15 +1258,9 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 用 reg.exe 导出注册表项到备份目录（失败只记日志，不阻塞删除）。
     /// </summary>
-    /// <param name="fullPath">
-    /// 注册表完整路径（<c>HKCU\Software\...</c>）。
-    /// </param>
-    /// <param name="backupDir">
-    /// 备份目录。
-    /// </param>
-    /// <param name="index">
-    /// 本次清理内的序号（用于生成不重名的文件名）。
-    /// </param>
+    /// <param name="fullPath">注册表完整路径（<c>HKCU\Software\...</c>）。</param>
+    /// <param name="backupDir">备份目录。</param>
+    /// <param name="index">本次清理内的序号（用于生成不重名的文件名）。</param>
     private static void TryExportRegistryKey(string fullPath, string backupDir, int index)
     {
         try
@@ -1250,6 +1295,8 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 判断该清理类型是删除"值"还是删除"子键"。
     /// </summary>
+    /// <param name="type">清理命令类型。</param>
+    /// <returns>该类型按「删除键值」处理时为 <c>true</c>，否则按「删除子键」处理。</returns>
     private static bool IsValueCleanupType(CleanupCommandType type)
     {
         return type is CleanupCommandType.CleanInvalidStartupEntries
@@ -1262,6 +1309,10 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 拆分注册表完整路径为根键与子键路径。
     /// </summary>
+    /// <param name="fullPath">注册表完整路径，如 <c>HKEY_CURRENT_USER\Software\...</c>。</param>
+    /// <param name="baseKey">解析出的根键；失败时为 <c>null</c>。</param>
+    /// <param name="subKeyPath">根键之后的子键路径；失败时为空串。</param>
+    /// <returns>路径合法（含根键且子键非空）时为 <c>true</c>。</returns>
     private static bool TrySplitRegistryPath(string fullPath, out IRegistryKey? baseKey, out string subKeyPath)
     {
         baseKey = null;
@@ -1294,6 +1345,8 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 检查指定的扩展名是否为系统关键扩展名。
     /// </summary>
+    /// <param name="extension">带点号的扩展名，如 <c>.exe</c>。</param>
+    /// <returns>属于系统关键扩展名（不参与清理）时为 <c>true</c>。</returns>
     private static bool IsSystemExtension(string extension)
     {
         // 系统关键扩展名不应被清理
@@ -1309,6 +1362,8 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 检查类键名是否为系统关键类键（删除会导致程序/快捷方式无法打开）。
     /// </summary>
+    /// <param name="subKeyName">类根键名，如 <c>exefile</c>。</param>
+    /// <returns>属于系统关键类键（不可删除）时为 <c>true</c>。</returns>
     private static bool IsSystemClassKey(string subKeyName)
     {
         var systemClassKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -1325,6 +1380,8 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 检查指定的程序标识符（ProgId）是否有效。
     /// </summary>
+    /// <param name="progId">程序标识符，如 <c>txtfile</c>。</param>
+    /// <returns>HKEY_CLASSES_ROOT 下存在该 ProgId 时为 <c>true</c>；读取异常按无效处理。</returns>
     private static bool IsValidFileAssociation(string progId)
     {
         try
@@ -1341,6 +1398,8 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 从命令行字符串中提取可执行文件路径。
     /// </summary>
+    /// <param name="commandLine">命令行字符串，可含引号与参数。</param>
+    /// <returns>展开环境变量后的绝对路径；含 <c>%</c> 占位符或非绝对路径时返回空串。</returns>
     private static string ExtractExecutablePath(string commandLine)
     {
         try
@@ -1384,6 +1443,8 @@ public sealed class RegistryCleanupService : ICleanupService
     /// <summary>
     /// 从 DisplayIcon 值中提取图标/可执行文件路径（去掉引号与图标索引）。
     /// </summary>
+    /// <param name="displayIcon">DisplayIcon 值原文，可能带图标索引（<c>app.exe,0</c>）。</param>
+    /// <returns>展开环境变量后的路径；输入为空时返回空串。</returns>
     private static string ExtractIconPath(string displayIcon)
     {
         try

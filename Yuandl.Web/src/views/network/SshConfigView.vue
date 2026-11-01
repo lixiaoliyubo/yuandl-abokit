@@ -1,3 +1,9 @@
+<!--
+  工具：SSH config 生成器（菜单：网络与调试）
+  路由：/debugging/ssh-config
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * SSH config 生成器 —— 纯前端：按条目维护主机别名、跳板机与端口转发，
@@ -21,7 +27,9 @@ interface SshHost {
   alias: string
   /** 真实地址或域名 */
   hostName: string
+  /** 登录用户名；空表示沿用 ssh 默认（当前系统用户） */
   user: string
+  /** 端口，默认 22 */
   port: number
   /** 私钥路径，支持 ~ 开头 */
   identityFile: string
@@ -149,13 +157,13 @@ function duplicateHost(id: string): void {
   activeId.value = copy.id
 }
 
-/* -------------------------------------------------------------------------- */
 /* 校验                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 校验问题 */
 interface Issue {
+  /** 出问题的条目 id，点击可定位到对应 Host */
   id: string
+  /** 问题描述（已按当前语言渲染） */
   text: string
 }
 
@@ -207,9 +215,7 @@ const issues = computed<Issue[]>(() => {
   return list
 })
 
-/* -------------------------------------------------------------------------- */
 /* 生成                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 生成的 ~/.ssh/config 文本 */
 const configText = computed(() => {

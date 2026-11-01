@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/DuplicateFileService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Duplicate 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using System.Security.Cryptography;
 
@@ -93,7 +95,15 @@ public sealed class DuplicateFileService
         /// 失败信息（词条键 + 参数）；为 null 表示扫描成功
         /// </summary>
         public OutcomeFailure? Failure { get; init; }
+
+        /// <summary>
+        /// 本次扫描的根目录绝对路径。
+        /// </summary>
         public string Path { get; init; } = "";
+
+        /// <summary>
+        /// 扫描总耗时（毫秒）。
+        /// </summary>
         public long ElapsedMs { get; init; }
         /// <summary>
         /// 遍历到的文件总数
@@ -129,6 +139,10 @@ public sealed class DuplicateFileService
         /// 可回收总字节
         /// </summary>
         public long ReclaimableBytes { get; init; }
+
+        /// <summary>
+        /// 非致命告警（目录读不到、组数被截断等），按词条键 + 参数描述。
+        /// </summary>
         public List<OutcomeWarning> Warnings { get; init; } = [];
     }
 
@@ -171,29 +185,14 @@ public sealed class DuplicateFileService
     /// <summary>
     /// 扫描一个目录，找出内容重复的文件。
     /// </summary>
-    /// <param name="path">
-    /// 根目录
-    /// </param>
-    /// <param name="minSize">
-    /// 最小文件字节数（默认 1 KB，太小的重复不值钱）
-    /// </param>
-    /// <param name="includeEmpty">
-    /// 是否把 0 字节文件也算重复
-    /// </param>
-    /// <param name="skipSystemDirs">
-    /// 是否跳过系统/缓存目录
-    /// </param>
-    /// <param name="maxGroups">
-    /// 最多返回多少组（按可回收字节降序）
-    /// </param>
-    /// <param name="onProgress">
-    /// 进度回调（可空）。扫描在后台线程执行，回调也在该线程上触发；
-    /// 调用方需自行保证线程安全（桥层只往事件总线投递，天然安全）。
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌（页面「停止」按钮）。取消时**不抛给前端**：返回
-    /// <see cref="DuplicateOutcome.Canceled"/> 为 <c>true</c> 的部分结果。
-    /// </param>
+    /// <param name="path">根目录</param>
+    /// <param name="minSize">最小文件字节数（默认 1 KB，太小的重复不值钱）</param>
+    /// <param name="includeEmpty">是否把 0 字节文件也算重复</param>
+    /// <param name="skipSystemDirs">是否跳过系统/缓存目录</param>
+    /// <param name="maxGroups">最多返回多少组（按可回收字节降序）</param>
+    /// <param name="onProgress">进度回调（可空）。扫描在后台线程执行，回调也在该线程上触发；调用方需自行保证线程安全（桥层只往事件总线投递，天然安全）。</param>
+    /// <param name="cancellationToken">取消令牌（页面「停止」按钮）。取消时**不抛给前端**：返回<see cref="DuplicateOutcome.Canceled"/> 为 <c>true</c> 的部分结果。</param>
+    /// <returns>扫描结果；目录为空或不可访问时 <see cref="DuplicateOutcome.Failure"/> 非空。</returns>
     public Task<DuplicateOutcome> ScanAsync(
         string path,
         long minSize,
@@ -206,6 +205,17 @@ public sealed class DuplicateFileService
         return Task.Run(() => Scan(path, minSize, includeEmpty, skipSystemDirs, maxGroups, onProgress, cancellationToken));
     }
 
+    /// <summary>
+    /// 三层过滤扫描主流程（大小分组 → 首尾块哈希 → 全文件哈希）。
+    /// </summary>
+    /// <param name="path">根目录绝对路径。</param>
+    /// <param name="minSize">最小文件字节数，小于该值的文件不参与比对。</param>
+    /// <param name="includeEmpty">为 <c>true</c> 时 0 字节文件也参与比对。</param>
+    /// <param name="skipSystemDirs">是否跳过 <c>Windows</c> / <c>node_modules</c> 等系统与缓存目录。</param>
+    /// <param name="maxGroups">最多返回的重复组数，按可回收字节降序，实际钳制在 10～5000。</param>
+    /// <param name="onProgress">进度回调，可为 <c>null</c>。</param>
+    /// <param name="cancellationToken">取消令牌，取消时返回已扫到的部分结果而不抛异常。</param>
+    /// <returns>扫描结果，含重复组、统计计数与告警。</returns>
     private static DuplicateOutcome Scan(
         string path,
         long minSize,
@@ -523,6 +533,8 @@ public sealed class DuplicateFileService
     /// </list>
     /// 不按"修改时间最新"挑：最新往往是被编辑过的副本，留它反而让正本被删。
     /// </remarks>
+    /// <param name="paths">同一重复组内的文件绝对路径。</param>
+    /// <returns>建议保留的文件绝对路径。</returns>
     private static string PickKeeper(List<string> paths)
     {
         return paths
@@ -541,6 +553,10 @@ public sealed class DuplicateFileService
     ///     失效后触发回调，直接把整个进程打崩（实测 coreclr.dll c0000005，
     ///     "Handle is not initialized"）。这里只做元数据级小读，同步句柄足够。
     /// </remarks>
+    /// <param name="file">文件绝对路径。</param>
+    /// <param name="length">文件字节数（调用方已知，避免重复取元数据）。</param>
+    /// <param name="buffer">复用的 64 KB 读缓冲。</param>
+    /// <returns>MD5 十六进制大写串（含大小与前 64K、后 64K 内容）；读取失败返回 <c>null</c>。</returns>
     private static string? TryBlockHash(string file, long length, byte[] buffer)
     {
         try
@@ -588,6 +604,9 @@ public sealed class DuplicateFileService
     /// 的读取时间（本地盘微秒级），响应性几乎无损。
     /// </para>
     /// </remarks>
+    /// <param name="file">文件绝对路径。</param>
+    /// <param name="cancellationToken">取消令牌，每读 64 KB 检查一次。</param>
+    /// <returns>SHA-256 十六进制大写串；读取失败返回 <c>null</c>，取消时抛 <see cref="OperationCanceledException"/>。</returns>
     private static string? TryFileHash(string file, CancellationToken cancellationToken)
     {
         try
@@ -609,6 +628,11 @@ public sealed class DuplicateFileService
         }
     }
 
+    /// <summary>
+    /// 判断目录是否为符号链接 / 联接点（遍历时跳过，避免成环）。
+    /// </summary>
+    /// <param name="dir">目录绝对路径。</param>
+    /// <returns>带 <see cref="FileAttributes.ReparsePoint"/> 标记返回 <c>true</c>；属性读不到也按 <c>true</c> 处理。</returns>
     private static bool IsReparsePoint(string dir)
     {
         try

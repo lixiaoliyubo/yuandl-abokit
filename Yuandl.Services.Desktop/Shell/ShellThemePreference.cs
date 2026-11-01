@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Shell/ShellThemePreference.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -49,6 +51,7 @@ internal static class ShellThemePreference
     /// 启动早期就要用（窗口创建之前），因此直接走 <see cref="AppSettingsStore.ReadTree"/>，
     /// 不依赖任何可变状态；文件缺失 / JSON 损坏时静默回默认值，绝不阻断启动。
     /// </remarks>
+    /// <returns>持久化的主题名；没有记录或值非法时返回 <see cref="DefaultTheme"/>。</returns>
     public static string Load()
     {
         JsonNode? node = AppSettingsStore.ReadSection(Section)?[Key];
@@ -64,6 +67,7 @@ internal static class ShellThemePreference
     /// 不加这道闸就是每次启动写两次盘。任何异常都吞掉 —— 持久化失败只影响下一次启动的首帧配色，
     /// 不值得为它打断本次启动。
     /// </remarks>
+    /// <param name="theme">要持久化的主题名（须是 <see cref="KnownThemes"/> 内的合法值）。</param>
     public static void Save(string theme)
     {
         if (!KnownThemes.Contains(theme) || string.Equals(theme, Load(), StringComparison.OrdinalIgnoreCase))

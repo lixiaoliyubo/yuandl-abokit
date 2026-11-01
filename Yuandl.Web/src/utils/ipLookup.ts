@@ -1,6 +1,5 @@
 /**
  * IP 归属地查询（纯前端，多源回退）
- * ----------------------------------------------------------------------------
  * 🔴 早期版本只用了 `ipapi.co` 一家。它对**免费/未注册**来源限制到
  *    "每天 1000 次 / 每分钟 30 次"，超额直接返回 429 或干脆拦掉 ——
  *    用户点了刷新只会看到「获取本机公网 IP 失败」，而且国内访问它的
@@ -24,15 +23,25 @@ export type IpLang = 'zh-CN' | 'en'
 
 /** 归一化后的归属地信息（字段统一，缺失为 undefined） */
 export interface IpLocation {
+  /** 被查询的 IP 地址原文（查本机时为接口回显的公网出口 IP） */
   ip: string
+  /** 国家/地区名称，已按请求的 `lang` 本地化，如 `中国` */
   country?: string
+  /** 两位大写国家代码（ISO 3166-1 alpha-2），如 `CN`；与语言无关 */
   countryCode?: string
+  /** 省/州级行政区名称 */
   region?: string
+  /** 城市名称 */
   city?: string
+  /** 运营商或所属机构名称（各源给的字段不同，优先运营商） */
   org?: string
+  /** 自治系统号，统一为 `AS` + 数字的形式，如 `AS4134` */
   asn?: string
+  /** 该 IP 所在时区标识，如 `Asia/Shanghai` */
   timezone?: string
+  /** 纬度（十进制度，北纬为正） */
   latitude?: number
+  /** 经度（十进制度，东经为正） */
   longitude?: number
 }
 
@@ -57,6 +66,7 @@ export class IpLookupError extends Error {
 }
 
 interface FetchContext {
+  /** 超时中止信号，由 {@link runWithFallback} 的计时器触发 abort */
   signal: AbortSignal
   /** 接口返回内容的语言 */
   lang: IpLang
@@ -64,7 +74,9 @@ interface FetchContext {
 
 /** 一个数据源：把该源的原始应答翻译成 {@link IpLocation} */
 interface IpSource {
+  /** 数据源稳定标识（`ipwho` / `ip-api` / `ipapi-co`），用于内部区分，不展示给用户 */
   id: string
+  /** 展示名称，即域名，如 `ipwho.is`；也会作为结果里的 `source` 回传 */
   label: string
   /** 本机查询用（空参=查自己） */
   self?: (ctx: FetchContext) => Promise<IpLocation>
@@ -81,22 +93,35 @@ async function fetchJson<T>(url: string, ctx: FetchContext): Promise<T> {
   return (await res.json()) as T
 }
 
-/* ------------------------------ 各源适配 ------------------------------ */
+/* 各源适配 */
 
 /** ip-api.com：免费、无需密钥，字段最全，支持 lang 参数指定返回语言 */
 interface IpApiResponse {
+  /** 查询状态，`success` 为成功、`fail` 为失败（失败细节在 `message`） */
   status: string
+  /** 失败时的原因文案，由接口按其 `lang` 参数本地化 */
   message?: string
+  /** 被查询的 IP 地址 */
   query: string
+  /** 国家/地区名称 */
   country?: string
+  /** 两位国家代码（alpha-2） */
   countryCode?: string
+  /** 省/州名称（该源字段名叫 `regionName`，与归一化后的 `region` 对应） */
   regionName?: string
+  /** 城市名称 */
   city?: string
+  /** 运营商名称；该源与 `org` 可能同时给出，值常有重叠 */
   isp?: string
+  /** 所属机构名称，作 `isp` 缺失时的备用 */
   org?: string
+  /** 自治系统信息，形如 `AS4134 Chinanet`（含运营商后缀，需原样透传） */
   as?: string
+  /** 时区标识，如 `Asia/Shanghai` */
   timezone?: string
+  /** 纬度 */
   lat?: number
+  /** 经度 */
   lon?: number
 }
 
@@ -125,16 +150,27 @@ function fromIpApi(json: IpApiResponse): IpLocation {
 
 /** ipwho.is：免费、CORS 开放、无需密钥，且支持 HTTPS（ip-api 免费版只有 HTTP） */
 interface IpWhoResponse {
+  /** 查询是否成功；`false` 时原因在 `message` */
   success: boolean
+  /** 失败原因文案（如私有地址、接口限流） */
   message?: string
+  /** 被查询的 IP 地址 */
   ip?: string
+  /** 国家/地区名称 */
   country?: string
+  /** 两位国家代码（alpha-2）；该源用下划线命名 */
   country_code?: string
+  /** 省/州名称 */
   region?: string
+  /** 城市名称 */
   city?: string
+  /** 连接与运营商信息分组：`asn` 为纯数字（归一化后拼成 `ASxxx`），`isp` 优先于 `org` */
   connection?: { asn?: number; org?: string; isp?: string }
+  /** 时区信息分组，`id` 为时区标识，如 `Asia/Shanghai` */
   timezone?: { id?: string }
+  /** 纬度 */
   latitude?: number
+  /** 经度 */
   longitude?: number
 }
 
@@ -159,17 +195,29 @@ function fromIpWho(json: IpWhoResponse): IpLocation {
 
 /** ipapi.co：老牌服务，字段名自成一格；保留作最末兜底 */
 interface IpApiCoResponse {
+  /** 被查询的 IP 地址 */
   ip?: string
+  /** 国家/地区名称；该源用 `_name` 后缀，且地名固定英文 */
   country_name?: string
+  /** 两位国家代码（alpha-2） */
   country_code?: string
+  /** 省/州名称 */
   region?: string
+  /** 城市名称 */
   city?: string
+  /** 运营商 / 所属机构名称（该源不细分 isp 与 org） */
   org?: string
+  /** 自治系统号，形如 `AS4134` */
   asn?: string
+  /** 时区标识，如 `Asia/Shanghai` */
   timezone?: string
+  /** 纬度 */
   latitude?: number
+  /** 经度 */
   longitude?: number
+  /** 是否为错误应答；`true` 时原因在 `reason` */
   error?: boolean
+  /** 失败原因原文（英文） */
   reason?: string
 }
 
@@ -239,6 +287,7 @@ const SOURCES: IpSource[] = [
 
 /** 结果里附带「是哪家给的」 */
 export interface IpLookupResult extends IpLocation {
+  /** 实际给出本次结果的数据源展示名（`IpSource.label`），用于界面标注来源 */
   source: string
 }
 

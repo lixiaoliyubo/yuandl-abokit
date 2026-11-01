@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/network/NativeBridge.Hosts.Profiles.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -28,7 +31,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>方案所在的表名（与 <see cref="AppTableRegistry"/> 白名单逐字一致）</summary>
+    /// <summary>
+    /// 方案所在的表名（与 <see cref="AppTableRegistry"/> 白名单逐字一致）
+    /// </summary>
     private const string HostsProfileTable = "HostsProfile_Info";
 
     /// <summary>
@@ -41,19 +46,23 @@ public sealed partial class NativeBridge
     private static readonly Regex HostsProfileNamePattern = new(
         @"^[A-Za-z0-9_.\-\u4e00-\u9fa5 ]{1,64}$", RegexOptions.Compiled);
 
-    /// <summary>生效条目行（只认 IP + 域名，忽略注释行）</summary>
+    /// <summary>
+    /// 生效条目行（只认 IP + 域名，忽略注释行）
+    /// </summary>
     private static readonly Regex HostsActiveEntryPattern = new(
         @"^\s*[0-9a-fA-F.:]+\s+\S+", RegexOptions.Compiled);
 
     /// <summary>
     /// 列出全部方案（**不含 hosts 全文**，列表只要元数据；按修改时间倒序）。
     /// </summary>
+    /// <returns><c>{ items, table }</c> 的 JSON，每项含 id / 名称 / 备注 / 生效条数 / 行数 / 保存时间戳；表不可用时为失败 JSON。</returns>
     public Task<string> HostsListProfiles() => ListProfilesCore();
 
     /// <summary>
     /// 读取某个方案的 hosts 全文（预览用；应用方案走 <see cref="HostsApplyProfile"/>）。
     /// </summary>
     /// <param name="id">方案主键（WebView2 桥只传字符串）</param>
+    /// <returns><c>{ id, name, content }</c> 的 JSON；主键非法 / 方案不存在 / 表不可用时为失败 JSON。</returns>
     public Task<string> HostsReadProfile(string id) => ReadProfileCore(id);
 
     /// <summary>
@@ -61,6 +70,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="name">方案名</param>
     /// <param name="description">备注（可空）</param>
+    /// <returns><c>{ saved, id, name, activeCount, updated }</c> 的 JSON，<c>updated</c> 区分覆盖还是新建；名称非法 / 落库失败时为失败 JSON。</returns>
     public Task<string> HostsSaveProfile(string name, string description = "") =>
         SaveProfileCore(name, description);
 
@@ -69,6 +79,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="id">方案主键</param>
     /// <param name="flushDns">"true" = 写完后 flushdns</param>
+    /// <returns><c>{ applied, id, name, flushed, flushError, activeCount }</c> 的 JSON；写 hosts 或查表失败时为失败 JSON。</returns>
     public Task<string> HostsApplyProfile(string id, string flushDns = "true") =>
         ApplyProfileCore(id, flushDns);
 
@@ -76,11 +87,13 @@ public sealed partial class NativeBridge
     /// 删除某个方案（只删表里这一行，不碰 hosts 文件）。
     /// </summary>
     /// <param name="id">方案主键</param>
+    /// <returns><c>{ removed, id, name }</c> 的 JSON；主键非法 / 方案不存在 / 表不可用时为失败 JSON。</returns>
     public Task<string> HostsDeleteProfile(string id) => DeleteProfileCore(id);
 
     /// <summary>
     /// 列出全部方案的实现体（静态，便于 <c>--selftest</c> 直接调用）。
     /// </summary>
+    /// <returns><c>{ items, table }</c> 的 JSON；表不在白名单或查询异常时为失败 JSON。</returns>
     private static Task<string> ListProfilesCore()
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(HostsProfileTable);
@@ -113,6 +126,7 @@ public sealed partial class NativeBridge
     /// 读取方案原文的实现体。
     /// </summary>
     /// <param name="id">方案主键字符串</param>
+    /// <returns><c>{ id, name, content }</c> 的 JSON；主键非法 / 方案不存在 / 表不可用时为失败 JSON。</returns>
     private static Task<string> ReadProfileCore(string id)
     {
         if (!TryParseProfileId(id, out int profileId))
@@ -142,6 +156,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="name">方案名</param>
     /// <param name="description">备注</param>
+    /// <returns><c>{ saved, id, name, activeCount, updated }</c> 的 JSON；名称不合规 / 插库失败 / 表不可用时为失败 JSON。</returns>
     private static Task<string> SaveProfileCore(string name, string description)
     {
         string trimmed = (name ?? string.Empty).Trim();
@@ -206,6 +221,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="id">方案主键字符串</param>
     /// <param name="flushDns">"true" = 写完后 flushdns</param>
+    /// <returns><c>{ applied, id, name, flushed, flushError, activeCount }</c> 的 JSON；方案不存在、写 hosts 失败或表不可用时为失败 JSON。</returns>
     private static async Task<string> ApplyProfileCore(string id, string flushDns)
     {
         bool flush = ParseBool(flushDns, true);
@@ -265,6 +281,7 @@ public sealed partial class NativeBridge
     /// 删除方案的实现体。
     /// </summary>
     /// <param name="id">方案主键字符串</param>
+    /// <returns><c>{ removed, id, name }</c> 的 JSON；主键非法 / 方案不存在 / 表不可用时为失败 JSON。</returns>
     private static Task<string> DeleteProfileCore(string id)
     {
         if (!TryParseProfileId(id, out int profileId))
@@ -296,6 +313,7 @@ public sealed partial class NativeBridge
     /// 取整张方案表（数据量极小，整表取回再筛，与 <c>DataList</c> 同口径）。
     /// </summary>
     /// <param name="table">已解析的表包装</param>
+    /// <returns>方案表全部行；类型不匹配或为空时返回空列表（不抛异常）。</returns>
     private static List<HostsProfile_Info> LoadRows(IAppTable table)
     {
         return table.ListAll() as List<HostsProfile_Info> ?? new List<HostsProfile_Info>();
@@ -311,6 +329,7 @@ public sealed partial class NativeBridge
     /// 这里把它收敛成 <c>UnknownTable</c>，前端据此在卡片里给建表指引而不是弹错误。
     /// </remarks>
     /// <param name="action">实际动作</param>
+    /// <returns>动作的成功 JSON；表缺失归为 <c>UnknownTable</c>，其它异常归为 <c>DataError</c>。</returns>
     private static Task<string> GuardProfileTable(Func<string> action)
     {
         try
@@ -331,6 +350,7 @@ public sealed partial class NativeBridge
     /// 判断异常链里是否是「表不存在」（MySQL：Table 'x' doesn't exist；SQLite：no such table）。
     /// </summary>
     /// <param name="ex">捕获到的异常</param>
+    /// <returns>异常链上任意一层的消息命中"表不存在"时为 <c>true</c>。</returns>
     private static bool IsTableMissing(Exception ex)
     {
         for (Exception? current = ex; current is not null; current = current.InnerException)
@@ -361,6 +381,7 @@ public sealed partial class NativeBridge
     /// 统计文本行数（与前端 <c>inspectLineEndings().lines</c> 同口径：以换行结尾不额外算一行）。
     /// </summary>
     /// <param name="content">文本</param>
+    /// <returns>行数（CRLF / CR / LF 均算一次换行，末尾无换行时补一行；空文本为 0）。</returns>
     private static int CountLines(string content)
     {
         if (string.IsNullOrEmpty(content))
@@ -393,6 +414,7 @@ public sealed partial class NativeBridge
     /// 统计生效映射条数（非注释行且形如「IP 域名」）。
     /// </summary>
     /// <param name="content">hosts 文本</param>
+    /// <returns>生效映射条数；空文本或全是注释/空行时为 0。</returns>
     private static int CountActiveEntries(string content)
     {
         if (string.IsNullOrEmpty(content))

@@ -1,6 +1,5 @@
 /**
  * 字符编码对照（ASCII / Unicode / URL / HTML 实体）
- * ----------------------------------------------------------------------------
  * 纯算法，零依赖。核心是「按码点遍历」而不是按 UTF-16 code unit 遍历 ——
  * emoji、生僻字都是代理对，按 code unit 遍历会拆出两个无意义的半字符。
  *
@@ -58,6 +57,7 @@ export interface CharEntry {
 /** URL 编码口径 */
 export type UrlEncodeStyle = 'component' | 'form' | 'strict'
 
+/** URL 编码口径清单（`value` 为口径标识，`labelKey` / `hintKey` 为下拉标题与说明的词条 key） */
 export const URL_ENCODE_STYLES: readonly { value: UrlEncodeStyle; labelKey: string; hintKey: string }[] = [
   {
     value: 'component',
@@ -249,9 +249,7 @@ function categoryOf(codePoint: number): string {
   return 'Cn'
 }
 
-/* -------------------------------------------------------------------------- */
 /* GBK 字节长度估算                                                             */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 估算 GBK 字节长度。
@@ -291,9 +289,7 @@ export function estimateGbkLength(codePoint: number): number {
   return 0
 }
 
-/* -------------------------------------------------------------------------- */
 /* 单字符                                                                      */
-/* -------------------------------------------------------------------------- */
 
 function encodeUrlStrict(raw: string): string {
   return encodeURIComponent(raw).replace(
@@ -366,11 +362,15 @@ export interface CharStats {
   codeUnitCount: number
   /** 行数（\n 计数 + 1，空串为 0） */
   lineCount: number
+  /** 可打印 ASCII 字符数（0x20–0x7E） */
   asciiCount: number
+  /** 非 ASCII 字符数（按码点计） */
   nonAsciiCount: number
   /** 中文 / 全角字符数 */
   cjkCount: number
+  /** 增补平面字符数（emoji 等，码点 > 0xFFFF） */
   emojiCount: number
+  /** 不可见控制字符数（已排除 TAB / LF / CR） */
   controlCount: number
   /** UTF-8 总字节 */
   utf8Bytes: number
@@ -417,9 +417,7 @@ export function summarize(entries: readonly CharEntry[], text: string): CharStat
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 整串转换                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /** 整串转义口径 */
 export type EscapeStyle =
@@ -539,12 +537,19 @@ export type InputMode = 'text' | 'escape'
 
 /** ASCII 一览表（0x00–0x7F），供「ASCII 表」Tab 直接展示 */
 export interface AsciiRow {
+  /** 十进制码值（0–127） */
   code: number
+  /** 十六进制表示（大写、两位） */
   hex: string
+  /** 八进制表示（三位补零） */
   octal: string
+  /** 二进制表示（八位补零） */
   binary: string
+  /** 原始字符 */
   char: string
+  /** 展示用字符（控制符显示为 `NUL` / `TAB` 等缩写） */
   display: string
+  /** 官方名称；无官方名时大写字母回退为 `Uppercase Letter`，其余为空串 */
   name: string
   /** 常见替代写法：\n \t 等 */
   shorthand: string

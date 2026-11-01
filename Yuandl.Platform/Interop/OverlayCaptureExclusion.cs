@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/OverlayCaptureExclusion.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Windows;
 using System.Windows.Interop;
 
@@ -27,6 +29,8 @@ internal static class OverlayCaptureExclusion
     /// <summary>
     /// 对窗口生效（幂等；窗口句柄尚未创建时返回 <see langword="false"/>）。
     /// </summary>
+    /// <param name="window">要排除的浮窗（须已创建窗口句柄）。</param>
+    /// <returns>设置成功返回 <c>true</c>；句柄未创建或系统不支持（Windows 10 2004 之前）返回 <c>false</c>。</returns>
     public static bool Apply(Window window)
     {
         IntPtr handle = new WindowInteropHelper(window).Handle;

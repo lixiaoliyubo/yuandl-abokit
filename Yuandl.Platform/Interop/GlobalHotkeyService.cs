@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/GlobalHotkeyService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Home、NativeBridge 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -8,15 +10,9 @@ namespace Yuandl.Platform.Interop;
 /// <summary>
 /// 一条全局热键的定义。
 /// </summary>
-/// <param name="Name">
-/// 用途标识（如 <c>activate-window</c>），用于前端展示与后续可配置化。
-/// </param>
-/// <param name="Modifiers">
-/// 修饰键组合。
-/// </param>
-/// <param name="Key">
-/// 主键。
-/// </param>
+/// <param name="Name">用途标识（如 <c>activate-window</c>），用于前端展示与后续可配置化。</param>
+/// <param name="Modifiers">修饰键组合。</param>
+/// <param name="Key">主键。</param>
 public sealed record GlobalHotkey(string Name, ModifierKeys Modifiers, Key Key)
 {
     /// <summary>
@@ -24,6 +20,12 @@ public sealed record GlobalHotkey(string Name, ModifierKeys Modifiers, Key Key)
     /// </summary>
     public string DisplayText { get; } = BuildDisplayText(Modifiers, Key);
 
+    /// <summary>
+    /// 拼出面向用户的组合键文本，顺序固定为 Ctrl / Alt / Shift / Win / 主键。
+    /// </summary>
+    /// <param name="modifiers">修饰键组合。</param>
+    /// <param name="key">主键。</param>
+    /// <returns>以 <c> + </c> 连接的显示文本，如 <c>Ctrl + Alt + Y</c>。</returns>
     private static string BuildDisplayText(ModifierKeys modifiers, Key key)
     {
         List<string> parts = [];
@@ -73,6 +75,9 @@ public sealed record GlobalHotkey(string Name, ModifierKeys Modifiers, Key Key)
 /// </remarks>
 internal sealed class GlobalHotkeyService : IDisposable
 {
+    /// <summary>
+    /// <c>WM_HOTKEY</c> 消息号：热键被按下时投递到注册线程的消息队列。
+    /// </summary>
     private const int WmHotkey = 0x0312;
 
     /// <summary>
@@ -91,19 +96,30 @@ internal sealed class GlobalHotkeyService : IDisposable
     /// </summary>
     private const uint ModNoRepeat = 0x4000;
 
+    /// <summary>
+    /// 承载热键消息的窗口消息源（应用级 message-only 窗口）。
+    /// </summary>
     private readonly HwndSource _source;
+
+    /// <summary>
+    /// 已注册热键：Win32 热键 ID → 定义。
+    /// </summary>
     private readonly Dictionary<int, GlobalHotkey> _registered = new();
 
+    /// <summary>
+    /// 下一个可用的热键 ID（每个 <see cref="HwndSource"/> 内唯一即可）。
+    /// </summary>
     private int _nextId = 1;
+
+    /// <summary>
+    /// 是否已注销全部热键并摘掉消息钩子。
+    /// </summary>
     private bool _disposed;
 
     /// <summary>
     /// 构造服务。
     /// </summary>
-    /// <param name="source">
-    /// 承载热键消息的窗口消息源。**传应用级的 message-only 窗口**（见 <see cref="MessageWindow"/>），
-    /// 而不是某个可见窗口 —— 否则那个窗口关闭后热键就失效了。
-    /// </param>
+    /// <param name="source">承载热键消息的窗口消息源。**传应用级的 message-only 窗口**（见 <see cref="MessageWindow"/>），而不是某个可见窗口 —— 否则那个窗口关闭后热键就失效了。</param>
     public GlobalHotkeyService(HwndSource source)
     {
         _source = source;
@@ -123,9 +139,9 @@ internal sealed class GlobalHotkeyService : IDisposable
     /// <summary>
     /// 尝试注册一条热键。
     /// </summary>
-    /// <returns>
-    /// 成功返回 <see langword="true"/>；失败时 <paramref name="error"/> 给出可展示的原因。
-    /// </returns>
+    /// <param name="hotkey">要注册的组合键（名字 + 修饰键 + 主键）。</param>
+    /// <param name="error">成功时为 <see langword="null"/>；失败时为可直接展示的中文原因（已占用 / Win32 错误码）。</param>
+    /// <returns>成功返回 <see langword="true"/>；失败时 <paramref name="error"/> 给出可展示的原因。</returns>
     public bool TryRegister(GlobalHotkey hotkey, out string? error)
     {
         error = null;
@@ -155,17 +171,9 @@ internal sealed class GlobalHotkeyService : IDisposable
     /// <summary>
     /// 探测某个组合**能不能注册**（只探测，不留下占用）。
     /// </summary>
-    /// <param name="hotkey">
-    /// 候选组合。
-    /// </param>
-    /// <param name="error">
-    /// 探测失败时的原因说明（可能被占用，也可能是别的 Win32 错误）。
-    /// </param>
-    /// <returns>
-    /// Win32 错误码：<c>0</c> = 可以注册（探测用的临时注册已注销）；
-    /// <c>1409</c>（<see cref="ErrorHotkeyAlreadyRegistered"/>）= 已被别的程序占用；
-    /// 其它码 = 探测本身失败（调用方通常**不阻断**用户操作）。
-    /// </returns>
+    /// <param name="hotkey">候选组合。</param>
+    /// <param name="error">探测失败时的原因说明（可能被占用，也可能是别的 Win32 错误）。</param>
+    /// <returns>Win32 错误码：<c>0</c> = 可以注册（探测用的临时注册已注销）；<c>1409</c>（<see cref="ErrorHotkeyAlreadyRegistered"/>）= 已被别的程序占用；其它码 = 探测本身失败（调用方通常**不阻断**用户操作）。</returns>
     /// <remarks>
     /// <para>
     /// 实现方式：<b>真注册一次再立刻注销</b>。Win32 没有「只查询不占用」的 API ——
@@ -216,9 +224,8 @@ internal sealed class GlobalHotkeyService : IDisposable
     /// 先按名注销旧组合、再注册新组合。没有本方法就得把整个服务释放重建，
     /// 连「激活窗口」那条固定热键也会一起丢。
     /// </remarks>
-    /// <returns>
-    /// 确实注销了一条返回 <see langword="true"/>；名字不存在返回 <see langword="false"/>。
-    /// </returns>
+    /// <param name="name">热键的用途标识（构造 <see cref="GlobalHotkey"/> 时给的 <c>Name</c>）。</param>
+    /// <returns>确实注销了一条返回 <see langword="true"/>；名字不存在返回 <see langword="false"/>。</returns>
     public bool TryUnregister(string name)
     {
         int id = 0;
@@ -241,6 +248,9 @@ internal sealed class GlobalHotkeyService : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// 注销全部热键并摘掉消息钩子；重复调用无副作用。
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)
@@ -259,6 +269,11 @@ internal sealed class GlobalHotkeyService : IDisposable
         _source.RemoveHook(WndProc);
     }
 
+    /// <summary>
+    /// 把 WPF 修饰键转成 <c>RegisterHotKey</c> 的位标志，并固定带上「长按不重复」。
+    /// </summary>
+    /// <param name="modifiers">WPF 修饰键组合。</param>
+    /// <returns>可直接传给 <c>RegisterHotKey</c> 的 <c>fsModifiers</c> 位组合。</returns>
     private static uint ToWin32Modifiers(ModifierKeys modifiers)
     {
         uint result = ModNoRepeat;
@@ -286,6 +301,15 @@ internal sealed class GlobalHotkeyService : IDisposable
         return result;
     }
 
+    /// <summary>
+    /// 窗口消息钩子：命中已注册的热键 ID 时触发 <see cref="Pressed"/> 并标记已处理。
+    /// </summary>
+    /// <param name="hwnd">消息目标窗口句柄。</param>
+    /// <param name="msg">消息号。</param>
+    /// <param name="wParam">热键 ID（<c>WM_HOTKEY</c> 时有效）。</param>
+    /// <param name="lParam">修饰键与虚拟键编码。</param>
+    /// <param name="handled">置 <c>true</c> 表示消息已消费。</param>
+    /// <returns>钩子约定恒返回 <see cref="IntPtr.Zero"/>。</returns>
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == WmHotkey && _registered.TryGetValue(wParam.ToInt32(), out GlobalHotkey? hotkey))

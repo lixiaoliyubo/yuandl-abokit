@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Chat/ChatAiClient.cs
+// 【前端入口】经宿主桥接 NativeBridge.Settings、NativeBridge.Chat 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
@@ -13,9 +15,8 @@ namespace Yuandl.Services.Chat;
 /// <summary>
 /// 按平台解析接入点（基地址 + Key）。生产实现见 <see cref="ChatAiOptions.Resolve"/>。
 /// </summary>
-/// <param name="platform">
-/// 平台。
-/// </param>
+/// <param name="platform">平台。</param>
+/// <returns>该平台的接入点（基地址 + API Key）；基地址始终以 <c>/</c> 结尾，Key 缺失时为空串。</returns>
 internal delegate ChatAiTarget ChatAiEndpointResolver(AIPlatformType platform);
 
 /// <summary>
@@ -92,14 +93,15 @@ internal sealed class ChatAiClient
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
     };
 
+    /// <summary>
+    /// 平台 → 接入点（基地址 + Key）的解析器。
+    /// </summary>
     private readonly ChatAiEndpointResolver _resolve;
 
     /// <summary>
     /// 构造客户端。
     /// </summary>
-    /// <param name="resolve">
-    /// 平台 → 接入点的解析器（依赖倒置，便于把请求指向本地桩服务）。
-    /// </param>
+    /// <param name="resolve">平台 → 接入点的解析器（依赖倒置，便于把请求指向本地桩服务）。</param>
     public ChatAiClient(ChatAiEndpointResolver resolve) => _resolve = resolve;
 
     /// <summary>
@@ -114,12 +116,9 @@ internal sealed class ChatAiClient
     /// <summary>
     /// 装配一次对话请求体（写死常量）。
     /// </summary>
-    /// <param name="model">
-    /// 模型 ID。
-    /// </param>
-    /// <param name="messages">
-    /// 上下文消息（已按规则筛过、排过序）。
-    /// </param>
+    /// <param name="model">模型 ID。</param>
+    /// <param name="messages">上下文消息（已按规则筛过、排过序）。</param>
+    /// <returns>装配好常量参数的对话请求体（尚未序列化）。</returns>
     /// <remarks>
     /// 取值：<c>MaxTokens = 2000</c>、
     /// <c>Temperature = 0.7</c>、<c>TopP = 0.7</c>、<c>Stream = true</c>、
@@ -139,12 +138,9 @@ internal sealed class ChatAiClient
     /// <summary>
     /// 取指定平台的可用模型列表；失败时返回 <see langword="null"/> 并填 <see cref="ErrorMsg"/>。
     /// </summary>
-    /// <param name="platform">
-    /// 平台。
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌。
-    /// </param>
+    /// <param name="platform">平台。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>模型列表；HTTP 非 2xx、超时或取消时返回 <c>null</c>，并填 <see cref="ErrorMsg"/>。</returns>
     public async Task<ModelResponse?> ListModelsAsync(
         AIPlatformType platform,
         CancellationToken cancellationToken = default)
@@ -193,18 +189,11 @@ internal sealed class ChatAiClient
     /// 由调用方判断并覆盖消息内容。
     /// </para>
     /// </remarks>
-    /// <param name="platform">
-    /// 平台。
-    /// </param>
-    /// <param name="model">
-    /// 模型 ID。
-    /// </param>
-    /// <param name="messages">
-    /// 上下文消息。
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌。
-    /// </param>
+    /// <param name="platform">平台。</param>
+    /// <param name="model">模型 ID。</param>
+    /// <param name="messages">上下文消息。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>增量正文片段序列；非 2xx 时不产出片段，改由 <see cref="ErrorMsg"/> 携带错误原文。</returns>
     public async IAsyncEnumerable<string> StreamChatAsync(
         AIPlatformType platform,
         string model,
@@ -274,24 +263,18 @@ internal sealed class ChatAiClient
     /// 流式循环对**同一批畸形帧**做同样的取舍 ——
     /// 换成 <c>string.IsNullOrEmpty</c> 会把 <c>" {} "</c> 这类帧送进 <c>JsonSerializer</c>。
     /// </remarks>
-    /// <param name="value">
-    /// 待判定的文本。
-    /// </param>
+    /// <param name="value">待判定的文本。</param>
+    /// <returns>空白、<c>undefined</c>、<c>null</c>、<c>{}</c> 之一时返回 <c>true</c>（视为可跳过的畸形帧）。</returns>
     private static bool IsNullOrEmptyLegacy(string? value) =>
         string.IsNullOrWhiteSpace(value) || value.Trim() is "undefined" or "null" or "{}";
 
     /// <summary>
     /// 拼一个指向某平台相对路径的请求，并按规则挂请求头。
     /// </summary>
-    /// <param name="method">
-    /// HTTP 方法。
-    /// </param>
-    /// <param name="platform">
-    /// 平台。
-    /// </param>
-    /// <param name="relative">
-    /// 相对路径，如 <c>chat/completions</c>。
-    /// </param>
+    /// <param name="method">HTTP 方法。</param>
+    /// <param name="platform">平台。</param>
+    /// <param name="relative">相对路径，如 <c>chat/completions</c>。</param>
+    /// <returns>已挂好 <c>Authorization</c>（Key 非空时）与 DeepSeek 专用 <c>User-Agent</c> 的请求对象。</returns>
     private HttpRequestMessage CreateRequest(HttpMethod method, AIPlatformType platform, string relative)
     {
         ChatAiTarget target = _resolve(platform);

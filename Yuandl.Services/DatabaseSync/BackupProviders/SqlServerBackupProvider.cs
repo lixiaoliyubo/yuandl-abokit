@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/BackupProviders/SqlServerBackupProvider.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using SqlSugar;
 using System.IO;
 using System.Text;
@@ -106,6 +108,7 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// <summary>
     /// 构造函数 - 注入日志记录器和 SqlSugarClient 工厂委托
     /// </summary>
+    /// <param name="createSqlSugarClient">SqlSugar 客户端工厂；为 <c>null</c> 时退回 sqlcmd 执行备份。</param>
     public SqlServerBackupProvider(Func<DatabaseConnectionConfig, ISqlSugarClient>? createSqlSugarClient = null)
     {
         _createSqlSugarClient = createSqlSugarClient;
@@ -120,6 +123,10 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// 备份 SQL Server 数据库到指定目录
     /// 使用 sqlcmd -Q "BACKUP DATABASE ... TO DISK='路径'"
     /// </summary>
+    /// <param name="database">源数据库连接配置（服务器、端口、账号、库名）。</param>
+    /// <param name="targetDirectory">备份文件保存目录，不存在会自动创建。</param>
+    /// <returns>生成的备份文件完整路径（SQL Server 服务账户须对该路径有写权限）。</returns>
+    /// <exception cref="DbSyncException">sqlcmd 输出命中错误关键字时抛出，携带原始输出。</exception>
     public async Task<string> BackupAsync(DatabaseConnectionConfig database, string targetDirectory)
     {
         // 备份前通用准备：确保目录存在 + 预检写入权限 + 生成备份文件路径
@@ -155,6 +162,9 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// 从备份文件还原 SQL Server 数据库
     /// 使用 sqlcmd -i 执行备份文件中的 SQL 脚本
     /// </summary>
+    /// <param name="database">目标数据库连接配置。</param>
+    /// <param name="backupFilePath">备份脚本/备份文件路径，必须已存在。</param>
+    /// <exception cref="DbSyncException">备份文件不存在或 sqlcmd 输出命中错误关键字时抛出。</exception>
     public async Task RestoreAsync(DatabaseConnectionConfig database, string backupFilePath)
     {
         // 验证备份文件存在
@@ -186,6 +196,8 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// <summary>
     /// 解析 SQL Server 连接字符串为连接配置
     /// </summary>
+    /// <param name="connectionString">SQL Server 连接字符串。</param>
+    /// <returns>连接配置；端口从 <c>Server=主机,端口</c> 中拆出，未识别的键收进额外参数。</returns>
     public DatabaseConnectionConfig Parse(string connectionString)
     {
         var dict = DatabaseBackupHelper.ParseKeyValuePairs(connectionString);
@@ -219,6 +231,8 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// <summary>
     /// 根据连接配置构建 SQL Server 连接字符串
     /// </summary>
+    /// <param name="config">连接配置（端口 &gt; 0 时拼到 Server 后，Windows 认证与账号密码二选一）。</param>
+    /// <returns>用分号拼接的连接字符串，末尾附上额外参数。</returns>
     public string Build(DatabaseConnectionConfig config)
     {
         var parts = new List<string>();
@@ -257,6 +271,11 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 SQL Server 创建表 SQL 语句
     /// </summary>
+    /// <param name="tableName">表名（不带 schema 前缀，输出固定用 <c>dbo</c>）。</param>
+    /// <param name="columns">列定义集合。</param>
+    /// <param name="isCreatePrimaryKey">是否生成主键约束。</param>
+    /// <param name="tableDescription">表注释；为空则跳过 <c>sp_addextendedproperty</c>。</param>
+    /// <returns>建表脚本，附带表/字段注释语句。</returns>
     public string GetCreateTableSql(string tableName, List<DbColumnInfo> columns, bool isCreatePrimaryKey = true, string? tableDescription = null)
     {
         string sql = GetSqlServerCreateTableSqlInternal(tableName, columns);
@@ -279,6 +298,9 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 SQL Server 创建表 SQL 语句（内部方法）
     /// </summary>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">列定义集合。</param>
+    /// <returns>不含主键与注释的 <c>CREATE TABLE</c> 语句，主键位置留 <c>$PrimaryKey</c> 占位符。</returns>
     private static string GetSqlServerCreateTableSqlInternal(string tableName, List<DbColumnInfo> columns)
     {
         var columnDefinitions = new List<string>(columns.Count);
@@ -298,6 +320,9 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// <summary>
     /// 添加表描述到 SQL 构建器（SQL Server 语法：sp_addextendedproperty）
     /// </summary>
+    /// <param name="result">目标脚本构建器。</param>
+    /// <param name="tableName">表名。</param>
+    /// <param name="tableDescription">表注释；为空时不追加任何语句。</param>
     private static void AddTableDescription(StringBuilder result, string tableName, string? tableDescription)
     {
         if (string.IsNullOrEmpty(tableDescription))
@@ -308,6 +333,9 @@ public class SqlServerBackupProvider : IDatabaseBackup
     /// <summary>
     /// 添加字段描述到 SQL 构建器（SQL Server 语法：sp_addextendedproperty）
     /// </summary>
+    /// <param name="result">目标脚本构建器。</param>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">列定义集合；只处理带注释的列，全部无注释时不追加语句。</param>
     private static void AddColumnDescriptions(StringBuilder result, string tableName, List<DbColumnInfo> columns)
     {
         var columnsWithDescription = columns.Where(c => !string.IsNullOrEmpty(c.ColumnDescription)).ToList();

@@ -1,4 +1,7 @@
-﻿﻿using Yuandl.Services.Network;
+﻿// 【宿主桥接】Yuandl.DevTools/Bridge/network/NativeBridge.Socket.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
+﻿using Yuandl.Services.Network;
 
 namespace Yuandl.DevTools.Bridge;
 
@@ -24,28 +27,30 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
+    /// <summary>
+    /// 保护服务端/客户端实例读写的锁对象。
+    /// </summary>
     private readonly object _socketGate = new();
 
+    /// <summary>
+    /// 当前 TCP 服务端实例；null 表示从未启动或已释放。
+    /// </summary>
     private TcpDebugServer? _socketServer;
+
+    /// <summary>
+    /// 当前 TCP 客户端实例；null 表示从未启动或已释放。
+    /// </summary>
     private TcpDebugClient? _socketClient;
 
-    // ---------------------------------------------------------------------
     // 服务端
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 开启 TCP 监听。
     /// </summary>
-    /// <param name="ip">
-    /// 监听 IP；空则 127.0.0.1。
-    /// </param>
-    /// <param name="port">
-    /// 端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。
-    /// </param>
-    /// <param name="echoAppendTerminator">
-    /// 回显是否补 <c>\r\n</c>。<c>"false"</c> = 不补（兼容既有对端收不到回显的行为）；
-    /// 其余任何值（含空串）= 默认修正为补终止符。
-    /// </param>
+    /// <param name="ip">监听 IP；空则 127.0.0.1。</param>
+    /// <param name="port">端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。</param>
+    /// <param name="echoAppendTerminator">回显是否补 <c>\r\n</c>。<c>"false"</c> = 不补（兼容既有对端收不到回显的行为）；其余任何值（含空串）= 默认修正为补终止符。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ running, address, port }</c>，已在运行回 <c>AlreadyRunning</c>，绑定失败回底层错误码。</returns>
     public Task<string> SocketServerStart(string ip, string port, string echoAppendTerminator)
     {
         bool appendTerminator = !string.Equals(
@@ -91,6 +96,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 停止监听并断开全部连接。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ running: false }</c>；停止异常时透出底层错误码。</returns>
     public async Task<string> SocketServerStop()
     {
         TcpDebugServer? server;
@@ -116,6 +122,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取当前监听状态（供页面挂载时对齐）。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ running, address, port }</c>；未启动时 <c>port</c> 为 0、<c>address</c> 为空串。</returns>
     public Task<string> SocketServerState()
     {
         lock (_socketGate)
@@ -133,6 +140,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取当前已连接客户端列表。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ clients: [{ connId, ip, port }] }</c>，未启动时为空数组。</returns>
     public Task<string> SocketServerClients()
     {
         lock (_socketGate)
@@ -150,9 +158,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 向全部已连接客户端广播一条文本。
     /// </summary>
-    /// <param name="message">
-    /// 要广播的文本；空串报错。
-    /// </param>
+    /// <param name="message">要广播的文本；空串报错。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ sent: true }</c>，未运行回 <c>NotRunning</c>，发送失败透出底层错误码。</returns>
     public Task<string> SocketServerSend(string message)
     {
         TcpDebugServer? server;
@@ -172,25 +179,16 @@ public sealed partial class NativeBridge
             : BridgeResult.FailJson(result.Code, string.Empty));
     }
 
-    // ---------------------------------------------------------------------
     // 客户端
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 开始连接。
     /// </summary>
-    /// <param name="ip">
-    /// 服务端 IP。
-    /// </param>
-    /// <param name="port">
-    /// 服务端端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。
-    /// </param>
-    /// <param name="heartbeat">
-    /// 心跳包内容（空 = 不发心跳）。
-    /// </param>
-    /// <param name="legacyQuotedSend">
-    /// 是否沿用「发送内容加 JSON 引号」怪癖；<c>"true"</c> 才启用。
-    /// </param>
+    /// <param name="ip">服务端 IP。</param>
+    /// <param name="port">服务端端口（十进制字符串）；<c>0</c> 或无法解析时回落 <c>902</c>。</param>
+    /// <param name="heartbeat">心跳包内容（空 = 不发心跳）。</param>
+    /// <param name="legacyQuotedSend">是否沿用「发送内容加 JSON 引号」怪癖；<c>"true"</c> 才启用。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ on: true, connected: false }</c>（连接结果靠事件回推），失败透出底层错误码。</returns>
     /// <remarks>
     /// 连接是**异步**的（<c>Async = true</c>），此方法不等待连接完成：
     /// 立即返回「断开连接」态，连接结果经 <c>socket.client.state</c> 与日志回推。
@@ -234,6 +232,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 断开连接（主动断开不自动重连）。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ on: false, connected: false }</c>。</returns>
     public async Task<string> SocketClientStop()
     {
         TcpDebugClient? client;
@@ -253,6 +252,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取客户端当前状态（供页面挂载时对齐）。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ on, connected }</c>，两者当前都取自连接状态。</returns>
     public Task<string> SocketClientState()
     {
         lock (_socketGate)
@@ -269,12 +269,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 客户端发送一条文本。
     /// </summary>
-    /// <param name="message">
-    /// 要发送的文本。
-    /// </param>
-    /// <param name="legacyQuoted">
-    /// 本次发送是否沿用「加 JSON 引号」怪癖。<c>"true"</c> 才加引号。
-    /// </param>
+    /// <param name="message">要发送的文本。</param>
+    /// <param name="legacyQuoted">本次发送是否沿用「加 JSON 引号」怪癖。<c>"true"</c> 才加引号。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ sent: true }</c>，未开始连接回 <c>NotStarted</c>，发送失败透出底层错误码。</returns>
     public Task<string> SocketClientSend(string message, string legacyQuoted)
     {
         TcpDebugClient? client;
@@ -299,6 +296,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 更新心跳包内容（对应页面上的心跳输入框）。
     /// </summary>
+    /// <param name="heartbeat">心跳包内容；空串表示不发心跳。</param>
+    /// <returns>桥接 JSON：<c>{ updated: true }</c>（客户端未启动时仅忽略，不报错）。</returns>
     public Task<string> SocketClientSetHeartbeat(string heartbeat)
     {
         lock (_socketGate)
@@ -312,6 +311,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 释放 Socket 会话（页面卸载时调用：关闭客户端连接 + <c>server.Dispose()</c>）。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ reset: true }</c>。</returns>
     public async Task<string> SocketReset()
     {
         TcpDebugClient? client;
@@ -341,19 +341,20 @@ public sealed partial class NativeBridge
         return BridgeResult.OkJson(new { reset = true });
     }
 
-    // ---------------------------------------------------------------------
     // 内部辅助
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 回推服务端开关状态。
     /// </summary>
+    /// <param name="running">当前服务端是否处于监听状态。</param>
     private void PublishSocketServerState(bool running) =>
         _eventHub.Publish(HostMessageNames.SocketServerState, new { running });
 
     /// <summary>
     /// 回推一行 Socket 调试日志（<paramref name="source"/> 为 <c>server</c> 或 <c>client</c>）。
     /// </summary>
+    /// <param name="source">来源标识，<c>server</c> 或 <c>client</c>。</param>
+    /// <param name="entry">服务层产生的日志条目（含级别、词条键与时间）。</param>
     private void PublishSocketLog(string source, TcpLogEntry entry) =>
         _eventHub.Publish(HostMessageNames.SocketLog, new
         {

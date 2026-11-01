@@ -1,3 +1,10 @@
+<!--
+  工具：许可证清单（菜单：文件工具）
+  路由：/management/licenses
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native
+-->
+
 <script setup lang="ts">
 /**
  * 依赖许可证清单（#32）。
@@ -18,14 +25,14 @@ defineOptions({ name: 'files-license-list' })
 
 const { t } = useI18n()
 
-/* ---- 数据 ---- */
+/* 数据 */
 const scanning = ref(false)
 const scannedFolder = ref('')
 const totalCount = ref(0)
 const items = ref<LicenseEntryDto[]>([])
 const filterText = ref('')
 
-/* ---- 风险分类 ---- */
+/* 风险分类 */
 type RiskLevel = 'high' | 'medium' | 'unknown' | 'low'
 
 const HIGH_PATTERNS = ['agpl', 'gpl-3', 'gpl3', 'gpl-2', 'gpl2', '(gpl)']
@@ -100,7 +107,7 @@ function sourceLabel(source: string): string {
   }
 }
 
-/* ---- 动作 ---- */
+/* 动作 */
 
 async function pickFolder(): Promise<void> {
   try {

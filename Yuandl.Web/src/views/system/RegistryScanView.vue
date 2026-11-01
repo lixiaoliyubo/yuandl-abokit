@@ -1,5 +1,11 @@
-<script setup lang="ts">
+<!--
+  工具：注册表扫描（菜单：系统管理）
+  路由：/management/registry-scan
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge、@/api/messages、@/api/web
+-->
 
+<script setup lang="ts">
 
 import type { TableInstance } from 'element-plus'
 import { CopyDocument, Delete, FolderOpened, Position, VideoPause, VideoPlay } from '@element-plus/icons-vue'
@@ -19,7 +25,6 @@ const { t } = useI18n()
 
 /**
  * 注册表扫描
- * ----------------------------------------------------------------------------
  * 核心是递归扫描注册表 + 关键字匹配（值名/值数据）→ 走桥接
  * （`native.ScanRegistryStart` 异步扫描，结果经消息通道实时回推）。
  *
@@ -40,8 +45,11 @@ const isHku = ref(false)
 const isRunning = ref(false)
 
 interface ScanEntry {
+  /** 注册表键路径（如 `HKEY_LOCAL_MACHINE\SOFTWARE\...`） */
   address: string
+  /** 值名称（默认值显示为空串） */
   valueName: string
+  /** 值数据（字符串化后的展示文本） */
   valueData: string
 }
 

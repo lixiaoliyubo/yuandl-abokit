@@ -1,7 +1,6 @@
 
 /**
  * el-tabs 标签栏的「竖向滚轮 → 横向滚动」增强。
- * ---------------------------------------------------------------------------
  * 为什么需要它：
  *   Element Plus 2.14 的标签栏确实内置了滚轮支持，但 `useWheel` 在横向布局下
  *   **只认 `deltaX`**（见 element-plus/es/components/virtual-list/src/hooks/use-wheel.mjs）。

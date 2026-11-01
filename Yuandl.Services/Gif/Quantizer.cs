@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Gif/Quantizer.cs
+// 【前端入口】经宿主桥接 NativeBridge.Ai、FileBridge、HostEventHub、NativeBridge 暴露 —— 前端 hostApi.native.*、hostApi.file.*、hostApi.shell.*（Yuandl.Web/src/api/host.ts）
 using System;
 using System.Drawing.Imaging;
 using System.Drawing;
@@ -22,9 +24,7 @@ public abstract class Quantizer
     /// <summary>
     ///     Construct the quantizer
     /// </summary>
-    /// <param name="singlePass">
-    /// If true, the quantization only needs to loop through the source pixels once
-    /// </param>
+    /// <param name="singlePass">If true, the quantization only needs to loop through the source pixels once</param>
     /// <remarks>
     ///     If you construct this class with a true value for singlePass, then the code will, when quantizing your image,
     ///     only call the 'QuantizeImage' function. If two passes are required, the code will call 'InitialQuantizeImage'
@@ -39,12 +39,8 @@ public abstract class Quantizer
     /// <summary>
     ///     Quantize an image and return the resulting output bitmap
     /// </summary>
-    /// <param name="source">
-    /// The image to quantize
-    /// </param>
-    /// <returns>
-    /// A quantized version of the image
-    /// </returns>
+    /// <param name="source">The image to quantize</param>
+    /// <returns>A quantized version of the image</returns>
     public Bitmap Quantize(Image source)
     {
         // Get the size of the source image
@@ -104,15 +100,9 @@ public abstract class Quantizer
     /// <summary>
     ///     Execute the first pass through the pixels in the image
     /// </summary>
-    /// <param name="sourceData">
-    /// The source data
-    /// </param>
-    /// <param name="width">
-    /// The width in pixels of the image
-    /// </param>
-    /// <param name="height">
-    /// The height in pixels of the image
-    /// </param>
+    /// <param name="sourceData">The source data</param>
+    /// <param name="width">The width in pixels of the image</param>
+    /// <param name="height">The height in pixels of the image</param>
     protected virtual void FirstPass(BitmapData sourceData, int width, int height)
     {
         // Define the source data pointers. The source row is a byte to
@@ -140,21 +130,11 @@ public abstract class Quantizer
     /// <summary>
     ///     Execute a second pass through the bitmap
     /// </summary>
-    /// <param name="sourceData">
-    /// The source bitmap, locked into memory
-    /// </param>
-    /// <param name="output">
-    /// The output bitmap
-    /// </param>
-    /// <param name="width">
-    /// The width in pixels of the image
-    /// </param>
-    /// <param name="height">
-    /// The height in pixels of the image
-    /// </param>
-    /// <param name="bounds">
-    /// The bounding rectangle
-    /// </param>
+    /// <param name="sourceData">The source bitmap, locked into memory</param>
+    /// <param name="output">The output bitmap</param>
+    /// <param name="width">The width in pixels of the image</param>
+    /// <param name="height">The height in pixels of the image</param>
+    /// <param name="bounds">The bounding rectangle</param>
     protected virtual void SecondPass(BitmapData sourceData, Bitmap output, int width, int height,
         Rectangle bounds)
     {
@@ -229,9 +209,7 @@ public abstract class Quantizer
     /// <summary>
     ///     Override this to process the pixel in the first pass of the algorithm
     /// </summary>
-    /// <param name="pixel">
-    /// The pixel to quantize
-    /// </param>
+    /// <param name="pixel">The pixel to quantize</param>
     /// <remarks>
     ///     This function need only be overridden if your quantize algorithm needs two passes,
     ///     such as an Octree quantizer.
@@ -243,23 +221,15 @@ public abstract class Quantizer
     /// <summary>
     ///     Override this to process the pixel in the second pass of the algorithm
     /// </summary>
-    /// <param name="pixel">
-    /// The pixel to quantize
-    /// </param>
-    /// <returns>
-    /// The quantized value
-    /// </returns>
+    /// <param name="pixel">The pixel to quantize</param>
+    /// <returns>The quantized value</returns>
     protected abstract byte QuantizePixel(Color32 pixel);
 
     /// <summary>
     ///     Retrieve the palette for the quantized image
     /// </summary>
-    /// <param name="original">
-    /// Any old palette, this is overrwritten
-    /// </param>
-    /// <returns>
-    /// The new color palette
-    /// </returns>
+    /// <param name="original">Any old palette, this is overrwritten</param>
+    /// <returns>The new color palette</returns>
     protected abstract ColorPalette GetPalette(ColorPalette original);
 
     /// <summary>

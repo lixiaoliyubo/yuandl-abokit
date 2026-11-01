@@ -1,3 +1,9 @@
+<!--
+  工具：世界时钟（菜单：时间与日程）
+  路由：/utility/world-clock
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -17,6 +23,7 @@ defineOptions({ name: "utility-world-clock" });
 const { t, locale } = useI18n()
 
 interface ClockItem {
+  /** IANA 时区 id（如 `Asia/Shanghai`），交给 `Intl.DateTimeFormat` 算当地时间 */
   zone: string
   /** 城市词条 key（默认时区有；自定义时区没有，显示名按 IANA id 派生） */
   labelKey?: string

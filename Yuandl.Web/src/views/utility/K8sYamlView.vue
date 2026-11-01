@@ -1,3 +1,9 @@
+<!--
+  工具：Kubernetes 清单生成（菜单：其他工具）
+  路由：/utility/k8s-yaml
+  前后端链路：@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * Kubernetes YAML 生成器 —— 纯前端：勾选资源、填表单，输出多文档 YAML，
@@ -25,7 +31,7 @@ type Kind = (typeof KINDS)[number]
 
 const kinds = ref<Kind[]>([...KINDS])
 
-/* ---- 基本信息 ---- */
+/* 基本信息 */
 const name = ref('web')
 const namespace = ref('default')
 const image = ref('nginx:1.27')
@@ -33,17 +39,17 @@ const replicas = ref(2)
 const containerPort = ref(80)
 const envText = ref('TZ=Asia/Shanghai')
 
-/* ---- Service ---- */
+/* Service */
 const serviceType = ref('ClusterIP')
 const servicePort = ref(80)
 const targetPort = ref(80)
 
-/* ---- Ingress ---- */
+/* Ingress */
 const ingressHost = ref('example.com')
 const ingressPath = ref('/')
 const ingressBackend = ref('')
 
-/* ---- ConfigMap ---- */
+/* ConfigMap */
 const configText = ref('LOG_LEVEL=info')
 
 /** 一条校验结果 */

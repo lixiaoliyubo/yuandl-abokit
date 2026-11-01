@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Home/NavCardIcons.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 namespace Yuandl.Services.Desktop.Home;
 
 /// <summary>
@@ -40,7 +42,7 @@ internal static class NavCardIcons
     /// </summary>
     private static readonly Dictionary<string, int> Map = new(StringComparer.OrdinalIgnoreCase)
     {
-        // ---- 沿用同功能侧边导航项的码位（NavItem.cs 里已 cmap 核过）----
+        // 沿用同功能侧边导航项的码位（NavItem.cs 里已 cmap 核过）
         ["Certificate24"] = 0xE72E,      // AndroidKeytoolPage →「Android 证书生成」
         ["Bug24"] = 0xE8EA,              // AdbToolPage        →「ADB 工具」（CellPhone）
         ["DesktopEdit24"] = 0xEF3C,      // ColorPickerPage    →「取色工具」（Eyedropper）
@@ -55,7 +57,7 @@ internal static class NavCardIcons
         ["WindowDevTools24"] = 0xE945,   // WinsOptimizerPage  →「系统优化」（LightningBolt）
         ["Database24"] = 0xE895,         // DatabaseSyncPage   →「数据库同步」（Sync）
 
-        // ---- 无侧边导航项的页面（无路由落点 / 本轮新增），新挑码位 ----
+        // 无侧边导航项的页面（无路由落点 / 本轮新增），新挑码位
         ["Translate24"] = 0xE774,        // TranslatePage：Globe，「语言/世界」
         ["DeveloperBoard20"] = 0xE943,   // FrontEnvDevPage：Braces，「开发/代码」
         ["ScanCamera24"] = 0xE722,       // ScreenCutPage（本轮迁）：Camera，卡片与新增导航项共用
@@ -64,12 +66,8 @@ internal static class NavCardIcons
     /// <summary>
     /// 换算成码位（只按 Fluent 名）。
     /// </summary>
-    /// <param name="fluentIcon">
-    /// DB 里的 Fluent 图标名。
-    /// </param>
-    /// <returns>
-    /// MDL2 码位；未命中返回 <see cref="FallbackGlyph"/>。
-    /// </returns>
+    /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
+    /// <returns>MDL2 码位；未命中返回 <see cref="FallbackGlyph"/>。</returns>
     public static int Resolve(string? fluentIcon)
     {
         if (string.IsNullOrWhiteSpace(fluentIcon))
@@ -83,16 +81,9 @@ internal static class NavCardIcons
     /// <summary>
     /// 完整解析：Fluent 名级 → 兜底。
     /// </summary>
-    /// <param name="route">
-    /// 该页路由。**仅为兼容既有调用签名保留** —— 路由级图标已改由前端菜单常量解析
-    /// （见本类 remarks），本方法不再使用它。
-    /// </param>
-    /// <param name="fluentIcon">
-    /// DB 里的 Fluent 图标名。
-    /// </param>
-    /// <returns>
-    /// MDL2 码位。
-    /// </returns>
+    /// <param name="route">该页路由。**仅为兼容既有调用签名保留** —— 路由级图标已改由前端菜单常量解析（见本类 remarks），本方法不再使用它。</param>
+    /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
+    /// <returns>MDL2 码位。</returns>
     public static int Resolve(string? route, string? fluentIcon)
         => Resolve(fluentIcon);
 
@@ -103,12 +94,17 @@ internal static class NavCardIcons
     /// 供诊断与 e2e 断言：<c>false</c> 才说明该卡片有专属图标。
     /// <paramref name="route"/> 仅为兼容既有签名保留，路由级图标已归前端。
     /// </remarks>
+    /// <param name="route">该页路由。仅为兼容既有调用签名保留，本方法不读取。</param>
+    /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
+    /// <returns><c>true</c> = 名称为空或不在换算表中，最终只能渲染兜底「卡片」字形。</returns>
     public static bool IsFallback(string? route, string? fluentIcon)
         => string.IsNullOrWhiteSpace(fluentIcon) || !Map.ContainsKey(fluentIcon.Trim());
 
     /// <summary>
     /// 该 Fluent 名是否命中了换算表（未命中即走了兜底，供诊断与 e2e 断言）。
     /// </summary>
+    /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
+    /// <returns><c>true</c> = 名称非空且命中换算表，卡片有专属图标。</returns>
     public static bool IsKnown(string? fluentIcon)
         => !string.IsNullOrWhiteSpace(fluentIcon) && Map.ContainsKey(fluentIcon.Trim());
 }

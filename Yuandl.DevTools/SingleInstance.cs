@@ -1,3 +1,5 @@
+// 【模块】Yuandl.DevTools/SingleInstance.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Threading;
 using Yuandl.DevTools.Web;
 
@@ -37,31 +39,40 @@ namespace Yuandl.DevTools;
 /// </remarks>
 internal sealed class SingleInstance : IDisposable
 {
-    /// <summary>互斥体名（Global 域，跨会话唯一）。</summary>
+    /// <summary>
+    /// 互斥体名（Global 域，跨会话唯一）。
+    /// </summary>
     private const string MutexName = @"Global\Yuandl.DevTools.SingleInstance";
 
-    /// <summary>「请激活已存在的实例」事件名（Global 域）。</summary>
+    /// <summary>
+    /// 「请激活已存在的实例」事件名（Global 域）。
+    /// </summary>
     private const string ActivateEventName = @"Global\Yuandl.DevTools.Activate";
 
-    /// <summary>本实例持有的互斥体（未获得时为 null）。</summary>
+    /// <summary>
+    /// 本实例持有的互斥体（未获得时为 null）。
+    /// </summary>
     private Mutex? _mutex;
 
-    /// <summary>监听「激活请求」的后台等待线程。</summary>
+    /// <summary>
+    /// 监听「激活请求」的后台等待线程。
+    /// </summary>
     private Thread? _listener;
 
-    /// <summary>等待线程的退出信号（Dispose 时置位）。</summary>
+    /// <summary>
+    /// 等待线程的退出信号（Dispose 时置位）。
+    /// </summary>
     private CancellationTokenSource? _listenerCts;
 
-    /// <summary>是否成功获得单实例权（true = 本实例是"第一个"）。</summary>
+    /// <summary>
+    /// 是否成功获得单实例权（true = 本实例是"第一个"）。
+    /// </summary>
     public bool Acquired { get; private set; }
 
     /// <summary>
     /// 尝试成为唯一实例。
     /// </summary>
-    /// <param name="onActivateRequested">
-    /// 收到其它实例的「激活请求」时回调（已在 <see cref="SingleInstance"/> 内部
-    /// 切回调用方指定的调度上下文之前触发 —— 回调里自行切 UI 线程）。
-    /// </param>
+    /// <param name="onActivateRequested">收到其它实例的「激活请求」时回调（已在 <see cref="SingleInstance"/> 内部切回调用方指定的调度上下文之前触发 —— 回调里自行切 UI 线程）。</param>
     /// <returns>true = 获得单实例权，可继续启动；false = 已有实例在跑，本进程应退出。</returns>
     public bool TryAcquire(Action onActivateRequested)
     {

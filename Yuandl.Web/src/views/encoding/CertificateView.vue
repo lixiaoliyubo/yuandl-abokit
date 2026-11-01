@@ -1,3 +1,10 @@
+<!--
+  工具：证书解析（菜单：编码与加密）
+  路由：/encoding/certificate
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge、@/api/drop、@/api/web
+-->
+
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
 
@@ -24,7 +31,6 @@ const { t } = useI18n();
 
 /**
  * 证书解析
- * ----------------------------------------------------------------------------
  * 证书解码（X509Certificate2 + ASN.1 扩展解析）在 C# 侧（`file.DecodeCertificate` / `file.ParseCertificateFile`），
  * 前端只做参数收集与结果展示（「加密证书」边界 → 走桥接）。
  *
@@ -131,9 +137,7 @@ async function onOpenFile(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 拖拽投放
-// ---------------------------------------------------------------------------
 
 function onDragEnter(event: DragEvent): void {
   if (!hasDropFiles(event)) return;
@@ -218,9 +222,7 @@ async function paste(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 到期巡检（清单 ⑧.71）
-// ---------------------------------------------------------------------------
 
 /** 巡检子模式：本机存储 / 远程域名 */
 const inspectMode = ref<"store" | "domain">("store");

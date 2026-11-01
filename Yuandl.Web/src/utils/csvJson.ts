@@ -1,6 +1,5 @@
 /**
  * CSV ↔ JSON 互转
- * ----------------------------------------------------------------------------
  * 自己实现（不引 papaparse）：需求只有「按 RFC 4180 解析 / 序列化」两件事，
  * 引一个 5 万星的库只为这两百行不划算，而且本项目对第三方体积一直很克制。
  *
@@ -43,6 +42,7 @@ export type Delimiter = (typeof DELIMITERS)[number]['value']
 
 /** 解析选项 */
 export interface CsvParseOptions {
+  /** 字段分隔符，单字符（`,` / `;` / 制表符 / `|`），须与文件实际一致 */
   delimiter: string
   /** 第一行是表头 */
   header: boolean
@@ -64,6 +64,7 @@ export const DEFAULT_CSV_PARSE: CsvParseOptions = {
 
 /** 序列化选项 */
 export interface CsvBuildOptions {
+  /** 字段分隔符，单字符；写入时决定字段之间拼什么 */
   delimiter: string
   /** 包含表头行 */
   header: boolean
@@ -71,6 +72,7 @@ export interface CsvBuildOptions {
   newline: '\n' | '\r\n'
   /** 嵌套对象/数组是否 JSON 化（否则 toString） */
   stringifyNested: boolean
+  /** 嵌套对象/数组做 JSON 序列化时的缩进空格数（`stringifyNested` 关闭时不生效） */
   indent: number
 }
 
@@ -94,9 +96,13 @@ export interface CsvTable {
 
 /** JSON 产物 */
 export interface CsvToJsonResult {
+  /** 生成的 JSON 文本（对象数组，缩进按 `options.indent`） */
   output: string
+  /** 解析过程中的提示（列数不齐 / 表头重复 / 无数据行等），供页面渲染 */
   warnings: CsvWarning[]
+  /** 生成的对象条数（不含表头行） */
   rowCount: number
+  /** 生成的字段个数（= `columns.length`） */
   columnCount: number
 }
 
@@ -293,9 +299,13 @@ export function csvEscape(value: unknown, delimiter: string, stringifyNested: bo
  *   · **对象套数组**（如接口返回 `{ data: [...] }`）：自动取**第一个数组值**并提示。
  */
 export function jsonToCsv(json: string, options: CsvBuildOptions = DEFAULT_CSV_BUILD): {
+  /** 生成的 CSV 文本（行间用 `options.newline` 连接） */
   output: string
+  /** 转换中的提示（顶层套数组 / 非对象元素 / 空数组等），供页面渲染 */
   warnings: CsvWarning[]
+  /** 写出的数据行数（不含表头行） */
   rowCount: number
+  /** 列数（= 所有出现过的键去重后的个数） */
   columnCount: number
 } {
   const warnings: CsvWarning[] = []

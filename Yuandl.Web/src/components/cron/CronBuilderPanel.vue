@@ -8,7 +8,6 @@ import { copyText } from '@/api/web'
 
 /**
  * Cron 构建器面板（Cron 表达式解析页 Tab 2）
- * ----------------------------------------------------------------------------
  * 点选 分/时/日/月/周（可选含秒）→ 正向生成表达式 + 下 5 次执行时间预览（复用 parseCron）。
  * 每个字段四种模式：每个(*) / 指定(多选) / 区间(from-to) / 步进(start/step)。
  * 日/周互斥：其一非 * 时另一强制 ?（标准 cron 语义，Quartz 同）。
@@ -19,15 +18,23 @@ import { copyText } from '@/api/web'
 
 const { t, locale } = useI18n()
 
+/** cron 的六（五）个字段标识；顺序与 cron 表达式中的位置一致 */
 type FieldKey = 'second' | 'minute' | 'hour' | 'day' | 'month' | 'week'
+/** 单字段的填法：`every` 每值、`list` 枚举、`range` 区间、`step` 步长 */
 type FieldMode = 'every' | 'list' | 'range' | 'step'
 
 interface FieldState {
+  /** 当前选中的填法，决定下面哪些值真正参与生成表达式 */
   mode: FieldMode
+  /** `list` 模式下勾选的取值集合（其余模式下仅作切回时保留） */
   list: number[]
+  /** `range` / `step` 模式的区间起点（含） */
   from: number
+  /** `range` / `step` 模式的区间终点（含） */
   to: number
+  /** `step` 模式的起始值，生成 `start/step` 形式 */
   stepStart: number
+  /** `step` 模式的步长，必须 ≥ 1 */
   step: number
 }
 
@@ -59,6 +66,7 @@ const states = ref<Record<FieldKey, FieldState>>({
   week: defaultState(0, 6),
 })
 
+/** 字段模式下拉项：`value` 是内部枚举值，`labelKey` 是展示文案的 i18n 词条 key */
 const MODE_OPTIONS: { value: FieldMode; labelKey: string }[] = [
   { value: 'every', labelKey: 'pages.cronParser.modeEvery' },
   { value: 'list', labelKey: 'pages.cronParser.modeList' },

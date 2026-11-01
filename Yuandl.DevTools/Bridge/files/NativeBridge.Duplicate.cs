@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.Duplicate.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using System.Runtime.InteropServices;
 using Yuandl.Services.FileSystem;
@@ -28,21 +31,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 扫描一个目录下的重复文件。
     /// </summary>
-    /// <param name="path">
-    /// 根目录绝对路径
-    /// </param>
-    /// <param name="minSize">
-    /// 最小文件字节数（默认 1024）
-    /// </param>
-    /// <param name="includeEmpty">
-    /// 是否把 0 字节文件也算重复（"1" 为是）
-    /// </param>
-    /// <param name="skipSystemDirs">
-    /// 是否跳过 Windows / node_modules 等目录（"1" 为是）
-    /// </param>
-    /// <param name="maxGroups">
-    /// 最多返回多少组，钳制在 10–5000
-    /// </param>
+    /// <param name="path">根目录绝对路径</param>
+    /// <param name="minSize">最小文件字节数（默认 1024）</param>
+    /// <param name="includeEmpty">是否把 0 字节文件也算重复（"1" 为是）</param>
+    /// <param name="skipSystemDirs">是否跳过 Windows / node_modules 等目录（"1" 为是）</param>
+    /// <param name="maxGroups">最多返回多少组，钳制在 10–5000</param>
+    /// <returns>JSON 文本：成功为扫描结果（分组、统计、是否被取消）；失败为错误码 + 词条键。</returns>
     public async Task<string> DuplicateScan(string path, string minSize, string includeEmpty, string skipSystemDirs, string maxGroups)
     {
         _ = long.TryParse(minSize, out long min);
@@ -95,6 +89,7 @@ public sealed partial class NativeBridge
     /// 幂等：没有任务在跑时也返回成功。取消后服务层返回
     /// <c>canceled=true</c> 的部分结果，已扫到的分组保留。
     /// </remarks>
+    /// <returns>JSON 文本 <c>{ cancelled }</c>：<c>false</c> 表示当时没有扫描在跑。</returns>
     public string DuplicateScanStop()
     {
         bool cancelled = CancelableJobs.Cancel("duplicate-scan");
@@ -117,9 +112,8 @@ public sealed partial class NativeBridge
     /// 这是这个 API 最经典的坑。
     /// </para>
     /// </remarks>
-    /// <param name="pathsJson">
-    /// JSON 字符串数组，如 <c>["D:\\a.txt","D:\\b.txt"]</c>
-    /// </param>
+    /// <param name="pathsJson">JSON 字符串数组，如 <c>["D:\\a.txt","D:\\b.txt"]</c></param>
+    /// <returns>JSON 文本：<c>{ removed, failed, removedCount, failedCount }</c>；空清单或异常时为失败回复。</returns>
     public string DuplicateRecycle(string pathsJson)
     {
         try
@@ -172,6 +166,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把单个文件送进回收站；成功返回 null，失败返回原因。
     /// </summary>
+    /// <param name="path">要删除的文件绝对路径。</param>
+    /// <returns>成功返回 <c>null</c>；失败返回英文原因（含 Win32 错误码或异常消息）。</returns>
     private static string? TryRecycle(string path)
     {
         // pFrom 是以 \0 分隔、以两个 \0 结尾的路径列表
@@ -210,6 +206,9 @@ public sealed partial class NativeBridge
     private const ushort FOF_ALLOWUNDO = 0x0040;
     private const ushort FOF_NOERRORUI = 0x0400;
 
+    /// <summary>
+    /// <c>SHFileOperationW</c> 的入参结构体（字段布局须与 Win32 定义严格一致）。
+    /// </summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct ShFileOpStruct
     {
@@ -223,6 +222,11 @@ public sealed partial class NativeBridge
         [MarshalAs(UnmanagedType.LPWStr)] public string? lpszProgressTitle;
     }
 
+    /// <summary>
+    /// 调用 Shell 文件操作 API（此处只用于「删除到回收站」）。
+    /// </summary>
+    /// <param name="fileOp">操作参数，<c>pFrom</c> 须为双 null 结尾的路径列表。</param>
+    /// <returns>0 表示成功；非 0 为 Win32 错误码。</returns>
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHFileOperationW")]
     private static extern int SHFileOperation(ref ShFileOpStruct fileOp);
 }

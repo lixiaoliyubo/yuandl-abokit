@@ -1,3 +1,10 @@
+<!--
+  工具：依赖树审计（菜单：系统管理）
+  路由：/management/dep-tree
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * 依赖树与锁文件审计（#52）。

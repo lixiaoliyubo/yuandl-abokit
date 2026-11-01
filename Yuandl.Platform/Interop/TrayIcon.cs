@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/TrayIcon.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -71,13 +73,8 @@ internal sealed class TrayIcon : IDisposable
     /// <summary>
     /// 构造托盘图标。
     /// </summary>
-    /// <param name="source">
-    /// 承载托盘回调消息的窗口消息源。**传应用级的 message-only 窗口**（见 <see cref="MessageWindow"/>），
-    /// 而不是某个可见窗口 —— 否则所有窗口关闭后托盘就收不到消息了。
-    /// </param>
-    /// <param name="tooltip">
-    /// 鼠标悬停时的提示文本。
-    /// </param>
+    /// <param name="source">承载托盘回调消息的窗口消息源。**传应用级的 message-only 窗口**（见 <see cref="MessageWindow"/>），而不是某个可见窗口 —— 否则所有窗口关闭后托盘就收不到消息了。</param>
+    /// <param name="tooltip">鼠标悬停时的提示文本。</param>
     public TrayIcon(HwndSource source, string tooltip)
     {
         _source = source;
@@ -169,9 +166,9 @@ internal sealed class TrayIcon : IDisposable
     /// <summary>
     /// 添加 / 移除托盘图标。
     /// </summary>
-    /// <returns>
-    /// 操作是否成功；失败时 <paramref name="error"/> 给出 Win32 错误。
-    /// </returns>
+    /// <param name="visible"><see langword="true"/> 添加托盘图标，<see langword="false"/> 移除。</param>
+    /// <param name="error">失败时写入 Win32 错误描述；成功为 <c>null</c>。</param>
+    /// <returns>操作是否成功；失败时 <paramref name="error"/> 给出 Win32 错误。</returns>
     public bool SetVisible(bool visible, out string? error)
     {
         error = null;
@@ -205,6 +202,8 @@ internal sealed class TrayIcon : IDisposable
     /// <summary>
     /// 弹出一条气泡提示（Windows 通知区域）。
     /// </summary>
+    /// <param name="title">气泡标题（超过 63 字符截断）。</param>
+    /// <param name="text">气泡正文（超过 255 字符截断）。</param>
     public void ShowBalloon(string title, string text)
     {
         if (_disposed || !_visible)
@@ -225,6 +224,9 @@ internal sealed class TrayIcon : IDisposable
         _data.szInfoTitle = string.Empty;
     }
 
+    /// <summary>
+    /// 移除托盘图标、卸掉消息钩子并销毁图标句柄；重复调用无副作用。
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)
@@ -252,6 +254,7 @@ internal sealed class TrayIcon : IDisposable
     /// <summary>
     /// 从本进程 exe 提取**小图标**（16×16，托盘用）。
     /// </summary>
+    /// <returns>图标句柄（由本类负责 <c>DestroyIcon</c>）；取不到 exe 路径或 exe 无图标时返回 <see cref="IntPtr.Zero"/>。</returns>
     private static IntPtr LoadAppIconHandle()
     {
         string? exePath = Environment.ProcessPath;
@@ -273,9 +276,24 @@ internal sealed class TrayIcon : IDisposable
         return extracted == 0 ? IntPtr.Zero : small;
     }
 
+    /// <summary>
+    /// 按上限截断字符串，使其适配 Win32 结构体里的定长字符数组。
+    /// </summary>
+    /// <param name="value">原始文本（不能为 <c>null</c>）。</param>
+    /// <param name="maxLength">保留的最大字符数。</param>
+    /// <returns>不超过 <paramref name="maxLength"/> 字符的文本；未超长时原样返回。</returns>
     private static string Truncate(string value, int maxLength) =>
         value.Length <= maxLength ? value : value[..maxLength];
 
+    /// <summary>
+    /// 托盘窗口过程：把回调消息里的鼠标消息分派给 <see cref="Activated"/> 或右键菜单。
+    /// </summary>
+    /// <param name="hwnd">收到消息的窗口句柄。</param>
+    /// <param name="msg">消息号；非 <see cref="CallbackMessage"/> 时直接放行。</param>
+    /// <param name="wParam">消息附带参数（本用途未使用）。</param>
+    /// <param name="lParam">低 16 位为鼠标消息号（<c>WM_LBUTTONUP</c> 等）。</param>
+    /// <param name="handled">已处理的消息置为 <see langword="true"/>，阻止后续处理。</param>
+    /// <returns>恒为 <see cref="IntPtr.Zero"/>（不拦截返回值）。</returns>
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg != CallbackMessage)

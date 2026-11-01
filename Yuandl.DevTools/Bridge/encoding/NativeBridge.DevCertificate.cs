@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/encoding/NativeBridge.DevCertificate.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Text.Json;
 using System.IO;
 using Yuandl.Common.Bridge;
@@ -25,15 +28,15 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    /// <summary>服务实例（无状态，可安全复用）。</summary>
+    /// <summary>
+    /// 服务实例（无状态，可安全复用）。
+    /// </summary>
     private static readonly DevCertificateService DevCertificates = new();
 
     /// <summary>
     /// 列出可作为签发者的根 CA。
     /// </summary>
-    /// <param name="withTrustState">
-    /// <c>"true"</c> 时额外探测每个 CA 是否已装进根的信任存储（要多开一次存储，稍慢）。
-    /// </param>
+    /// <param name="withTrustState"><c>"true"</c> 时额外探测每个 CA 是否已装进根的信任存储（要多开一次存储，稍慢）。</param>
     /// <returns>统一桥接结果 JSON。</returns>
     public Task<string> DevCertListAuthorities(string withTrustState = "true") =>
         Task.Run(() =>
@@ -53,9 +56,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 创建自签根 CA 并写入个人存储。
     /// </summary>
-    /// <param name="json">
-    /// 入参 JSON：<c>{ commonName, years, keyBits, installTrust }</c>。
-    /// </param>
+    /// <param name="json">入参 JSON：<c>{ commonName, years, keyBits, installTrust }</c>。</param>
     /// <returns>统一桥接结果 JSON，<c>data</c> 为新建 CA 的摘要。</returns>
     /// <remarks>
     /// 🔴 <c>installTrust=true</c> 时 Windows 会弹「安全警告」确认框，调用会一直等到用户点「是」。
@@ -97,9 +98,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 用指定 CA 签发服务器证书。
     /// </summary>
-    /// <param name="json">
-    /// 入参 JSON：<c>{ caThumbprint, commonName, san: [], years, keyBits }</c>。
-    /// </param>
+    /// <param name="json">入参 JSON：<c>{ caThumbprint, commonName, san: [], years, keyBits }</c>。</param>
     /// <returns>统一桥接结果 JSON，<c>data</c> 为新证书的摘要。</returns>
     public Task<string> DevCertIssue(string json) =>
         Task.Run(() =>
@@ -157,10 +156,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 导出证书字节（Base64，前端自行落盘）。
     /// </summary>
-    /// <param name="json">
-    /// 入参 JSON：<c>{ thumbprint, format, password }</c>；
-    /// <c>format</c> 取 <c>pfx</c> / <c>cer</c> / <c>pem</c>。
-    /// </param>
+    /// <param name="json">入参 JSON：<c>{ thumbprint, format, password }</c>；<c>format</c> 取 <c>pfx</c> / <c>cer</c> / <c>pem</c>。</param>
     /// <returns>统一桥接结果 JSON，<c>data.base64</c> 为内容。</returns>
     /// <remarks>
     /// 🔴 <b>没有 <c>key</c>（单独导私钥）</b>：Windows 上的 CNG 密钥导出策略不允许
@@ -203,9 +199,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 删除证书（可选连同根存储里的信任副本一起删）。
     /// </summary>
-    /// <param name="json">
-    /// 入参 JSON：<c>{ thumbprint, removeTrust }</c>。
-    /// </param>
+    /// <param name="json">入参 JSON：<c>{ thumbprint, removeTrust }</c>。</param>
     /// <returns>统一桥接结果 JSON，<c>data.removed</c> 为实际删除张数。</returns>
     public Task<string> DevCertDelete(string json) =>
         Task.Run(() =>
@@ -263,16 +257,24 @@ public sealed partial class NativeBridge
     /// </summary>
     private sealed record DevRootRequest
     {
-        /// <summary>CA 显示名（写入 CN）。</summary>
+        /// <summary>
+        /// CA 显示名（写入 CN）。
+        /// </summary>
         public string? CommonName { get; init; }
 
-        /// <summary>有效期年数。</summary>
+        /// <summary>
+        /// 有效期年数。
+        /// </summary>
         public int Years { get; init; }
 
-        /// <summary>RSA 位数。</summary>
+        /// <summary>
+        /// RSA 位数。
+        /// </summary>
         public int KeyBits { get; init; }
 
-        /// <summary>是否立即装进根的信任存储。</summary>
+        /// <summary>
+        /// 是否立即装进根的信任存储。
+        /// </summary>
         public bool InstallTrust { get; init; }
     }
 
@@ -281,19 +283,29 @@ public sealed partial class NativeBridge
     /// </summary>
     private sealed record DevIssueRequest
     {
-        /// <summary>签发者证书指纹。</summary>
+        /// <summary>
+        /// 签发者证书指纹。
+        /// </summary>
         public string? CaThumbprint { get; init; }
 
-        /// <summary>证书 CN。</summary>
+        /// <summary>
+        /// 证书 CN。
+        /// </summary>
         public string? CommonName { get; init; }
 
-        /// <summary>主题备用名称（域名或 IP）。</summary>
+        /// <summary>
+        /// 主题备用名称（域名或 IP）。
+        /// </summary>
         public IReadOnlyList<string>? San { get; init; }
 
-        /// <summary>有效期年数。</summary>
+        /// <summary>
+        /// 有效期年数。
+        /// </summary>
         public int Years { get; init; }
 
-        /// <summary>RSA 位数。</summary>
+        /// <summary>
+        /// RSA 位数。
+        /// </summary>
         public int KeyBits { get; init; }
     }
 
@@ -302,13 +314,19 @@ public sealed partial class NativeBridge
     /// </summary>
     private sealed record DevExportRequest
     {
-        /// <summary>目标证书指纹。</summary>
+        /// <summary>
+        /// 目标证书指纹。
+        /// </summary>
         public string? Thumbprint { get; init; }
 
-        /// <summary>导出格式（pfx/cer/pem/key）。</summary>
+        /// <summary>
+        /// 导出格式（pfx/cer/pem/key）。
+        /// </summary>
         public string? Format { get; init; }
 
-        /// <summary>PFX 密码（其余格式忽略）。</summary>
+        /// <summary>
+        /// PFX 密码（其余格式忽略）。
+        /// </summary>
         public string? Password { get; init; }
     }
 
@@ -317,10 +335,14 @@ public sealed partial class NativeBridge
     /// </summary>
     private sealed record DevDeleteRequest
     {
-        /// <summary>目标证书指纹。</summary>
+        /// <summary>
+        /// 目标证书指纹。
+        /// </summary>
         public string? Thumbprint { get; init; }
 
-        /// <summary>是否同时移除根存储里的信任副本。</summary>
+        /// <summary>
+        /// 是否同时移除根存储里的信任副本。
+        /// </summary>
         public bool RemoveTrust { get; init; }
     }
 

@@ -1,3 +1,9 @@
+<!--
+  工具：正则表达式（菜单：字符串与文本）
+  路由：/string/regex
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 import type { DropLoadOptions } from '@/directives/dropLoad'
@@ -8,7 +14,6 @@ defineOptions({ name: "string-regex" });
 
 /**
  * 正则表达式匹配
- * ----------------------------------------------------------------------------
  *
  * - 输入正则 → 左侧语法树（`parseRegexPattern`）
  * - 输入文本 → 匹配高亮 + 底部结果表

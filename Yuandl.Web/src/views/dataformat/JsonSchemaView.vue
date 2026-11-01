@@ -1,3 +1,9 @@
+<!--
+  工具：JSON Schema 生成与校验（菜单：数据格式）
+  路由：/converters/json-schema
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -20,7 +26,6 @@ defineOptions({ name: "converters-json-schema" });
 
 /**
  * JSON Schema 生成与校验
- * ----------------------------------------------------------------------------
  * 双 Tab：
  *   · **生成**：贴一段 JSON，反推 draft-07 schema（对象合并所有元素、数组取 required 交集）；
  *   · **校验**：贴 schema + 数据，逐条列出错误（带 JSONPath 定位 + 关键字名）。
@@ -34,9 +39,7 @@ defineOptions({ name: "converters-json-schema" });
 
 const mode = ref<'generate' | 'validate'>('generate')
 
-/* -------------------------------------------------------------------------- */
 /* 生成                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const dataText = ref('')
 const schemaText = ref('')
@@ -83,9 +86,7 @@ function runGenerate(): void {
   ElMessage.success(t('pages.jsonSchema.schemaGenerated'))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 校验                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const validateSchemaText = ref('')
 const validateDataText = ref('')
@@ -115,9 +116,7 @@ const validateResult = computed(() => {
   return validate(data, schema)
 })
 
-/* -------------------------------------------------------------------------- */
 /* 通用动作                                                                     */
-/* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
   return formatHostError(cause)
@@ -208,9 +207,7 @@ const dropLoad = computed<DropLoadOptions>(() => ({
   hintKey: 'pages.jsonSchema.dropJsonHint',
 }))
 
-/* -------------------------------------------------------------------------- */
 /* 展示辅助                                                                     */
-/* -------------------------------------------------------------------------- */
 
 const errorCount = computed(() => validateResult.value?.errors.length ?? 0)
 const isPass = computed(() => validateResult.value?.ok ?? false)

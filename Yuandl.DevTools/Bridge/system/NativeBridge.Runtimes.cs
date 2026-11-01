@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.Runtimes.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Common.Bridge;
 using Yuandl.Services.SystemInfo;
 
@@ -8,7 +11,7 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// 采集要起 4 个子进程（<c>dotnet --list-sdks</c> / <c>--list-runtimes</c> / <c>--version</c> /
-/// <c>node -v</c>），首次调用可能上秒级，因此放 <see cref="Task.Run(Func{object})"/> 里，
+/// <c>node -v</c>），首次调用可能上秒级，因此放 <c>Task.Run</c> 里，
 /// 不占桥接调用线程。
 /// </remarks>
 public sealed partial class NativeBridge

@@ -1,3 +1,9 @@
+<!--
+  工具：XML 格式化（菜单：数据格式）
+  路由：/dataformat/xml
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -10,7 +16,6 @@ defineOptions({ name: "dataformat-xml" });
 
 /**
  * XML 格式化
- * ----------------------------------------------------------------------------
  * 缩进选项：2 空格 / 4 空格 / 1 制表符 / 不缩进，
  * 以及 `NewLineOnAttributes`（每个属性单独一行）。
  *

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.DevTools/StartupSplash.xaml.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Windows;
 using System.Windows.Media.Animation;
 using Yuandl.Platform.Shell;
@@ -27,7 +29,7 @@ namespace Yuandl.DevTools;
 public partial class StartupSplash : Window
 {
     /// <summary>
-    /// 构造并填好文案（淡入在 <see cref="Window.Loaded"/> 后开始，此时窗口已真正上屏）。
+    /// 构造并填好文案（淡入在 <c>Window.Loaded</c> 事件后开始，此时窗口已真正上屏）。
     /// </summary>
     public StartupSplash()
     {
@@ -43,6 +45,8 @@ public partial class StartupSplash : Window
     /// <summary>
     /// 首次显示：淡入。
     /// </summary>
+    /// <param name="sender">事件源，此处为窗口自身。</param>
+    /// <param name="e">窗口已加载事件参数，内容不使用。</param>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         // 圆环旋转由 XAML 的 Loaded 触发器启动（见 StartupSplash.xaml），此处只管淡入

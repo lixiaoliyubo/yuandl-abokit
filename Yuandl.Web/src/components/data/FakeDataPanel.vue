@@ -5,7 +5,6 @@ import { CopyDocument, MagicStick } from '@element-plus/icons-vue'
 
 /**
  * 测试假数据生成器面板（UUID 生成器页 Tab）
- * ----------------------------------------------------------------------------
  * 字段勾选 + 条数 → 生成 → JSON / CSV / SQL INSERT 三种输出，一键复制。
  * 身份证号校验位正确，仅限软件测试用途。
  */

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/utility/NativeBridge.Vault.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Common.Bridge;
 using Yuandl.Services.Security;
 

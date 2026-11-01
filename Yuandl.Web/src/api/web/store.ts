@@ -4,7 +4,6 @@ import type { AppTableName } from '@/types/host'
 
 /**
  * 页面领域数据存储能力层（Web-First 方案 §6 第一批）
- * ----------------------------------------------------------------------------
  * 签名与 `hostApi.data.*` 完全一致：宿主可用直通宿主 SQLite（行为不变），
  * 否则落到浏览器 IndexedDB（库 `YuandlWebTools`，object store 名 = 表名，
  * 与宿主 `AppTableRegistry` 白名单逐字对齐，主键 `id` 自增）。

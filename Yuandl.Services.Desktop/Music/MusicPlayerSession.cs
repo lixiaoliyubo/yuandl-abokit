@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Music/MusicPlayerSession.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.IO;
 using System.Text;
 using System.Windows.Threading;
@@ -11,48 +13,20 @@ namespace Yuandl.Services.Desktop.Music;
 /// <summary>
 /// 播放器快照 —— 推给前端（<c>music.state</c>）并驱动两个原生窗口的统一状态。
 /// </summary>
-/// <param name="Active">
-/// 是否有当前歌曲（false 时页面只显示空态）。
-/// </param>
-/// <param name="Playing">
-/// 是否正在播放（暂停为 false）。
-/// </param>
-/// <param name="PositionSeconds">
-/// 播放位置（秒）。
-/// </param>
-/// <param name="TotalSeconds">
-/// 总时长（秒）。
-/// </param>
-/// <param name="SongId">
-/// 当前歌曲 Id（无则 0）。
-/// </param>
-/// <param name="SongName">
-/// 当前歌曲名。
-/// </param>
-/// <param name="Author">
-/// 当前歌手。
-/// </param>
-/// <param name="Volume">
-/// 音量 0.0~1.0。
-/// </param>
-/// <param name="Mode">
-/// 播放模式名（与 <see cref="PlayModelEnum"/> 成员名逐字一致）。
-/// </param>
-/// <param name="QueueCount">
-/// 待播放列表长度。
-/// </param>
-/// <param name="LyricLine">
-/// 当前歌词行（桌面歌词窗与页面共用）。
-/// </param>
-/// <param name="HasLyric">
-/// 当前歌曲是否有可用（带时间戳的）歌词。
-/// </param>
-/// <param name="LyricVisible">
-/// 桌面歌词窗是否显示。
-/// </param>
-/// <param name="MiniVisible">
-/// 小窗口是否显示。
-/// </param>
+/// <param name="Active">是否有当前歌曲（false 时页面只显示空态）。</param>
+/// <param name="Playing">是否正在播放（暂停为 false）。</param>
+/// <param name="PositionSeconds">播放位置（秒）。</param>
+/// <param name="TotalSeconds">总时长（秒）。</param>
+/// <param name="SongId">当前歌曲 Id（无则 0）。</param>
+/// <param name="SongName">当前歌曲名。</param>
+/// <param name="Author">当前歌手。</param>
+/// <param name="Volume">音量 0.0~1.0。</param>
+/// <param name="Mode">播放模式名（与 <see cref="PlayModelEnum"/> 成员名逐字一致）。</param>
+/// <param name="QueueCount">待播放列表长度。</param>
+/// <param name="LyricLine">当前歌词行（桌面歌词窗与页面共用）。</param>
+/// <param name="HasLyric">当前歌曲是否有可用（带时间戳的）歌词。</param>
+/// <param name="LyricVisible">桌面歌词窗是否显示。</param>
+/// <param name="MiniVisible">小窗口是否显示。</param>
 public sealed record MusicSnapshot(
     bool Active,
     bool Playing,
@@ -76,21 +50,11 @@ public sealed record MusicSnapshot(
 /// 🔴 必须是 <c>public</c>：宿主它的 <c>PlayCloudCachedAsync</c> 是 public（WPF partial 约束，
 /// 见类注释），public 方法不能返回 internal 类型（CS0050）—— 与 <see cref="MusicSnapshot"/> 同理。
 /// </remarks>
-/// <param name="Song">
-/// 实际用于播放/入队的歌曲 —— 库内行，或「仅缓存」的瞬态实体（<c>Id &lt; 0</c>）。
-/// </param>
-/// <param name="State">
-/// 播放状态快照。
-/// </param>
-/// <param name="Fetched">
-/// 本次是否真的下载了缓存文件（false = 命中歌库或已有缓存）。
-/// </param>
-/// <param name="InLibrary">
-/// 这首歌是否已在本地歌库（前端据此把「下载」项显示成「已在本地」）。
-/// </param>
-/// <param name="LyricLoaded">
-/// 播放时是否有可用歌词。
-/// </param>
+/// <param name="Song">实际用于播放/入队的歌曲 —— 库内行，或「仅缓存」的瞬态实体（<c>Id &lt; 0</c>）。</param>
+/// <param name="State">播放状态快照。</param>
+/// <param name="Fetched">本次是否真的下载了缓存文件（false = 命中歌库或已有缓存）。</param>
+/// <param name="InLibrary">这首歌是否已在本地歌库（前端据此把「下载」项显示成「已在本地」）。</param>
+/// <param name="LyricLoaded">播放时是否有可用歌词。</param>
 public sealed record CloudPlayOutcome(
     Music_Info Song,
     MusicSnapshot State,
@@ -101,32 +65,18 @@ public sealed record CloudPlayOutcome(
 /// <summary>
 /// 「播放全部」里的一首云歌曲（前端把搜索结果整页交过来）。
 /// </summary>
-/// <param name="Url">
-/// 直链；空 = 该条没有可播地址，会被跳过。
-/// </param>
-/// <param name="Name">
-/// 歌名。
-/// </param>
-/// <param name="Artist">
-/// 歌手。
-/// </param>
-/// <param name="Lyric">
-/// 歌词全文（搜索结果内联的那份）。
-/// </param>
+/// <param name="Url">直链；空 = 该条没有可播地址，会被跳过。</param>
+/// <param name="Name">歌名。</param>
+/// <param name="Artist">歌手。</param>
+/// <param name="Lyric">歌词全文（搜索结果内联的那份）。</param>
 public sealed record CloudSongRequest(string? Url, string Name, string? Artist, string? Lyric);
 
 /// <summary>
 /// 一次「非致命失败」的可本地化警告（如添加歌曲时歌词地址拉取失败）。
 /// </summary>
-/// <param name="MessageKey">
-/// 前端词条键。
-/// </param>
-/// <param name="MessageParams">
-/// 词条占位符参数。
-/// </param>
-/// <param name="Detail">
-/// 诊断原文（仅作数据，界面不直接展示）。
-/// </param>
+/// <param name="MessageKey">前端词条键。</param>
+/// <param name="MessageParams">词条占位符参数。</param>
+/// <param name="Detail">诊断原文（仅作数据，界面不直接展示）。</param>
 public sealed record MusicWarning(
     string MessageKey,
     Dictionary<string, string>? MessageParams = null,
@@ -135,18 +85,10 @@ public sealed record MusicWarning(
 /// <summary>
 /// <see cref="MusicPlayerSession.PlayCloudAllAsync"/> 的结果。
 /// </summary>
-/// <param name="Queued">
-/// 实际进了待播列表的歌（顺序 = 播放顺序）。
-/// </param>
-/// <param name="Skipped">
-/// 没有可播地址而被跳过的条数。
-/// </param>
-/// <param name="Failed">
-/// 下载/探测失败而被跳过的条数。
-/// </param>
-/// <param name="State">
-/// 播放状态快照。
-/// </param>
+/// <param name="Queued">实际进了待播列表的歌（顺序 = 播放顺序）。</param>
+/// <param name="Skipped">没有可播地址而被跳过的条数。</param>
+/// <param name="Failed">下载/探测失败而被跳过的条数。</param>
+/// <param name="State">播放状态快照。</param>
 public sealed record CloudPlayAllOutcome(
     List<Music_Info> Queued,
     int Skipped,
@@ -161,7 +103,7 @@ public sealed record CloudPlayAllOutcome(
 /// <b>为什么队列逻辑放宿主而不是前端</b>：迷你窗 / 桌面歌词窗 / WebView2 页面
 /// 共享同一份播放状态，页面关掉后小窗口照常工作；
 /// 若把队列放 Vue，页面一卸载小窗就成了无源之水。本类承载全部播放编排
-/// （<see cref="NextSongPlay"/> / 播放模式循环 /
+/// （<see cref="NextSongPlayAsync"/> / 播放模式循环 /
 /// 播完自动下一首 / 双击切换），前端只发命令 + 收状态。
 /// </para>
 /// <para>
@@ -260,10 +202,12 @@ public sealed class MusicPlayerSession : IDisposable
         _engine.PlaybackEnded += OnEngineEnded;
     }
 
-    // ---------------------------------------------------------------------
     // 查询
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 取当前播放状态快照（页面、迷你窗、桌面歌词窗共用同一份）。
+    /// </summary>
+    /// <returns>状态快照；无当前歌时 <c>Active=false</c>、时长与进度回落到 0，歌词行为空串。</returns>
     public MusicSnapshot Snapshot()
     {
         double total = _engine.TotalSeconds;
@@ -293,6 +237,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 整库查询（页面挂载 / <see cref="LibraryChanged"/> 后调用）。
     /// </summary>
+    /// <returns>歌库全部歌曲：云端 <c>Music_Info</c> 行在前，本地曲库（负 Id）追加在后。</returns>
     public async Task<List<Music_Info>> LoadLibraryAsync()
     {
         await EnsureConfigLoadedAsync();
@@ -302,9 +247,7 @@ public sealed class MusicPlayerSession : IDisposable
         return songs;
     }
 
-    // ---------------------------------------------------------------------
     // 播放控制
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 双击行 / 行内播放按钮：当前歌已在播就停，否则开播。
@@ -312,6 +255,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// <remarks>
     /// 负数 Id 是「仅缓存」的云歌曲（不在库内，<see cref="FindSongAsync"/> 查不到），从台账取实体。
     /// </remarks>
+    /// <param name="songId">歌曲 Id：正数为库内行，负数按「仅缓存/本地」两段路由。</param>
+    /// <returns>操作后的状态快照；找不到该歌时原样返回当前状态。</returns>
     public async Task<MusicSnapshot> PlayOrStopAsync(int songId)
     {
         await EnsureConfigLoadedAsync();
@@ -329,6 +274,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// <remarks>
     /// <see cref="PlayOrStopAsync"/> 与云音乐点播共用这一处「已播就停 / 否则开播」的判定。
     /// </remarks>
+    /// <param name="song">目标歌曲实体，<c>LocalSongUrl</c> 必须指向已存在的本地文件。</param>
+    /// <returns>切换后的状态快照（同一首正在播时返回停止后的快照）。</returns>
     private async Task<MusicSnapshot> PlayEntityAsync(Music_Info song)
     {
         await EnsureConfigLoadedAsync();
@@ -345,6 +292,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 继续或暂停（位置为 0 时重新开播）。
     /// </summary>
+    /// <returns>切换后的状态快照；无当前歌时原样返回。</returns>
     public async Task<MusicSnapshot> TogglePlayAsync()
     {
         await EnsureConfigLoadedAsync();
@@ -374,6 +322,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 停止并清空当前歌。
     /// </summary>
+    /// <returns>停止后的状态快照（<c>Active=false</c>、进度与歌词已清空）。</returns>
     public MusicSnapshot StopPlay()
     {
         _engine.Stop();
@@ -387,6 +336,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 上一首。
     /// </summary>
+    /// <returns>切换后的状态快照；无当前歌时原样返回。</returns>
     public async Task<MusicSnapshot> PreviousAsync()
     {
         if (_current is null)
@@ -400,6 +350,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 下一首。
     /// </summary>
+    /// <returns>切换后的状态快照；无当前歌时原样返回。</returns>
     public async Task<MusicSnapshot> NextAsync()
     {
         if (_current is null)
@@ -413,12 +364,19 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 跳转进度（直接 seek 到目标位置，不做滑块抖动死区）。
     /// </summary>
+    /// <param name="seconds">目标播放位置（秒），超出范围会被引擎夹到 <c>[0, 总时长]</c>。</param>
+    /// <returns>跳转后的状态快照。</returns>
     public MusicSnapshot Seek(double seconds)
     {
         _engine.Seek(seconds);
         return Publish();
     }
 
+    /// <summary>
+    /// 设置音量（会夹到 0.0 ~ 1.0；设成非 0 时清掉静音前的记忆值）。
+    /// </summary>
+    /// <param name="value">音量比例，0.0 静音、1.0 最大。</param>
+    /// <returns>设置后的状态快照。</returns>
     public MusicSnapshot SetVolume(double value)
     {
         value = Math.Clamp(value, 0, 1);
@@ -434,6 +392,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 点击静音/还原（0 ↔ 静音前音量）。
     /// </summary>
+    /// <returns>切换后的状态快照；无声可恢复时取消静音回落到 0.5。</returns>
     public MusicSnapshot ToggleMute()
     {
         if (_engine.Volume > 0)
@@ -453,6 +412,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 播放模式循环切换：列表循环→单曲循环→随机→顺序→列表循环。
     /// </summary>
+    /// <returns>切换后的状态快照（<c>Mode</c> 为新模式名）。</returns>
     public MusicSnapshot CycleMode()
     {
         PlayModelEnum next = _config.PlayModelStat switch
@@ -469,6 +429,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 播放全部：用传入的 Id 列表重建队列并从第一首开始。
     /// </summary>
+    /// <param name="songIds">要播放的歌曲 Id 列表（库内正 Id 或本地负 Id），查不到的条目会被忽略。</param>
+    /// <returns>开始播放后的状态快照；列表为空时返回当前状态。</returns>
     public async Task<MusicSnapshot> PlayAllAsync(IReadOnlyList<int> songIds)
     {
         await EnsureConfigLoadedAsync();
@@ -491,6 +453,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// <remarks>
     /// 负数 Id 是「仅缓存」的云歌曲（不在库内），从台账取实体。
     /// </remarks>
+    /// <param name="songId">歌曲 Id：正数为库内行，负数为「仅缓存」或本地曲库的合成 Id。</param>
+    /// <returns>入队后的状态快照；找不到该歌时原样返回。</returns>
     public async Task<MusicSnapshot> EnqueueAsync(int songId)
     {
         await EnsureConfigLoadedAsync();
@@ -505,6 +469,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 把一个**已知实体**加入待播 —— 允许传「仅缓存」的云歌曲（未入库）。
     /// </summary>
+    /// <param name="song">目标歌曲实体；按 <c>Id</c> 去重，已在队列中则不再追加。</param>
+    /// <returns>入队后的状态快照。</returns>
     private async Task<MusicSnapshot> EnqueueEntityAsync(Music_Info song)
     {
         await EnsureConfigLoadedAsync();
@@ -519,6 +485,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 从待播放列表移除。
     /// </summary>
+    /// <param name="songId">要移除的歌曲 Id；不在队列中时什么也不做。</param>
+    /// <returns>移除后的状态快照。</returns>
     public MusicSnapshot RemoveFromQueue(int songId)
     {
         _queue.RemoveAll(a => a.Id == songId);
@@ -528,15 +496,16 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 队列内容快照（页面"待播放列表"抽屉用；与 <see cref="Snapshot"/> 的 QueueCount 同源）。
     /// </summary>
+    /// <returns>待播歌曲列表的**副本**（按播放顺序），修改它不影响内部队列。</returns>
     public List<Music_Info> GetQueue() => _queue.ToList();
 
-    // ---------------------------------------------------------------------
     // 歌库维护
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 切换收藏（取反后只更新 IsLike 列）。
     /// </summary>
+    /// <param name="songId">歌曲 Id：本地歌（≤ -1e9）只写本地 JSON，其余写库。</param>
+    /// <returns>切换后的收藏状态；本地歌未收录或库内查无此行时返回 <c>false</c>。</returns>
     public async Task<bool> ToggleLikeAsync(int songId)
     {
         // 本地歌：收藏只写本地 JSON（上云没有意义）
@@ -581,6 +550,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 从歌库删除（列表三处移除 + 删库行）。
     /// </summary>
+    /// <param name="songId">歌曲 Id：本地歌只摘 JSON 清单、不动音频文件；云端歌删库行。</param>
+    /// <returns>删除后的状态快照（删除的是当前歌时会顺带停止播放）。</returns>
     public async Task<MusicSnapshot> DeleteSongAsync(int songId)
     {
         await EnsureConfigLoadedAsync();
@@ -608,9 +579,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 导入本地音频文件。
     /// </summary>
-    /// <returns>
-    /// (新增的歌曲, 逐文件的失败原因)。
-    /// </returns>
+    /// <returns>(新增的歌曲, 逐文件的失败原因)。</returns>
     public async Task<(List<Music_Info> Added, List<string> Errors)> ImportLocalAsync(IReadOnlyList<string> paths)
     {
         await EnsureConfigLoadedAsync();
@@ -660,9 +629,7 @@ public sealed class MusicPlayerSession : IDisposable
         return (items, errors);
     }
 
-    // ---------------------------------------------------------------------
     // 云音乐
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 保存歌词（方案 B：页面手动粘贴 LRC）。
@@ -670,6 +637,10 @@ public sealed class MusicPlayerSession : IDisposable
     /// <remarks>
     /// 若保存的是当前播放歌，立即重新解析并推送 —— 桌面歌词当场生效。
     /// </remarks>
+    /// <param name="songId">歌曲 Id（本地歌写 JSON，云端歌写库）。</param>
+    /// <param name="lyric">LRC 全文；无时间戳时界面按静态歌词处理。</param>
+    /// <returns>保存后的状态快照（保存的是当前歌时 <c>LyricLine</c> 立即刷新）。</returns>
+    /// <exception cref="HostMessageException">本地歌未收录或库内查无此行时抛出（词条 key）。</exception>
     public async Task<MusicSnapshot> SetLyricAsync(int songId, string lyric)
     {
         await EnsureConfigLoadedAsync();
@@ -810,15 +781,9 @@ public sealed class MusicPlayerSession : IDisposable
     /// "同地址才算同一首"去判，每次点播都会**新插一行**、歌库越用越脏。
     /// 用户可见的身份就是"歌名 + 歌手"，按它去重既稳定又符合预期。
     /// </remarks>
-    /// <param name="songName">
-    /// 歌名（与库中逐字比较，去首尾空格）。
-    /// </param>
-    /// <param name="author">
-    /// 歌手（同上；空串与 null 视为同一档）。
-    /// </param>
-    /// <returns>
-    /// 命中的行；没有则 <see langword="null"/>（调用方走"下载合并"路径）。
-    /// </returns>
+    /// <param name="songName">歌名（与库中逐字比较，去首尾空格）。</param>
+    /// <param name="author">歌手（同上；空串与 null 视为同一档）。</param>
+    /// <returns>命中的行；没有则 <see langword="null"/>（调用方走"下载合并"路径）。</returns>
     public async Task<Music_Info?> FindPlayableByNameAsync(string songName, string? author)
     {
         await EnsureConfigLoadedAsync();
@@ -844,6 +809,9 @@ public sealed class MusicPlayerSession : IDisposable
     /// <remarks>
     /// 用户显式给的 URL 失败要如实回报，但不打断添加；成功后清掉 warning。
     /// </remarks>
+    /// <param name="saved">目标歌曲实体（已有 <c>Id</c>，会就地更新其 <c>Lyric</c>）。</param>
+    /// <param name="lyricUrl">歌词地址（http/https，调用前已 Trim）。</param>
+    /// <returns>成功返回 <see langword="null"/>；失败返回可本地化的警告（含词条 key 与诊断原文）。</returns>
     private async Task<MusicWarning?> ApplyLyricFromUrlAsync(Music_Info saved, string lyricUrl)
     {
         try
@@ -872,6 +840,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 摇一个不与库内冲突的随机 8 位数（仅作缓存文件名键，见 <see cref="AddByUrlAsync"/> 的 IsIdentity 备注）。
     /// </summary>
+    /// <param name="existing">库内现有行，用于排除已占用的 Id。</param>
+    /// <returns><c>11111111</c> ~ <c>55555554</c> 之间且未被库内行使用的随机数。</returns>
     private static int GenerateSongId(List<Music_Info> existing)
     {
         HashSet<int> used = existing.Select(a => a.Id).ToHashSet();
@@ -885,9 +855,7 @@ public sealed class MusicPlayerSession : IDisposable
         }
     }
 
-    // ---------------------------------------------------------------------
     // 云音乐：仅缓存播放 / 显式下载入库
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 播放（或加入待播）一首云歌曲 —— <b>只缓存到本地，不写歌库</b>。
@@ -903,21 +871,12 @@ public sealed class MusicPlayerSession : IDisposable
     /// ② 未入库但缓存文件在 → 直接播缓存（零网络）；③ 都没有 → 下载后播。
     /// </para>
     /// </remarks>
-    /// <param name="url">
-    /// 直链（搜索结果里的 <c>mp3Url</c>）。
-    /// </param>
-    /// <param name="name">
-    /// 歌名（也是缓存复用与去重的身份键之一）。
-    /// </param>
-    /// <param name="artist">
-    /// 歌手（身份键之二）。
-    /// </param>
-    /// <param name="lyric">
-    /// 搜索结果带来的 LRC 全文；只在内存/会话里用，不入库。
-    /// </param>
-    /// <param name="enqueue">
-    /// true = 只加入待播列表，不立刻开播。
-    /// </param>
+    /// <param name="url">直链（搜索结果里的 <c>mp3Url</c>）。</param>
+    /// <param name="name">歌名（也是缓存复用与去重的身份键之一）。</param>
+    /// <param name="artist">歌手（身份键之二）。</param>
+    /// <param name="lyric">搜索结果带来的 LRC 全文；只在内存/会话里用，不入库。</param>
+    /// <param name="enqueue">true = 只加入待播列表，不立刻开播。</param>
+    /// <returns>本次点播的结果：实际播放/入队的歌曲（含是否命中库内行）、状态快照、是否下载了缓存与是否有可用歌词。</returns>
     public async Task<CloudPlayOutcome> PlayCloudCachedAsync(
         string url, string name, string? artist, string? lyric, bool enqueue)
     {
@@ -978,6 +937,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// 一页里有一首取不到就整页不播，对用户是最糟的结果。
     /// </para>
     /// </remarks>
+    /// <param name="songs">前端交来的一整页云歌曲（顺序即播放顺序）。</param>
+    /// <returns>实际入队的歌、被跳过的条数、下载/探测失败的条数与开播后的状态快照。</returns>
     public async Task<CloudPlayAllOutcome> PlayCloudAllAsync(IReadOnlyList<CloudSongRequest> songs)
     {
         await EnsureConfigLoadedAsync();
@@ -1026,9 +987,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// （文件名键按「歌名 + 歌手」稳定散列，见 <see cref="CacheKeyFor"/>），再下一次纯属浪费。
     /// </para>
     /// </remarks>
-    /// <returns>
-    /// 入库行、本次是否新插了行、本次是否真的下载了文件。
-    /// </returns>
+    /// <returns>入库行、本次是否新插了行、本次是否真的下载了文件。</returns>
     public async Task<(Music_Info Song, bool Added, bool Downloaded)> AddCloudToLibraryAsync(
         string url, string name, string? artist, string? lyric)
     {
@@ -1158,6 +1117,9 @@ public sealed class MusicPlayerSession : IDisposable
     /// （一条负数合成 Id、一条真实主键）。正在播的那首只换实体引用 ——
     /// 引擎当前文件就是同一个缓存路径，播放不打断。
     /// </remarks>
+    /// <param name="saved">刚入库的真实行（含库内主键）。</param>
+    /// <param name="songName">身份键之一：歌名。</param>
+    /// <param name="artist">身份键之二：歌手（与 <see cref="FindPlayableByNameAsync"/> 同口径）。</param>
     private void PromoteCacheOnlySong(Music_Info saved, string songName, string artist)
     {
         _cacheOnlySongs.Remove(CacheOnlyKey(songName, artist));
@@ -1180,19 +1142,26 @@ public sealed class MusicPlayerSession : IDisposable
         }
     }
 
+    // 🔴 负数 Id 分两段：「仅缓存」云歌曲用 -1 起的递减段；本地曲库恒 ≤ -1e9（LocalIdFloor）。
+    //    两段隔离后，本地歌不会误入云歌曲台账，缓存 Id 分配器也永远不会撞上本地段。
     /// <summary>
     /// 库内主键恒为正；负数 = 「仅缓存」的云歌曲（见 <see cref="_nextTransientId"/>）。
     /// </summary>
-    // 🔴 负数 Id 分两段：「仅缓存」云歌曲用 -1 起的递减段；本地曲库恒 ≤ -1e9（LocalIdFloor）。
-    //    两段隔离后，本地歌不会误入云歌曲台账，缓存 Id 分配器也永远不会撞上本地段。
+    /// <param name="songId">待判定的歌曲 Id。</param>
+    /// <returns>落在「仅缓存」负 Id 段（<c>-1e9 &lt; Id &lt; 0</c>）时为 <c>true</c>；库内正 Id 与本地曲库 Id 均为 <c>false</c>。</returns>
     private static bool IsCacheOnlyId(int songId) => songId < 0 && songId > LocalLibraryFile.LocalIdFloor;
 
     /// <summary>判断是否本地曲库合成 Id（≤ -1e9）。</summary>
+    /// <param name="songId">待判定的歌曲 Id。</param>
+    /// <returns>本地曲库合成 Id（≤ <see cref="LocalLibraryFile.LocalIdFloor"/>）时为 <c>true</c>。</returns>
     private static bool IsLocalId(int songId) => songId <= LocalLibraryFile.LocalIdFloor;
 
     /// <summary>
     /// 云歌曲的身份键：<c>歌名 + 歌手</c>（与 <see cref="FindPlayableByNameAsync"/> 同一口径）。
     /// </summary>
+    /// <param name="songName">歌名（内部 Trim）。</param>
+    /// <param name="artist">歌手（内部 Trim，可为空串）。</param>
+    /// <returns>以 <c>\u0001</c> 分隔的稳定身份键，用于缓存台账与文件名散列。</returns>
     private static string CacheOnlyKey(string songName, string artist) =>
         $"{songName.Trim()}\u0001{artist.Trim()}";
 
@@ -1205,6 +1174,9 @@ public sealed class MusicPlayerSession : IDisposable
     /// 随机 8 位（11111111~55555555），6 亿段与它们都不重叠。
     /// 用 FNV-1a 而不是 <c>string.GetHashCode()</c> —— 后者按进程随机化，重启后算出来的文件名会变。
     /// </remarks>
+    /// <param name="songName">歌名（参与身份键计算）。</param>
+    /// <param name="artist">歌手（参与身份键计算）。</param>
+    /// <returns>稳定的缓存文件名键：<c>600000000</c> ~ <c>699999999</c> 之间，与库内主键段不重叠。</returns>
     private static int CacheKeyFor(string songName, string artist)
     {
         const uint offset = 2166136261;
@@ -1253,6 +1225,9 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 用 <c>AudioFileReader</c> 探时长；读不出来即抛（调用方按"不是音频"处理）。
     /// </summary>
+    /// <param name="local">本地音频文件绝对路径。</param>
+    /// <returns>总时长（秒），大于 0。</returns>
+    /// <exception cref="Exception">文件不存在 / 不是可解码音频时由 NAudio 抛出。</exception>
     private static double ProbeDuration(string local)
     {
         using var reader = new NAudio.Wave.AudioFileReader(local);
@@ -1262,19 +1237,20 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 歌手名截到 50 —— <c>Music_Info.Author</c> 是 <c>varchar(50)</c>。
     /// </summary>
+    /// <param name="author">原始歌手名，允许 <c>null</c>。</param>
+    /// <returns>Trim 后的歌手名；超过 50 个字符时截断，<c>null</c> 返回空串。</returns>
     private static string NormalizeAuthor(string? author)
     {
         string text = author?.Trim() ?? string.Empty;
         return text.Length > 50 ? text[..50] : text;
     }
 
-    // ---------------------------------------------------------------------
     // 窗口与页面生命周期
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 显示/隐藏小窗口（页面上的"小窗口播放"按钮 / 小窗右上角关闭钮）。
     /// </summary>
+    /// <returns>切换后的状态快照（<c>MiniVisible</c> 反映最新可见性）。</returns>
     public MusicSnapshot ToggleMini()
     {
         if (_miniVisible)
@@ -1297,6 +1273,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 显示/隐藏桌面歌词。
     /// </summary>
+    /// <returns>切换后的状态快照（<c>LyricVisible</c> 反映最新可见性）。</returns>
     public MusicSnapshot ToggleLyric()
     {
         if (_lyricVisible)
@@ -1321,6 +1298,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 小窗口是用户显式开关的，页面生命周期不应碰它；
     /// 引擎是应用级单例，切页本来就不影响播放，这里保持小窗原状即可。
     /// </remarks>
+    /// <returns>当前状态快照（仅推送，不改变任何可见性）。</returns>
     public MusicSnapshot NotifyPageMounted() => Publish();
 
     /// <summary>
@@ -1368,15 +1346,14 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 显式保存播放状态并回快照（桥接 MusicSaveState 用）。
     /// </summary>
+    /// <returns>保存后的状态快照。</returns>
     public async Task<MusicSnapshot> SaveStateSnapshotAsync()
     {
         await SaveStateAsync();
         return Publish();
     }
 
-    // ---------------------------------------------------------------------
     // 内部
-    // ---------------------------------------------------------------------
 
     private void OnEngineEnded()
     {
@@ -1404,6 +1381,9 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 按播放模式选出下一首并开播。
     /// </summary>
+    /// <param name="songId">当前歌 Id；<c>0</c> 表示"从队列第一首开始"。</param>
+    /// <param name="isLast"><c>true</c> 求上一首（<c>false</c> 求下一首）。</param>
+    /// <returns>开播后的状态快照；队列为空或按顺序模式已到末尾时返回当前状态。</returns>
     private async Task<MusicSnapshot> NextSongPlayAsync(int songId, bool isLast)
     {
         int count = _queue.Count;
@@ -1464,6 +1444,9 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 开播一首歌：开文件 → 播放 → 起进度定时器。
     /// </summary>
+    /// <param name="music">目标歌曲实体，<c>LocalSongUrl</c> 必须指向已存在的本地文件。</param>
+    /// <returns>初始化完成的任务（内部无真正的异步等待，仅为与调用方签名对齐）。</returns>
+    /// <exception cref="HostMessageException">本地音频文件缺失（词条 key 为 <c>localFileMissing</c>）时抛出。</exception>
     private async Task InitPlayAsync(Music_Info music)
     {
         if (string.IsNullOrEmpty(music.LocalSongUrl) || !File.Exists(music.LocalSongUrl))
@@ -1547,6 +1530,11 @@ public sealed class MusicPlayerSession : IDisposable
         _ticker?.Stop();
     }
 
+    /// <summary>
+    /// 进度定时器回调（1 秒一次）：刷新两个原生窗口并推送前端状态。
+    /// </summary>
+    /// <param name="sender">事件源（<see cref="DispatcherTimer"/>）；首次手动调用时为 <c>null</c>。</param>
+    /// <param name="e">空事件参数。</param>
     private void OnTickerTick(object? sender, EventArgs e)
     {
         // 定时器在 UI 线程上，直接驱动原生窗口 + 推送前端
@@ -1559,6 +1547,11 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 统一的状态出口：驱动窗口 + 推送。
     /// </summary>
+    /// <returns>本次推送出去的状态快照。</returns>
+    /// <summary>
+    /// 统一的状态出口：驱动两个原生窗口 + 推送前端。
+    /// </summary>
+    /// <returns>刚推送出去的状态快照（与 <see cref="Snapshot"/> 同源）。</returns>
     private MusicSnapshot Publish()
     {
         MusicSnapshot snapshot = Snapshot();
@@ -1568,6 +1561,11 @@ public sealed class MusicPlayerSession : IDisposable
         return snapshot;
     }
 
+    /// <summary>
+    /// 按 Id 查库内歌曲（只查 <c>Music_Info</c>，本地曲库与「仅缓存」实体不在此列）。
+    /// </summary>
+    /// <param name="songId">库内主键；≤ 0 直接短路。</param>
+    /// <returns>命中的行；<paramref name="songId"/> 非正或库内无此行时返回 <see langword="null"/>。</returns>
     private async Task<Music_Info?> FindSongAsync(int songId)
     {
         if (songId <= 0)
@@ -1737,6 +1735,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// 与 <c>NavigationCardStore</c> / <c>PortProxyStore</c> 同款做法。
     /// 远程库不受影响（<see cref="Services.Data.AppDatabase.AllowsSchemaInit"/> 为假）。
     /// </remarks>
+    /// <returns>共享的 SqlSugar 客户端（本地覆盖模式下本次已确保两张表存在）。</returns>
+    /// <exception cref="HostMessageException">数据库未配置 / 连不上时抛出（词条 key 为 <c>dbNotConfigured</c>）。</exception>
     private SqlSugar.ISqlSugarClient Db()
     {
         if (!AppDatabase.Shared.TryGetClient(out SqlSugar.SqlSugarScope? client, out string? problem) || client is null)

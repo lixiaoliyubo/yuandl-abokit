@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/RuntimeInfoService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Runtimes 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -23,7 +25,9 @@ namespace Yuandl.Services.SystemInfo;
 /// </remarks>
 public static class RuntimeInfoService
 {
-    /// <summary>单条命令等待上限（毫秒）。</summary>
+    /// <summary>
+    /// 单条命令等待上限（毫秒）。
+    /// </summary>
     private const int CommandTimeoutMs = 8000;
 
     /// <summary>
@@ -60,7 +64,6 @@ public static class RuntimeInfoService
 
         var envVars = CollectEnvVars();
         var nodeInstallVersions = CollectNvmVersions(envVars);
-
 
         return new RuntimeInfoResult(
             new RuntimeExecutableInfo(dotnetPath is not null && File.Exists(dotnetPath), dotnetPath ?? string.Empty, dotnetHostVersion),
@@ -424,24 +427,32 @@ public static class RuntimeInfoService
     }
 }
 
-/// <summary>可执行文件信息（PATH 命中的那一个）。</summary>
+/// <summary>
+/// 可执行文件信息（PATH 命中的那一个）。
+/// </summary>
 /// <param name="Found">是否可用。</param>
 /// <param name="Path">完整路径。</param>
 /// <param name="Version">命令报告的版本（可能为空）。</param>
 public sealed record RuntimeExecutableInfo(bool Found, string Path, string Version);
 
-/// <summary>.NET SDK。</summary>
+/// <summary>
+/// .NET SDK。
+/// </summary>
 /// <param name="Version">版本号。</param>
 /// <param name="BasePath">sdk 目录。</param>
 public sealed record RuntimeSdkInfo(string Version, string BasePath);
 
-/// <summary>.NET 共享运行时（Microsoft.NETCore.App / Microsoft.AspNetCore.App / WindowsDesktop.App）。</summary>
+/// <summary>
+/// .NET 共享运行时（Microsoft.NETCore.App / Microsoft.AspNetCore.App / WindowsDesktop.App）。
+/// </summary>
 /// <param name="Name">运行时名。</param>
 /// <param name="Version">版本号。</param>
 /// <param name="BasePath">shared 下的具体目录。</param>
 public sealed record RuntimeSharedInfo(string Name, string Version, string BasePath);
 
-/// <summary>PATH 中命中可执行文件的目录。</summary>
+/// <summary>
+/// PATH 中命中可执行文件的目录。
+/// </summary>
 /// <param name="Kind">`dotnet` / `node`。</param>
 /// <param name="Directory">PATH 项。</param>
 /// <param name="FullPath">拼出的可执行文件路径。</param>
@@ -449,14 +460,18 @@ public sealed record RuntimeSharedInfo(string Name, string Version, string BaseP
 /// <param name="Order">在 PATH 中的序号（0 开始）。</param>
 public sealed record RuntimePathHit(string Kind, string Directory, string FullPath, bool Active, int Order);
 
-/// <summary>PATH 冲突。</summary>
+/// <summary>
+/// PATH 冲突。
+/// </summary>
 /// <param name="Kind">`dotnet` / `node`。</param>
 /// <param name="Reason">`multiple`（多份安装）。</param>
 /// <param name="Paths">命中的全部路径。</param>
 /// <param name="Winner">实际生效的那一个。</param>
 public sealed record RuntimeConflict(string Kind, string Reason, IReadOnlyList<string> Paths, string Winner);
 
-/// <summary>相关环境变量。</summary>
+/// <summary>
+/// 相关环境变量。
+/// </summary>
 /// <param name="Name">变量名。</param>
 /// <param name="Value">变量值。</param>
 public sealed record RuntimeEnvVar(string Name, string Value);

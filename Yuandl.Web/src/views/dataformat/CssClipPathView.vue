@@ -1,3 +1,9 @@
+<!--
+  工具：clip-path 形状裁剪（菜单：数据格式）
+  路由：/dataformat/clip-path
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * clip-path 形状裁剪生成器 —— 纯前端。

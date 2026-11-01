@@ -1,3 +1,10 @@
+<!--
+  工具：进程句柄查看（菜单：系统管理）
+  路由：/management/handles
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * 进程句柄查看（#51）。

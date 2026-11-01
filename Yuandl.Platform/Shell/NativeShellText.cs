@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Shell/NativeShellText.cs
+// 【前端入口】经宿主桥接 ShellBridge 暴露 —— 前端 hostApi.shell.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Platform.Shell;
 
 /// <summary>
@@ -360,9 +362,7 @@ public sealed class NativeShellText
     /// <summary>
     /// 应用一份新文案并通知订阅方。
     /// </summary>
-    /// <param name="text">
-    /// 前端推来的文案（缺失字段已在解析时回落到默认值）。
-    /// </param>
+    /// <param name="text">前端推来的文案（缺失字段已在解析时回落到默认值）。</param>
     public static void Apply(NativeShellText text)
     {
         Current = text;
@@ -372,9 +372,8 @@ public sealed class NativeShellText
     /// <summary>
     /// 解析前端推来的 JSON；缺失字段回落默认值，整体非法时返回 <see langword="null"/>。
     /// </summary>
-    /// <param name="json">
-    /// 前端 <c>shell.SetNativeText</c> 的参数（camelCase 键）。
-    /// </param>
+    /// <param name="json">前端 <c>shell.SetNativeText</c> 的参数（camelCase 键）。</param>
+    /// <returns>解析成功且至少含 <c>maximize</c> 的文案对象；空串或格式非法时返回 <see langword="null"/>。</returns>
     public static NativeShellText? FromJson(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))

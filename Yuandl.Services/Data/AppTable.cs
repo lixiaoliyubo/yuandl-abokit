@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Data/AppTable.cs
+// 【前端入口】经宿主桥接 NativeBridge.Hosts.Profiles、NativeBridge.Data 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Text.Json;
 using SqlSugar;
 
@@ -31,46 +33,42 @@ internal interface IAppTable
     /// <summary>
     /// 取全表（返回 <c>List&lt;T&gt;</c>；数据量都很小，整表取回后由前端筛选）。
     /// </summary>
+    /// <returns>整表实体列表（装箱为 <see cref="object"/>）。</returns>
     object ListAll();
 
     /// <summary>
     /// 按 JSON 插入一行，返回自增主键（失败 0）。
     /// </summary>
-    /// <param name="json">
-    /// 实体 JSON（camelCase）。
-    /// </param>
+    /// <param name="json">实体 JSON（camelCase）。</param>
+    /// <returns>新行自增主键；反序列化失败返回 0。</returns>
     int Insert(string json);
 
     /// <summary>
     /// 按 JSON 数组批量插入，返回受影响行数。
     /// </summary>
-    /// <param name="json">
-    /// 实体 JSON 数组。
-    /// </param>
+    /// <param name="json">实体 JSON 数组。</param>
+    /// <returns>受影响行数；空数组或反序列化失败返回 0。</returns>
     int InsertMany(string json);
 
     /// <summary>
     /// 按 JSON 更新一行（主键取自实体本身，SqlSugar 依 <c>IsPrimaryKey</c> 生成 WHERE）。
     /// </summary>
-    /// <param name="json">
-    /// 实体 JSON。
-    /// </param>
+    /// <param name="json">实体 JSON。</param>
+    /// <returns>受影响行数；主键缺失、行不存在或未提供任何可更新列时返回 0。</returns>
     int Update(string json);
 
     /// <summary>
     /// 按主键删除。
     /// </summary>
-    /// <param name="id">
-    /// 主键。
-    /// </param>
+    /// <param name="id">主键。</param>
+    /// <returns>受影响行数（0 表示不存在该主键）。</returns>
     int Delete(int id);
 
     /// <summary>
     /// 按主键批量删除。
     /// </summary>
-    /// <param name="ids">
-    /// 主键集合。
-    /// </param>
+    /// <param name="ids">主键集合。</param>
+    /// <returns>受影响行数；空集合返回 0。</returns>
     int DeleteMany(int[] ids);
 }
 
@@ -85,8 +83,15 @@ internal interface IAppTable
 internal sealed class AppTable<T> : IAppTable
     where T : class, new()
 {
+    /// <summary>
+    /// 复用的数据库客户端（全应用共用一个 <see cref="SqlSugarScope"/>）。
+    /// </summary>
     private readonly SqlSugarScope _db;
 
+    /// <summary>
+    /// 构造指定实体的 CRUD 入口。
+    /// </summary>
+    /// <param name="db">已初始化的数据库客户端。</param>
     public AppTable(SqlSugarScope db)
     {
         _db = db;
@@ -99,9 +104,11 @@ internal sealed class AppTable<T> : IAppTable
     public Type EntityType => typeof(T);
 
     /// <inheritdoc />
+    /// <returns>整表实体列表（装箱为 <see cref="object"/>）；空表时返回空列表而非 <c>null</c>。</returns>
     public object ListAll() => _db.Queryable<T>().ToList();
 
     /// <inheritdoc />
+    /// <returns>新行的自增主键；<paramref name="json"/> 反序列化为 <c>null</c> 时返回 0（不落库）。</returns>
     /// <remarks>
     /// 与 <see cref="Update"/> 相反，插入是「全集」语义：SqlSugar 会写入全部映射列，
     /// 因此调用方<b>必须</b>提供远程库中 <c>NOT NULL</c> 且无 DB 默认值的列
@@ -115,6 +122,7 @@ internal sealed class AppTable<T> : IAppTable
     }
 
     /// <inheritdoc />
+    /// <returns>受影响行数（即实际写入的行数）；空数组或反序列化失败返回 0。</returns>
     public int InsertMany(string json)
     {
         List<T>? list = BridgeJson.Deserialize<List<T>>(json);
@@ -122,6 +130,7 @@ internal sealed class AppTable<T> : IAppTable
     }
 
     /// <inheritdoc />
+    /// <returns>受影响行数；JSON 为 <c>null</c>、主键为 0、JSON 未提供任何可更新列或目标行不存在时均返回 0。</returns>
     /// <remarks>
     /// <para>
     /// <b>PATCH 语义</b>：只更新 JSON 里<b>真正出现</b>的列，未出现的列保持库中原值。
@@ -168,9 +177,8 @@ internal sealed class AppTable<T> : IAppTable
     /// <summary>
     /// 读出 JSON 对象里出现过的属性名（大小写不敏感，用于界定「要改哪些列」）。
     /// </summary>
-    /// <param name="json">
-    /// 实体 JSON（camelCase）。
-    /// </param>
+    /// <param name="json">实体 JSON（camelCase）。</param>
+    /// <returns>JSON 顶层出现过的属性名集合（大小写不敏感）；非对象 JSON 返回空集合。</returns>
     private static HashSet<string> ReadProvidedKeys(string json)
     {
         HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
@@ -184,9 +192,11 @@ internal sealed class AppTable<T> : IAppTable
     }
 
     /// <inheritdoc />
+    /// <returns>受影响行数；主键不存在时返回 0，不抛异常。</returns>
     public int Delete(int id) => _db.Deleteable<T>().In(id).ExecuteCommand();
 
     /// <inheritdoc />
+    /// <returns>受影响行数；<paramref name="ids"/> 为空数组时直接返回 0，不发 SQL。</returns>
     public int DeleteMany(int[] ids) =>
         ids.Length == 0 ? 0 : _db.Deleteable<T>().In(ids).ExecuteCommand();
 }

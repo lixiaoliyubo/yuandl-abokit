@@ -1,3 +1,10 @@
+<!--
+  工具：IIS 管理（菜单：系统管理）
+  路由：/management/iis
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * IIS 站点 / 应用池管理（B-10，hostOnly）。
@@ -61,7 +68,7 @@ async function load(): Promise<void> {
   }
 }
 
-// ---- 站点操作 ----
+// 站点操作
 
 /** 站点行操作：启动 / 停止。 */
 function siteActions(row: IisSiteDto): RowActionItem[] {
@@ -97,7 +104,7 @@ async function onSiteCommand(command: string, row: IisSiteDto): Promise<void> {
   }
 }
 
-// ---- 应用池操作 ----
+// 应用池操作
 
 /** 应用池行操作：启动 / 停止 / 回收。 */
 function poolActions(row: IisAppPoolDto): RowActionItem[] {

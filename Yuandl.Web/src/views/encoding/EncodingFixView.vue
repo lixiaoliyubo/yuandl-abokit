@@ -1,3 +1,9 @@
+<!--
+  工具：编码识别与修复（菜单：编码与加密）
+  路由：/encoding/fix
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -30,7 +36,6 @@ defineOptions({ name: "encoding-fix" });
 
 /**
  * 编码识别与乱码修复
- * ----------------------------------------------------------------------------
  * 五个能力：
  *   1. **乱码修复** —— 粘贴乱码，自动给出「按什么编码还原」的候选列表，择优一键应用；
  *   2. **编码互转** —— 指定源编码与目标编码，做一次真正的转码（UTF-8 ↔ GBK ↔ Big5 …）；
@@ -96,9 +101,7 @@ async function copyText(text: string, label: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 1：乱码修复                                                              */
-/* -------------------------------------------------------------------------- */
 
 const source = ref('')
 const appliedText = ref('')
@@ -137,9 +140,7 @@ function clearRepair(): void {
   error.value = ''
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 2：编码互转                                                              */
-/* -------------------------------------------------------------------------- */
 
 const convertInput = ref('')
 const toEncoding = ref('gbk')
@@ -159,9 +160,7 @@ const convertResult = computed(() => {
   }
 })
 
-/* -------------------------------------------------------------------------- */
 /* Tab 3：BOM                                                                   */
-/* -------------------------------------------------------------------------- */
 
 const bomText = ref('')
 const bomInfo = computed(() => detectBomFromText(bomText.value))
@@ -189,9 +188,7 @@ function insertBom(): void {
   ElMessage.success(t('pages.encodingFix.addedBom'))
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 4：字节透视                                                              */
-/* -------------------------------------------------------------------------- */
 
 const hexInput = ref('')
 const hexEncoding = ref('utf-8')
@@ -205,9 +202,7 @@ const hexDump = computed(() => toHexDump(hexBytes.value, 2048))
 
 const guess = computed(() => (hexBytes.value.length ? guessEncoding(hexBytes.value) : []))
 
-/* -------------------------------------------------------------------------- */
 /* Tab 5：换行符统一                                                            */
-/* -------------------------------------------------------------------------- */
 
 const leText = ref('')
 const leTarget = ref<LineEndingKind>('crlf')
@@ -274,9 +269,7 @@ function loadLineEndingDemo(): void {
   leText.value = 'first\r\nsecond\nthird\r\nfourth\rfifth'
 }
 
-/* -------------------------------------------------------------------------- */
 /* 拖入                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function onDropLoad(content: string): void {
   source.value = content

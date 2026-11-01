@@ -1,3 +1,9 @@
+<!--
+  工具：CSS 单位换算（菜单：转换器）
+  路由：/converters/css-units
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * CSS 单位换算（#57）—— 纯前端，换算逻辑全在 `utils/cssUnits.ts`。

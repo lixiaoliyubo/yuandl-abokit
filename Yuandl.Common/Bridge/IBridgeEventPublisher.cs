@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Common/Bridge/IBridgeEventPublisher.cs
+// 【性质】通用工具库（宿主与 Services 共用，无前端直连）
 namespace Yuandl.Common.Bridge;
 
 /// <summary>
@@ -19,11 +21,7 @@ public interface IBridgeEventPublisher
     /// <summary>
     /// 推送一条消息给前端。
     /// </summary>
-    /// <param name="name">
-    /// 消息名（取值见 <see cref="HostMessageNames"/>）。
-    /// </param>
-    /// <param name="payload">
-    /// 负载对象（匿名对象即可，序列化方式由宿主决定）。
-    /// </param>
+    /// <param name="name">消息名（取值见 <see cref="HostMessageNames"/>）。</param>
+    /// <param name="payload">负载对象（匿名对象即可，序列化方式由宿主决定）。</param>
     void Publish(string name, object? payload = null);
 }

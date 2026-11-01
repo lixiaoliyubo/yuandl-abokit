@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/AopConfig.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using SqlSugar;
 using Yuandl.Common.Helper;
 
@@ -18,9 +20,7 @@ public class AopConfig
     /// <summary>
     /// 为 SqlSugar 客户端挂上 AOP 处理链。
     /// </summary>
-    /// <param name="db">
-    /// 要配置的 SqlSugar 客户端。
-    /// </param>
+    /// <param name="db">要配置的 SqlSugar 客户端。</param>
     public static void SetDbAop(SqlSugarClient db)
     {
         db.Aop.OnLogExecuted = (sql, pars) =>//SQL执行完
@@ -128,6 +128,12 @@ public class AopConfig
         };
     }
 
+    /// <summary>
+    /// 把 SqlSugar 参数化 SQL 还原成可读文本（字符串与日期值加单引号）。
+    /// </summary>
+    /// <param name="sql">参数化 SQL 模板。</param>
+    /// <param name="pars">参数集合；为 <c>null</c> 时原样返回。</param>
+    /// <returns>替换过参数值的 SQL 文本，仅用于日志展示。</returns>
     private static string GetSqlString(string sql, SugarParameter[] pars)
     {
         if (pars != null)

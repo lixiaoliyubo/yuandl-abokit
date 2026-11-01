@@ -1,6 +1,5 @@
 /**
  * 磁盘空间的树图算法（纯函数，不碰 DOM）
- * ----------------------------------------------------------------------------
  * 为什么不引 d3 / echarts-treemap：
  *   1. 只要「squarified treemap」一种布局，d3-hierarchy 的其余能力全是负担；
  *   2. 树图要跟主题色（`var(--el-*)`）联动、要能高亮/下钻，自己画反而更短。
@@ -14,9 +13,13 @@
 export interface TreemapRect {
   /** 对应输入项下标 */
   index: number
+  /** 矩形左上角 x（容器逻辑坐标，像素） */
   x: number
+  /** 矩形左上角 y（容器逻辑坐标，像素） */
   y: number
+  /** 矩形宽度（像素） */
   width: number
+  /** 矩形高度（像素） */
   height: number
 }
 

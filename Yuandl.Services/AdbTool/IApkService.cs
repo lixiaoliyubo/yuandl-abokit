@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/AdbTool/IApkService.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Collections.ObjectModel;
 using Yuandl.Entity.VMModel;
 
@@ -11,15 +13,9 @@ public interface IApkService
     /// <summary>
     /// 获取APK文件的详细信息
     /// </summary>
-    /// <param name="packageName">
-    /// 应用包名
-    /// </param>
-    /// <param name="deviceId">
-    /// 设备ID
-    /// </param>
-    /// <returns>
-    /// APK信息对象，如果解析失败则返回null
-    /// </returns>
+    /// <param name="packageName">应用包名</param>
+    /// <param name="deviceId">设备ID</param>
+    /// <returns>APK信息对象，如果解析失败则返回null</returns>
     Task<ApkInfo?> GetApkInfo(string deviceId, string packageName);
 
     /// <summary>

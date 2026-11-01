@@ -18,7 +18,7 @@ import type { PageCatalog } from '../catalog-types/types'
 export type { PageCatalog }
 export type { PageMessages } from '../catalog-types/types'
 
-// ---- 各页面的词条（每个页面一个文件）----
+// 各页面的词条（每个页面一个文件）
 //
 // 🔴 用 `import.meta.glob` **自动发现**，不手工登记 ——
 //    手工登记的话，每迁一个页面就要改这个文件，

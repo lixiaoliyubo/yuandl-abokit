@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/SyncEventArgs.cs
+// 【前端入口】经宿主桥接 NativeBridge.DatabaseSync 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using Yuandl.Entity.Enums.DatabaseSync;
 
 namespace Yuandl.Services.DatabaseSync;

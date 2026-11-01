@@ -1,5 +1,11 @@
-<script setup lang="ts">
+<!--
+  工具：本文批量替换（菜单：字符串与文本）
+  路由：/string/text-replace
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge、@/api/messages
+-->
 
+<script setup lang="ts">
 
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent, formatHostError } from '@/api/bridge'
@@ -11,7 +17,6 @@ defineOptions({ name: "string-text-replace" });
 
 /**
  * 本文批量替换
- * ----------------------------------------------------------------------------
  *
  * 核心的文件遍历 / 过滤 / 匹配 / 替换 / 备份 / 恢复都在 **C# 侧**（`file.TextReplaceStart`）
  * 异步执行，进度经消息通道 `textreplace.progress` 回推、完成经 `textreplace.done` 回推 ——

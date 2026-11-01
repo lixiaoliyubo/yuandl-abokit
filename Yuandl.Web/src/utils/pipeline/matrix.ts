@@ -1,6 +1,5 @@
 /**
  * 构建矩阵：OS × 架构 → 具体的构建目标。
- * ---------------------------------------------------------------------------
  * 三个平台对矩阵的支持差别很大，这里只负责**展开与命名**，怎么落地由 emitter 决定：
  * - GitHub Actions：原生 `strategy.matrix.include`，一个 job 定义跑遍全部组合；
  * - GitLab CI：没有 include 式矩阵，展开成多个显式 job（`build:win-x64`）；
@@ -14,6 +13,7 @@ import type { BuildArch, BuildOs, BuildTarget } from './types'
 
 /** 单个 OS 的元信息 */
 export interface OsMeta {
+  /** 平台标识（与 emitter 的 `BuildOs` 分支一一对应） */
   id: BuildOs
   /** 显示名（不翻译：Linux / Windows / macOS） */
   label: string

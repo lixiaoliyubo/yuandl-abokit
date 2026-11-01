@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Home/LegacyPageCatalog.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using Yuandl.Entity.Enums;
 
 namespace Yuandl.Services.Desktop.Home;
@@ -5,15 +7,9 @@ namespace Yuandl.Services.Desktop.Home;
 /// <summary>
 /// 旧页面的**元数据**（图标 / 所属组）—— 页头「加入收藏」写库时要用。
 /// </summary>
-/// <param name="Name">
-/// 旧页面类名（<c>NavigationCard.Name</c>，也是收藏键）。
-/// </param>
-/// <param name="Icon">
-/// 旧 <c>[GalleryPage]</c> 的图标名（Fluent，如 <c>Bug24</c>）。
-/// </param>
-/// <param name="ToolType">
-/// 所属工具组。
-/// </param>
+/// <param name="Name">旧页面类名（<c>NavigationCard.Name</c>，也是收藏键）。</param>
+/// <param name="Icon">旧 <c>[GalleryPage]</c> 的图标名（Fluent，如 <c>Bug24</c>）。</param>
+/// <param name="ToolType">所属工具组。</param>
 /// <remarks>
 /// 🔴 <b>标题与描述已移出本表</b>：界面文案 100% 归前端词条
 /// （标题 <c>pages.routeTitles.&lt;key&gt;</c>、描述 <c>pages.homeCardDesc.&lt;key&gt;</c>），
@@ -52,7 +48,7 @@ internal static class LegacyPageCatalog
     /// </summary>
     private static readonly Dictionary<string, LegacyPageMeta> Pages = new(StringComparer.Ordinal)
     {
-        // ---- Encoding（8）----
+        // Encoding（8）
         ["Base64Page"] = new("Base64Page", "ImageAltText24", PageToolEnum.Encoding),
         ["UrlEncoderDecoderPage"] = new("UrlEncoderDecoderPage", "Link24", PageToolEnum.Encoding),
         ["HtmlEncoderDecoderPage"] = new("HtmlEncoderDecoderPage", "DocumentEndnote24", PageToolEnum.Encoding),
@@ -62,27 +58,27 @@ internal static class LegacyPageCatalog
         ["CertificatePage"] = new("CertificatePage", "Certificate24", PageToolEnum.Encoding),
         ["QRCodePage"] = new("QRCodePage", "QrCode24", PageToolEnum.Encoding),
 
-        // ---- String（5）----
+        // String（5）
         ["StringUtilitiesToolPage"] = new("StringUtilitiesToolPage", "TextClearFormatting24", PageToolEnum.String),
         ["RegexMatchPage"] = new("RegexMatchPage", "BracesCheckmark16", PageToolEnum.String),
         ["TextReplacePage"] = new("TextReplacePage", "TextTTag16", PageToolEnum.String),
         ["StringEscapePage"] = new("StringEscapePage", "TextTTag16", PageToolEnum.String),
         ["TextToSpeechPage"] = new("TextToSpeechPage", "DocumentEndnote24", PageToolEnum.String),
 
-        // ---- DataFormat（4）----
+        // DataFormat（4）
         ["JsonFormatPage"] = new("JsonFormatPage", "Braces28", PageToolEnum.DataFormat),
         ["XmlFormatPage"] = new("XmlFormatPage", "DocumentEndnote24", PageToolEnum.DataFormat),
         ["SqlFormatPage"] = new("SqlFormatPage", "TaskListSquareLtr24", PageToolEnum.DataFormat),
         ["CssFormatPage"] = new("CssFormatPage", "DocumentCss24", PageToolEnum.DataFormat),
 
-        // ---- Converters（5）----
+        // Converters（5）
         ["NumberBaseConverterPage"] = new("NumberBaseConverterPage", "NumberSymbolSquare24", PageToolEnum.Converters),
         ["JsonToCSharpPage"] = new("JsonToCSharpPage", "CodeCs16", PageToolEnum.Converters),
         ["JsonYamlPage"] = new("JsonYamlPage", "DocumentTextLink24", PageToolEnum.Converters),
         ["IcoConverterPage"] = new("IcoConverterPage", "Icons24", PageToolEnum.Converters),
         ["FFConverterPage"] = new("FFConverterPage", "LearningApp24", PageToolEnum.Converters),
 
-        // ---- Utility（8）----
+        // Utility（8）
         ["UUIDGeneratorPage"] = new("UUIDGeneratorPage", "Likert24", PageToolEnum.Utility),
         ["PasswordGeneratorPage"] = new("PasswordGeneratorPage", "Password24", PageToolEnum.Utility),
         ["HashGeneratorPage"] = new("HashGeneratorPage", "Fingerprint24", PageToolEnum.Utility),
@@ -92,7 +88,7 @@ internal static class LegacyPageCatalog
         ["AndroidKeytoolPage"] = new("AndroidKeytoolPage", "Certificate24", PageToolEnum.Utility),
         ["AdbToolPage"] = new("AdbToolPage", "Bug24", PageToolEnum.Utility),
 
-        // ---- Debugging（12，其中 DotNetInstall 无路由落点）----
+        // Debugging（12，其中 DotNetInstall 无路由落点）
         ["ApiClientPage"] = new("ApiClientPage", "Pin24", PageToolEnum.Debugging),
         ["PingPage"] = new("PingPage", "Pin24", PageToolEnum.Debugging),
         ["ColorPage"] = new("ColorPage", "Color24", PageToolEnum.Debugging),
@@ -106,7 +102,7 @@ internal static class LegacyPageCatalog
         ["FrontEnvDevPage"] = new("FrontEnvDevPage", "DeveloperBoard20", PageToolEnum.Debugging),
         ["DotNetInstallPage"] = new("DotNetInstallPage", "SearchSettings20", PageToolEnum.Debugging),
 
-        // ---- Management（13，其中 MouseKey / VideoManage 无路由落点）----
+        // Management（13，其中 MouseKey / VideoManage 无路由落点）
         ["SystemToolPage"] = new("SystemToolPage", "System24", PageToolEnum.Management),
         ["ChatPage"] = new("ChatPage", "Bot24", PageToolEnum.Management),
         ["WinStartupPage"] = new("WinStartupPage", "Classification24", PageToolEnum.Management),
@@ -121,14 +117,14 @@ internal static class LegacyPageCatalog
         ["MouseKeyPage"] = new("MouseKeyPage", "KeyboardMouse16", PageToolEnum.Management),
         ["VideoManagePage"] = new("VideoManagePage", "VideoClipMultiple20", PageToolEnum.Management),
 
-        // ---- Mediaing（5，其中 VideoCrop 无路由落点）----
+        // Mediaing（5，其中 VideoCrop 无路由落点）
         ["GifGatherPage"] = new("GifGatherPage", "Gif24", PageToolEnum.Mediaing),
         ["MusicPage"] = new("MusicPage", "MusicNote2Play20", PageToolEnum.Mediaing),
         ["ScreenCutPage"] = new("ScreenCutPage", "ScanCamera24", PageToolEnum.Mediaing),
         ["RecorderPage"] = new("RecorderPage", "CameraDome24", PageToolEnum.Mediaing),
         ["VideoCropPage"] = new("VideoCropPage", "VideoSwitch24", PageToolEnum.Mediaing),
 
-        // ---- Node（2）----
+        // Node（2）
         ["HomePage"] = new("HomePage", "Home24", PageToolEnum.Node),
         ["SettingsPage"] = new("SettingsPage", "Settings24", PageToolEnum.Node),
     };
@@ -136,6 +132,8 @@ internal static class LegacyPageCatalog
     /// <summary>
     /// 按旧页面类名取元数据。
     /// </summary>
+    /// <param name="legacyPageName">旧页面类名，允许前后空白；为 <c>null</c>/空白时直接返回 <c>null</c>。</param>
+    /// <returns>命中的元数据；未收录该页面时返回 <c>null</c>。</returns>
     public static LegacyPageMeta? Find(string? legacyPageName)
     {
         if (string.IsNullOrWhiteSpace(legacyPageName))

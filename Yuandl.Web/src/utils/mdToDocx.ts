@@ -33,11 +33,17 @@ export interface MdDocxOptions {
 
 /** 文档结构统计（页面右侧展示） */
 export interface MdDocStats {
+  /** 标题块数量（1~6 级合计） */
   headings: number
+  /** 段落块数量 */
   paragraphs: number
+  /** 列表项总条数（不是列表块数） */
   listItems: number
+  /** 代码块数量 */
   codeBlocks: number
+  /** 表格数量 */
   tables: number
+  /** 引用块数量 */
   quotes: number
 }
 

@@ -1,6 +1,5 @@
 /**
  * XML ↔ JSON 互转
- * ----------------------------------------------------------------------------
  * 用 `fast-xml-parser`（双向，纯 JS，无 DOM 依赖 —— 在 WebView2 里比 DOMParser 更快且
  * 不吃命名空间地雷）。
  *
@@ -72,6 +71,7 @@ export const DEFAULT_JSON_TO_XML: JsonToXmlOptions = {
 
 /** 转换结果 */
 export interface ConvertResult {
+  /** 转换后的文本（已按选项缩进） */
   output: string
   /** 警告（不阻断，但要显示给用户） */
   warnings: string[]

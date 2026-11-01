@@ -1,3 +1,10 @@
+<!--
+  工具：图片拼接（菜单：多媒体）
+  路由：/mediaing/image-splice
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file
+-->
+
 <script setup lang="ts">
 
 /**
@@ -17,11 +24,17 @@ const { t } = useI18n()
 type Layout = 'vertical' | 'horizontal' | 'grid'
 
 interface Item {
+  /** 本地自增序号，列表 key 与排序定位用 */
   key: number
+  /** 原文件名，列表中展示 */
   name: string
+  /** 已解码的图片对象，绘制时直接 drawImage */
   img: HTMLImageElement
+  /** 源文件 objectURL（移除/卸载时需 revoke） */
   url: string
+  /** 原图宽度（像素），用于等比换算 */
   w: number
+  /** 原图高度（像素），用于等比换算 */
   h: number
 }
 let seed = 1

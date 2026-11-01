@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Chat/ChatWireModels.cs
+// 【前端入口】经宿主桥接 NativeBridge.Ai、FileBridge、HostEventHub、NativeBridge 暴露 —— 前端 hostApi.native.*、hostApi.file.*（Yuandl.Web/src/api/host.ts）
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -414,10 +416,6 @@ public sealed class ChatSendInput
 /// <summary>
 /// 某个 AI 平台的接入点（基地址 + 令牌）。
 /// </summary>
-/// <param name="BaseUrl">
-/// 以 <c>/</c> 结尾的基地址，如 <c>https://api.deepseek.com/v1/</c>。
-/// </param>
-/// <param name="ApiKey">
-/// API Key；为空表示该平台不带 <c>Authorization</c> 头（DeepSeek 即如此）。
-/// </param>
+/// <param name="BaseUrl">以 <c>/</c> 结尾的基地址，如 <c>https://api.deepseek.com/v1/</c>。</param>
+/// <param name="ApiKey">API Key；为空表示该平台不带 <c>Authorization</c> 头（DeepSeek 即如此）。</param>
 public sealed record ChatAiTarget(string BaseUrl, string ApiKey);

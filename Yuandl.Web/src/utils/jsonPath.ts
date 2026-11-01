@@ -1,6 +1,5 @@
 /**
  * JSONPath 查询
- * ----------------------------------------------------------------------------
  * 包 `jsonpath-plus`（浏览器安全的纯 JS 实现，无 Node 依赖）。
  *
  * ## 为什么还要这层包装
@@ -120,6 +119,7 @@ export function valueKind(value: unknown): string {
  *    显示文案由调用方按当前语言翻译，见 `src/locales/pages/jsonPath.ts`。
  */
 export interface JsonPathSample {
+  /** 示例表达式，点击后直接填入查询框 */
   expression: string
   /** 按钮文案词条 key */
   labelKey: string

@@ -1,3 +1,10 @@
+<!--
+  工具：Bundle 体积分析（菜单：文件工具）
+  路由：/management/bundle-analyzer
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native
+-->
+
 <script setup lang="ts">
 /**
  * Bundle 体积分析器（#26）。
@@ -21,7 +28,7 @@ const { t } = useI18n()
 
 const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 
-/* ---- 数据 ---- */
+/* 数据 */
 const analyzing = ref(false)
 /** 停止中：已点停止、宿主还没在下一个检查点真正打断 */
 const stopping = ref(false)
@@ -35,7 +42,8 @@ const entries = ref<BundleFileEntryDto[]>([])
 const dropActive = ref(false)
 const sourceLabel = ref('')
 
-/* ---- 视图 ---- */
+/* 视图 */
+/** 分组维度：`ext` 按文件扩展名分组、`dir` 按顶层目录分组 */
 type GroupMode = 'ext' | 'dir'
 const groupMode = ref<GroupMode>('dir')
 
@@ -44,8 +52,11 @@ const TREE_H = 380
 
 /** 分组结果（树图 + 列表共用） */
 interface GroupItem {
+  /** 分组键：`ext` 模式下是扩展名（无扩展名为 `(none)`），`dir` 模式下是顶层目录名 */
   key: string
+  /** 该组内所有文件的字节数之和 */
   bytes: number
+  /** 该组包含的文件数 */
   count: number
 }
 
@@ -104,7 +115,7 @@ const fileList = computed(() =>
   [...entries.value].sort((a, b) => b.size - a.size).slice(0, 300),
 )
 
-/* ---- 动作 ---- */
+/* 动作 */
 
 async function pickFolder(): Promise<void> {
   try {

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/GlobalKeyboardHook.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
@@ -38,13 +40,20 @@ internal sealed class GlobalKeyboardHook : IDisposable
     /// </summary>
     private readonly LowLevelKeyboardProc _proc;
 
+    /// <summary>
+    /// 已安装钩子的句柄；<see cref="IntPtr.Zero"/> 表示未安装。
+    /// </summary>
     private IntPtr _handle;
 
+    /// <summary>
+    /// 创建钩子对象（此时尚未安装，需另调 <see cref="Start"/>）。
+    /// </summary>
     public GlobalKeyboardHook() => _proc = HookProc;
 
     /// <summary>
     /// 钩子是否已安装。
     /// </summary>
+    /// <value>已安装返回 <c>true</c>；未安装或已 <see cref="Stop"/> 返回 <c>false</c>。</value>
     public bool IsActive => _handle != IntPtr.Zero;
 
     /// <summary>
@@ -87,6 +96,13 @@ internal sealed class GlobalKeyboardHook : IDisposable
         _handle = IntPtr.Zero;
     }
 
+    /// <summary>
+    /// 钩子回调：解析按键消息并触发 <see cref="KeyEvent"/>，随后无条件放行。
+    /// </summary>
+    /// <param name="nCode">钩子码；小于 0 表示必须直接转交下一钩子。</param>
+    /// <param name="wParam">消息类型（按下 / 抬起，含 Sys 变体）。</param>
+    /// <param name="lParam">指向 <c>KBDLLHOOKSTRUCT</c> 的指针。</param>
+    /// <returns><c>CallNextHookEx</c> 的返回值（系统要求原样返回）。</returns>
     private IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam)
     {
         if (nCode >= 0)
@@ -117,5 +133,8 @@ internal sealed class GlobalKeyboardHook : IDisposable
         return NativeMethods.CallNextHookEx(_handle, nCode, wParam, lParam);
     }
 
+    /// <summary>
+    /// 释放资源：等同 <see cref="Stop"/>（未安装时是空操作）。
+    /// </summary>
     public void Dispose() => Stop();
 }

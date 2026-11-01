@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Ai/AiToolPrompts.cs
+// 【前端入口】经宿主桥接 NativeBridge.Ai 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Services.Ai;
 
 /// <summary>
@@ -9,19 +11,29 @@ namespace Yuandl.Services.Ai;
 /// </remarks>
 public enum AiToolKind
 {
-    /// <summary>代码审查。</summary>
+    /// <summary>
+    /// 代码审查。
+    /// </summary>
     CodeReview,
 
-    /// <summary>正则生成。</summary>
+    /// <summary>
+    /// 正则生成。
+    /// </summary>
     Regex,
 
-    /// <summary>报错诊断。</summary>
+    /// <summary>
+    /// 报错诊断。
+    /// </summary>
     Diagnose,
 
-    /// <summary>SQL 优化。</summary>
+    /// <summary>
+    /// SQL 优化。
+    /// </summary>
     SqlOptimize,
 
-    /// <summary>代码解释 / 注释生成。</summary>
+    /// <summary>
+    /// 代码解释 / 注释生成。
+    /// </summary>
     Explain,
 }
 
@@ -170,13 +182,9 @@ public static class AiToolPrompts
     /// <summary>
     /// 解析工具名（前端传来的是字符串）。
     /// </summary>
-    /// <param name="name">
-    /// 工具名，取 <c>codeReview</c> / <c>regex</c> / <c>diagnose</c> / <c>sqlOptimize</c> / <c>explain</c>；
-    /// 大小写不敏感。
-    /// </param>
-    /// <param name="kind">
-    /// 解析结果（失败时为 <see cref="AiToolKind.CodeReview"/>，调用方必须判返回值）。
-    /// </param>
+    /// <param name="name">工具名，取 <c>codeReview</c> / <c>regex</c> / <c>diagnose</c> / <c>sqlOptimize</c> / <c>explain</c>；大小写不敏感。</param>
+    /// <param name="kind">解析结果（失败时为 <see cref="AiToolKind.CodeReview"/>，调用方必须判返回值）。</param>
+    /// <returns>名称非空且能匹配到某个工具时为 <c>true</c>；否则 <c>false</c>。</returns>
     public static bool TryParse(string? name, out AiToolKind kind)
     {
         switch (name?.Trim().ToLowerInvariant())
@@ -205,9 +213,8 @@ public static class AiToolPrompts
     /// <summary>
     /// 取某个工具的系统提示词（共用规则 + 专属规则）。
     /// </summary>
-    /// <param name="kind">
-    /// 工具种类。
-    /// </param>
+    /// <param name="kind">工具种类。</param>
+    /// <returns>可直接作为 <c>system</c> 消息的正文字符串（共用规则 + 该工具的专属规则）。</returns>
     public static string System(AiToolKind kind)
     {
         string rules = kind switch
@@ -229,21 +236,12 @@ public static class AiToolPrompts
     /// 各段按"标签 + 代码围栏"拼：模型对围栏内的内容不会当指令执行，
     /// 也便于它在回答里精确引用行号。空段直接跳过，不留空标题。
     /// </remarks>
-    /// <param name="kind">
-    /// 工具种类。
-    /// </param>
-    /// <param name="text">
-    /// 主输入（代码 / 异常栈 / SQL / 需求描述）。
-    /// </param>
-    /// <param name="context">
-    /// 附加上下文（相关代码、日志、建表语句），可空。
-    /// </param>
-    /// <param name="language">
-    /// 代码语言（仅代码审查 / 代码解释使用），可空。
-    /// </param>
-    /// <param name="followUp">
-    /// 追问文本（仅报错诊断的多轮追问使用），可空。
-    /// </param>
+    /// <param name="kind">工具种类。</param>
+    /// <param name="text">主输入（代码 / 异常栈 / SQL / 需求描述）。</param>
+    /// <param name="context">附加上下文（相关代码、日志、建表语句），可空。</param>
+    /// <param name="language">代码语言（仅代码审查 / 代码解释使用），可空。</param>
+    /// <param name="followUp">追问文本（仅报错诊断的多轮追问使用），可空。</param>
+    /// <returns>拼好的 <c>user</c> 消息正文，各段以代码围栏包裹，空的可选段已省略。</returns>
     public static string BuildUser(
         AiToolKind kind,
         string text,
@@ -287,9 +285,8 @@ public static class AiToolPrompts
     /// <summary>
     /// 取附加上下文段的标题（不同工具叫法不同，避免模型把日志当代码）。
     /// </summary>
-    /// <param name="kind">
-    /// 工具种类。
-    /// </param>
+    /// <param name="kind">工具种类。</param>
+    /// <returns>该工具附加上下文段的标题，含中文方括号。</returns>
     private static string ContextLabel(AiToolKind kind) => kind switch
     {
         AiToolKind.CodeReview => "【相关上下文】",

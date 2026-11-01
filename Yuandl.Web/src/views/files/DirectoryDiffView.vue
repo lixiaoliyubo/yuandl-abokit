@@ -1,3 +1,10 @@
+<!--
+  工具：目录对比（菜单：文件工具）
+  路由：/management/directory-diff
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
 
@@ -9,7 +16,6 @@ defineOptions({ name: "management-directory-diff" });
 
 /**
  * 文件 / 目录对比（Diff）
- * ----------------------------------------------------------------------------
  * 与「文本对比」页的分工：那个比**两段文本**，本页比**两棵目录树**。
  *
  * 为什么必须在宿主（`native.DirCompare`）：
@@ -90,9 +96,7 @@ const canCompare = computed(
     !loading.value,
 );
 
-/* -------------------------------------------------------------------------- */
 /* 路径选择                                                                     */
-/* -------------------------------------------------------------------------- */
 
 async function pickFolder(side: "left" | "right"): Promise<void> {
   if (!fileBridgeAvailable.value) {
@@ -156,9 +160,7 @@ function swapSides(): void {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 对比                                                                         */
-/* -------------------------------------------------------------------------- */
 
 async function runCompare(): Promise<void> {
   if (!nativeBridgeAvailable.value) {
@@ -249,9 +251,7 @@ function reset(): void {
   keyword.value = "";
 }
 
-/* -------------------------------------------------------------------------- */
 /* 展示辅助                                                                     */
-/* -------------------------------------------------------------------------- */
 
 const KIND_META: Record<
   DirDiffItem["kind"],

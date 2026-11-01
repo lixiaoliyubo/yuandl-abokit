@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Recorder/RecorderOverlaySession.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows;
 using System.Windows.Threading;
 using Yuandl.Platform.Interop;
@@ -117,12 +119,8 @@ internal sealed class RecorderOverlaySession
     /// <summary>
     /// 开始一次会话：最小化宿主 → 等 200ms → 每屏弹覆盖层。
     /// </summary>
-    /// <param name="options">
-    /// 25 项录制配置。
-    /// </param>
-    /// <param name="setHostWindowMinimized">
-    /// 最小化 / 还原**发起本次会话**的宿主窗口（应用级单例没法自己知道是哪个窗口）。
-    /// </param>
+    /// <param name="options">25 项录制配置。</param>
+    /// <param name="setHostWindowMinimized">最小化 / 还原**发起本次会话**的宿主窗口（应用级单例没法自己知道是哪个窗口）。</param>
     /// <remarks>
     /// 必须在 UI 线程调用。
     /// </remarks>
@@ -179,6 +177,8 @@ internal sealed class RecorderOverlaySession
     /// 那些是**主屏**的 DIP 尺寸，多屏下会把所有覆盖层摞在主屏上。
     /// 这里用既有的 <see cref="MonitorLayout.GetAll"/>（<c>EnumDisplayMonitors</c> 包装）拿真实物理矩形。
     /// </remarks>
+    /// <param name="displayIndex">显示器序号（<see cref="RecorderDevices.Displays"/> 的 <c>Index</c>）。</param>
+    /// <returns>该显示器的物理矩形（虚拟桌面坐标，单位像素）；序号越界时退化为主屏 DIP 尺寸。</returns>
     private static Rect DisplayPhysicalBounds(int displayIndex)
     {
         IReadOnlyList<ScreenRect> bounds = MonitorLayout.GetAll();
@@ -191,6 +191,11 @@ internal sealed class RecorderOverlaySession
         return new Rect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
     }
 
+    /// <summary>
+    /// 为一个显示器创建选区覆盖层并挂上交互事件。
+    /// </summary>
+    /// <param name="display">该覆盖层对应的显示器（用其 <c>Index</c> 作为屏号）。</param>
+    /// <param name="physicalBounds">覆盖层要铺满的物理矩形（虚拟桌面坐标，单位像素）。</param>
     private void CreateOverlay(RecordingDisplay display, Rect physicalBounds)
     {
         var overlay = new RecorderOverlayWindow
@@ -210,6 +215,10 @@ internal sealed class RecorderOverlaySession
         _overlays.Add(overlay);
     }
 
+    /// <summary>
+    /// 某块屏开始拖拽：工具条只留在该屏，其余屏收起。
+    /// </summary>
+    /// <param name="screenIndex">发起拖拽的屏号（首个拖拽者赢）。</param>
     private void OnOwnershipTaken(int screenIndex)
     {
         _displayIndex = screenIndex;
@@ -221,6 +230,11 @@ internal sealed class RecorderOverlaySession
         }
     }
 
+    /// <summary>
+    /// 覆盖层请求开始录制：收掉遮罩、按选区启动引擎；选区为空或参数缺失时不动作。
+    /// </summary>
+    /// <param name="screenIndex">选区所在屏号（回推前端用）。</param>
+    /// <param name="physicalRegion">选中的物理像素区域；宽或高不足 1 时忽略本次请求。</param>
     private void OnStartRequested(int screenIndex, Rect physicalRegion)
     {
         if (_options is null || physicalRegion.IsEmpty
@@ -254,6 +268,11 @@ internal sealed class RecorderOverlaySession
         Finish(RecorderResult.CanceledResult(_region, _displayIndex));
     }
 
+    /// <summary>
+    /// 引擎阶段变化：同步到会话与各覆盖层并广播状态（已在 UI 线程）。
+    /// </summary>
+    /// <param name="phase">引擎上报的新阶段。</param>
+    /// <param name="message">引擎附带的说明文本，只记日志（界面文案归前端词条）。</param>
     private void OnEnginePhaseChanged(RecorderPhase phase, string message)
     {
         // 引擎阶段回推在 UI 线程（RecorderSession 已投递），这里只做映射与广播
@@ -261,6 +280,10 @@ internal sealed class RecorderOverlaySession
         AppLog.Info($"[录屏] {phase}：{message}");
     }
 
+    /// <summary>
+    /// 设置会话阶段：写回属性、下发给各覆盖层并广播状态。
+    /// </summary>
+    /// <param name="phase">要切换到的新阶段。</param>
     private void SetPhase(RecorderPhase phase)
     {
         Phase = phase;
@@ -308,9 +331,7 @@ internal sealed class RecorderOverlaySession
         _overlays.Clear();
     }
 
-    // ---------------------------------------------------------------------
     // 会话控制（桥接层按 action 分派到这里；全部须在 UI 线程调用）
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 暂停录制（选区阶段调用无效果）。
@@ -352,8 +373,13 @@ internal sealed class RecorderOverlaySession
     /// <summary>
     /// 会话收尾回调（由桥接层挂上引擎事件后转到这里）。
     /// </summary>
+    /// <param name="result">引擎收尾结果：输出文件路径、是否取消、失败原因、选区与屏号。</param>
     internal void NotifyEngineFinished(RecorderResult result) => Finish(result);
 
+    /// <summary>
+    /// 会话收尾（幂等）：收覆盖层、还原主窗、回到空闲阶段并广播终态。
+    /// </summary>
+    /// <param name="result">要回推前端的终态结果。</param>
     private void Finish(RecorderResult result)
     {
         if (_finished)
@@ -382,27 +408,13 @@ internal sealed class RecorderOverlaySession
 /// <summary>
 /// 回推给前端的录屏状态快照。
 /// </summary>
-/// <param name="Active">
-/// 是否有活跃会话。
-/// </param>
-/// <param name="Phase">
-/// 阶段。
-/// </param>
-/// <param name="ElapsedSeconds">
-/// 已进行秒数。
-/// </param>
-/// <param name="RegionWidth">
-/// 录制区域宽（物理像素）。
-/// </param>
-/// <param name="RegionHeight">
-/// 录制区域高（物理像素）。
-/// </param>
-/// <param name="DisplayIndex">
-/// 目标显示器序号；未选定为 -1。
-/// </param>
-/// <param name="OutputPath">
-/// 输出文件路径。
-/// </param>
+/// <param name="Active">是否有活跃会话。</param>
+/// <param name="Phase">阶段。</param>
+/// <param name="ElapsedSeconds">已进行秒数。</param>
+/// <param name="RegionWidth">录制区域宽（物理像素）。</param>
+/// <param name="RegionHeight">录制区域高（物理像素）。</param>
+/// <param name="DisplayIndex">目标显示器序号；未选定为 -1。</param>
+/// <param name="OutputPath">输出文件路径。</param>
 internal sealed record RecorderStateSnapshot(
     bool Active,
     RecorderPhase Phase,

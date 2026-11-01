@@ -1,6 +1,5 @@
 /**
  * Docker Compose 片段生成 —— **纯逻辑**，不碰文件系统、不跑 docker。
- * ----------------------------------------------------------------------------
  * 只做「常用服务的本地开发编排」这一件事，不追求覆盖 Compose 规范：
  * 选预设 → 改镜像/端口/卷/环境变量 → 出一份 `docker-compose.yml`，并在保存前把
  * **会让 `docker compose up` 直接失败**的问题挑出来。
@@ -52,12 +51,15 @@ export interface ComposeService {
   ports: string[]
   /** 卷映射，每项 `卷或路径:容器路径[:ro]` */
   volumes: string[]
+  /** 环境变量列表，按填写顺序输出 */
   environment: ComposeEnvVar[]
   /** 覆盖镜像 CMD 的命令（空则不写） */
   command: string
+  /** 重启策略（Compose 的 `restart:` 取值） */
   restart: ComposeRestart
   /** 依赖的服务名 */
   dependsOn: string[]
+  /** 健康检查；`enabled: false` 时整段不输出 */
   healthcheck: ComposeHealthcheck
 }
 
@@ -65,6 +67,7 @@ export interface ComposeService {
 export interface ComposeProject {
   /** 项目名（写进顶层 `name:`；空则不写） */
   name: string
+  /** 全部服务，按输出顺序排列 */
   services: ComposeService[]
 }
 

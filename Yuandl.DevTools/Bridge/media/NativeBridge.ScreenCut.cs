@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/media/NativeBridge.ScreenCut.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Windows.Threading;
 using Yuandl.Services.Desktop.ScreenCut;
 using Yuandl.DevTools.Web;
@@ -29,8 +32,16 @@ public sealed partial class NativeBridge
     /// </summary>
     private static ScreenCutSession? _screenCutSession;
 
+    /// <summary>
+    /// 保护 <see cref="_screenCutSession"/> 的锁（会话创建与应用级单例判定都在锁内）。
+    /// </summary>
     private static readonly object ScreenCutSessionGate = new();
 
+    /// <summary>
+    /// 取（首次则创建）应用级截图会话单例。
+    /// </summary>
+    /// <param name="dispatcher">宿主 UI 线程调度器（覆盖层窗口须在 UI 线程创建）。</param>
+    /// <returns>进程内唯一的截图会话实例。</returns>
     private static ScreenCutSession GetOrCreateScreenCutSession(Dispatcher dispatcher)
     {
         lock (ScreenCutSessionGate)
@@ -47,6 +58,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 开始一次截图会话：最小化宿主窗口 → 抓整屏冻结快照 → 弹全屏覆盖层。
     /// </summary>
+    /// <returns>受理返回 <c>{ started: true }</c>（不等用户操作）；已有会话在跑回 <c>Busy</c>，启动异常回 <c>BeginFailed</c>。</returns>
     /// <remarks>
     /// 本方法**不等用户完成**，只负责把覆盖层弹出来。用户点「完成」后宿主回推
     /// <see cref="HostMessageNames.ScreenCutDone"/>（含 PNG Base64 与剪贴板状态）。
@@ -76,6 +88,10 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 在 UI 线程上驱动一次截图会话，异常只记诊断、不向调用方抛出。
+    /// </summary>
+    /// <param name="session">要启动的会话实例。</param>
     private async Task AwaitScreenCutSessionAsync(ScreenCutSession session)
     {
         try
@@ -91,11 +107,13 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 最小化 / 还原发起本次会话的宿主窗口（在 UI 线程上执行）。
     /// </summary>
+    /// <param name="minimized"><c>true</c> 最小化，<c>false</c> 从最小化还原。</param>
     private void MinimizeScreenCutHostWindow(bool minimized) => _window.SetMinimized(minimized);
 
     /// <summary>
     /// 取消本次截图（等同覆盖层上的 Esc / 右键 / 「退出」）。
     /// </summary>
+    /// <returns>返回 <c>{ canceled }</c>：确实中断了会话为 <c>true</c>，本身没有活动会话为 <c>false</c>。</returns>
     public Task<string> ScreenCutCancel() => InvokeScreenCutSessionAsync(session =>
     {
         session.Abort();
@@ -105,6 +123,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取当前会话状态（页面挂载时对齐界面用）。
     /// </summary>
+    /// <returns>返回 <c>{ active }</c>：覆盖层是否正处于截图流程中。</returns>
     public Task<string> ScreenCutState()
     {
         lock (ScreenCutSessionGate)
@@ -117,12 +136,18 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 释放本页持有的会话（页面卸载）。
     /// </summary>
+    /// <returns>同 <see cref="ScreenCutCancel"/>：返回 <c>{ canceled }</c>。</returns>
     /// <remarks>
     /// 与 GIF 不同，这里**可以**无脑掐掉：覆盖层处于选区内/标注中都没有"必须让它跑完"的
     /// 后台工作，用户离开页面就视为放弃。
     /// </remarks>
     public Task<string> ScreenCutReset() => ScreenCutCancel();
 
+    /// <summary>
+    /// 在 UI 线程上对活动会话执行一个动作；无活动会话时回 <c>{ canceled: false }</c>。
+    /// </summary>
+    /// <param name="action">要执行的会话动作，返回统一响应 JSON。</param>
+    /// <returns>动作结果；执行异常时返回 <c>ScreenCutActionFailed</c>。</returns>
     private Task<string> InvokeScreenCutSessionAsync(Func<ScreenCutSession, string> action)
     {
         try
@@ -142,10 +167,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 事件回推
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 会话收尾时把结果回推给前端（<c>screencut.done</c> 事件）。
+    /// </summary>
+    /// <param name="result">会话结果（是否取消、保存路径、PNG Base64、尺寸、剪贴板状态、提示词条）。</param>
     private void OnScreenCutFinished(ScreenCutResult result) =>
         _eventHub.Publish(HostMessageNames.ScreenCutDone, new
         {

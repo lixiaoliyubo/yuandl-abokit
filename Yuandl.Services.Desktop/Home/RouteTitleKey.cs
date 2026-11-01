@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Home/RouteTitleKey.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 namespace Yuandl.Services.Desktop.Home;
 
 /// <summary>
@@ -29,12 +31,8 @@ internal static class RouteTitleKey
     /// <summary>
     /// 路由 → 完整词条 key（含 <see cref="Prefix"/>）。
     /// </summary>
-    /// <param name="route">
-    /// 前端路由 path，可带 <c>#</c> 前缀、查询串或末尾斜杠。
-    /// </param>
-    /// <returns>
-    /// 无法推导时返回 <see langword="null"/>。
-    /// </returns>
+    /// <param name="route">前端路由 path，可带 <c>#</c> 前缀、查询串或末尾斜杠。</param>
+    /// <returns>无法推导时返回 <see langword="null"/>。</returns>
     public static string? TryFromRoute(string? route)
     {
         string? name = TryDeriveName(route);
@@ -44,12 +42,8 @@ internal static class RouteTitleKey
     /// <summary>
     /// 路由 → 词条键名（不含前缀），即前端路由表的 <c>name</c>。
     /// </summary>
-    /// <param name="route">
-    /// 前端路由 path。
-    /// </param>
-    /// <returns>
-    /// 无法推导时返回 <see langword="null"/>。
-    /// </returns>
+    /// <param name="route">前端路由 path。</param>
+    /// <returns>无法推导时返回 <see langword="null"/>。</returns>
     public static string? TryDeriveName(string? route)
     {
         string normalized = NormalizeRoute(route);
@@ -83,6 +77,8 @@ internal static class RouteTitleKey
     /// <summary>
     /// 把一段路由片段转成 PascalCase（`base64` → `Base64`，`css-vars` → `CssVars`）。
     /// </summary>
+    /// <param name="segment">单段路由片段，不含 <c>/</c>；其中的 <c>-</c>、<c>_</c>、<c>.</c> 作为分段边界。</param>
+    /// <returns>首字母大写的片段，分隔符被丢弃（如 <c>css-vars</c> → <c>CssVars</c>）。</returns>
     private static string ToPascal(string segment)
     {
         var builder = new System.Text.StringBuilder(segment.Length);
@@ -106,6 +102,8 @@ internal static class RouteTitleKey
     /// <summary>
     /// 与前端路由同口径的归一（去 <c>#</c>、去查询串、去末尾斜杠）。
     /// </summary>
+    /// <param name="route">原始路由串，可为 <see langword="null"/>、带 <c>#</c> 前缀或带查询串。</param>
+    /// <returns>归一后的路由串；入参为 <see langword="null"/> 或空白时返回空串。</returns>
     private static string NormalizeRoute(string? route)
     {
         string r = (route ?? string.Empty).Trim();

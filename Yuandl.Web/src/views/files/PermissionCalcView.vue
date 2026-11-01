@@ -1,3 +1,9 @@
+<!--
+  工具：Unix 权限计算器（菜单：文件工具）
+  路由：/utility/permission-calc
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**

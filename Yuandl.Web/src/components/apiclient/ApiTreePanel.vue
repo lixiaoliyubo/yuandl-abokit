@@ -14,7 +14,6 @@ import { Check, Delete, FolderOpened, MagicStick, Plus, Refresh } from '@element
 
 /**
  * 资源树面板（清单 ②）
- * ----------------------------------------------------------------------------
  * 四层：工作区 → 集合 → 文件夹 → 请求。**请求是叶子节点**，与三层目录同树渲染，
  * 这样拖拽排序与"同级移动"只需要一套逻辑。
  *
@@ -28,11 +27,13 @@ import { Check, Delete, FolderOpened, MagicStick, Plus, Refresh } from '@element
 const { t } = useI18n()
 
 const props = defineProps<{
+  /** 整棵树（工作区 / 集合 / 文件夹 + 请求），已由上层转成前端模型 */
   tree: TreeModel
   /** 当前选中的请求 Id（0 表示新建未保存的草稿） */
   selectedRequestId: number | null
   /** 当前选中的节点 Id */
   selectedNodeId: number | null
+  /** 数据加载中（显示骨架/遮罩，禁用交互） */
   loading: boolean
 }>()
 
@@ -48,11 +49,17 @@ const emit = defineEmits<{
   (e: 'clone-request', request: ApiRequestModel): void
   (e: 'batch-delete', payload: { nodes: ApiNodeModel[]; requests: ApiRequestModel[] }): void
   (e: 'move', payload: {
+    /** 被拖动行的类型：目录节点或请求 */
     kind: 'node' | 'request'
+    /** 被拖动行的 Id */
     id: number
+    /** 被拖动行原来的父节点 Id（跨层移动时用于从旧列表移除） */
     parentId: number
+    /** 目标行的类型 */
     targetKind: 'node' | 'request'
+    /** 目标行的 Id */
     targetId: number
+    /** 落点位置：目标之前 / 目标之后 / 放进目标内部（仅目标为目录时） */
     dropType: 'before' | 'after' | 'inner'
   }): void
   (e: 'refresh'): void
@@ -60,14 +67,23 @@ const emit = defineEmits<{
 
 /** el-tree 的行模型（目录节点与请求共用一套，见文件头注释） */
 interface TreeRow {
+  /** el-tree 的行键：目录为 `n:<节点Id>`，请求为 `r:<请求Id>:<名称>` */
   key: string
+  /** 行类型：目录/文件夹节点或具体请求，决定点击后的行为 */
   kind: 'node' | 'request'
+  /** 显示文案；名称为空时用「未命名」词条兜底 */
   label: string
+  /** 节点类型码（与 C# `ApiNodeTypeEnum` 一致：0 Folder / 1 Collection / 2 Workspace / 3 Global）；请求行为 -1 */
   nodeType: number
+  /** HTTP 方法序号（与 C# `HttpMethodEnum` 一致）；目录行为 -1 */
   method: number
+  /** 协议序号（GraphQL/SOAP/WebSocket/gRPC 等）；目录行为 -1 */
   protocol: number
+  /** 子行（目录展开用，请求行没有） */
   children?: TreeRow[]
+  /** 目录行对应的原始节点 DTO（请求行为 undefined） */
   node?: ApiNodeModel
+  /** 请求行对应的原始请求 DTO（目录行为 undefined） */
   request?: ApiRequestModel
 }
 
@@ -182,7 +198,7 @@ function closeMenu(): void {
   menuTarget.value = null
 }
 
-// ---- 菜单动作 -------------------------------------------------------------
+// 菜单动作
 
 function menuAddRequest(): void {
   const target = menuTarget.value
@@ -312,7 +328,7 @@ async function menuDelete(): Promise<void> {
   }
 }
 
-// ---- 多选批量 -------------------------------------------------------------
+// 多选批量
 
 function toggleMultiSelect(): void {
   multiSelect.value = !multiSelect.value
@@ -364,7 +380,7 @@ function batchDelete(): void {
   treeRef.value?.setCheckedKeys([])
 }
 
-// ---- 拖拽排序 -------------------------------------------------------------
+// 拖拽排序
 
 /**
  * 判断一次投放是否允许。

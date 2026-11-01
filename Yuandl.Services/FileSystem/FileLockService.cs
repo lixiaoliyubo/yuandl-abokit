@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/FileLockService.cs
+// 【前端入口】经宿主桥接 NativeBridge.FileLock 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 
 namespace Yuandl.Services.FileSystem;
@@ -7,8 +9,11 @@ namespace Yuandl.Services.FileSystem;
 /// </summary>
 public static class FileLockService
 {
-    /// <summary>查占用进程。</summary>
+    /// <summary>
+    /// 查占用进程。
+    /// </summary>
     /// <param name="filePath">文件绝对路径。</param>
+    /// <returns>查询结果，含占用进程数与进程明细；无占用时列表为空。</returns>
     public static FileLockQueryResult FindLockers(string filePath)
     {
         IReadOnlyList<FileLockProcess> lockers = RestartManagerInterop.FindLockers(filePath);
@@ -66,19 +71,28 @@ public static class FileLockService
     }
 }
 
-/// <summary>查询结果。</summary>
+/// <summary>
+/// 查询结果。
+/// </summary>
 /// <param name="FilePath">文件路径。</param>
 /// <param name="LockerCount">占用进程数。</param>
 /// <param name="Lockers">占用进程列表。</param>
+/// <returns><see cref="FileLockService.FindLockers"/> 的查询结果；无进程占用时 <c>LockerCount</c> 为 0。</returns>
 public sealed record FileLockQueryResult(string FilePath, int LockerCount, IReadOnlyList<FileLockProcess> Lockers);
 
-/// <summary>结束请求。</summary>
+/// <summary>
+/// 结束请求。
+/// </summary>
 /// <param name="FilePath">文件路径。</param>
 /// <param name="Pids">要结束的 PID。</param>
+/// <returns>描述要结束哪些进程的请求对象；<c>Pids</c> 为空数组时无可结束进程。</returns>
 public sealed record FileLockKillRequest(string FilePath, int[] Pids);
 
-/// <summary>结束结果。</summary>
+/// <summary>
+/// 结束结果。
+/// </summary>
 /// <param name="Killed">成功结束的 PID。</param>
 /// <param name="Errors">失败明细（pid: 原因）。</param>
 /// <param name="RemainingLockers">结束后仍占用该文件的进程数。</param>
+/// <returns><see cref="FileLockService.KillLockers"/> 的执行结果；<c>RemainingLockers</c> 大于 0 表示仍有残留占用。</returns>
 public sealed record FileLockKillResult(int[] Killed, IReadOnlyList<string> Errors, int RemainingLockers);

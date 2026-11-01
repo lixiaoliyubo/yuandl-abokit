@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Common/Helper/EncodeHelper.cs
+// 【性质】通用工具库（宿主与 Services 共用，无前端直连）
 using System.Security.Cryptography;
 using System.Text;
 
@@ -32,12 +34,8 @@ public static class EncodeHelper
     /// <summary>
     /// 使用默认密钥做 DES 加密。
     /// </summary>
-    /// <param name="strText">
-    /// 明文。
-    /// </param>
-    /// <returns>
-    /// Base64 密文；失败时**返回原串**。
-    /// </returns>
+    /// <param name="strText">明文。</param>
+    /// <returns>Base64 密文；失败时**返回原串**。</returns>
     public static string DESEncrypt(string strText)
     {
         try
@@ -53,12 +51,8 @@ public static class EncodeHelper
     /// <summary>
     /// 使用默认密钥做 DES 解密。
     /// </summary>
-    /// <param name="strText">
-    /// Base64 密文。
-    /// </param>
-    /// <returns>
-    /// 明文；失败时**返回原串**（未加密的历史数据也能照常显示）。
-    /// </returns>
+    /// <param name="strText">Base64 密文。</param>
+    /// <returns>明文；失败时**返回原串**（未加密的历史数据也能照常显示）。</returns>
     public static string DESDecrypt(string strText)
     {
         try
@@ -74,15 +68,9 @@ public static class EncodeHelper
     /// <summary>
     /// DES 加密。
     /// </summary>
-    /// <param name="plainText">
-    /// 明文。
-    /// </param>
-    /// <param name="key">
-    /// 密钥（长度必须为 8 个字符）。
-    /// </param>
-    /// <returns>
-    /// 加密后的 Base64 字符串。
-    /// </returns>
+    /// <param name="plainText">明文。</param>
+    /// <param name="key">密钥（长度必须为 8 个字符）。</param>
+    /// <returns>加密后的 Base64 字符串。</returns>
     private static string DESEncrypt(string plainText, string key)
     {
         if (string.IsNullOrEmpty(plainText))
@@ -117,15 +105,9 @@ public static class EncodeHelper
     /// <summary>
     /// DES 解密。
     /// </summary>
-    /// <param name="cipherText">
-    /// 密文（Base64 格式）。
-    /// </param>
-    /// <param name="key">
-    /// 密钥（长度必须为 8 个字符）。
-    /// </param>
-    /// <returns>
-    /// 解密后的明文。
-    /// </returns>
+    /// <param name="cipherText">密文（Base64 格式）。</param>
+    /// <param name="key">密钥（长度必须为 8 个字符）。</param>
+    /// <returns>解密后的明文。</returns>
     private static string DESDecrypt(string cipherText, string key)
     {
         if (string.IsNullOrEmpty(cipherText))

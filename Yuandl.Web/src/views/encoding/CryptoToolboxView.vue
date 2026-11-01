@@ -1,3 +1,9 @@
+<!--
+  工具：加解密工具箱（菜单：编码与加密）
+  路由：/utility/crypto-toolbox
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * 加解密工具箱 —— WebCrypto：AES-GCM/CBC（PBKDF2 口令派生）、RSA-OAEP、纯哈希
@@ -38,7 +44,7 @@ async function copy(
   }
 }
 
-// ---------------- AES ----------------
+// AES
 const aesMode = ref<AesMode>("AES-GCM");
 const aesKeyBits = ref<AesKeyBits>(256);
 const aesHash = ref<HashAlg>("SHA-256");
@@ -96,7 +102,7 @@ async function doAesDecrypt() {
   }
 }
 
-// ---------------- RSA ----------------
+// RSA
 const rsaBits = ref<RsaBits>(2048);
 const rsaHash = ref<HashAlg>("SHA-256");
 const rsaOutFormat = ref<OutFormat>("base64");
@@ -165,7 +171,7 @@ async function doRsaDecrypt() {
   }
 }
 
-// ---------------- 哈希 ----------------
+// 哈希
 const hashInput = ref("hello");
 const hashOut = ref<Record<string, string>>({});
 /** 执行哈希。 */

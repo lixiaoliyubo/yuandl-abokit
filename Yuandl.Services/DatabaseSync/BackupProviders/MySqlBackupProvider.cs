@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/BackupProviders/MySqlBackupProvider.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using SqlSugar;
 using System.IO;
 using System.Text;
@@ -118,6 +120,7 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 构造函数 - 注入日志记录器和 SqlSugarClient 工厂委托
     /// </summary>
+    /// <param name="createSqlSugarClient">SqlSugar 客户端工厂；为 <c>null</c> 时跳过 SqlSugar 备份路径，只用命令行工具。</param>
     public MySqlBackupProvider(Func<DatabaseConnectionConfig, ISqlSugarClient>? createSqlSugarClient = null)
     {
         _createSqlSugarClient = createSqlSugarClient;
@@ -132,6 +135,9 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// 备份 MySQL 数据库到指定目录
     /// 使用 mysqldump + --defaults-extra-file 临时凭据文件，避免明文密码警告
     /// </summary>
+    /// <param name="database">源库连接配置（含库名与凭据）。</param>
+    /// <param name="targetDirectory">备份文件输出目录，调用前会被创建并检查写权限。</param>
+    /// <returns>生成的备份文件绝对路径。</returns>
     public async Task<string> BackupAsync(DatabaseConnectionConfig database, string targetDirectory)
     {
         // 备份前通用准备：确保目录存在 + 预检写入权限 + 生成备份文件路径
@@ -177,6 +183,8 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// 从备份文件还原 MySQL 数据库
     /// 使用 mysql.exe + --defaults-extra-file 临时凭据文件
     /// </summary>
+    /// <param name="database">目标库连接配置（库需已存在）。</param>
+    /// <param name="backupFilePath">要导入的 .sql 备份文件绝对路径。</param>
     public async Task RestoreAsync(DatabaseConnectionConfig database, string backupFilePath)
     {
         // 验证备份文件存在
@@ -218,6 +226,8 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 解析 MySQL 连接字符串为连接配置
     /// </summary>
+    /// <param name="connectionString">MySQL 连接字符串（键名不区分大小写）。</param>
+    /// <returns>解析后的配置；缺失项回落默认值（端口 3306），未识别键收进 <c>Options</c>。</returns>
     public DatabaseConnectionConfig Parse(string connectionString)
     {
         var dict = DatabaseBackupHelper.ParseKeyValuePairs(connectionString);
@@ -245,6 +255,8 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 根据连接配置构建 MySQL 连接字符串
     /// </summary>
+    /// <param name="config">连接配置；空字段会被跳过，集成验证与账号密码二选一。</param>
+    /// <returns>以分号连接的 MySQL 连接字符串，含 <c>Options</c> 中的额外参数。</returns>
     public string Build(DatabaseConnectionConfig config)
     {
         var parts = new List<string>();
@@ -287,6 +299,11 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 MySQL 创建表 SQL 语句
     /// </summary>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">列定义集合；GUID 列长度为 0 时会被就地改为 10。</param>
+    /// <param name="isCreatePrimaryKey">是否追加主键约束片段。</param>
+    /// <param name="tableDescription">表注释；为空则不追加 <c>ALTER TABLE ... COMMENT</c>。</param>
+    /// <returns>建表 SQL 文本（含可选的主键与表注释语句）。</returns>
     public string GetCreateTableSql(string tableName, List<DbColumnInfo> columns, bool isCreatePrimaryKey = true, string? tableDescription = null)
     {
         // 处理 GUID 字段长度为 0 时默认设为 10
@@ -315,6 +332,9 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 MySQL 创建表 SQL 语句（内部方法）
     /// </summary>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">列定义集合。</param>
+    /// <returns>仅含 <c>CREATE TABLE</c> 主体的 SQL，主键位置留 <c>$PrimaryKey</c> 占位符。</returns>
     private static string GetMySqlCreateTableSqlInternal(string tableName, List<DbColumnInfo> columns)
     {
         // 逐列构建字段定义片段，再以逗号 + 换行连接
@@ -335,6 +355,9 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 添加表描述到 SQL 构建器（MySQL 语法：ALTER TABLE ... COMMENT）
     /// </summary>
+    /// <param name="result">承接输出的 SQL 构建器。</param>
+    /// <param name="tableName">表名。</param>
+    /// <param name="tableDescription">表注释；为空时不做任何追加。</param>
     private static void AddTableDescription(StringBuilder result, string tableName, string? tableDescription)
     {
         if (string.IsNullOrEmpty(tableDescription))
@@ -348,6 +371,9 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// 生成 MySQL 临时凭据配置文件（.cnf）
     /// 使用 [client] 段 + --defaults-extra-file 方式，避免命令行明文密码警告
     /// </summary>
+    /// <param name="database">连接配置（只取 host / port / user / password）。</param>
+    /// <param name="prefix">文件名前缀（<c>backup</c> 或 <c>restore</c>），便于排查残留文件。</param>
+    /// <returns>临时 .cnf 文件的绝对路径；调用方用完必须删除。</returns>
     private static string CreateMySqlTempConfig(DatabaseConnectionConfig database, string prefix)
     {
         var tempCnf = Path.Combine(Path.GetTempPath(), $"mysql_{prefix}_{Guid.NewGuid():N}.cnf");
@@ -366,6 +392,7 @@ public class MySqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 安全删除临时文件（失败静默忽略）
     /// </summary>
+    /// <param name="filePath">要删除的文件路径；为空或不存在时直接返回。</param>
     private static void SafeDeleteFile(string? filePath)
     {
         if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))

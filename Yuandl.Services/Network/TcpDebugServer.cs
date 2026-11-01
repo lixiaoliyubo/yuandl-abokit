@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/TcpDebugServer.cs
+// 【前端入口】经宿主桥接 NativeBridge.Socket、NativeBridge.Settings、NativeBridge.DataBrowse、NativeBridge.MockServer 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
@@ -49,8 +51,17 @@ public sealed class TcpDebugServer : IDisposable
     /// </summary>
     private static readonly byte[] Terminator = { 0x0D, 0x0A };
 
+    /// <summary>
+    /// 日志回调（后台线程触发）。
+    /// </summary>
     private readonly Action<TcpLogEntry> _log;
+    /// <summary>
+    /// 客户端列表变化回调（后台线程触发）。
+    /// </summary>
     private readonly Action<IReadOnlyList<TcpConnectionInfo>> _clientsChanged;
+    /// <summary>
+    /// 回显时是否补回 <c>\r\n</c> 终止符。
+    /// </summary>
     private readonly bool _appendTerminatorToEcho;
 
     /// <summary>
@@ -58,29 +69,43 @@ public sealed class TcpDebugServer : IDisposable
     /// </summary>
     private readonly ConcurrentDictionary<string, Connection> _connections = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// 保护监听器启停状态与地址端口的互斥锁。
+    /// </summary>
     private readonly object _gate = new();
 
+    /// <summary>
+    /// 当前监听器；为 <c>null</c> 表示未在监听。
+    /// </summary>
     private TcpListener? _listener;
+    /// <summary>
+    /// 停止监听使用的取消令牌源。
+    /// </summary>
     private CancellationTokenSource? _cts;
+    /// <summary>
+    /// 接受连接循环任务，停止时用于等待其退出。
+    /// </summary>
     private Task? _acceptTask;
 
+    /// <summary>
+    /// 连接 ID 自增种子（线程安全递增）。
+    /// </summary>
     private long _connIdSeed;
+    /// <summary>
+    /// 实际监听的 IP 文本，未启动时为空串。
+    /// </summary>
     private string _address = string.Empty;
+    /// <summary>
+    /// 实际监听的端口，未启动时为 0。
+    /// </summary>
     private int _port;
 
     /// <summary>
     /// 构造服务端。
     /// </summary>
-    /// <param name="log">
-    /// 日志回调（后台线程触发）。
-    /// </param>
-    /// <param name="clientsChanged">
-    /// 客户端列表变化回调（后台线程触发）。
-    /// </param>
-    /// <param name="appendTerminatorToEcho">
-    /// 回显时是否补 <c>\r\n</c>。<see langword="true"/>（默认）= 补发终止符，
-    /// 保证同款终止符适配器的对端能收到；<see langword="false"/> = 原样回显（不带终止符）。
-    /// </param>
+    /// <param name="log">日志回调（后台线程触发）。</param>
+    /// <param name="clientsChanged">客户端列表变化回调（后台线程触发）。</param>
+    /// <param name="appendTerminatorToEcho">回显时是否补 <c>\r\n</c>。<see langword="true"/>（默认）= 补发终止符，保证同款终止符适配器的对端能收到；<see langword="false"/> = 原样回显（不带终止符）。</param>
     public TcpDebugServer(
         Action<TcpLogEntry> log,
         Action<IReadOnlyList<TcpConnectionInfo>> clientsChanged,
@@ -136,12 +161,9 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 开始监听。
     /// </summary>
-    /// <param name="ip">
-    /// 监听 IP（默认 127.0.0.1）。
-    /// </param>
-    /// <param name="port">
-    /// 端口；<c>0</c> 会被替换为 <c>902</c>（硬编码兜底）。
-    /// </param>
+    /// <param name="ip">监听 IP（默认 127.0.0.1）。</param>
+    /// <param name="port">端口；<c>0</c> 会被替换为 <c>902</c>（硬编码兜底）。</param>
+    /// <returns>启动结果；IP 非法返回 <c>InvalidIp</c>，已启动返回 <c>AlreadyRunning</c>，绑定失败返回 <c>StartFailed</c>。</returns>
     public TcpOperationResult Start(string ip, int port)
     {
         string address = string.IsNullOrWhiteSpace(ip) ? "127.0.0.1" : ip.Trim();
@@ -188,6 +210,7 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 停止监听并断开全部连接。
     /// </summary>
+    /// <returns>成功时返回 <see cref="TcpOperationResult.Success"/>；未在监听返回 <c>NotRunning</c>。</returns>
     /// <remarks>
     /// 停止顺序为「先逐条断开、后打印服务关闭」。
     /// </remarks>
@@ -256,6 +279,7 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 取当前全部连接。
     /// </summary>
+    /// <returns>按接入顺序排列的连接信息列表，不含已断开项。</returns>
     public IReadOnlyList<TcpConnectionInfo> GetClients() =>
         _connections.Values
             .OrderBy(c => c.Sequence)
@@ -265,9 +289,8 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 向全部连接广播一条文本（日志正文内嵌换行、只带一个时间戳前缀）。
     /// </summary>
-    /// <param name="message">
-    /// 要广播的文本；空串报错。
-    /// </param>
+    /// <param name="message">要广播的文本；空串报错。</param>
+    /// <returns>成功返回 <see cref="TcpOperationResult.Success"/>；空消息返回 <c>EmptyMessage</c>。单条发送失败只记日志。</returns>
     public TcpOperationResult Broadcast(string message)
     {
         if (string.IsNullOrEmpty(message))
@@ -322,13 +345,13 @@ public sealed class TcpDebugServer : IDisposable
         }
     }
 
-    // ---------------------------------------------------------------------
     // 接入 / 收包
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 接受连接循环。
     /// </summary>
+    /// <param name="listener">已启动的监听器。</param>
+    /// <param name="token">取消令牌，用于结束循环。</param>
     private async Task AcceptLoopAsync(TcpListener listener, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
@@ -383,6 +406,8 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 单连接读取循环：按 <c>\r\n</c> 切包 → 记日志 → 回显。
     /// </summary>
+    /// <param name="conn">要读取的连接。</param>
+    /// <param name="token">取消令牌，服务停止时触发。</param>
     private async Task ReadLoopAsync(Connection conn, CancellationToken token)
     {
         try
@@ -430,6 +455,9 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 把新到的字节并入挂起缓冲，并按终止符切出完整包逐一处理。
     /// </summary>
+    /// <param name="conn">来源连接，其挂起缓冲会被追加与裁剪。</param>
+    /// <param name="data">本次读到的缓冲区（可大于有效长度）。</param>
+    /// <param name="count">缓冲区中有效字节数。</param>
     /// <remarks>
     /// 与 <c>TerminatorDataReceiveAdapter&lt;string&gt;</c> 语义一致：只有凑齐 <c>\r\n</c> 才回调，
     /// 且一段数据里的多个包要**逐个**回调（实测 HPSocket 一次写 <c>a\r\nb\r\n</c> 触发两次回调）。
@@ -480,6 +508,8 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 在挂起缓冲中查找终止符位置（未找到返回 -1）。
     /// </summary>
+    /// <param name="pending">尚未成包的挂起字节。</param>
+    /// <returns>终止符首字节的下标；未找到返回 <c>-1</c>。</returns>
     private static int IndexOfTerminator(List<byte> pending)
     {
         for (int i = 0; i + 1 < pending.Count; i++)
@@ -496,15 +526,9 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 发送字节并记录发送日志。
     /// </summary>
-    /// <param name="conn">
-    /// 目标连接。
-    /// </param>
-    /// <param name="data">
-    /// 实际发送的字节（含可能的终止符）。
-    /// </param>
-    /// <param name="loggedText">
-    /// 日志中「数据内容」显示文本；缺省为按发送字节解码。
-    /// </param>
+    /// <param name="conn">目标连接。</param>
+    /// <param name="data">实际发送的字节（含可能的终止符）。</param>
+    /// <param name="loggedText">日志中「数据内容」显示文本；缺省为按发送字节解码。</param>
     /// <remarks>
     /// 日志中写的 <c>_address</c>/<c>_port</c> 是**服务端自身**的监听地址（不是对端），照原样保留。
     /// 回显补了终止符时，日志只显示正文（不含补的 <c>\r\n</c>），避免日志出现莫名空行。
@@ -525,12 +549,8 @@ public sealed class TcpDebugServer : IDisposable
     /// <summary>
     /// 断开一条连接并记录断开日志。
     /// </summary>
-    /// <param name="conn">
-    /// 连接。
-    /// </param>
-    /// <param name="errorCode">
-    /// Winsock 错误码（0=主动断开，10054=异常断开）。
-    /// </param>
+    /// <param name="conn">连接。</param>
+    /// <param name="errorCode">Winsock 错误码（0=主动断开，10054=异常断开）。</param>
     private void CloseConnection(Connection conn, int errorCode)
     {
         if (!conn.MarkClosed())
@@ -585,8 +605,18 @@ public sealed class TcpDebugServer : IDisposable
     /// </summary>
     private sealed class Connection
     {
+        /// <summary>
+        /// 关闭标记（0=未关闭，1=已关闭），用 Interlocked 保证只生效一次。
+        /// </summary>
         private int _closed;
 
+        /// <summary>
+        /// 创建一条连接记录并缓存其网络流。
+        /// </summary>
+        /// <param name="id">连接 ID（字符串形式，对齐前端契约）。</param>
+        /// <param name="ip">对端 IP 文本。</param>
+        /// <param name="port">对端端口。</param>
+        /// <param name="client">已接入的 TCP 客户端。</param>
         public Connection(string id, string ip, int port, TcpClient client)
         {
             Id = id;
@@ -597,12 +627,24 @@ public sealed class TcpDebugServer : IDisposable
             Sequence = Interlocked.Increment(ref s_sequence);
         }
 
+        /// <summary>
+        /// 连接序号种子，用于生成稳定的展示顺序。
+        /// </summary>
         private static long s_sequence;
 
+        /// <summary>
+        /// 连接 ID（字符串形式，对齐前端契约）。
+        /// </summary>
         public string Id { get; }
 
+        /// <summary>
+        /// 对端 IP 文本。
+        /// </summary>
         public string Ip { get; }
 
+        /// <summary>
+        /// 对端端口。
+        /// </summary>
         public int Port { get; }
 
         /// <summary>
@@ -610,8 +652,14 @@ public sealed class TcpDebugServer : IDisposable
         /// </summary>
         public long Sequence { get; }
 
+        /// <summary>
+        /// 底层 TCP 客户端（释放时一并关闭）。
+        /// </summary>
         public TcpClient Client { get; }
 
+        /// <summary>
+        /// 与对端通信的网络流（构造时缓存，避免重复获取）。
+        /// </summary>
         public NetworkStream Stream { get; }
 
         /// <summary>
@@ -632,6 +680,7 @@ public sealed class TcpDebugServer : IDisposable
         /// <summary>
         /// 标记为已关闭；首次调用返回 <see langword="true"/>，重复调用返回 <see langword="false"/>。
         /// </summary>
+        /// <returns>首次调用（真正把连接从可用切到已关闭）返回 <see langword="true"/>；重复调用返回 <see langword="false"/>，保证清理动作只执行一次。</returns>
         public bool MarkClosed() => Interlocked.Exchange(ref _closed, 1) == 0;
 
         /// <summary>

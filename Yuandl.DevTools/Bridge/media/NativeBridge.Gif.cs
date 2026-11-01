@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/media/NativeBridge.Gif.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Text.Json;
 using System.Windows.Threading;
 using Yuandl.Platform.Interop;
@@ -34,11 +37,16 @@ public sealed partial class NativeBridge
     /// </summary>
     private static GifRecorderSession? _gifSession;
 
+    /// <summary>
+    /// 会话锁（保护合并创建，避免并发桥调用各建一个覆盖层）。
+    /// </summary>
     private static readonly object GifSessionGate = new();
 
     /// <summary>
     /// 取（必要时创建）当前会话。
     /// </summary>
+    /// <param name="dispatcher">创建覆盖层窗口所用的 UI 线程调度器。</param>
+    /// <returns>应用级唯一的 GIF 录制会话实例。</returns>
     private static GifRecorderSession GetOrCreateGifSession(Dispatcher dispatcher)
     {
         lock (GifSessionGate)
@@ -52,21 +60,17 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 会话控制
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 开始一次 GIF 录制会话：最小化宿主窗口 → 弹出选区覆盖层。
     /// </summary>
-    /// <param name="optionsJson">
-    /// JSON：<c>{ includeCursor: bool, fps: number, outputDirectory: string }</c>。
-    /// 参数走 JSON 是因为桥接参数只支持字符串。
-    /// </param>
+    /// <param name="optionsJson">JSON：<c>{ includeCursor: bool, fps: number, outputDirectory: string }</c>。参数走 JSON 是因为桥接参数只支持字符串。</param>
     /// <remarks>
     /// 本方法**不等录制结束**，只负责把覆盖层弹出来。用户点"完成"后宿主回推
     /// <see cref="HostMessageNames.GifDone"/>。
     /// </remarks>
+    /// <returns>成功时为 <c>{ started: true }</c>；参数非法（<c>InvalidOptions</c>）或已有会话在跑（<c>Busy</c>）时 <c>ok=false</c>。</returns>
     public async Task<string> GifBegin(string optionsJson)
     {
         GifBeginOptions? options;
@@ -107,6 +111,11 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 在 UI 线程上等待会话走到收尾，异常只记诊断不向前端抛。
+    /// </summary>
+    /// <param name="session">要驱动的录制会话。</param>
+    /// <param name="options">录制参数（是否含鼠标、帧率、输出目录）。</param>
     private async Task AwaitGifSessionAsync(GifRecorderSession session, GifBeginOptions options)
     {
         try
@@ -126,11 +135,13 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 最小化 / 还原发起本次会话的宿主窗口（在 UI 线程上执行）。
     /// </summary>
+    /// <param name="minimized"><c>true</c> 最小化，<c>false</c> 还原。</param>
     private void MinimizeGifHostWindow(bool minimized) => _window.SetMinimized(minimized);
 
     /// <summary>
     /// 结束录制并保存（等同覆盖层上的"完成"按钮）。
     /// </summary>
+    /// <returns><c>{ stopping: true }</c>；成品路径稍后经 <c>gif.done</c> 事件推送。</returns>
     public Task<string> GifStop() => InvokeGifSessionAsync(session =>
     {
         session.Finish();
@@ -140,6 +151,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取消本次录制并删除半成品文件（等同"取消"按钮 / Esc）。
     /// </summary>
+    /// <returns><c>{ canceled: true }</c>；半成品删除结果同样经 <c>gif.done</c> 回推。</returns>
     public Task<string> GifCancel() => InvokeGifSessionAsync(session =>
     {
         session.Abort();
@@ -149,6 +161,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取当前会话快照（页面挂载时对齐界面用）。
     /// </summary>
+    /// <returns>含 active / phase / frameCount / 已录时长与选区尺寸的 JSON；读取异常时 <c>ok=false</c>（<c>StateFailed</c>）。</returns>
     public async Task<string> GifState()
     {
         try
@@ -172,6 +185,7 @@ public sealed partial class NativeBridge
     /// 因此：选区内（还没开录）就取消；已经在录就放任它继续，
     /// 收尾结果照样经 <c>gif.done</c> 推给（可能已重新挂载的）页面。
     /// </remarks>
+    /// <returns><c>{ canceled }</c>：仅在选区阶段被取消时为 <c>true</c>，正在录制时为 <c>false</c>（会话继续）。</returns>
     public async Task<string> GifReset()
     {
         try
@@ -197,6 +211,11 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 在 UI 线程上执行一次会话操作，并把异常转成 <c>ok=false</c> 的 JSON。
+    /// </summary>
+    /// <param name="action">接收当前会话、返回结果 JSON 的同步操作。</param>
+    /// <returns>操作结果的 JSON 字符串（异常时为 <c>GifActionFailed</c>）。</returns>
     private Task<string> InvokeGifSessionAsync(Func<GifRecorderSession, string> action)
     {
         try
@@ -210,10 +229,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 事件回推
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 会话状态变化时推送 <c>gif.state</c>（前端据此刷新按钮与计时）。
+    /// </summary>
+    /// <param name="snapshot">变化后的会话快照。</param>
     private void OnGifStateChanged(GifRecorderSnapshot snapshot) =>
         _eventHub.Publish(HostMessageNames.GifState, new
         {
@@ -225,6 +246,10 @@ public sealed partial class NativeBridge
             regionHeight = snapshot.RegionHeight,
         });
 
+    /// <summary>
+    /// 会话收尾时推送 <c>gif.done</c>（成品路径或失败词条）。
+    /// </summary>
+    /// <param name="result">收尾结果。</param>
     private void OnGifCompleted(GifRecorderResult result) =>
         _eventHub.Publish(HostMessageNames.GifDone, new
         {

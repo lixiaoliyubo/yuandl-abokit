@@ -1,3 +1,9 @@
+<!--
+  工具：OpenAPI 转 TS 客户端（菜单：转换器）
+  路由：/converters/openapi-client
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * OpenAPI → TS / axios 客户端（#53）。

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.BundleStats.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Common.Bridge;
 using Yuandl.Services.FileSystem;
 
@@ -41,6 +44,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 停止当前正在进行的包体积扫描（前端「停止」按钮）。
     /// </summary>
+    /// <returns><c>{ cancelled }</c> 的 JSON，<c>cancelled</c> 表示是否确有任务被取消。</returns>
     /// <remarks>
     /// 幂等：没有任务在跑时也返回成功。取消后服务层返回
     /// <c>canceled=true</c> 的部分结果，已收集的清单保留。

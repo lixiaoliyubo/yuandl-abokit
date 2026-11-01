@@ -1,3 +1,10 @@
+<!--
+  工具：环境变量（菜单：系统管理）
+  路由：/management/env-vars
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
 
@@ -25,7 +32,6 @@ defineOptions({ name: "management-env-vars" });
 
 /**
  * 环境变量可视化
- * ----------------------------------------------------------------------------
  * 开发者最常见的三类环境问题，这个页面各给一块：
  *   1. **改了没生效** —— 三层（进程/用户/系统）分开列，生效值按 进程 > 用户 > 系统
  *      取，多层值不同的行会标出来；
@@ -48,9 +54,7 @@ const activeTab = ref<"path" | "vars" | "conflicts">("path");
 const keyword = ref("");
 const showShadowedOnly = ref(false);
 
-/* -------------------------------------------------------------------------- */
 /* 数据                                                                        */
-/* -------------------------------------------------------------------------- */
 
 async function load(): Promise<void> {
   if (!nativeBridgeAvailable.value) {
@@ -71,9 +75,7 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
-/* -------------------------------------------------------------------------- */
 /* 派生                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const shadowedSet = computed(() => new Set(outcome.value?.shadowed ?? []));
 
@@ -228,9 +230,7 @@ function copyReport(): void {
   copyValue(text, t("pages.envVars.reportLabel"));
 }
 
-/* -------------------------------------------------------------------------- */
 /* 修改 / 删除 / 一键处理                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 写入后统一收尾：重新收集 + 提示 */
 async function reloadAfter(action: string): Promise<void> {

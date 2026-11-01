@@ -1,3 +1,9 @@
+<!--
+  工具：宿主桥接自检（菜单：未入菜单（隐藏页））
+  路由：/bridge
+  前后端链路：hostApi.shell、hostApi.native、hostApi.file、@/api/messages、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import {
@@ -50,9 +56,7 @@ async function run<T>(
   }
 }
 
-// ---------------------------------------------------------------------------
 // shell 域
-// ---------------------------------------------------------------------------
 
 const pingMessage = ref("hello from vue");
 const pingReply = ref("");
@@ -87,9 +91,7 @@ async function refreshHostInfo(): Promise<void> {
   await app.connectHost();
 }
 
-// ---------------------------------------------------------------------------
 // native 域
-// ---------------------------------------------------------------------------
 
 const externalUrl = ref("https://www.workbuddy.cn/docs/workbuddy/Overview");
 /** 剪贴板示例文本：语言切换时跟着变；用户手动改过就以用户的为准 */
@@ -164,9 +166,7 @@ async function newWindowSameRoute(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // file 域
-// ---------------------------------------------------------------------------
 
 const filePath = ref("");
 const fileContent = ref("");
@@ -326,9 +326,7 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
-// ---------------------------------------------------------------------------
 // 全局热键（宿主侧注册 → 命中时经推送通道回传）
-// ---------------------------------------------------------------------------
 
 const hotkeys = ref<GlobalHotkeyInfo[]>([]);
 const hotkeyHitCount = ref(0);
@@ -347,9 +345,7 @@ async function loadHotkeys(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 事件回推通道
-// ---------------------------------------------------------------------------
 
 /**
  * 同一消息名注册**两个**订阅者：用来验证通道是"广播"而非"单播"——

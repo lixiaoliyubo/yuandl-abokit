@@ -1,5 +1,11 @@
-<script setup lang="ts">
+<!--
+  工具：常用颜色（菜单：其他工具）
+  路由：/debugging/color
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：@/api/appData、@/api/web、@/api/bridge
+-->
 
+<script setup lang="ts">
 
 import { Delete, Document, Download, Tickets } from '@element-plus/icons-vue'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
@@ -13,7 +19,6 @@ defineOptions({ name: "debugging-color" });
 
 /**
  * 常用颜色（颜色收藏）
- * ----------------------------------------------------------------------------
  * 核心：141 个 WPF 命名颜色 + DataColor.ToModel（颜色命名 / 反差色=补色）。
  *
  * 🔴 持久化：落**远程库** `Color_Info` —— 按 `ColorCode` 判存在，存在则删、不存在则插；

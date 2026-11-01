@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/BackupProviders/OracleBackupProvider.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using SqlSugar;
 using System.IO;
 using System.Text;
@@ -89,10 +91,6 @@ public class OracleBackupProvider : IDatabaseBackup
     };
 
     /// <summary>
-    /// 日志记录器实例
-    /// </summary>
-
-    /// <summary>
     /// SqlSugar 客户端工厂委托（由外部注入，用于 TestConnection）
     /// </summary>
     private readonly Func<DatabaseConnectionConfig, ISqlSugarClient>? _createSqlSugarClient;
@@ -100,6 +98,7 @@ public class OracleBackupProvider : IDatabaseBackup
     /// <summary>
     /// 构造函数 - 注入日志记录器和 SqlSugarClient 工厂委托
     /// </summary>
+    /// <param name="createSqlSugarClient">SqlSugar 客户端工厂，用于连接测试；为 <c>null</c> 时相关能力不可用。</param>
     public OracleBackupProvider(Func<DatabaseConnectionConfig, ISqlSugarClient>? createSqlSugarClient = null)
     {
         _createSqlSugarClient = createSqlSugarClient;
@@ -114,6 +113,9 @@ public class OracleBackupProvider : IDatabaseBackup
     /// 备份 Oracle 数据库
     /// 使用 expdp 数据泵导出到服务器端 DATA_PUMP_DIR 目录
     /// </summary>
+    /// <param name="database">连接配置（用户名/密码/主机/端口/服务名）。</param>
+    /// <param name="targetDirectory">本地目标目录；数据泵写入服务器端，故此处仅作文件名参考。</param>
+    /// <returns>服务器端备份文件标识，形如 <c>DATA_PUMP_DIR/xxx.dmp</c>。</returns>
     public async Task<string> BackupAsync(DatabaseConnectionConfig database, string targetDirectory)
     {
         // 生成备份文件名（expdp 写入服务器端 DATA_PUMP_DIR，targetDirectory 仅用于文件名参考）
@@ -145,6 +147,8 @@ public class OracleBackupProvider : IDatabaseBackup
     /// 从备份文件还原 Oracle 数据库
     /// 使用 impdp 数据泵从服务器端 DATA_PUMP_DIR 导入
     /// </summary>
+    /// <param name="database">连接配置（用户名/密码/主机/端口/服务名）。</param>
+    /// <param name="backupFilePath">备份文件名或其服务器端标识，仅取文件名用于 impdp 的 <c>dumpfile</c>。</param>
     public async Task RestoreAsync(DatabaseConnectionConfig database, string backupFilePath)
     {
         // 查找 expdp 工具路径（impdp 同目录）
@@ -171,6 +175,8 @@ public class OracleBackupProvider : IDatabaseBackup
     /// <summary>
     /// 解析 Oracle 连接字符串为连接配置
     /// </summary>
+    /// <param name="connectionString">Oracle 连接字符串，支持键值对与 TNS 描述符两种写法。</param>
+    /// <returns>解析结果；无法识别的键进入 <c>Options</c>，端口缺省 1521。</returns>
     public DatabaseConnectionConfig Parse(string connectionString)
     {
         var dict = DatabaseBackupHelper.ParseKeyValuePairs(connectionString);
@@ -226,6 +232,8 @@ public class OracleBackupProvider : IDatabaseBackup
     /// <summary>
     /// 根据连接配置构建 Oracle 连接字符串
     /// </summary>
+    /// <param name="config">连接配置。</param>
+    /// <returns>Oracle 连接字符串；主机、端口、服务名齐全时使用 TNS 描述符格式。</returns>
     public string Build(DatabaseConnectionConfig config)
     {
         // 构建 Data Source
@@ -271,6 +279,11 @@ public class OracleBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 Oracle 创建表 SQL 语句
     /// </summary>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">字段定义（含类型、长度、可空、主键、注释）。</param>
+    /// <param name="isCreatePrimaryKey">是否生成主键约束，默认 <see langword="true"/>。</param>
+    /// <param name="tableDescription">表注释；为空则不生成 <c>COMMENT ON TABLE</c>。</param>
+    /// <returns>可执行的建表脚本（建表 + 主键 + 表/字段注释，多条语句以换行分隔）。</returns>
     public string GetCreateTableSql(string tableName, List<DbColumnInfo> columns, bool isCreatePrimaryKey = true, string? tableDescription = null)
     {
         string sql = GetOracleCreateTableSqlInternal(tableName, columns);
@@ -293,6 +306,9 @@ public class OracleBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 Oracle 创建表 SQL 语句（内部方法）
     /// </summary>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">字段定义列表。</param>
+    /// <returns>不含主键与注释的 <c>CREATE TABLE</c> 语句，主键位置留 <c>$PrimaryKey</c> 占位符。</returns>
     private static string GetOracleCreateTableSqlInternal(string tableName, List<DbColumnInfo> columns)
     {
         var columnDefinitions = new List<string>(columns.Count);
@@ -312,6 +328,10 @@ public class OracleBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 Oracle 主键信息 SQL 片段（使用 CONSTRAINT 命名约束）
     /// </summary>
+    /// <param name="tableName">表名，用于生成 <c>PK_{表名}</c> 约束名。</param>
+    /// <param name="columns">字段定义列表，取其中主键字段。</param>
+    /// <param name="isCreatePrimaryKey">是否生成主键约束。</param>
+    /// <returns>主键片段（形如 <c>, CONSTRAINT PK_x PRIMARY KEY (...)</c>）；无需生成时返回 <c>null</c>。</returns>
     private static string? GenerateOraclePrimaryKeyInfo(string tableName, List<DbColumnInfo> columns, bool isCreatePrimaryKey)
     {
         if (columns.Any(it => it.IsPrimarykey) && isCreatePrimaryKey)
@@ -325,6 +345,9 @@ public class OracleBackupProvider : IDatabaseBackup
     /// <summary>
     /// 添加表描述到 SQL 构建器（Oracle 语法：COMMENT ON TABLE）
     /// </summary>
+    /// <param name="result">SQL 构建器。</param>
+    /// <param name="tableName">表名。</param>
+    /// <param name="tableDescription">表注释；为空时什么都不追加。</param>
     private static void AddTableDescription(StringBuilder result, string tableName, string? tableDescription)
     {
         if (string.IsNullOrEmpty(tableDescription))
@@ -335,6 +358,9 @@ public class OracleBackupProvider : IDatabaseBackup
     /// <summary>
     /// 添加字段描述到 SQL 构建器（Oracle 语法：COMMENT ON COLUMN）
     /// </summary>
+    /// <param name="result">SQL 构建器。</param>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">字段定义列表，仅处理带注释的字段。</param>
     private static void AddColumnDescriptions(StringBuilder result, string tableName, List<DbColumnInfo> columns)
     {
         var columnsWithDescription = columns.Where(c => !string.IsNullOrEmpty(c.ColumnDescription)).ToList();

@@ -1,3 +1,9 @@
+<!--
+  工具：OpenAPI 解析（菜单：数据格式）
+  路由：/dataformat/openapi
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -23,7 +29,6 @@ defineOptions({ name: "dataformat-openapi" });
 
 /**
  * OpenAPI / Swagger 解析
- * ----------------------------------------------------------------------------
  * 用途很单一：**把一份 spec 变成一张能查的接口清单**。
  * 所以这里不做"在线文档站"那种炫技渲染，只解决三个实际问题：
  *   1. 这服务到底有哪些接口（含已废弃的，标出来）；
@@ -64,9 +69,7 @@ function runParse(text = source.value): void {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 筛选                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const keyword = ref('')
 const activeTag = ref('')
@@ -108,9 +111,7 @@ function selectOperation(operation: ApiOperation): void {
   selectedKey.value = operation.key
 }
 
-/* -------------------------------------------------------------------------- */
 /* 详情面板的 tab                                                               */
-/* -------------------------------------------------------------------------- */
 
 const DETAIL_TABS = [
   { value: 'params', label: t('pages.openApi.params') },
@@ -145,9 +146,7 @@ const effectiveSecurity = computed(() => {
   return operation.security.length > 0 ? operation.security : doc.value?.globalSecurity ?? []
 })
 
-/* -------------------------------------------------------------------------- */
 /* 组件 schema 展开                                                             */
-/* -------------------------------------------------------------------------- */
 
 const schemaKeyword = ref('')
 const componentNames = computed(() => Object.keys(doc.value?.components ?? {}))
@@ -165,9 +164,7 @@ const expandedDetail = computed(() => {
   return schema
 })
 
-/* -------------------------------------------------------------------------- */
 /* 动作                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
   return formatHostError(cause)

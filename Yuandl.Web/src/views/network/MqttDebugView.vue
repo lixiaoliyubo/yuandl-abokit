@@ -1,3 +1,10 @@
+<!--
+  工具：MQTT 测试（菜单：网络与调试）
+  路由：/debugging/mqtt
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.mqtt、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -18,7 +25,6 @@ defineOptions({ name: "debugging-mqtt" });
 
 /**
  * MQTT 测试
- * ----------------------------------------------------------------------------
  * 内置 broker + 客户端。宿主侧用 `Yuandl.Extensions/Helpers/MQTTHelper`（MQTTnet 4.3.7.1207）。
  *
  * 三点设计说明：
@@ -32,8 +38,11 @@ defineOptions({ name: "debugging-mqtt" });
  */
 
 interface ConsoleLine {
+  /** 日志时间（本地 `HH:mm:ss` 文本，直接用宿主侧给的时间或前端格式化结果） */
   time: string;
+  /** 日志级别：`error` 用于订阅/连接失败等高亮行，其余为 `info` */
   level: "info" | "error";
+  /** 日志正文，来自宿主 `MQTTHelper` 的日志回调 */
   message: string;
 }
 

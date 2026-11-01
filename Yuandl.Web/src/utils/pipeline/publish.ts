@@ -1,6 +1,5 @@
 /**
  * 发布渠道 → shell 脚本片段（三平台共用）。
- * ---------------------------------------------------------------------------
  * 为什么统一成 shell 而不是「各平台各写一套 action/插件」：
  * - 发布动作本质是**调 API / 跑 CLI**，与 CI 宿主无关；
  * - 三个宿主里只有部分渠道有官方 action（GitHub Release 有，Gitee 有
@@ -25,6 +24,7 @@ export const ARTIFACT_DIR = 'artifacts'
 
 /** 一个发布步骤块 */
 export interface PublishBlock {
+  /** 发布渠道标识，对应 `PUBLISH_TARGETS` 里的 `id`（release / docker / npm …） */
   id: PublishTargetId
   /** 步骤名（英文，保持一致便于对照日志） */
   title: string

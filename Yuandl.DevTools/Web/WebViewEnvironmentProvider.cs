@@ -1,3 +1,5 @@
+// 【模块】Yuandl.DevTools/Web/WebViewEnvironmentProvider.cs
+// 【前端入口】经宿主桥接 ShellBridge 暴露 —— 前端 hostApi.shell.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using Microsoft.Web.WebView2.Core;
 
@@ -36,6 +38,9 @@ internal static class WebViewEnvironmentProvider
     /// </summary>
     private const string UserDataFolderEnvironmentVariable = "YUANDL_WEBVIEW2_USER_DATA";
 
+    /// <summary>
+    /// 延迟创建的 WebView2 环境任务，保证进程内只初始化一次。
+    /// </summary>
     private static readonly Lazy<Task<CoreWebView2Environment>> LazyEnvironment = new(CreateAsync);
 
     /// <summary>
@@ -46,9 +51,7 @@ internal static class WebViewEnvironmentProvider
     /// <summary>
     /// 解析可选的调试配置。<b>须在 <see cref="Preheat"/> 之前调用</b>。
     /// </summary>
-    /// <param name="args">
-    /// 命令行参数，支持 <c>--webview2-debug-port=9222</c>；未给出时回退到环境变量。
-    /// </param>
+    /// <param name="args">命令行参数，支持 <c>--webview2-debug-port=9222</c>；未给出时回退到环境变量。</param>
     public static void ConfigureFrom(string[] args)
     {
         const string prefix = "--webview2-debug-port=";
@@ -74,6 +77,10 @@ internal static class WebViewEnvironmentProvider
     /// </summary>
     public static string UserDataFolder { get; } = ResolveUserDataFolder();
 
+    /// <summary>
+    /// 解析用户数据目录：环境变量覆盖优先，否则用 <c>%LOCALAPPDATA%\Yuandl.DevTools\WebView2</c>。
+    /// </summary>
+    /// <returns>用户数据目录绝对路径。</returns>
     private static string ResolveUserDataFolder()
     {
         string? overridden = Environment
@@ -97,8 +104,13 @@ internal static class WebViewEnvironmentProvider
     /// <summary>
     /// 获取（或等待）已预热的环境实例。
     /// </summary>
+    /// <returns>WebView2 环境；创建失败时任务以异常结束。</returns>
     public static Task<CoreWebView2Environment> GetAsync() => LazyEnvironment.Value;
 
+    /// <summary>
+    /// 创建 WebView2 环境：建用户数据目录并按需开启 CDP 远程调试。
+    /// </summary>
+    /// <returns>创建中的环境任务。</returns>
     private static Task<CoreWebView2Environment> CreateAsync()
     {
         Directory.CreateDirectory(UserDataFolder);

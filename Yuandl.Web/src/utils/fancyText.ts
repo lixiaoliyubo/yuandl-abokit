@@ -1,18 +1,21 @@
 /**
  * 文本 → 花样字 / Unicode 变体 —— 纯前端零依赖
- * ----------------------------------------------------------------------------
  * 通过 Unicode 数学字母数字符号区（U+1D400 起）与封闭字母区做「字体变体」转换，
  * 另含组合变音符实现的删除线/下划线/上划线与全角、小型大写等。
  * 注意：变体字符在部分设备字体下缺字形是正常现象（不是本工具的 bug）。
  */
 
+/** 一种花样字变体 */
 export interface FancyStyle {
+  /** 变体代号（`bold` / `italic` / `fullwidth` …），同时用作列表 key */
   id: string
   /** i18n 词条 key（`pages.fancyText.style.*`），视图里用 `t(u.labelKey)` 取值 */
   labelKey: string
   /** 大写基准码位（A）、小写基准码位（a）、数字基准码位（0）；无该变体时为 undefined */
   upper?: number
+  /** 小写基准码位（a）；该变体没有小写形式时为 undefined */
   lower?: number
+  /** 数字基准码位（0）；该变体没有数字形式时为 undefined */
   digit?: number
   /** 后处理：组合变音符等 */
   decorate?: (s: string) => string

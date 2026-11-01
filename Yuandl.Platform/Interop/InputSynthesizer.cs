@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/InputSynthesizer.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Runtime.InteropServices;
 
 namespace Yuandl.Platform.Interop;
@@ -43,11 +45,17 @@ internal static class InputSynthesizer
 
     private const uint KeyeventfKeyup = 0x0002;
 
+    /// <summary>
+    /// <see cref="INPUT"/> 的字节数（64 位下为 40），作为 <c>SendInput</c> 的 cbSize 参数。
+    /// </summary>
     private static int InputSize => Marshal.SizeOf<INPUT>();
 
     /// <summary>
     /// 把物理像素坐标归一化成 <c>0..65535</c>。
     /// </summary>
+    /// <param name="x">物理像素 X，可为负（多显示器左侧屏）。</param>
+    /// <param name="y">物理像素 Y，可为负（多显示器上方屏）。</param>
+    /// <returns>归一化后的 <c>dx/dy</c>，已夹取到 <c>0..65535</c>。</returns>
     private static (int dx, int dy) ToAbsolute(int x, int y)
     {
         int screenW = NativeMethods.GetSystemMetrics(NativeMethods.SmCxScreen);
@@ -62,29 +70,19 @@ internal static class InputSynthesizer
     /// <summary>
     /// 把光标移到物理像素坐标（用于"移动到目标再按键"的可靠点击）。
     /// </summary>
+    /// <param name="x">目标物理像素 X。</param>
+    /// <param name="y">目标物理像素 Y。</param>
     public static void MoveTo(int x, int y) => NativeMethods.SetCursorPos(x, y);
 
     /// <summary>
     /// 在指定位置按下或抬起某个鼠标键（含滚轮）。
     /// </summary>
-    /// <param name="button">
-    /// 左/右/中/滚轮（大小写不敏感，取自脚本第二列）。
-    /// </param>
-    /// <param name="down">
-    /// <see langword="true"/> = 按下，<see langword="false"/> = 抬起。
-    /// </param>
-    /// <param name="delta">
-    /// 滚轮增量（仅 Wheel 有效）。
-    /// </param>
-    /// <param name="x">
-    /// 目标物理像素 X。
-    /// </param>
-    /// <param name="y">
-    /// 目标物理像素 Y。
-    /// </param>
-    /// <returns>
-    /// 实际注入的事件数（0 表示被 UIPI 拦截）。
-    /// </returns>
+    /// <param name="button">左/右/中/滚轮（大小写不敏感，取自脚本第二列）。</param>
+    /// <param name="down"><see langword="true"/> = 按下，<see langword="false"/> = 抬起。</param>
+    /// <param name="delta">滚轮增量（仅 Wheel 有效）。</param>
+    /// <param name="x">目标物理像素 X。</param>
+    /// <param name="y">目标物理像素 Y。</param>
+    /// <returns>实际注入的事件数（0 表示被 UIPI 拦截）。</returns>
     public static uint Mouse(string button, bool down, int delta, int x, int y)
     {
         (int dx, int dy) = ToAbsolute(x, y);
@@ -135,15 +133,9 @@ internal static class InputSynthesizer
     /// <summary>
     /// 按下或抬起一组虚拟键码。
     /// </summary>
-    /// <param name="virtualKeys">
-    /// 虚拟键码集合（脚本解析后传入）。
-    /// </param>
-    /// <param name="down">
-    /// <see langword="true"/> = 按下，<see langword="false"/> = 抬起。
-    /// </param>
-    /// <returns>
-    /// 实际注入的事件数。
-    /// </returns>
+    /// <param name="virtualKeys">虚拟键码集合（脚本解析后传入）。</param>
+    /// <param name="down"><see langword="true"/> = 按下，<see langword="false"/> = 抬起。</param>
+    /// <returns>实际注入的事件数。</returns>
     /// <remarks>
     /// 抬起时**逆序**释放：组合键（如 Ctrl+C）按下是 Ctrl→C，抬起若也 Ctrl→C，
     /// 中间的 C 会在 Ctrl 已松开的瞬间变成裸 "c"。逆序是合成输入的通行做法。

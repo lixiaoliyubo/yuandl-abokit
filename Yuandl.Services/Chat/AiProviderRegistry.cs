@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Chat/AiProviderRegistry.cs
+// 【前端入口】经宿主桥接 NativeBridge.Settings 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Yuandl.Entity.Enums;
@@ -46,6 +48,8 @@ internal static class AiProviderRegistry
     /// <summary>
     /// 是否是内置供应商（内置项不允许在设置页删除）。
     /// </summary>
+    /// <param name="key">供应商键，比较时忽略大小写与首尾空白。</param>
+    /// <returns>是内置的四家之一返回 <c>true</c>。</returns>
     public static bool IsBuiltIn(string key) =>
         BuiltInKeys.Contains(key, StringComparer.OrdinalIgnoreCase);
 
@@ -57,9 +61,8 @@ internal static class AiProviderRegistry
     /// <summary>
     /// 读一条自定义供应商（不存在时回 null）。
     /// </summary>
-    /// <param name="key">
-    /// 供应商键。
-    /// </param>
+    /// <param name="key">供应商键。</param>
+    /// <returns>匹配到的自定义供应商；键为空或配置里没有该项时返回 <c>null</c>。</returns>
     public static AiProviderEntry? Find(string key)
     {
         if (string.IsNullOrWhiteSpace(key))
@@ -89,6 +92,7 @@ internal static class AiProviderRegistry
     /// <summary>
     /// 列出全部自定义供应商（按配置里的先后顺序）。
     /// </summary>
+    /// <returns>自定义供应商列表；配置段缺失时为空列表。</returns>
     public static IReadOnlyList<AiProviderEntry> ListCustom()
     {
         List<AiProviderEntry> result = [];
@@ -117,9 +121,8 @@ internal static class AiProviderRegistry
     /// 内置项走 <see cref="ChatAiOptions.ResolveBaseUrl"/>（环境变量优先 + 代码常量）；
     /// 自定义项走配置里的 <c>BaseUrl</c>，Key 仍按 <c>AiApiKeys:&lt;键&gt;</c> 取。
     /// </remarks>
-    /// <param name="key">
-    /// 供应商键。
-    /// </param>
+    /// <param name="key">供应商键。</param>
+    /// <returns>该供应商的基地址与 API Key；自定义项缺配置时基地址为空字符串。</returns>
     public static ChatAiTarget Resolve(string key)
     {
         if (ChatAiOptions.TryParsePlatform(key, out AIPlatformType platform))
@@ -143,18 +146,23 @@ internal static class AiProviderRegistry
     /// <summary>
     /// 取自定义供应商的 API Key（<c>AiApiKeys:&lt;键&gt;</c>，与内置同一段）。
     /// </summary>
+    /// <param name="key">供应商键，同时作为配置里的键名。</param>
+    /// <returns>去空白后的 Key；未配置时返回空字符串。</returns>
     public static string ResolveApiKey(string key) =>
         Config.AppSettingsFile.ReadString(ChatAiOptions.ApiKeysSection, key)?.Trim() ?? string.Empty;
 
     /// <summary>
     /// 某个键是否可用（内置，或有 BaseUrl 的自定义项）。
     /// </summary>
+    /// <param name="key">供应商键。</param>
+    /// <returns>内置项或已登记的自定义项返回 <c>true</c>。</returns>
     public static bool IsKnown(string key) =>
         ChatAiOptions.TryParsePlatform(key, out _) || Find(key) is not null;
 
     /// <summary>
     /// 把注册表（内置 + 自定义）导出成设置页要的 JSON 结构。
     /// </summary>
+    /// <returns>匿名对象列表，每项含 <c>name</c> / <c>label</c> / <c>builtIn</c> / <c>baseUrl</c> / <c>configured</c> 等字段。</returns>
     public static object DescribeForSettings()
     {
         List<object> providers = [];
@@ -191,6 +199,11 @@ internal static class AiProviderRegistry
         return providers;
     }
 
+    /// <summary>
+    /// 把供应商键解析成内置枚举值；解析失败时得到枚举默认值。
+    /// </summary>
+    /// <param name="key">供应商键。</param>
+    /// <returns>对应的 <see cref="AIPlatformType"/>；解析失败时为默认成员。</returns>
     private static AIPlatformType ToPlatform(string key)
     {
         _ = ChatAiOptions.TryParsePlatform(key, out AIPlatformType platform);
@@ -200,6 +213,7 @@ internal static class AiProviderRegistry
     /// <summary>
     /// 读取 <c>AiProviders</c> 段的原始 JSON（供桥接层按键合并用）。
     /// </summary>
+    /// <returns>该配置段的 JSON 对象；段不存在时返回空对象。</returns>
     public static JsonObject ReadRawSection() =>
         Config.AppSettingsStore.ReadSection(ProvidersSection) as JsonObject ?? new JsonObject();
 }
@@ -207,13 +221,7 @@ internal static class AiProviderRegistry
 /// <summary>
 /// 一条 AI 供应商配置（自定义项）。
 /// </summary>
-/// <param name="Name">
-/// 供应商键（用户起名，同时是 <c>AiApiKeys</c> 里的键）。
-/// </param>
-/// <param name="BaseUrl">
-/// OpenAI 兼容基地址（如 <c>https://open.bigmodel.cn/api/paas/v4/</c>）。
-/// </param>
-/// <param name="Model">
-/// 默认模型名（如 <c>glm-4-plus</c>）。
-/// </param>
+/// <param name="Name">供应商键（用户起名，同时是 <c>AiApiKeys</c> 里的键）。</param>
+/// <param name="BaseUrl">OpenAI 兼容基地址（如 <c>https://open.bigmodel.cn/api/paas/v4/</c>）。</param>
+/// <param name="Model">默认模型名（如 <c>glm-4-plus</c>）。</param>
 internal sealed record AiProviderEntry(string Name, string BaseUrl, string Model);

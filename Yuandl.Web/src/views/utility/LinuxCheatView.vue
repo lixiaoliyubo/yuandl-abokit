@@ -1,3 +1,9 @@
+<!--
+  工具：Linux 命令速查（菜单：其他工具）
+  路由：/utility/linux-cheat
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -10,9 +16,11 @@ defineOptions({ name: "utility-linux-cheat" });
 const { t } = useI18n()
 
 interface Cmd {
+  /** 完整命令示例文本（含参数），点击即复制这一整串 */
   cmd: string
   /** i18n 词条 key（`pages.linuxCheat.desc.<分组>.<条目>`） */
   descKey: string
+  /** 是否高危命令（`rm -rf` / `mkfs` 等），命中则标红并二次确认 */
   danger?: boolean
 }
 interface Group {
@@ -20,6 +28,7 @@ interface Group {
   id: string
   /** i18n 词条 key（`pages.linuxCheat.group.<id>`） */
   nameKey: string
+  /** 该分组下的命令条目，顺序即展示顺序 */
   items: Cmd[]
 }
 

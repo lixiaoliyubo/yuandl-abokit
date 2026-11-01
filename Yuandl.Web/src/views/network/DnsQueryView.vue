@@ -1,8 +1,13 @@
+<!--
+  工具：DNS 查询（菜单：网络与调试）
+  路由：/debugging/dns-query
+  前后端链路：@/api/bridge
+-->
+
 <script setup lang="ts">
 
 /**
  * DNS 查询（DoH）—— 直连公共解析器，不经本机 DNS
- * ----------------------------------------------------------------------------
  * 传输层在 `utils/dohQuery.ts`：国内（DNSPod / 阿里）优先、国外（Cloudflare /
  * Google）兜底，每家都先 fetch 再 JSONP —— 单条链路失败不会让整页报「查询失败」。
  *

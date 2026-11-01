@@ -1,7 +1,13 @@
+<!--
+  工具：程序集查看器（菜单：系统管理）
+  路由：/management/assembly-inspect
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge、@/api/drop、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * .NET 程序集查看器 —— 只读解析 dll / exe 的 PE + CLR 元数据。
- * ----------------------------------------------------------------------------
  * 回答四个问题：**面向哪个框架**（TargetFrameworkAttribute）、**引了谁**（AssemblyRef）、
  * **有哪些公开类型**（TypeDef 树）、**带了什么程序集级特性**。
  *

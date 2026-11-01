@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Security/SecretVaultService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Vault 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -18,7 +20,7 @@ namespace Yuandl.Services.Security;
 /// <para>
 /// 🔴 <b>整包加密，不逐字段加密</b>：逐字段加密会把条目名、备注、
 /// 分类这些元数据留成明文（等于告诉别人「这里有 AWS 生产密钥」）；
-/// 整包序列化后一次性 <see cref="ProtectedData.Protect(byte[], byte[]?, DataProtectionScope)"/>
+/// 整包序列化后一次性 <see cref="ProtectedData.Protect(byte[], byte[], DataProtectionScope)"/>
 /// 连元数据一起加密。
 /// </para>
 /// <para>
@@ -33,20 +35,34 @@ namespace Yuandl.Services.Security;
 /// </remarks>
 public static class SecretVaultService
 {
-    /// <summary>加密包版本（将来换算法时用来识别旧包）。</summary>
+    /// <summary>
+    /// 加密包版本（将来换算法时用来识别旧包）。
+    /// </summary>
     private const int CurrentVersion = 1;
 
-    /// <summary>DPAPI 附加熵（同一用户下的其它程序解不开本应用的包）。</summary>
+    /// <summary>
+    /// DPAPI 附加熵（同一用户下的其它程序解不开本应用的包）。
+    /// </summary>
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Yuandl.SecretVault.v1");
 
-    /// <summary>单条密钥原文的最大长度（防止误粘贴整份配置文件）。</summary>
+    /// <summary>
+    /// 单条密钥原文的最大长度（防止误粘贴整份配置文件）。
+    /// </summary>
     private const int MaxValueLength = 8192;
 
-    /// <summary>条款目上限。</summary>
+    /// <summary>
+    /// 条款目上限。
+    /// </summary>
     private const int MaxEntries = 2000;
 
+    /// <summary>
+    /// 保险箱文件读写锁（保证读改写的原子性）。
+    /// </summary>
     private static readonly object Gate = new();
 
+    /// <summary>
+    /// 加密包内 JSON 的序列化选项（camelCase、不缩进以减小体积）。
+    /// </summary>
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -207,6 +223,8 @@ public static class SecretVaultService
     /// <summary>
     /// 读出并解密加密包（文件不存在 = 空库）。
     /// </summary>
+    /// <returns>解密后的文档；文件缺失或为空时为新建的空文档。</returns>
+    /// <exception cref="HostMessageException">文件无法解密或 JSON 损坏时抛出（错误码 <c>pages.vault.errors.unreadable</c>）。</exception>
     private static VaultDocument Load()
     {
         if (!File.Exists(VaultPath))
@@ -263,6 +281,7 @@ public static class SecretVaultService
     /// 实体 → 前端视图（抹掉明文，只留长度与末四位）。
     /// </summary>
     /// <param name="entry">条目。</param>
+    /// <returns>抹掉明文的前端视图（只保留掩码与原文长度）。</returns>
     private static SecretVaultItemView ToView(SecretVaultEntry entry) => new(
         entry.Id,
         entry.Name,
@@ -278,6 +297,7 @@ public static class SecretVaultService
     /// 生成掩码：长度 ≤ 8 时全星号，否则 <c>••••abcd</c>。
     /// </summary>
     /// <param name="value">明文。</param>
+    /// <returns>掩码文本；明文为空时为空串。</returns>
     private static string Mask(string value)
     {
         if (value.Length == 0)
@@ -299,10 +319,14 @@ public static class SecretVaultService
 /// </summary>
 public sealed class VaultDocument
 {
-    /// <summary>包版本。</summary>
+    /// <summary>
+    /// 包版本。
+    /// </summary>
     public int Version { get; set; } = 1;
 
-    /// <summary>条目。</summary>
+    /// <summary>
+    /// 条目。
+    /// </summary>
     public List<SecretVaultEntry> Entries { get; set; } = [];
 }
 
@@ -311,28 +335,44 @@ public sealed class VaultDocument
 /// </summary>
 public sealed class SecretVaultEntry
 {
-    /// <summary>条目 Id（GUID，无连字符）。</summary>
+    /// <summary>
+    /// 条目 Id（GUID，无连字符）。
+    /// </summary>
     public string Id { get; set; } = string.Empty;
 
-    /// <summary>名称。</summary>
+    /// <summary>
+    /// 名称。
+    /// </summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>类型（自由文本，如 AK/SK、Token、密码）。</summary>
+    /// <summary>
+    /// 类型（自由文本，如 AK/SK、Token、密码）。
+    /// </summary>
     public string Kind { get; set; } = string.Empty;
 
-    /// <summary>密钥原文。</summary>
+    /// <summary>
+    /// 密钥原文。
+    /// </summary>
     public string Value { get; set; } = string.Empty;
 
-    /// <summary>备注。</summary>
+    /// <summary>
+    /// 备注。
+    /// </summary>
     public string Note { get; set; } = string.Empty;
 
-    /// <summary>标签（英文逗号分隔）。</summary>
+    /// <summary>
+    /// 标签（英文逗号分隔）。
+    /// </summary>
     public string Tags { get; set; } = string.Empty;
 
-    /// <summary>创建时间（UTC）。</summary>
+    /// <summary>
+    /// 创建时间（UTC）。
+    /// </summary>
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 
-    /// <summary>更新时间（UTC）。</summary>
+    /// <summary>
+    /// 更新时间（UTC）。
+    /// </summary>
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
 }
 

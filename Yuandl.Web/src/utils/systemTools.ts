@@ -1,6 +1,5 @@
 /**
  * 系统工具 —— 快捷启动命令
- * ----------------------------------------------------------------------------
  * 每个按钮对应 `ProcessHelper.ShellRun(exe, args, workingDirectory)`。
  * workingDirectory 为 `@system32` 时由桥接层替换成系统 System32 路径。
  *
@@ -9,15 +8,20 @@
  */
 
 export interface SystemTool {
+  /** 按钮文案的 i18n 词条 key（如 `pages.systemTool.tool.cmd`），非文案本身 */
   labelKey: string
+  /** 要启动的可执行文件名或 `.msc`/`.cpl` 组件名，原样传给 `ShellRun` */
   exe: string
+  /** 命令行参数；为空串表示不传参 */
   args: string
   /** `@system32` → 桥接层替换成 System32 路径 */
   workingDirectory?: string
 }
 
 export interface SystemToolGroup {
+  /** 分组标题的 i18n 词条 key（如 `pages.systemTool.group.common`） */
   titleKey: string
+  /** 该分组下的工具按钮列表，按展示顺序排列 */
   items: SystemTool[]
 }
 

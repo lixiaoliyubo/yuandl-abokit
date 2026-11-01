@@ -1,6 +1,5 @@
 /**
  * .gitignore / .env 模板生成器
- * ----------------------------------------------------------------------------
  * 纯数据 + 纯函数，不碰系统边界。
  *
  * 两个生成器共用一套「分类 → 条目」结构：
@@ -10,9 +9,7 @@
  * 设计取向：宁可给**够用且能跑**的模板，不追求穷尽 —— 用户拿到后总要手改几行。
  */
 
-/* -------------------------------------------------------------------------- */
 /* .gitignore                                                                  */
-/* -------------------------------------------------------------------------- */
 
 export interface IgnoreEntry {
   /** 规则行，如 `node_modules/` */
@@ -22,6 +19,7 @@ export interface IgnoreEntry {
 }
 
 export interface IgnoreGroup {
+  /** 分组标识（`common` / `node` / `dotnet` …），`selectedGroups` 里存的就是它 */
   id: string
   /** i18n 词条 key（`pages.scaffold.ignoreGroup*`），视图里用 `t(group.labelKey)` 取值 */
   labelKey: string
@@ -29,6 +27,7 @@ export interface IgnoreGroup {
   hintKey: string
   /** 默认勾选 */
   defaultOn: boolean
+  /** 分组内的规则条目（含 `# 注释` 占位行与空规则行） */
   entries: IgnoreEntry[]
 }
 
@@ -280,6 +279,7 @@ export const IGNORE_GROUPS: readonly IgnoreGroup[] = [
 ]
 
 export interface IgnoreBuildOptions {
+  /** 勾选的分组 id 列表；未在其中的分组整组跳过（顺序以 `IGNORE_GROUPS` 为准，不看此数组） */
   selectedGroups: readonly string[]
   /** 末尾统一换行 */
   trailingNewline: boolean
@@ -347,11 +347,10 @@ export function countRules(selectedGroups: readonly string[]): number {
   return seen.size
 }
 
-/* -------------------------------------------------------------------------- */
 /* .env                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export interface EnvEntry {
+  /** 环境变量名（大写 + 下划线），输出到 `=` 左侧 */
   key: string
   /** 示例值 */
   value: string
@@ -362,6 +361,7 @@ export interface EnvEntry {
 }
 
 export interface EnvGroup {
+  /** 分组标识（`app` / `api` / `db` …），`selectedGroups` 里存的就是它 */
   id: string
   /** i18n 词条 key（`pages.scaffold.envGroup*`），视图里用 `t(group.labelKey)` 取值 */
   labelKey: string
@@ -369,7 +369,9 @@ export interface EnvGroup {
   outputLabel: string
   /** 同上：分组说明 */
   outputHint: string
+  /** 默认勾选 */
   defaultOn: boolean
+  /** 分组内的变量条目，输出顺序即数组顺序 */
   entries: EnvEntry[]
 }
 
@@ -493,6 +495,7 @@ export const ENV_GROUPS: readonly EnvGroup[] = [
 ]
 
 export interface EnvBuildOptions {
+  /** 勾选的分组 id 列表；未在其中的分组整组跳过 */
   selectedGroups: readonly string[]
   /** 头部注释：项目名与生成时间说明 */
   projectName: string

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.LogTimeline.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Common.Bridge;
 using Yuandl.Services.FileSystem;
 
@@ -8,7 +11,7 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// 日志动辄几百 MB，扫描是**数秒级**操作，整体放
-/// <see cref="Task.Run(Func{object})"/> 里，不占桥接调用线程。
+/// <see cref="Task.Run(Action)"/> 里，不占桥接调用线程。
 /// </remarks>
 public sealed partial class NativeBridge
 {

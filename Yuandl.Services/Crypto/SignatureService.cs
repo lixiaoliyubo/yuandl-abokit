@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Crypto/SignatureService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Signature 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -18,13 +20,19 @@ namespace Yuandl.Services.Crypto;
 /// </remarks>
 public static class SignatureService
 {
-    /// <summary>单次签名/验签的数据上限（Base64 解码后 8MB，防止内存被大输入打爆）。</summary>
+    /// <summary>
+    /// 单次签名/验签的数据上限（Base64 解码后 8MB，防止内存被大输入打爆）。
+    /// </summary>
     private const int MaxDataBytes = 8 * 1024 * 1024;
 
-    /// <summary>RSA 合法密钥长度（位）。</summary>
+    /// <summary>
+    /// RSA 合法密钥长度（位）。
+    /// </summary>
     private static readonly int[] RsaKeySizes = [2048, 3072, 4096];
 
-    /// <summary>ECDSA 合法曲线。</summary>
+    /// <summary>
+    /// ECDSA 合法曲线。
+    /// </summary>
     private static readonly string[] EcCurves = ["P-256", "P-384", "P-521"];
 
     /// <summary>
@@ -66,7 +74,9 @@ public static class SignatureService
         throw new ArgumentException("algo");
     }
 
-    /// <summary>对数据签名。</summary>
+    /// <summary>
+    /// 对数据签名。
+    /// </summary>
     /// <param name="request">签名请求（privateKey 必填）。</param>
     /// <returns>签名的 Base64 与十六进制。</returns>
     public static SignatureSignResult Sign(SignRequest request)
@@ -105,7 +115,9 @@ public static class SignatureService
         }
     }
 
-    /// <summary>验签。RSA 两种 padding、ECDSA DER/裸 r||s 都会尝试。</summary>
+    /// <summary>
+    /// 验签。RSA 两种 padding、ECDSA DER/裸 r||s 都会尝试。
+    /// </summary>
     /// <param name="request">验签请求（publicKey + signatureBase64）。</param>
     /// <returns>是否通过 + 尝试详情。</returns>
     public static SignatureVerifyResult Verify(VerifyRequest request)
@@ -161,7 +173,9 @@ public static class SignatureService
         }
     }
 
-    /// <summary>PEM/JWK 双向转换不做独立 API，前端拿 GenerateKeyPair 输出即可；这里只留 JWK → PEM 的导入判定。</summary>
+    /// <summary>
+    /// PEM/JWK 双向转换不做独立 API，前端拿 GenerateKeyPair 输出即可；这里只留 JWK → PEM 的导入判定。
+    /// </summary>
 
     /// <summary>
     /// 导入私钥：JWK JSON 或 PEM（Pkcs8/Pkcs1Sec1 自动识别）。
@@ -178,14 +192,23 @@ public static class SignatureService
         return key ?? throw new ArgumentException("key");
     }
 
-    /// <summary>导入公钥：JWK JSON 或 PEM（SubjectPublicKeyInfo / Pkcs1）。</summary>
+    /// <summary>
+    /// 导入公钥：JWK JSON 或 PEM（SubjectPublicKeyInfo / Pkcs1）。
+    /// </summary>
+    /// <param name="text">公钥文本（PEM 或 JWK JSON）。</param>
+    /// <returns>可用的非对称密钥（调用方负责释放）；两种格式都识别不出时抛 <see cref="ArgumentException"/>。</returns>
     private static AsymmetricAlgorithm ImportPublicKey(string text)
     {
         AsymmetricAlgorithm? key = TryImportJwk(text, private_: false) ?? TryImportPem(text, private_: false);
         return key ?? throw new ArgumentException("key");
     }
 
-    /// <summary>尝试按 JWK 解析（以 '{' 开头且含 kty 字段）。</summary>
+    /// <summary>
+    /// 尝试按 JWK 解析（以 '{' 开头且含 kty 字段）。
+    /// </summary>
+    /// <param name="text">待解析文本。</param>
+    /// <param name="private_">为 <c>true</c> 时同时导入私钥参数（d / p / q / dp / dq / qi）。</param>
+    /// <returns>密钥对象（调用方负责释放）；不是 JWK 或 kty 不认识时返回 <c>null</c>。</returns>
     private static AsymmetricAlgorithm? TryImportJwk(string text, bool private_)
     {
         string trimmed = text.TrimStart();
@@ -229,7 +252,12 @@ public static class SignatureService
         return null;
     }
 
-    /// <summary>尝试按 PEM 解析（自动识别 4 种块）。</summary>
+    /// <summary>
+    /// 尝试按 PEM 解析（自动识别 4 种块）。
+    /// </summary>
+    /// <param name="text">待解析文本。</param>
+    /// <param name="private_">为 <c>true</c> 时按 PKCS#8 私钥导入，否则按 SPKI 公钥导入。</param>
+    /// <returns>密钥对象（调用方负责释放）；不含 PEM 头时返回 <c>null</c>，格式错误时抛 <see cref="CryptographicException"/>。</returns>
     private static AsymmetricAlgorithm? TryImportPem(string text, bool private_)
     {
         if (!text.Contains("-----BEGIN"))
@@ -284,7 +312,11 @@ public static class SignatureService
         }
     }
 
-    /// <summary>提取 PEM body（Base64 段）。ImportFromPem 需要整段，Pkcs8 导入需要裸字节。</summary>
+    /// <summary>
+    /// 提取 PEM body（Base64 段）。ImportFromPem 需要整段，Pkcs8 导入需要裸字节。
+    /// </summary>
+    /// <param name="text">含 <c>-----BEGIN/END-----</c> 的 PEM 文本。</param>
+    /// <returns>解码后的 DER 字节。</returns>
     private static byte[] PemBody(string text)
     {
         int start = text.IndexOf('\n', text.IndexOf("-----", StringComparison.Ordinal)) + 1;
@@ -293,7 +325,11 @@ public static class SignatureService
         return Convert.FromBase64String(base64);
     }
 
-    /// <summary>JWK 的 crv 名 → ECCurve。</summary>
+    /// <summary>
+    /// JWK 的 crv 名 → ECCurve。
+    /// </summary>
+    /// <param name="crv">JWK 的 <c>crv</c> 值，可为 <c>null</c>。</param>
+    /// <returns>对应命名曲线；<c>null</c> 或未知取值一律退回 P-256。</returns>
     private static ECCurve CrvToCurve(string? crv) => crv switch
     {
         "P-384" => ECCurve.NamedCurves.nistP384,
@@ -301,14 +337,23 @@ public static class SignatureService
         _ => ECCurve.NamedCurves.nistP256,
     };
 
-    /// <summary>Base64url（无填充）解码。</summary>
+    /// <summary>
+    /// Base64url（无填充）解码。
+    /// </summary>
+    /// <param name="el">JWK 中的 Base64url 字符串节点。</param>
+    /// <returns>解码后的字节；节点为空串时返回空数组。</returns>
     private static byte[] B64Url(JsonElement el)
     {
         string s = el.GetString() ?? string.Empty;
         return Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/').PadRight(s.Length + ((4 - (s.Length % 4)) % 4), '='));
     }
 
-    /// <summary>统一组装密钥对结果（PEM + JWK）。</summary>
+    /// <summary>
+    /// 统一组装密钥对结果（PEM + JWK）。
+    /// </summary>
+    /// <param name="rsa">已生成的 RSA 密钥。</param>
+    /// <param name="algo">结果里的算法标识（此处应为 <c>RSA</c>）。</param>
+    /// <returns>私钥/公钥的 PKCS#8、SPKI PEM 与 JWK JSON。</returns>
     private static SignatureKeyPairResult ToResult(RSA rsa, string algo)
     {
         RSAParameters priv = rsa.ExportParameters(true);
@@ -336,7 +381,12 @@ public static class SignatureService
             JsonSerializer.Serialize(publicJwk));
     }
 
-    /// <summary>统一组装 EC 密钥对结果。</summary>
+    /// <summary>
+    /// 统一组装 EC 密钥对结果。
+    /// </summary>
+    /// <param name="ec">已生成的 ECDSA 密钥。</param>
+    /// <param name="algo">结果里的算法标识（此处应为 <c>EC</c>）。</param>
+    /// <returns>私钥/公钥的 PKCS#8、SPKI PEM 与 JWK JSON（含 <c>crv</c>）。</returns>
     private static SignatureKeyPairResult ToResult(ECDsa ec, string algo)
     {
         ECParameters priv = ec.ExportParameters(true);
@@ -366,11 +416,19 @@ public static class SignatureService
             JsonSerializer.Serialize(publicJwk));
     }
 
-    /// <summary>Base64url 编码（无填充）。</summary>
+    /// <summary>
+    /// Base64url 编码（无填充）。
+    /// </summary>
+    /// <param name="bytes">原始字节。</param>
+    /// <returns>去掉 <c>=</c> 填充、<c>+</c> / <c>/</c> 换成 <c>-</c> / <c>_</c> 的字符串。</returns>
     private static string B64UrlEncode(byte[] bytes)
         => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    /// <summary>解码请求数据并检查上限。</summary>
+    /// <summary>
+    /// 解码请求数据并检查上限。
+    /// </summary>
+    /// <param name="base64">待签/待验数据的 Base64，可为 <c>null</c>（按空串处理）。</param>
+    /// <returns>解码后的原始字节，长度不超过 8 MB。</returns>
     private static byte[] DecodeData(string? base64)
     {
         byte[] data = Convert.FromBase64String(base64 ?? string.Empty);
@@ -383,13 +441,17 @@ public static class SignatureService
     }
 }
 
-/// <summary>密钥对生成请求。</summary>
+/// <summary>
+/// 密钥对生成请求。
+/// </summary>
 /// <param name="Algo">"rsa" 或 "ec"。</param>
 /// <param name="RsaKeySize">RSA 位长（2048/3072/4096）。</param>
 /// <param name="EcCurve">EC 曲线（P-256/P-384/P-521）。</param>
 public sealed record GenerateKeyPairRequest(string Algo, int RsaKeySize = 2048, string EcCurve = "P-256");
 
-/// <summary>密钥对生成结果。</summary>
+/// <summary>
+/// 密钥对生成结果。
+/// </summary>
 /// <param name="Algo">算法。</param>
 /// <param name="PrivatePem">私钥 PEM（PKCS#8）。</param>
 /// <param name="PublicPem">公钥 PEM（SPKI）。</param>
@@ -402,13 +464,17 @@ public sealed record SignatureKeyPairResult(
     string PrivateJwk,
     string PublicJwk);
 
-/// <summary>签名请求。</summary>
+/// <summary>
+/// 签名请求。
+/// </summary>
 /// <param name="PrivateKey">PEM 或 JWK。</param>
 /// <param name="DataBase64">待签数据。</param>
 /// <param name="Padding">RSA 填充：pss（默认）/ pkcs1；ECDSA 忽略。</param>
 public sealed record SignRequest(string PrivateKey, string DataBase64, string Padding = "pss");
 
-/// <summary>签名结果。</summary>
+/// <summary>
+/// 签名结果。
+/// </summary>
 /// <param name="SignatureBase64">签名（Base64）。</param>
 /// <param name="SignatureHex">签名（小写十六进制）。</param>
 /// <param name="KeyInfo">密钥描述。</param>
@@ -421,13 +487,17 @@ public sealed record SignatureSignResult(
     string Padding,
     string Hash);
 
-/// <summary>验签请求。</summary>
+/// <summary>
+/// 验签请求。
+/// </summary>
 /// <param name="PublicKey">PEM 或 JWK。</param>
 /// <param name="DataBase64">数据。</param>
 /// <param name="SignatureBase64">签名（Base64）。</param>
 public sealed record VerifyRequest(string PublicKey, string DataBase64, string SignatureBase64);
 
-/// <summary>验签结果。</summary>
+/// <summary>
+/// 验签结果。
+/// </summary>
 /// <param name="Valid">是否通过。</param>
 /// <param name="Matched">命中的方案（如 rsa-pss）。</param>
 /// <param name="Tried">尝试过的方案列表。</param>

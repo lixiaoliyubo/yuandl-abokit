@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/EventLogService.cs
+// 【前端入口】经宿主桥接 NativeBridge.EventLog 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -133,6 +135,9 @@ public sealed class EventLogService
     /// <summary>
     /// 把一条事件转成桥接 DTO（消息超长截断；异常字段不致命）。
     /// </summary>
+    /// <param name="index">该条目在原始日志集合中的下标（前端翻页定位用）。</param>
+    /// <param name="entry">原始事件条目。</param>
+    /// <returns>供前端渲染的条目 DTO。</returns>
     private static EventLogEntryDto ToDto(int index, EventLogEntry entry)
     {
         string raw = SafeMessage(entry);
@@ -152,6 +157,8 @@ public sealed class EventLogService
     /// <summary>
     /// 读消息文本：个别条目（提供程序被卸载等）读 Message 会抛异常，按空串处理。
     /// </summary>
+    /// <param name="entry">原始事件条目。</param>
+    /// <returns>消息正文；读取抛异常或为 <c>null</c> 时返回空串。</returns>
     private static string SafeMessage(EventLogEntry entry)
     {
         try
@@ -167,6 +174,9 @@ public sealed class EventLogService
     /// <summary>
     /// 截断超长消息（UTF-16 码元级截断，末尾加省略标记）。
     /// </summary>
+    /// <param name="text">原文。</param>
+    /// <param name="maxLength">保留的最大字符数。</param>
+    /// <returns>不超过 <paramref name="maxLength"/> 的原文，或截断后追加 <c>…[truncated]</c> 的文本。</returns>
     private static string Truncate(string text, int maxLength) =>
         text.Length <= maxLength ? text : string.Concat(text.AsSpan(0, maxLength), "…[truncated]");
 }
@@ -174,6 +184,12 @@ public sealed class EventLogService
 /// <summary>
 /// 单条事件 DTO。
 /// </summary>
+/// <param name="Index">该条目在原始日志集合中的下标。</param>
+/// <param name="Time">写入时间，格式 <c>yyyy-MM-dd HH:mm:ss</c>。</param>
+/// <param name="Level">级别名（Error/Warning/Information/SuccessAudit/FailureAudit）。</param>
+/// <param name="Source">事件来源（提供程序名）。</param>
+/// <param name="InstanceId">事件实例 ID。</param>
+/// <param name="Message">消息正文（超长时已截断）。</param>
 public sealed record EventLogEntryDto(
     int Index,
     string Time,
@@ -185,6 +201,11 @@ public sealed record EventLogEntryDto(
 /// <summary>
 /// 分页结果 DTO。
 /// </summary>
+/// <param name="LogName">日志名。</param>
+/// <param name="TotalHits">过滤后的命中总条数（不是当前页条数）。</param>
+/// <param name="Page">当前页码（1 起）。</param>
+/// <param name="TotalPages">总页数。</param>
+/// <param name="Items">当前页条目，时间倒序。</param>
 public sealed record EventLogPage(
     string LogName,
     int TotalHits,

@@ -1,5 +1,10 @@
-<script setup lang="ts">
+<!--
+  工具：补丁生成与应用（菜单：字符串与文本）
+  路由：/string/patch
+  前后端链路：@/api/web
+-->
 
+<script setup lang="ts">
 
 import {
   applyPatch,
@@ -18,7 +23,6 @@ defineOptions({ name: "string-patch" });
 
 /**
  * Unified Diff 生成与应用
- * ----------------------------------------------------------------------------
  * 和「文本差异对比」页的区别：
  *   · 那页是**给人看**的（并排对齐 + 行内高亮）；
  *   · 这页处理的是**给机器吃**的标准补丁：`--- / +++` 文件头、`@@ -a,b +c,d @@`
@@ -31,6 +35,7 @@ defineOptions({ name: "string-patch" });
  *   4. **反向补丁** —— 一键把 `+`/`-` 互换，用于撤销。
  */
 
+/** 四个页签：`create` 生成补丁、`apply` 应用补丁、`inspect` 解析查看、`reverse` 反向补丁 */
 type TabKey = 'create' | 'apply' | 'inspect' | 'reverse'
 
 const { t } = useI18n()
@@ -38,9 +43,7 @@ const { t } = useI18n()
 const activeTab = ref<TabKey>('create')
 const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
-/* -------------------------------------------------------------------------- */
 /* Tab 1：生成                                                                 */
-/* -------------------------------------------------------------------------- */
 
 const leftText = ref('')
 const rightText = ref('')
@@ -79,9 +82,7 @@ async function copyText(text: string, labelKey: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 2：应用                                                                 */
-/* -------------------------------------------------------------------------- */
 
 const applySource = ref('')
 const applyPatchText = ref('')
@@ -109,8 +110,11 @@ const applyErrorText = computed(() => {
 
 /** 应用后的变化对照：新增行 + 被移除行（按行文本比对，够用于"确认结果长什么样"） */
 interface ResultLineView {
+  /** 该行在结果文本中的行号（从 1 起）；被移除行与原文对不上号，为 null */
   no: number | null
+  /** 行文本内容（不含换行符） */
   text: string
+  /** 对照状态：`keep` 未变、`added` 新增、`removed` 被移除 */
   status: 'keep' | 'added' | 'removed'
 }
 
@@ -148,9 +152,7 @@ function useApplyResult(): void {
   ElMessage.success(t('pages.unifiedDiff.filledBack'))
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 3：解析                                                                 */
-/* -------------------------------------------------------------------------- */
 
 const inspectText = ref('')
 const parsedPatch = computed(() => (inspectText.value.trim() ? parsePatch(inspectText.value) : null))
@@ -167,16 +169,12 @@ function hunkKey(fileIndex: number, hunkIndex: number): string {
   return `${fileIndex}-${hunkIndex}`
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 4：反向                                                                 */
-/* -------------------------------------------------------------------------- */
 
 const reverseSource = ref('')
 const reversedPatch = computed(() => (reverseSource.value.trim() ? reversePatch(reverseSource.value) : ''))
 
-/* -------------------------------------------------------------------------- */
 /* 文件读写                                                                    */
-/* -------------------------------------------------------------------------- */
 
 const loading = ref(false)
 
@@ -266,11 +264,10 @@ async function saveText(text: string, defaultName: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 拖入                                                                        */
-/* -------------------------------------------------------------------------- */
 
 interface DragTargetEvent extends DragEvent {
+  /** 拖拽经过的投放区标识，用于同一事件在多个拖拽处理器之间传递当前目标 */
   __target?: string
 }
 
@@ -299,9 +296,7 @@ async function onDrop(target: 'left' | 'right' | 'source' | 'patch' | 'inspect' 
   else reverseSource.value = text
 }
 
-/* -------------------------------------------------------------------------- */
 /* 示例                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function loadDemoCreate(): void {
   leftText.value = DEMO_PATCH_SOURCE

@@ -1,3 +1,10 @@
+<!--
+  工具：cURL ↔ 代码互转（菜单：网络与调试）
+  路由：/debugging/curl-convert
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * cURL ↔ 多语言代码互转 —— 纯前端：解析 cURL，按请求模型生成 7 种调用代码。
@@ -56,13 +63,21 @@ const parsed = computed<CurlParseResult>(() => parseCurl(input.value))
 
 /** 可编辑的请求模型 —— 解析出结果时重置，用户改动不回写 cURL */
 interface EditableRequest {
+  /** HTTP 方法，大写（如 `POST`），可直接修改 */
   method: string
+  /** 目标 URL 原文，保留 `{{变量}}` 与 query 原样 */
   url: string
+  /** 请求头列表（已剔除 curl 选项消费掉的头） */
   headers: CurlHeader[]
+  /** 请求体类型：none / raw / urlencoded / formdata / binary */
   bodyKind: CurlParseResult['bodyKind']
+  /** `bodyKind === 'raw'` 时的请求体原文 */
   raw: string
+  /** `bodyKind === 'urlencoded'` 时的键值行 */
   urlencoded: Array<{ key: string; value: string }>
+  /** `bodyKind === 'formdata'` 时的表单行，`isFile` 表示值应作为文件上传 */
   formFields: Array<{ key: string; value: string; isFile: boolean }>
+  /** `bodyKind === 'binary'` 时的文件路径 */
   binaryFile: string
 }
 

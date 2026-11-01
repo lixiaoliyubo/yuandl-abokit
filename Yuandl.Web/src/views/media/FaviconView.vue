@@ -1,3 +1,10 @@
+<!--
+  工具：favicon / PWA 图标（菜单：多媒体）
+  路由：/mediaing/favicon
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * favicon / PWA 图标生成器 —— 纯前端 Canvas 缩放 + 自写 ICO 打包，图片不出本机。
@@ -37,9 +44,13 @@ const PADDING_OPTIONS = [0, 10, 20]
 
 /** 源图信息 */
 interface SourceImage {
+  /** 源图的 objectURL（卸载或换图时需 revoke） */
   url: string
+  /** 源图原始宽度（像素） */
   width: number
+  /** 源图原始高度（像素） */
   height: number
+  /** 源文件字节数 */
   size: number
 }
 
@@ -47,9 +58,13 @@ interface SourceImage {
 interface IconItem {
   /** 展示用标签（尺寸或 ico 内含尺寸） */
   label: string
+  /** 保存时的默认文件名，如 `icon-192.png` / `favicon.ico` */
   fileName: string
+  /** 文件字节数，表格里按 B/KB 展示 */
   bytes: number
+  /** 文件内容，保存到磁盘时转 Base64 */
   blob: Blob
+  /** 预览用的 objectURL（重新生成时需 revoke） */
   url: string
   /** 预览用的像素尺寸 */
   previewSize: number

@@ -1,3 +1,10 @@
+<!--
+  工具：Socket 调试（菜单：网络与调试）
+  路由：/debugging/socket
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.socket、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 import { usePageTask } from "@/composables/usePageTask";
 
@@ -17,7 +24,6 @@ defineOptions({ name: "debugging-socket" });
 
 /**
  * Socket 调试
- * ----------------------------------------------------------------------------
  * 服务端（`TcpServer<string>`）+ 客户端（`TcpClient<string>`）。
  *
  * 三个必须记在这里的事实：
@@ -32,8 +38,11 @@ defineOptions({ name: "debugging-socket" });
 const { t, te } = useI18n();
 
 interface ConsoleLine {
+  /** 时间戳文本 `HH:mm:ss`（由页面本地生成，宿主不提供） */
   time: string;
+  /** 行级别：`info` 普通输出 / `error` 失败与异常 */
   level: "info" | "error";
+  /** 正文；词条能命中时已按当前语言渲染，否则是宿主给的原始输出 */
   message: string;
 }
 

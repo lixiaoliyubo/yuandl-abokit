@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/BackupProviders/PostgreSqlBackupProvider.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using SqlSugar;
 using System.IO;
 using System.Text;
@@ -114,6 +116,7 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 构造函数 - 注入日志记录器和 SqlSugarClient 工厂委托
     /// </summary>
+    /// <param name="createSqlSugarClient">可选的 SqlSugar 客户端工厂，仅 <c>TestConnection</c> 用；传 <c>null</c> 时跳过连通性测试。</param>
     public PostgreSqlBackupProvider(Func<DatabaseConnectionConfig, ISqlSugarClient>? createSqlSugarClient = null)
     {
         _createSqlSugarClient = createSqlSugarClient;
@@ -128,6 +131,9 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// 备份 PostgreSQL 数据库到指定目录
     /// 使用 pg_dump + PGPASSWORD 环境变量，重定向输出到备份文件
     /// </summary>
+    /// <param name="database">目标库连接配置（含口令，仅写入子进程环境变量）。</param>
+    /// <param name="targetDirectory">备份文件输出目录的绝对路径，不存在时自动创建。</param>
+    /// <returns>生成的备份文件绝对路径。</returns>
     public async Task<string> BackupAsync(DatabaseConnectionConfig database, string targetDirectory)
     {
         // 备份前通用准备：确保目录存在 + 预检写入权限 + 生成备份文件路径
@@ -156,6 +162,8 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// 从备份文件还原 PostgreSQL 数据库
     /// 使用 psql + PGPASSWORD 环境变量，-f 参数执行备份 SQL 文件
     /// </summary>
+    /// <param name="database">目标库连接配置。</param>
+    /// <param name="backupFilePath">备份 SQL 文件的绝对路径，不存在时抛 <c>DbSyncException</c>。</param>
     public async Task RestoreAsync(DatabaseConnectionConfig database, string backupFilePath)
     {
         // 验证备份文件存在
@@ -188,6 +196,8 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// 解析 PostgreSQL 连接字符串为连接配置
     /// 自动识别键值对格式或 URL 格式
     /// </summary>
+    /// <param name="connectionString">连接串，支持 <c>Host=…;Port=…</c> 键值对或 <c>postgresql://…</c> URL。</param>
+    /// <returns>解析出的连接配置；端口缺失时取 5432，未知键收进 <c>Options</c>。</returns>
     public DatabaseConnectionConfig Parse(string connectionString)
     {
         // PostgreSQL 支持两种格式：键值对和 URL
@@ -202,6 +212,8 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 根据连接配置构建 PostgreSQL 连接字符串
     /// </summary>
+    /// <param name="config">连接配置；空字段会被跳过。</param>
+    /// <returns>形如 <c>Host=…;Port=…;Database=…</c> 的连接串，额外参数追加在末尾。</returns>
     public string Build(DatabaseConnectionConfig config)
     {
         var parts = new List<string>();
@@ -235,6 +247,11 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 PostgreSQL 创建表 SQL 语句
     /// </summary>
+    /// <param name="tableName">表名，生成时统一转小写。</param>
+    /// <param name="columns">字段定义（会被就地修正长度与类型）。</param>
+    /// <param name="isCreatePrimaryKey">是否输出主键子句，默认 <c>true</c>。</param>
+    /// <param name="tableDescription">表注释，可空；非空时追加 <c>COMMENT ON TABLE</c>。</param>
+    /// <returns>建表语句，末尾附上表与字段的 COMMENT 语句。</returns>
     public string GetCreateTableSql(string tableName, List<DbColumnInfo> columns, bool isCreatePrimaryKey = true, string? tableDescription = null)
     {
         // 预处理字段信息（uuid/int/date 等类型无需长度，GUID 特殊处理）
@@ -273,6 +290,9 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 PostgreSQL 创建表 SQL 语句（内部方法）
     /// </summary>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">字段定义。</param>
+    /// <returns>含 <c>$PrimaryKey</c> 占位符的 <c>CREATE TABLE</c> 语句。</returns>
     private static string GetPostgreSqlCreateTableSqlInternal(string tableName, List<DbColumnInfo> columns)
     {
         List<string> columnArray = new List<string>();
@@ -323,6 +343,8 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 解析键值对格式连接字符串
     /// </summary>
+    /// <param name="connectionString">形如 <c>Host=…;Port=…;Username=…</c> 的连接串。</param>
+    /// <returns>连接配置；端口缺失取 5432，标准键之外的参数收进 <c>Options</c>。</returns>
     private DatabaseConnectionConfig ParseKeyValueFormat(string connectionString)
     {
         var dict = DatabaseBackupHelper.ParseKeyValuePairs(connectionString);
@@ -348,6 +370,8 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 解析 URL 格式连接字符串
     /// </summary>
+    /// <param name="connectionString">形如 <c>postgresql://user:pass@host:port/db</c> 的连接串。</param>
+    /// <returns>连接配置；端口缺失取 5432，不改写超时与 SSL 选项。</returns>
     private DatabaseConnectionConfig ParseUrlFormatConfig(string connectionString)
     {
         var (server, port, database, username, password) = ParseUrlFormat(connectionString);
@@ -367,6 +391,7 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 转换 PostgreSQL 字段信息（无需长度的类型归零 Length/DecimalDigits）
     /// </summary>
+    /// <param name="x">待修正的字段定义，会被就地修改。</param>
     private static void ConvertPostgreSqlColumnInfo(DbColumnInfo x)
     {
         if (x.DataType != null && NoLengthDataTypes.Contains(x.DataType))
@@ -379,6 +404,8 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 解析 URL 格式的连接字符串（如 postgresql://user:pass@host:port/db）
     /// </summary>
+    /// <param name="connectionString">URL 形式的连接串。</param>
+    /// <returns>主机、端口（缺省为 <c>null</c>）、库名、用户名与口令五元组。</returns>
     private static (string Server, int? Port, string Database, string Username, string Password) ParseUrlFormat(string connectionString)
     {
         try
@@ -407,6 +434,9 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成 PostgreSQL 主键信息 SQL 片段（字段名统一小写）
     /// </summary>
+    /// <param name="columns">字段定义。</param>
+    /// <param name="isCreatePrimaryKey">为 <c>false</c> 时不输出主键片段。</param>
+    /// <returns>形如 <c>, Primary key([col])</c> 的片段；无主键列或已禁用时为 <c>null</c>。</returns>
     private static string? GeneratePostgreSqlPrimaryKeyInfo(List<DbColumnInfo> columns, bool isCreatePrimaryKey)
     {
         if (columns.Any(it => it.IsPrimarykey) && isCreatePrimaryKey)
@@ -420,6 +450,9 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 添加表描述到 SQL 构建器（PostgreSQL 语法：COMMENT ON TABLE）
     /// </summary>
+    /// <param name="result">目标 SQL 构建器。</param>
+    /// <param name="tableName">表名。</param>
+    /// <param name="tableDescription">表注释；为空时不追加任何内容。</param>
     private static void AddTableDescription(StringBuilder result, string tableName, string? tableDescription)
     {
         if (string.IsNullOrEmpty(tableDescription))
@@ -430,6 +463,9 @@ public class PostgreSqlBackupProvider : IDatabaseBackup
     /// <summary>
     /// 添加字段描述到 SQL 构建器（PostgreSQL 语法：COMMENT ON COLUMN）
     /// </summary>
+    /// <param name="result">目标 SQL 构建器。</param>
+    /// <param name="tableName">表名。</param>
+    /// <param name="columns">字段定义；只输出带注释的字段。</param>
     private static void AddColumnDescriptions(StringBuilder result, string tableName, List<DbColumnInfo> columns)
     {
         var columnsWithDescription = columns.Where(c => !string.IsNullOrEmpty(c.ColumnDescription)).ToList();

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/BackupProviders/AccessBackupProvider.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using SqlSugar;
 using System.IO;
 using Yuandl.Common.Helper;
@@ -67,10 +69,6 @@ public class AccessBackupProvider : IDatabaseBackup
     };
 
     /// <summary>
-    /// 日志记录器实例
-    /// </summary>
-
-    /// <summary>
     /// SqlSugar 客户端工厂委托（由外部注入，用于 TestConnection）
     /// </summary>
     private readonly Func<DatabaseConnectionConfig, ISqlSugarClient>? _createSqlSugarClient;
@@ -78,6 +76,7 @@ public class AccessBackupProvider : IDatabaseBackup
     /// <summary>
     /// 构造函数 - 注入日志记录器和 SqlSugarClient 工厂委托
     /// </summary>
+    /// <param name="createSqlSugarClient">SqlSugar 客户端工厂；为 <c>null</c> 时 <c>TestConnection</c> 不可用。</param>
     public AccessBackupProvider(Func<DatabaseConnectionConfig, ISqlSugarClient>? createSqlSugarClient = null)
     {
         _createSqlSugarClient = createSqlSugarClient;
@@ -92,6 +91,9 @@ public class AccessBackupProvider : IDatabaseBackup
     /// 备份 Access 数据库到指定目录
     /// 通过 copy 命令复制数据库文件（.mdb/.accdb）到目标路径
     /// </summary>
+    /// <param name="database">源数据库连接配置（取其 <c>Database</c> 文件路径）。</param>
+    /// <param name="targetDirectory">备份文件存放目录，不存在时自动创建。</param>
+    /// <returns>生成的备份文件绝对路径。</returns>
     public async Task<string> BackupAsync(DatabaseConnectionConfig database, string targetDirectory)
     {
         // 备份前通用准备：确保目录存在 + 预检写入权限 + 生成备份文件路径（Access 保留原始扩展名）
@@ -116,6 +118,8 @@ public class AccessBackupProvider : IDatabaseBackup
     /// 从备份文件还原 Access 数据库
     /// 通过 copy 命令将备份文件复制回数据库文件路径
     /// </summary>
+    /// <param name="database">目标数据库连接配置（覆盖其 <c>Database</c> 文件）。</param>
+    /// <param name="backupFilePath">备份文件绝对路径，必须存在。</param>
     public async Task RestoreAsync(DatabaseConnectionConfig database, string backupFilePath)
     {
         // 验证备份文件存在
@@ -142,6 +146,8 @@ public class AccessBackupProvider : IDatabaseBackup
     /// <summary>
     /// 生成备份文件名（保留 Access 原始扩展名 .mdb/.accdb）
     /// </summary>
+    /// <param name="database">源数据库连接配置。</param>
+    /// <returns><c>库名_yyyyMMdd_HHmmss.扩展名</c> 形式的文件名。</returns>
     private string GenerateBackupFileName(DatabaseConnectionConfig database)
     {
         // 复用 SanitizeFileName 对文件名主体做安全化，扩展名原样保留
@@ -154,6 +160,8 @@ public class AccessBackupProvider : IDatabaseBackup
     /// <summary>
     /// 解析 Access 连接字符串为连接配置
     /// </summary>
+    /// <param name="connectionString">OLEDB 形式的连接字符串。</param>
+    /// <returns>解析出的连接配置；缺失项留空，非标准键收进 <c>Options</c>。</returns>
     public DatabaseConnectionConfig Parse(string connectionString)
     {
         var dict = DatabaseBackupHelper.ParseKeyValuePairs(connectionString);
@@ -178,6 +186,8 @@ public class AccessBackupProvider : IDatabaseBackup
     /// <summary>
     /// 根据连接配置构建 Access 连接字符串
     /// </summary>
+    /// <param name="config">连接配置（数据库路径、用户名、密码与扩展参数）。</param>
+    /// <returns><c>Provider=Microsoft.ACE.OLEDB.12.0</c> 开头的连接字符串。</returns>
     public string Build(DatabaseConnectionConfig config)
     {
         var parts = new List<string>
@@ -202,6 +212,11 @@ public class AccessBackupProvider : IDatabaseBackup
     /// 生成 Access 创建表 SQL 语句
     /// Access 建表语法与 SQL Server 一致（通过 SQL Server provider 委托生成）
     /// </summary>
+    /// <param name="tableName">目标表名。</param>
+    /// <param name="columns">列定义（名称、类型、可空、默认值等）。</param>
+    /// <param name="isCreatePrimaryKey">是否生成主键约束。</param>
+    /// <param name="tableDescription">表注释；不支持时忽略。</param>
+    /// <returns><c>CREATE TABLE</c> 语句。</returns>
     public string GetCreateTableSql(string tableName, List<DbColumnInfo> columns, bool isCreatePrimaryKey = true, string? tableDescription = null)
     {
         return new SqlServerBackupProvider().GetCreateTableSql(tableName, columns, isCreatePrimaryKey, tableDescription);

@@ -1,3 +1,10 @@
+<!--
+  工具：GIF 拆帧 / 合成（菜单：多媒体）
+  路由：/mediaing/gif-frames
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * GIF 拆帧 / 合成（#43）。
@@ -18,9 +25,7 @@ const { t } = useI18n()
 const hostAvailable = computed(() => isDomainAvailable('native'))
 const activeTab = ref<'split' | 'compose'>('split')
 
-/* -------------------------------------------------------------------------- */
 /* 拆帧                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const gifPath = ref('')
 const gifInfo = ref<GifInfoDto | null>(null)
@@ -112,9 +117,7 @@ async function split(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 合成                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const images = ref<string[]>([])
 const outputPath = ref('')
@@ -208,9 +211,7 @@ async function compose(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 展示辅助                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /** 字节数 → 可读大小 */
 function formatBytes(bytes: number): string {

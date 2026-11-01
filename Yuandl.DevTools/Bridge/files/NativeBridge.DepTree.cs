@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.DepTree.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Common.Bridge;
 using Yuandl.Services.FileSystem;
 
@@ -7,7 +10,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <c>native</c> 域 —— 依赖树与锁文件审计（#52）。
 /// </summary>
 /// <remarks>
-/// 十万级条目的锁文件解析在亚秒级，但仍放 <see cref="Task.Run(Func{object})"/> 里：
+/// 十万级条目的锁文件解析在亚秒级，但仍放 <see cref="Task.Run(Action)"/> 里：
 /// 桥接调用线程是 WebView2 的消息线程，卡住会连带界面一起卡。
 /// </remarks>
 public sealed partial class NativeBridge

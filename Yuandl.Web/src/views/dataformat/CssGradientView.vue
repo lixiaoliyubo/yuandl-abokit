@@ -1,3 +1,9 @@
+<!--
+  工具：CSS 渐变生成器（菜单：数据格式）
+  路由：/dataformat/css-gradient
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -14,12 +20,17 @@ defineOptions({ name: "dataformat-css-gradient" });
  */
 const { t } = useI18n()
 
+/** 渐变类型：`linear` 线性、`radial` 径向、`conic` 圆锥 */
 type Kind = 'linear' | 'radial' | 'conic'
 
 interface Stop {
+  /** 稳定行 key（自增，仅用于 Vue 列表 diff，改色不重建 DOM） */
   key: number
+  /** 色标颜色，`#RRGGBB` 形式（不含 alpha，透明度单独由 `opacity` 控制） */
   color: string
+  /** 色标位置，百分比 0–100 */
   pos: number
+  /** 颜色不透明度 0–1，输出时换算成 `rgba()` 的 alpha */
   opacity: number
 }
 let seed = 1
@@ -43,9 +54,13 @@ const stops = ref<Stop[]>([
  *    颜色 / 角度 / 色标位置是数据，不翻译。
  */
 interface Preset {
+  /** 预设名的 i18n 词条 key（如 `pages.cssGradient.presetBluePurple`），非直接文案 */
   nameKey: string
+  /** 套用后使用的渐变类型 */
   kind: Kind
+  /** 线性 / 圆锥渐变的角度（度）；径向渐变忽略此值 */
   angle: number
+  /** 色标列表，每项为 `[颜色, 位置百分比]`，套用时统一按不透明度 1 还原 */
   stops: [string, number][]
 }
 

@@ -7,7 +7,7 @@
 import type { PageMessages } from "../../catalog-types/types";
 
 const zh = {
-  // ---- 扫描选项 ----
+  // 扫描选项
   pathPlaceholder: "要扫描的目录，例如 D:\\Downloads",
   pickFolder: "选择目录",
   pickFolderTitle: "选择要扫描的目录",
@@ -22,7 +22,7 @@ const zh = {
   includeEmpty: "包含 0 字节文件",
   skipSystemDirs: "跳过 Windows / node_modules / obj 等目录",
 
-  // ---- 扫描进度 ----
+  // 扫描进度
   scannedFilesBefore: "已扫 ",
   scannedFilesAfter: " 个文件",
   foundGroupsBefore: "· 已发现 ",
@@ -35,7 +35,7 @@ const zh = {
     scanning: "扫描中",
   },
 
-  // ---- 扫描结果摘要 ----
+  // 扫描结果摘要
   statScanned: "扫描文件",
   statCandidates: "大小相同候选",
   statBlockMatched: "首尾块相同",
@@ -47,7 +47,7 @@ const zh = {
     "目录条目超过上限，已提前结束遍历（统计结果是最小值）。建议缩小扫描范围。",
   moreWarnings: "另有 {count} 条…",
 
-  // ---- 列表工具栏 ----
+  // 列表工具栏
   filterPlaceholder: "按路径过滤",
   sortByReclaimable: "按可回收空间",
   sortBySize: "按文件大小",
@@ -59,7 +59,7 @@ const zh = {
   copyPaths: "复制路径",
   recycleButtonWithCount: "移入回收站（{count}）",
 
-  // ---- 分组列表 ----
+  // 分组列表
   groupCopies: "{count} 个副本",
   groupReclaimable: "可回收 {size}",
   collapse: "收起",
@@ -67,14 +67,14 @@ const zh = {
   keepBadge: "建议保留",
   moreLocations: "等 {count} 个位置",
 
-  // ---- 空状态 ----
+  // 空状态
   emptyNoDuplicates: "没有发现重复文件",
   emptyPickFolder: "选择目录后开始扫描",
   emptyHintLine1:
     "扫描分三层：按大小分组 → 读首尾 64KB 比对 → 只对仍然相同的文件算完整 SHA-256。",
   emptyHintLine2: "所以 10 万文件通常几秒内完成，不会把整个目录读一遍。",
 
-  // ---- 提示消息 ----
+  // 提示消息
   notInHostFolder: "当前不在宿主中运行，无法选择目录",
   notInHostScan: "当前不在宿主中运行，无法扫描磁盘",
   needFolder: "请先选择要扫描的目录",

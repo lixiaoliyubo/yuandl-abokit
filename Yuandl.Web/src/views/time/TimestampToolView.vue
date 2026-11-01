@@ -1,3 +1,10 @@
+<!--
+  工具：时间戳工具（菜单：时间与日程）
+  路由：/utility/timestamp
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
 
@@ -10,7 +17,6 @@ const { t, te } = useI18n();
 
 /**
  * 时间戳工具
- * ----------------------------------------------------------------------------
  * 时区数据库是系统数据（Windows 时区 ID + DST 规则）→ 转换逻辑全部留在 C# 侧走桥接
  * （`native.ListTimeZones` / `native.ConvertTimestamp`），前端只做表单展示。
  */
@@ -39,10 +45,15 @@ const minute = ref(0);
 const second = ref(0);
 
 interface FieldDef {
+  /** 字段标识，同时也是对应 `ref` 的名字（加减按钮按它找目标） */
   key: "year" | "month" | "day" | "hour" | "minute" | "second";
+  /** 字段标签的词条 key（`pages.timestampTool.*`），视图里用 `t()` 翻译 */
   labelKey: string;
+  /** 输入允许的下限；月 / 日特意留 0，方便先输入再进位规范化 */
   min: number;
+  /** 输入允许的上限；月 / 日特意多留 1，方便先输入再进位规范化 */
   max: number;
+  /** 当前值（与对应 `ref` 同步，仅用于渲染输入框） */
   value: number;
 }
 

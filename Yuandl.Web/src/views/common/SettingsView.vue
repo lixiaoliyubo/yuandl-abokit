@@ -1,7 +1,12 @@
+<!--
+  工具：设置（菜单：未入菜单（隐藏页））
+  路由：/settings
+  前后端链路：hostApi.native、hostApi.file、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * 应用设置。
- * ----------------------------------------------------------------------------
  * ## 配置的唯一落点与唯一读写通道
  *   - 落点：**一个** `appsettings.json`（宿主侧 `Services/Config/AppSettingsStore`）；
  *     实际路径 = `%APPDATA%\Yuandl.DevTools\appsettings.json`（构建产物目录里的那份只是
@@ -63,7 +68,6 @@
  * 不给保存时自动探测：连通性由用户点「测试连接」显式触发（探测本身要真实搜一次）。
  */
 
-
 import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, Expand, Fold, FolderOpened, Plus, Refresh, RefreshLeft } from "@element-plus/icons-vue";
 
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -87,7 +91,7 @@ const { t, te, locale } = useI18n();
 const nativeBridgeAvailable = isDomainAvailable("native");
 const fileBridgeAvailable = isDomainAvailable("file");
 
-/* ---- 全局字号（原「全局字号设置」独立页并入；localStorage 持久化，与 appsettings 无关） ---- */
+/* 全局字号（原「全局字号设置」独立页并入；localStorage 持久化，与 appsettings 无关） */
 const font = useFontStore();
 
 /**
@@ -141,10 +145,8 @@ function joinList(items: string[]): string {
   return items.join(locale.value === "en-US" ? ", " : "、");
 }
 
-/* -------------------------------------------------------------------------- */
 /* 卡片折叠（偏好落 appsettings.json 的 App:SettingsCollapsed —— 组件会被路由销毁重建，
    所以不能只放在组件里；也**不再**记 localStorage，本页只认 appsettings.json 这一处）      */
-/* -------------------------------------------------------------------------- */
 
 /** 历史遗留的 localStorage 折叠状态键 —— 启动时清理残留用。 */
 const LEGACY_COLLAPSE_KEY = "yd-settings-collapsed";
@@ -265,9 +267,7 @@ function clearLegacyCollapsed(): void {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 状态                                                                         */
-/* -------------------------------------------------------------------------- */
 
 const loading = ref(false);
 const saving = ref(false);
@@ -283,13 +283,13 @@ const appSettings = ref({
 const featureFlags = ref<Array<{ key: string; value: boolean }>>([]);
 const newFeatureKey = ref("");
 
-/* ---- 缺依赖引导「只给官网链接」开关（B3 #12） ----
+/* 缺依赖引导「只给官网链接」开关（B3 #12）
    存储在 useDependencyGuard 的 localStorage 键里（单一真相源），这里只是编辑入口。 */
 const { websiteOnly: dependencyWebsiteOnly, setWebsiteOnly } =
   useDependencyGuard();
 watch(dependencyWebsiteOnly, (value) => setWebsiteOnly(value));
 
-/* ---- 工具路径 ---- */
+/* 工具路径 */
 
 /** 工具路径段的写法：标准对象形态 `{ Path }`，或手写常用的一行字符串。 */
 type ToolPathShape = "object" | "flat";
@@ -409,7 +409,7 @@ function buildToolPathPatch(kind: ToolKind, path: string): unknown {
   return { ...sectionObject(section), Path: trimmed };
 }
 
-/* ---- AI 供应商 ---- */
+/* AI 供应商 */
 
 /** 注册表里的供应商（内置 + 自定义）。 */
 const providers = ref<AiProviderEntry[]>([]);
@@ -448,7 +448,7 @@ const providerDraft = ref({
 });
 const providerSaving = ref(false);
 
-/* ---- 云音乐 ---- */
+/* 云音乐 */
 
 /**
  * 云音乐接口地址的占位文案。
@@ -466,8 +466,11 @@ const cloudApiHint = computed(() => t("pages.settings.cloud.hint"));
 
 /** 云音乐接口连通性探测结果（宿主 `CloudProbe` 的 camelCase 投影）。 */
 interface CloudProbeResult {
+  /** 探测是否成功（能拿到歌单即视为连通） */
   ok: boolean;
+  /** 往返耗时（毫秒） */
   latencyMs: number;
+  /** 探测接口返回的歌曲条数 */
   songCount: number;
   /** 失败原因的**词条键**（宿主只回 code / key / 参数）。 */
   messageKey?: string | null;
@@ -484,7 +487,7 @@ const musicForm = ref({
   result: null as CloudProbeResult | null,
 });
 
-/* ---- 数据库 ---- */
+/* 数据库 */
 
 /**
  * 可选数据库类型。
@@ -504,7 +507,7 @@ const dbForm = ref({
   result: null as DatabaseTestResult | null,
 });
 
-/* ---- 关于 ---- */
+/* 关于 */
 
 const about = ref<AboutInfo | null>(null);
 
@@ -539,7 +542,7 @@ function detectBrowser(): string {
 /** 关于卡里的「运行环境」值（跟随语言，`t` 是响应式的） */
 const browserLabel = computed(detectBrowser);
 
-/* ---- 手动检查更新（桌面版专属；浏览器直开没有可比对的本体版本） ---- */
+/* 手动检查更新（桌面版专属；浏览器直开没有可比对的本体版本） */
 
 const updateChecking = ref(false);
 const updateStatus = ref<null | { kind: "ok" | "update" | "error"; text: string; url?: string }>(
@@ -586,9 +589,7 @@ async function checkForUpdate(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 派生                                                                         */
-/* -------------------------------------------------------------------------- */
 
 const database = computed(() => settings.value?.database ?? null);
 const configPath = computed(() => settings.value?.path ?? "");
@@ -657,9 +658,7 @@ const usableTemplates = computed(() =>
   })),
 );
 
-/* -------------------------------------------------------------------------- */
 /* 载入                                                                         */
-/* -------------------------------------------------------------------------- */
 
 async function loadSettings(): Promise<void> {
   if (!nativeBridgeAvailable) return;
@@ -772,9 +771,7 @@ async function loadSettings(): Promise<void> {
 
 onMounted(loadSettings);
 
-/* -------------------------------------------------------------------------- */
 /* 保存                                                                         */
-/* -------------------------------------------------------------------------- */
 
 async function save(): Promise<void> {
   if (!nativeBridgeAvailable) {
@@ -888,9 +885,7 @@ async function save(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 工具路径                                                                     */
-/* -------------------------------------------------------------------------- */
 
 async function browseTool(kind: ToolKind): Promise<void> {
   if (!fileBridgeAvailable) {
@@ -935,9 +930,7 @@ async function checkTool(kind: ToolKind): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 云音乐                                                                       */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 探测云音乐接口连通性。
@@ -968,9 +961,7 @@ async function testCloudApi(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* AI 供应商：测试 / 新增 / 删除                                                  */
-/* -------------------------------------------------------------------------- */
 
 async function testProvider(name: string): Promise<void> {
   const form = providerForms.value[name];
@@ -1081,9 +1072,7 @@ async function removeProvider(provider: AiProviderEntry): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 数据库                                                                       */
-/* -------------------------------------------------------------------------- */
 
 async function testDatabase(): Promise<void> {
   const cs = dbForm.value.connectionString.trim();
@@ -1110,9 +1099,7 @@ async function testDatabase(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 其它                                                                         */
-/* -------------------------------------------------------------------------- */
 
 function addFeatureFlag(): void {
   const key = newFeatureKey.value.trim();
@@ -2470,7 +2457,7 @@ function messageOf(cause: unknown): string {
   margin-bottom: 10px;
 }
 
-/* ---- 外观：字号档位 ---- */
+/* 外观：字号档位 */
 
 .settings__font-scales {
   display: flex;
@@ -2522,7 +2509,7 @@ function messageOf(cause: unknown): string {
   color: var(--el-text-color-secondary);
 }
 
-/* ---- 工具路径 / 数据库表单块 ---- */
+/* 工具路径 / 数据库表单块 */
 
 .settings__field-block {
   display: flex;
@@ -2578,7 +2565,7 @@ function messageOf(cause: unknown): string {
   padding: 8px 0;
 }
 
-/* ---- AI 供应商 ---- */
+/* AI 供应商 */
 
 .settings__group-title {
   font-size: var(--ydl-font-xs);
@@ -2630,7 +2617,7 @@ function messageOf(cause: unknown): string {
   padding-left: 4px;
 }
 
-/* ---- 关于 ---- */
+/* 关于 */
 
 .settings__sponsor {
   display: flex;
@@ -2651,7 +2638,7 @@ function messageOf(cause: unknown): string {
   }
 }
 
-/* ---- 对话框 ---- */
+/* 对话框 */
 
 .settings__dialog {
   display: flex;
@@ -2675,7 +2662,7 @@ function messageOf(cause: unknown): string {
   width: 100%;
 }
 
-/* ---- 底栏 ---- */
+/* 底栏 */
 
 .settings__footer {
   flex-shrink: 0;

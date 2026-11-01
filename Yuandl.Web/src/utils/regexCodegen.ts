@@ -1,6 +1,5 @@
 /**
  * 正则跨语言代码生成
- * ----------------------------------------------------------------------------
  * 同一个正则，在 JS / C# / Python / Java / Go / PHP / Rust 里的**写法不一样**，
  * 差异集中在三处，每处都踩过坑：
  *
@@ -23,16 +22,16 @@
  * 本文件把这些差异集中成一张表，页面只负责选语言与展示。
  */
 
-/* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 支持的代码语言 */
 export type CodegenLanguage = 'javascript' | 'typescript' | 'csharp' | 'python' | 'java' | 'go' | 'php' | 'rust'
 
 /** 一个语言的生成结果 */
 export interface CodegenResult {
+  /** 这份结果对应的目标语言，切换语言时按它定位 */
   language: CodegenLanguage
+  /** 语言显示名（JS / C# …，不翻译） */
   label: string
   /** 生成的代码片段 */
   code: string
@@ -67,9 +66,7 @@ export interface CodegenOptions {
   functionName: string
 }
 
-/* -------------------------------------------------------------------------- */
 /* flags 解析                                                                  */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 标准 flags 及各语言的支持情况。
@@ -91,9 +88,7 @@ export function parseFlags(flags: string): Set<string> {
   return new Set(flags.replace(/[^gimsuyx]/g, '').split(''))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 命名分组转换                                                                */
-/* -------------------------------------------------------------------------- */
 
 /** 各语言的命名分组写法 */
 const NAMED_GROUP_STYLES: Record<CodegenLanguage, 'angle' | 'python' | 'none'> = {
@@ -140,9 +135,7 @@ export function convertNamedGroups(pattern: string, language: CodegenLanguage): 
   return { pattern: normalized, downgraded: names }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 字符串字面量转义                                                            */
-/* -------------------------------------------------------------------------- */
 
 /** 各语言里「正则用双反斜杠」的语言（普通字符串） */
 const DOUBLE_ESCAPE_LANGUAGES: CodegenLanguage[] = ['javascript', 'typescript', 'csharp', 'java', 'go', 'rust', 'php']
@@ -175,9 +168,7 @@ export function jsLiteral(pattern: string, flags: string): string {
   return `/${body}/${flags.replace(/[^gimsuy]/g, '')}`
 }
 
-/* -------------------------------------------------------------------------- */
 /* 各语言生成                                                                  */
-/* -------------------------------------------------------------------------- */
 
 /** 用于代码里的示例文本字面量 */
 function quoteSample(text: string, language: CodegenLanguage): string {
@@ -506,9 +497,7 @@ function buildRustFlags(flags: Set<string>): string {
   return [...flags].filter((flag) => ['i', 'm', 's', 'x'].includes(flag)).join('')
 }
 
-/* -------------------------------------------------------------------------- */
 /* 批量                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 一次性生成全部语言（页面默认展示这个） */
 export function generateAll(rawPattern: string, rawFlags: string, options: CodegenOptions): CodegenResult[] {
@@ -516,9 +505,7 @@ export function generateAll(rawPattern: string, rawFlags: string, options: Codeg
   return languages.map((language) => generateCode(rawPattern, rawFlags, language, options))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 示例                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export const DEMO_PATTERN = '(?<user>[\\w.+-]+)@(?<domain>[\\w-]+\\.[\\w.]+)'
 export const DEMO_FLAGS = 'gi'

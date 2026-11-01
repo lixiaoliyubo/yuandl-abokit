@@ -1,3 +1,10 @@
+<!--
+  工具：防火墙规则（菜单：系统管理）
+  路由：/management/firewall
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * Windows 防火墙规则管理（B-14，hostOnly）。
@@ -122,7 +129,7 @@ async function onRowCommand(command: string, row: FwRuleDto): Promise<void> {
   if (command === 'delete') await onDelete(row)
 }
 
-// ---- 新建端口规则 ----
+// 新建端口规则
 
 const createDialog = ref(false)
 const createForm = ref({

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Common/Bridge/HostMessageException.cs
+// 【性质】通用工具库（宿主与 Services 共用，无前端直连）
 namespace Yuandl.Common.Bridge;
 
 /// <summary>
@@ -48,18 +50,11 @@ public sealed class HostMessageException : Exception
     /// <summary>
     /// 单参数便捷构造。
     /// </summary>
-    /// <param name="messageKey">
-    /// 前端词条键。
-    /// </param>
-    /// <param name="paramKey">
-    /// 词条占位符名（不含花括号）。
-    /// </param>
-    /// <param name="paramValue">
-    /// 占位符取值（路径 / 格式名等数据）。
-    /// </param>
-    /// <param name="detail">
-    /// 可选诊断原文。
-    /// </param>
+    /// <param name="messageKey">前端词条键。</param>
+    /// <param name="paramKey">词条占位符名（不含花括号）。</param>
+    /// <param name="paramValue">占位符取值（路径 / 格式名等数据）。</param>
+    /// <param name="detail">可选诊断原文。</param>
+    /// <returns>只带一个占位符取值的异常实例（供 throw 直接使用）。</returns>
     public static HostMessageException With(
         string messageKey,
         string paramKey,

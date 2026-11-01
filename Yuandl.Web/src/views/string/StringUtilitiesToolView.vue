@@ -1,3 +1,9 @@
+<!--
+  工具：字符串工具（菜单：字符串与文本）
+  路由：/string/utilities
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -16,7 +22,6 @@ defineOptions({ name: "string-utilities" });
 
 /**
  * 字符串工具
- * ----------------------------------------------------------------------------
  * 行为要点：
  * - 20 个命令：14 个大小写/命名转换 + 6 个排序（含「原始字符串」恢复）。
  * - **备份语义**：所有转换都基于「上一次用户输入」（`_textBackup`），而不是上一次转换结果。

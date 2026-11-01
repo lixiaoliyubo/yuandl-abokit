@@ -1,3 +1,9 @@
+<!--
+  工具：Base64 图片转换（菜单：转换器）
+  路由：/utility/base64-image
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -14,7 +20,6 @@ const { t } = useI18n()
 
 /**
  * Base64 图片互转
- * ----------------------------------------------------------------------------
  * 两个方向：
  *   · **图片 → Base64**：拖入 / 选文件 / 直接粘贴截图（Ctrl+V），输出可嵌进
  *     HTML/CSS/Markdown 的 data URL 或纯 Base64；
@@ -47,16 +52,18 @@ async function copyText(text: string, label = 'Base64'): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 图片 → Base64                                                               */
-/* -------------------------------------------------------------------------- */
 
 interface ImageInfo {
+  /** 文件名（含扩展名），保存/下载时沿用 */
   name: string
+  /** 图片 MIME，如 `image/png`；决定 data URL 前缀 */
   mime: string
   /** 原始文件字节数 */
   size: number
+  /** 图片像素宽度（`naturalWidth`） */
   width: number
+  /** 图片像素高度（`naturalHeight`） */
   height: number
   /** 纯 Base64（不含 data: 前缀） */
   base64: string
@@ -216,18 +223,21 @@ function clearImage(): void {
   imageInfo.value = null
 }
 
-/* -------------------------------------------------------------------------- */
 /* Base64 → 图片                                                               */
-/* -------------------------------------------------------------------------- */
 
 const base64Input = ref('')
 const decodeError = ref('')
 
 interface DecodedImage {
+  /** 可直接给 `<img :src>` 的 data URL（用户只贴裸 Base64 时由代码补前缀） */
   dataUrl: string
+  /** 识别出的图片 MIME；缺省按 `image/png` 处理 */
   mime: string
+  /** 解码后的字节数（由 Base64 长度反推，用于展示体积） */
   size: number
+  /** 解码出的像素宽度 */
   width: number
+  /** 解码出的像素高度 */
   height: number
 }
 

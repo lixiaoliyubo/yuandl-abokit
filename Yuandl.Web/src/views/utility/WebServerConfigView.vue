@@ -1,3 +1,10 @@
+<!--
+  工具：Nginx / Caddy 配置（菜单：其他工具）
+  路由：/utility/web-server-config
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file
+-->
+
 <script setup lang="ts">
 /**
  * Nginx / Caddy 配置生成与校验（§2.7）。
@@ -17,7 +24,7 @@ defineOptions({ name: 'utility-web-server-config' })
 
 const { t } = useI18n()
 
-/* ---- 表单 ---- */
+/* 表单 */
 const engine = ref<'nginx' | 'caddy'>('nginx')
 const domain = ref('example.com')
 const httpPort = ref(80)
@@ -49,7 +56,7 @@ function enginePath(name: 'nginx' | 'caddy'): string | null {
   return name === 'nginx' ? detect.value.nginxPath : detect.value.caddyPath
 }
 
-/* ---- 配置生成 ---- */
+/* 配置生成 */
 
 const nginxConfig = computed(() => {
   const lines: string[] = []
@@ -137,7 +144,7 @@ function customHeaders(): string[] {
 
 const configText = computed(() => (engine.value === 'nginx' ? nginxConfig.value : caddyConfig.value))
 
-/* ---- 结构校验（纯前端兜底） ---- */
+/* 结构校验（纯前端兜底） */
 
 /** nginx 常用指令白名单（生成器覆盖到的范围；不在名单的一律报错，防误配静默通过） */
 const NGINX_DIRECTIVES = new Set([
@@ -194,7 +201,7 @@ function structuralCheck(): string | null {
   return null
 }
 
-/* ---- 校验动作 ---- */
+/* 校验动作 */
 const validating = ref(false)
 const hostResult = ref<WebServerValidateResultDto | null>(null)
 const structNote = ref<string | null>(null)

@@ -1,6 +1,5 @@
 /**
  * 密码生成器
- * ----------------------------------------------------------------------------
  * 输出随机（用 `crypto.getRandomValues`）→ 判据是结构验证：
  * 长度正确、字符都来自选中字符集、至少含每种选中字符集的一个字符。
  *
@@ -15,11 +14,17 @@ export const PASSWORD_CHARSETS = {
 } as const
 
 export interface PasswordOptions {
+  /** 是否启用大写字母集（`A-Z` 去掉易混淆的 I / O） */
   uppercase: boolean
+  /** 是否启用小写字母集（`a-z` 去掉易混淆的 l） */
   lowercase: boolean
+  /** 是否启用数字集（`0-9`） */
   numbers: boolean
+  /** 是否启用符号集（`!@#$%^&*` 八个字符） */
   special: boolean
+  /** 每条密码长度（字符数）；至少一种字符集开启且长度 ≥ 选中集数量才有结果 */
   length: number
+  /** 生成条数 */
   count: number
 }
 

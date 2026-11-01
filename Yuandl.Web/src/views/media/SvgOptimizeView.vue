@@ -1,3 +1,9 @@
+<!--
+  工具：SVG 优化压缩（菜单：多媒体）
+  路由：/mediaing/svg-optimize
+  前后端链路：@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * SVG 优化压缩 —— 纯前端：svgo 浏览器构建（按需动态 import，不进首屏 chunk）。
@@ -21,17 +27,17 @@ const { t } = useI18n()
 
 const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
-/* ---- 输入 ---- */
+/* 输入 */
 const source = ref('')
 const dropActive = ref(false)
 
-/* ---- 选项 ---- */
+/* 选项 */
 const precision = ref(3)
 const multipass = ref(true)
 const pretty = ref(false)
 const removeDimensions = ref(false)
 
-/* ---- 结果 ---- */
+/* 结果 */
 const optimizing = ref(false)
 const output = ref('')
 const originalBytes = ref(0)
@@ -48,11 +54,17 @@ const savings = computed(() => {
 
 /** 体积占比（treemap 布局：原始 / 优化后两块，面积=字节数） */
 interface ShareRect {
+  /** 图例文案（已按当前语言渲染的「原始」/「优化后」） */
   label: string
+  /** 该块代表的字节数（决定面积） */
   bytes: number
+  /** 块在画布中的左上角 X（像素） */
   x: number
+  /** 块在画布中的左上角 Y（像素） */
   y: number
+  /** 块宽度（像素，按字节占比铺满 320） */
   width: number
+  /** 块高度（像素，按字节占比铺满 64） */
   height: number
 }
 
@@ -117,7 +129,7 @@ async function runOptimize(): Promise<void> {
   }
 }
 
-/* ---- 拖入 .svg ---- */
+/* 拖入 .svg */
 async function onDrop(event: DragEvent): Promise<void> {
   dropActive.value = false
   const file = event.dataTransfer?.files?.[0]

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/HandleInspectService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Handles 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -29,13 +31,19 @@ namespace Yuandl.Services.SystemInfo;
 /// </remarks>
 public static class HandleInspectService
 {
-    /// <summary>单次扫描的句柄条数上限（性能闸门）。</summary>
+    /// <summary>
+    /// 单次扫描的句柄条数上限（性能闸门）。
+    /// </summary>
     private const int MaxScanHandles = 400_000;
 
-    /// <summary>单进程列文件句柄的上限。</summary>
+    /// <summary>
+    /// 单进程列文件句柄的上限。
+    /// </summary>
     private const int MaxProcessHandles = 20_000;
 
-    /// <summary>默认超时（毫秒）。</summary>
+    /// <summary>
+    /// 默认超时（毫秒）。
+    /// </summary>
     private const int DefaultTimeoutMs = 20_000;
 
     /// <summary>
@@ -322,6 +330,7 @@ public static class HandleInspectService
     /// </summary>
     /// <param name="candidate">句柄指向的路径。</param>
     /// <param name="target">目标路径（已规范化）。</param>
+    /// <returns>路径相同（忽略大小写）或位于其下时返回 <c>true</c>；仅前缀相同（如 <c>C:\ab</c> 对 <c>C:\a</c>）返回 <c>false</c>。</returns>
     private static bool IsSameOrUnder(string candidate, string target)
     {
         if (string.Equals(candidate, target, StringComparison.OrdinalIgnoreCase))
@@ -338,6 +347,7 @@ public static class HandleInspectService
     /// 取进程名（失败返回空串）。
     /// </summary>
     /// <param name="pid">进程 Id。</param>
+    /// <returns>进程名（不含 .exe）；进程已退出或权限不足时为空串。</returns>
     private static string GetProcessName(int pid)
     {
         try

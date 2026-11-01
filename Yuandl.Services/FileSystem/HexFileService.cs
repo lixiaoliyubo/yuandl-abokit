@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/HexFileService.cs
+// 【前端入口】经宿主桥接 NativeBridge.HexFile 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -23,18 +25,26 @@ namespace Yuandl.Services.FileSystem;
 /// </remarks>
 public sealed class HexFileService
 {
-    /// <summary>单次读取上限（字节）。</summary>
+    /// <summary>
+    /// 单次读取上限（字节）。
+    /// </summary>
     public const int MaxReadLength = 1024 * 1024;
 
-    /// <summary>搜索缓冲（字节；含跨块重叠的额外余量）。</summary>
+    /// <summary>
+    /// 搜索缓冲（字节；含跨块重叠的额外余量）。
+    /// </summary>
     private const int SearchBufferBytes = 4 * 1024 * 1024;
 
-    /// <summary>单次搜索最多报告的命中数。</summary>
+    /// <summary>
+    /// 单次搜索最多报告的命中数。
+    /// </summary>
     public const int MaxHits = 500;
 
     /// <summary>
     /// 探测文件：存在性与大小（不读内容）。
     /// </summary>
+    /// <param name="path">文件绝对路径。</param>
+    /// <returns>文件路径与字节大小。</returns>
     public HexFileInfo Probe(string path)
     {
         FileInfo info = new(path);
@@ -52,6 +62,7 @@ public sealed class HexFileService
     /// <param name="path">文件绝对路径。</param>
     /// <param name="offset">起始偏移（0 起）。</param>
     /// <param name="length">读取长度（≤ 1 MB；越界自动截断）。</param>
+    /// <returns>分块内容（Base64）与实际读到的字节数；偏移越界时内容为空、长度为 0。</returns>
     public HexChunk ReadChunk(string path, long offset, int length)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
@@ -152,6 +163,11 @@ public sealed class HexFileService
     /// <summary>
     /// 从流里填满缓冲的指定区间（允许多次 Read 拼满；流尾返回不足）。
     /// </summary>
+    /// <param name="stream">源文件流，位置由调用方维护。</param>
+    /// <param name="buffer">目标缓冲。</param>
+    /// <param name="offset">写入起始下标。</param>
+    /// <param name="count">期望填充的字节数。</param>
+    /// <returns>实际读到的字节数，可能小于 <paramref name="count"/>。</returns>
     private static int Fill(FileStream stream, byte[] buffer, int offset, int count)
     {
         int total = 0;
@@ -172,6 +188,10 @@ public sealed class HexFileService
     /// <summary>
     /// 判断 <c>buffer[index..]</c> 是否匹配模式（null = 通配任意字节）。
     /// </summary>
+    /// <param name="buffer">待匹配的缓冲区。</param>
+    /// <param name="index">起始下标，调用方保证 <c>index + pattern.Length</c> 不越界。</param>
+    /// <param name="pattern">模式；<c>null</c> 元素匹配任意字节。</param>
+    /// <returns>完全匹配返回 true。</returns>
     private static bool Matches(byte[] buffer, int index, byte?[] pattern)
     {
         for (int position = 0; position < pattern.Length; position++)
@@ -189,6 +209,8 @@ public sealed class HexFileService
     /// <summary>
     /// 解析模式串：<c>50 4B ?? ??</c> / <c>504B????</c>，非法字符直接报错。
     /// </summary>
+    /// <param name="patternHex">用户输入的模式串，空格与制表符会被忽略。</param>
+    /// <returns>逐字节模式，<c>null</c> 表示通配。</returns>
     private static byte?[] ParsePattern(string patternHex)
     {
         string compact = patternHex.Replace(" ", string.Empty).Replace("\t", string.Empty);
@@ -222,14 +244,22 @@ public sealed class HexFileService
 /// <summary>
 /// 文件探测 DTO。
 /// </summary>
+/// <param name="Path">文件绝对路径。</param>
+/// <param name="Size">文件字节数（空文件为 0）。</param>
 public sealed record HexFileInfo(string Path, long Size);
 
 /// <summary>
 /// 读取分块 DTO（字节以 Base64 表示；空内容表示偏移越界）。
 /// </summary>
+/// <param name="Offset">本次请求的起始偏移（原样回填，越界时不会被夹到文件末尾）。</param>
+/// <param name="Base64">块内容的 Base64 编码；偏移越界时为空串。</param>
+/// <param name="Length">实际读到的字节数，取值 0～1 MB（<see cref="HexFileService.MaxReadLength"/>）。</param>
 public sealed record HexChunk(long Offset, string Base64, int Length);
 
 /// <summary>
 /// 搜索结果 DTO。
 /// </summary>
+/// <param name="Offsets">命中位置的绝对字节偏移，按扫描顺序升序，最多 500 条（<see cref="HexFileService.MaxHits"/>）。</param>
+/// <param name="Truncated">是否因命中数达到上限而提前停止，<c>true</c> 时可用最后一个偏移续扫。</param>
+/// <param name="Scanned">已扫描的字节数（不含跨块重叠的重复区间），用于展示进度而非文件总长。</param>
 public sealed record HexSearchResult(List<long> Offsets, bool Truncated, long Scanned);

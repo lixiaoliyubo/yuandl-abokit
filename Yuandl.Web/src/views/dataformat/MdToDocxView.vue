@@ -1,3 +1,9 @@
+<!--
+  工具：Markdown 转 Word（菜单：数据格式）
+  路由：/dataformat/md-to-docx
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * Markdown → Word（#45）。

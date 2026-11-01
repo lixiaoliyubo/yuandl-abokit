@@ -1,26 +1,16 @@
+// 【模块】Yuandl.Services.Desktop/MouseKey/MockScriptFormat.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 namespace Yuandl.Services.Desktop.MouseKey;
 
 /// <summary>
 /// 录制脚本的一行 —— 解析结果。
 /// </summary>
-/// <param name="Kind">
-/// <c>Mouse</c> / <c>Keyboard</c>。
-/// </param>
-/// <param name="Button">
-/// 鼠标键名（Mouse 行有效）。
-/// </param>
-/// <param name="Delta">
-/// 滚轮增量（Mouse+Wheel 有效）。
-/// </param>
-/// <param name="X">
-/// 物理像素 X（Mouse 行有效）。
-/// </param>
-/// <param name="Y">
-/// 物理像素 Y（Mouse 行有效）。
-/// </param>
-/// <param name="Keys">
-/// 虚拟键码集合（Keyboard 行有效）。
-/// </param>
+/// <param name="Kind"><c>Mouse</c> / <c>Keyboard</c>。</param>
+/// <param name="Button">鼠标键名（Mouse 行有效）。</param>
+/// <param name="Delta">滚轮增量（Mouse+Wheel 有效）。</param>
+/// <param name="X">物理像素 X（Mouse 行有效）。</param>
+/// <param name="Y">物理像素 Y（Mouse 行有效）。</param>
+/// <param name="Keys">虚拟键码集合（Keyboard 行有效）。</param>
 internal readonly record struct MockActionLine(
     string Kind,
     string Button,
@@ -97,6 +87,10 @@ internal static class MockScriptFormat
     /// </remarks>
     private static readonly Dictionary<ushort, string> ReverseKeyNames = BuildReverse();
 
+    /// <summary>
+    /// 由 <see cref="KeyNames"/> 派生出「虚拟键码 → 键名」的反向表。
+    /// </summary>
+    /// <returns>覆盖 <see cref="KeyNames"/> 中全部键码的字典；同码多别名时保留先注册的规范名。</returns>
     private static Dictionary<ushort, string> BuildReverse()
     {
         Dictionary<ushort, string> map = [];
@@ -112,18 +106,26 @@ internal static class MockScriptFormat
     /// <summary>
     /// 把虚拟键码转成脚本里的键名；未收录时回退为 <c>VK_XX</c> 并在解析端跳过。
     /// </summary>
+    /// <param name="virtualKey">Win32 虚拟键码（如 <c>0x41</c> 即 A 键）。</param>
+    /// <returns>脚本键名（如 <c>A</c> / <c>CONTROL</c>）；未收录时返回 <c>VK_XX</c>（两位大写十六进制）。</returns>
     public static string KeyNameOf(ushort virtualKey) =>
         ReverseKeyNames.TryGetValue(virtualKey, out string? name) ? name : $"VK_{virtualKey:X2}";
 
     /// <summary>
     /// 解析键名；未知返回 <see langword="false"/>。
     /// </summary>
+    /// <param name="name">脚本中的键名，大小写不敏感且会先 Trim（如 <c>ctrl</c>、<c>F5</c>）。</param>
+    /// <param name="virtualKey">输出：对应的 Win32 虚拟键码；解析失败时为 <c>0</c>。</param>
+    /// <returns>键名在表内时返回 <c>true</c>；未知键名返回 <c>false</c>。</returns>
     public static bool TryParseKey(string name, out ushort virtualKey) =>
         KeyNames.TryGetValue(name.Trim(), out virtualKey);
 
     /// <summary>
     /// 解析一行脚本；不是合法的一行时返回 <see langword="false"/>（调用方跳过该行）。
     /// </summary>
+    /// <param name="line">脚本文本中的一行，允许前后空白；空行视为非法。</param>
+    /// <param name="action">输出：解析出的动作；解析失败时为 <c>default</c>。</param>
+    /// <returns>该行合法（<c>Mouse</c> 五段且数值可解析，或 <c>Keyboard</c> 至少含一个已知键）时返回 <c>true</c>；否则 <c>false</c>。</returns>
     public static bool TryParseLine(string line, out MockActionLine action)
     {
         action = default;

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/ai/NativeBridge.Ai.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
@@ -41,9 +44,8 @@ public sealed partial class NativeBridge
     /// 失败经 <see cref="HostMessageNames.AiFailed"/> 回推。
     /// 只有「JSON 都读不出来 / 工具名不认识」才同步回失败 —— 那是调用方姿势错误。
     /// </remarks>
-    /// <param name="json">
-    /// 请求包 JSON（见 <see cref="AiToolInput"/>）。
-    /// </param>
+    /// <param name="json">请求包 JSON（见 <see cref="AiToolInput"/>）。</param>
+    /// <returns>成功为 <c>{ taskId }</c> 的 JSON；请求不可解析或工具名未知时为失败 JSON。</returns>
     public Task<string> AiStart(string json)
     {
         AiToolInput? input;
@@ -75,9 +77,8 @@ public sealed partial class NativeBridge
     /// 取消后**仍会**回推一条 <c>ai.done</c>（<c>canceled=true</c>），带着已经流出的部分正文。
     /// 幂等：未知 / 已结束的 taskId 回 <c>ok:true, canceled:false</c>。
     /// </remarks>
-    /// <param name="taskId">
-    /// 任务 Id。
-    /// </param>
+    /// <param name="taskId">任务 Id。</param>
+    /// <returns><c>{ canceled }</c> 的 JSON：<c>true</c> 表示确实发出过取消，未知或已结束的任务为 <c>false</c>。</returns>
     public Task<string> AiCancel(string taskId)
     {
         if (string.IsNullOrWhiteSpace(taskId) || !_aiTasks.TryGetValue(taskId, out CancellationTokenSource? cts))
@@ -100,6 +101,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 释放本窗口全部在飞 AI 任务（页面卸载 / 切换工具页）。
     /// </summary>
+    /// <returns><c>{ canceled }</c> 的 JSON，<c>canceled</c> 为本次被取消的任务数（0 表示没有在飞任务）。</returns>
     public Task<string> AiReset()
     {
         int canceled = 0;
@@ -126,18 +128,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 执行一次 AI 工具调用，并把增量与收尾结果经消息通道回推。
     /// </summary>
-    /// <param name="taskId">
-    /// 任务 Id。
-    /// </param>
-    /// <param name="input">
-    /// 请求包。
-    /// </param>
-    /// <param name="kind">
-    /// 工具种类。
-    /// </param>
-    /// <param name="cts">
-    /// 取消源（本方法负责释放）。
-    /// </param>
+    /// <param name="taskId">任务 Id。</param>
+    /// <param name="input">请求包。</param>
+    /// <param name="kind">工具种类。</param>
+    /// <param name="cts">取消源（本方法负责释放）。</param>
     private async Task RunAiAsync(string taskId, AiToolInput input, AiToolKind kind, CancellationTokenSource cts)
     {
         var stopwatch = Stopwatch.StartNew();
@@ -224,9 +218,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 错误码 → 词条键（前端优先按词条渲染，缺键时才按码兜底）。
     /// </summary>
-    /// <param name="code">
-    /// 稳定错误码。
-    /// </param>
+    /// <param name="code">稳定错误码。</param>
+    /// <returns>对应的词条键；未知错误码统一回落到 <c>pages.aiPanel.errors.upstreamError</c>。</returns>
     private static string MessageKeyFor(string code) => code switch
     {
         "ai.notConfigured" => "pages.aiPanel.errors.notConfigured",

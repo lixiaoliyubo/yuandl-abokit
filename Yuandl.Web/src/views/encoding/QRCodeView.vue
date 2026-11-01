@@ -1,7 +1,12 @@
+<!--
+  工具：二维码/条形码（菜单：编码与加密）
+  路由：/encoding/qrcode
+  前后端链路：@/api/host、@/api/appData、@/api/web、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * 二维码 / 条形码
- * ----------------------------------------------------------------------------
  *
  * 链路分工（第四批解耦后）：
  * - **前端**：出图（`bwip-js`，覆盖 ZXing 全部符号系统）、识别（`zxing-wasm`）、
@@ -73,9 +78,7 @@ const imageFilter = computed(() =>
   ]).join("|"),
 );
 
-/* -------------------------------------------------------------------------- */
 /* 状态                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 当前页签。
@@ -116,9 +119,7 @@ const contentInvalid = ref(false);
  */
 const logoPreview = ref<string | null>(null);
 
-/* -------------------------------------------------------------------------- */
 /* 旧工具函数的对齐                                                            */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 远程库操作失败的话术。
@@ -148,9 +149,7 @@ function empty(value: string | null | undefined): boolean {
   return isNullOrEmptyLegacy(value);
 }
 
-/* -------------------------------------------------------------------------- */
 /* 预览：两个页签各自的拖拽缩放（🔴 旧静态单例导致第二个图根本拖不动，这里各自独立） */
-/* -------------------------------------------------------------------------- */
 
 const barPreviewEl = ref<HTMLElement | null>(null);
 const barCanvasEl = ref<HTMLElement | null>(null);
@@ -160,9 +159,7 @@ const qrCanvasEl = ref<HTMLElement | null>(null);
 const barDrag = useElementDragZoom(barPreviewEl, () => barCanvasEl.value);
 const qrDrag = useElementDragZoom(qrPreviewEl, () => qrCanvasEl.value);
 
-/* -------------------------------------------------------------------------- */
 /* 图片预览的解析                                                              */
-/* -------------------------------------------------------------------------- */
 
 /** 按 MIME 猜 `data:` 前缀（加载原图预览用；`file.readBase64` 已给出，这里兜底） */
 function imageDataUrl(base64: string, mime = "image/png"): string {
@@ -203,9 +200,7 @@ async function resolvePreview(
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 历史记录                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** 旧 `InitData` 里的 `TabSelectedIndex switch`：按页签过滤历史行的 `CodeType` */
 function codeTypeOfTab(tab: BarcodeTab): number {
@@ -356,9 +351,7 @@ async function deleteSelected(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生成                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 当前页签对应的模型（用于读 content 判空） */
 function modelOf(tab: BarcodeTab): BarcodeModel {
@@ -411,9 +404,7 @@ async function encode(tab: BarcodeTab): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 保存                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 保存生成的图（转录旧 `OnSaveImage`；顺序：写文件 → 存图 → 入库 → 提示 → 刷新） */
 async function saveImage(tab: "bar" | "qr"): Promise<void> {
@@ -466,9 +457,7 @@ async function saveImage(tab: "bar" | "qr"): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 识别                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 「加载图片」：选原图 → 记下文件名 + 预览（转录旧 `OnSelectImage` 的非 logo 分支） */
 async function loadDecodeImage(): Promise<void> {
@@ -551,9 +540,7 @@ async function decode(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生命周期                                                                    */
-/* -------------------------------------------------------------------------- */
 
 watch(activeTab, async () => {
   await loadRows();

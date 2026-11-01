@@ -5,7 +5,9 @@
  */
 
 export interface MimeTypeItem {
+  /** 扩展名（带前导点，大小写按原始词表保留，如 `.AAC`） */
   ext: string
+  /** 对应的 MIME 类型串，如 `image/png` */
   mime: string
   /** 中文描述 */
   desc: string

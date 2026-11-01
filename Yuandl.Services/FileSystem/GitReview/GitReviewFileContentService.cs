@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/GitReview/GitReviewFileContentService.cs
+// 【前端入口】经宿主桥接 NativeBridge.GitReview 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 
 namespace Yuandl.Services.FileSystem.GitReview;
@@ -7,15 +9,21 @@ namespace Yuandl.Services.FileSystem.GitReview;
 /// git show → 解码 → 截断/二进制识别。入参 entry 必须来自当前变更集（由桥接层查表），
 /// 不信任前端直接传的路径。
 /// </summary>
+/// <param name="cmds">git 命令执行器，用于 <c>git show</c> 读取基线内容。</param>
 public sealed class GitReviewFileContentService(GitReviewCommands cmds)
 {
-    /// <summary>文本内容行数上限（超出截断，避免前端渲染卡死）。</summary>
+    /// <summary>
+    /// 文本内容行数上限（超出截断，避免前端渲染卡死）。
+    /// </summary>
     public const int MaxLines = 20000;
 
-    /// <summary>取 entry 的两侧内容。</summary>
+    /// <summary>
+    /// 取 entry 的两侧内容。
+    /// </summary>
     /// <param name="entry">变更条目（来自当前变更集）。</param>
     /// <param name="baseSha">基线 SHA。</param>
     /// <param name="repoRoot">仓库根。</param>
+    /// <returns>基线侧与工作区侧文本、是否二进制、是否截断、语言标识与编码名。</returns>
     public async Task<GitReviewFileContent> GetAsync(GitReviewChangeEntry entry, string baseSha, string repoRoot)
     {
         string oldPath = entry.OldPath ?? entry.Path;
@@ -64,7 +72,12 @@ public sealed class GitReviewFileContentService(GitReviewCommands cmds)
         return new GitReviewFileContent(oldText, newText, oldPath, newPath, false, truncated, LanguageFor(newPath), encodingName);
     }
 
-    /// <summary>取「未改动文件」的当前磁盘内容（old=new，供历史提交模式查看非变更文件）。</summary>
+    /// <summary>
+    /// 取「未改动文件」的当前磁盘内容（old=new，供历史提交模式查看非变更文件）。
+    /// </summary>
+    /// <param name="path">仓库内相对路径。</param>
+    /// <param name="repoRoot">仓库根，用于越界校验。</param>
+    /// <returns>old 与 new 均为磁盘内容的内容对象；文件不存在时抛 <see cref="GitReviewException"/>。</returns>
     public async Task<GitReviewFileContent> GetUnchangedAsync(string path, string repoRoot)
     {
         string full = GitReviewPathGuard.EnsureWithinRepo(repoRoot, path);
@@ -89,6 +102,11 @@ public sealed class GitReviewFileContentService(GitReviewCommands cmds)
         return new GitReviewFileContent(text, text, path, path, false, truncated, LanguageFor(path), encodingName);
     }
 
+    /// <summary>
+    /// 判断字节序列中是否含 NUL（二进制文件的粗略判据）。
+    /// </summary>
+    /// <param name="b">待检查的字节序列。</param>
+    /// <returns>含 <c>0x00</c> 字节时为 <c>true</c>。</returns>
     private static bool HasNul(byte[] b)
     {
         for (int i = 0; i < b.Length; i++)
@@ -101,6 +119,11 @@ public sealed class GitReviewFileContentService(GitReviewCommands cmds)
         return false;
     }
 
+    /// <summary>
+    /// 统计文本行数（按 <c>\n</c> 计数，空串为 0）。
+    /// </summary>
+    /// <param name="s">待统计的文本。</param>
+    /// <returns>行数，空串返回 <c>0</c>。</returns>
     private static int CountLines(string s)
     {
         if (s.Length == 0)
@@ -118,6 +141,12 @@ public sealed class GitReviewFileContentService(GitReviewCommands cmds)
         return n;
     }
 
+    /// <summary>
+    /// 保留前 <paramref name="max"/> 行，其余丢弃。
+    /// </summary>
+    /// <param name="s">原始文本。</param>
+    /// <param name="max">保留的最大行数，含末尾换行。</param>
+    /// <returns>截断后的文本；不足 <paramref name="max"/> 行时原样返回。</returns>
     private static string TruncateLines(string s, int max)
     {
         int count = 0;
@@ -135,7 +164,11 @@ public sealed class GitReviewFileContentService(GitReviewCommands cmds)
         return s;
     }
 
-    /// <summary>扩展名 → 前端 CodeMirror 语言标识（见 utils/codeLanguages.ts 的 CodeLanguage 类型）。</summary>
+    /// <summary>
+    /// 扩展名 → 前端 CodeMirror 语言标识（见 utils/codeLanguages.ts 的 CodeLanguage 类型）。
+    /// </summary>
+    /// <param name="path">文件路径，仅取扩展名。</param>
+    /// <returns>CodeMirror 语言标识；未知扩展名返回 <c>plaintext</c>。</returns>
     private static string LanguageFor(string path) => Path.GetExtension(path).ToLowerInvariant() switch
     {
         ".cs" => "csharp",

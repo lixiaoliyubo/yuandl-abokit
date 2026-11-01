@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿// 【模块】Yuandl.Services.Desktop/Speech/TextToSpeechSession.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
+using System.IO;
 using Microsoft.Extensions.Logging.Abstractions;
 using Yuandl.Entity.ExtModels;
 using Yuandl.Entity.VMModel;
@@ -9,18 +11,10 @@ namespace Yuandl.Services.Desktop.Speech;
 /// <summary>
 /// 合成/批量状态快照（经 <c>tts.state</c> 推送前端）。
 /// </summary>
-/// <param name="Playing">
-/// 正在合成/播放。
-/// </param>
-/// <param name="BatchRunning">
-/// 批量任务执行中。
-/// </param>
-/// <param name="ProgressKey">
-/// 批量进度词条键后缀（前端拼 `pages.textToSpeech.batchProgress.*`）。
-/// </param>
-/// <param name="ProgressParams">
-/// 词条占位符参数（当前序号 / 总数 / 文件名等）。
-/// </param>
+/// <param name="Playing">正在合成/播放。</param>
+/// <param name="BatchRunning">批量任务执行中。</param>
+/// <param name="ProgressKey">批量进度词条键后缀（前端拼 `pages.textToSpeech.batchProgress.*`）。</param>
+/// <param name="ProgressParams">词条占位符参数（当前序号 / 总数 / 文件名等）。</param>
 public sealed record TtsSnapshot(
     bool Playing,
     bool BatchRunning,
@@ -56,11 +50,14 @@ internal sealed class TextToSpeechSession
     /// <summary>
     /// 音色清单（内嵌 voices_list.json，322 条；懒加载一次）。
     /// </summary>
+    /// <returns>全部可用音色（首次调用从内嵌资源加载，之后走缓存）。</returns>
     public List<VoiceInfo> GetVoiceInfos() => _voices ??= _tts.GetVoiceInfos();
 
     /// <summary>
     /// 取指定简名的音色；找不到返回 null（调用方转"请先选择语言、人物"）。
     /// </summary>
+    /// <param name="shortName">音色简名（如 <c>zh-CN-XiaoxiaoNeural</c> 的 ShortName）。</param>
+    /// <returns>命中的音色；没有则 <see langword="null"/>。</returns>
     public VoiceInfo? FindVoice(string shortName) =>
         GetVoiceInfos().FirstOrDefault(a => a.ShortName == shortName);
 
@@ -68,6 +65,8 @@ internal sealed class TextToSpeechSession
     /// 合成并（可选）播放。按钮状态机归前端，
     /// 这里只负责"开令牌 → 合成 → 收尾复位"。
     /// </summary>
+    /// <param name="settings">合成设置（文本、音色、保存路径、是否播放等）。</param>
+    /// <returns>合成/播放收尾后的状态快照（<c>Playing=false</c>）。</returns>
     public async Task<TtsSnapshot> PlayAsync(SpeechSettings settings)
     {
         _token = new CancellationTokenSource();
@@ -87,6 +86,7 @@ internal sealed class TextToSpeechSession
     /// <summary>
     /// 停止合成/播放/批量（取消共用令牌）。幂等。
     /// </summary>
+    /// <returns>停止后的状态快照（<c>Playing</c> 与 <c>BatchRunning</c> 均为 <c>false</c>）。</returns>
     public TtsSnapshot Stop()
     {
         _token?.Cancel();
@@ -96,12 +96,17 @@ internal sealed class TextToSpeechSession
     /// <summary>
     /// 把上一次合成留在内存里的音频字节写到指定路径。
     /// </summary>
+    /// <param name="savePath">音频输出文件的绝对路径。</param>
+    /// <returns>是否写盘成功；没合成过任何音频时返回 <c>false</c>。</returns>
     public bool DownloadAudio(string savePath) => _tts.DownloadAudio(savePath);
 
     /// <summary>
     /// 批量任务：递归枚举 <c>*.txt</c>，
     /// 逐条合成到 <c>{dir}/{文件名}.mp3</c>（IsPlay=false）；单条失败只写进度并继续；收尾汇总完成数。
     /// </summary>
+    /// <param name="batchDir">批量根目录，递归枚举其中的 <c>*.txt</c>。</param>
+    /// <param name="template">音色/语速等合成参数模板（每条只替换文本与保存路径）。</param>
+    /// <returns>批量收尾后的状态快照（<c>BatchRunning=false</c>、进度键为 <c>done</c>）。</returns>
     public async Task<TtsSnapshot> BatchStartAsync(string batchDir, SpeechSettings template)
     {
         string[] textFiles = Directory.GetFiles(batchDir, "*.txt", SearchOption.AllDirectories);
@@ -144,8 +149,17 @@ internal sealed class TextToSpeechSession
         return Snapshot();
     }
 
+    /// <summary>
+    /// 取当前合成/批量状态快照（也是 <see cref="StateChanged"/> 推送的内容）。
+    /// </summary>
+    /// <returns>状态快照；无进行中任务时 <c>Playing</c>/<c>BatchRunning</c> 均为 <c>false</c>。</returns>
     private TtsSnapshot Snapshot() => new(_playing, _batchRunning, _progressKey, _progressParams);
 
+    /// <summary>
+    /// 更新合成/批量运行态并推送 <see cref="StateChanged"/>（<c>null</c> 参数保持原值）。
+    /// </summary>
+    /// <param name="playing">是否正在合成/播放；<c>null</c> 表示不变。</param>
+    /// <param name="batchRunning">批量任务是否执行中；<c>null</c> 表示不变。</param>
     private void SetState(bool? playing = null, bool? batchRunning = null)
     {
         _playing = playing ?? _playing;
@@ -153,6 +167,11 @@ internal sealed class TextToSpeechSession
         StateChanged?.Invoke(Snapshot());
     }
 
+    /// <summary>
+    /// 写入批量进度词条（键 + 占位符参数）并推送 <see cref="StateChanged"/>。
+    /// </summary>
+    /// <param name="key">进度词条键后缀（前端拼 <c>pages.textToSpeech.batchProgress.*</c>）。</param>
+    /// <param name="parameters">词条占位符参数（当前序号 / 总数 / 文件名等），匿名对象按属性展开。</param>
     private void SetProgress(string key, object? parameters = null)
     {
         _progressKey = key;

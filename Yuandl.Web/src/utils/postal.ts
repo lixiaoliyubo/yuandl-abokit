@@ -1,6 +1,5 @@
 /**
  * 中国邮编数据 —— 省/市/区县 + 邮政编码
- * ----------------------------------------------------------------------------
  * 说明：中国邮政编码为 6 位，前 2 位定位省份/邮区、第 3 位定位邮区中心局、
  * 后 3 位为投递局编号。本站内嵌的是一份**覆盖地级市中心局**的常用码表，
  * 而非全量 40 万条投递局明细；输入 6 位码时按"前缀归属"反查行政区，
@@ -75,7 +74,7 @@ export const PROVINCE_BY_PREFIX: Record<string, string> = {
 
 /** 直辖市 / 省会 / 主要地级市中心局邮编表 */
 export const POSTAL_DATA: PostalEntry[] = [
-  // ---- 直辖市 ----
+  // 直辖市
   { code: '100000', province: '北京市', city: '北京市' },
   { code: '100010', province: '北京市', city: '北京市', district: '东城区' },
   { code: '100020', province: '北京市', city: '北京市', district: '朝阳区' },
@@ -135,7 +134,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '408000', province: '重庆市', city: '重庆市', district: '涪陵区' },
   { code: '404000', province: '重庆市', city: '重庆市', district: '万州区' },
 
-  // ---- 河北省 ----
+  // 河北省
   { code: '050000', province: '河北省', city: '石家庄市' },
   { code: '050011', province: '河北省', city: '石家庄市', district: '长安区' },
   { code: '050021', province: '河北省', city: '石家庄市', district: '桥西区' },
@@ -151,7 +150,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '065000', province: '河北省', city: '廊坊市' },
   { code: '053000', province: '河北省', city: '衡水市' },
 
-  // ---- 山西省 ----
+  // 山西省
   { code: '030000', province: '山西省', city: '太原市' },
   { code: '030001', province: '山西省', city: '太原市', district: '迎泽区' },
   { code: '037000', province: '山西省', city: '大同市' },
@@ -165,7 +164,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '041000', province: '山西省', city: '临汾市' },
   { code: '033000', province: '山西省', city: '吕梁市' },
 
-  // ---- 内蒙古自治区 ----
+  // 内蒙古自治区
   { code: '010000', province: '内蒙古自治区', city: '呼和浩特市' },
   { code: '014000', province: '内蒙古自治区', city: '包头市' },
   { code: '016000', province: '内蒙古自治区', city: '乌海市' },
@@ -176,7 +175,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '015000', province: '内蒙古自治区', city: '巴彦淖尔市' },
   { code: '012000', province: '内蒙古自治区', city: '乌兰察布市' },
 
-  // ---- 辽宁省 ----
+  // 辽宁省
   { code: '110000', province: '辽宁省', city: '沈阳市' },
   { code: '110011', province: '辽宁省', city: '沈阳市', district: '沈河区' },
   { code: '116000', province: '辽宁省', city: '大连市' },
@@ -193,7 +192,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '122000', province: '辽宁省', city: '朝阳市' },
   { code: '125000', province: '辽宁省', city: '葫芦岛市' },
 
-  // ---- 吉林省 ----
+  // 吉林省
   { code: '130000', province: '吉林省', city: '长春市' },
   { code: '132000', province: '吉林省', city: '吉林市' },
   { code: '136000', province: '吉林省', city: '四平市' },
@@ -203,7 +202,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '131100', province: '吉林省', city: '松原市' },
   { code: '137000', province: '吉林省', city: '白城市' },
 
-  // ---- 黑龙江省 ----
+  // 黑龙江省
   { code: '150000', province: '黑龙江省', city: '哈尔滨市' },
   { code: '161000', province: '黑龙江省', city: '齐齐哈尔市' },
   { code: '158100', province: '黑龙江省', city: '鸡西市' },
@@ -217,7 +216,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '164300', province: '黑龙江省', city: '黑河市' },
   { code: '152000', province: '黑龙江省', city: '绥化市' },
 
-  // ---- 江苏省 ----
+  // 江苏省
   { code: '210000', province: '江苏省', city: '南京市' },
   { code: '210002', province: '江苏省', city: '南京市', district: '玄武区' },
   { code: '210005', province: '江苏省', city: '南京市', district: '秦淮区' },
@@ -235,7 +234,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '225300', province: '江苏省', city: '泰州市' },
   { code: '223800', province: '江苏省', city: '宿迁市' },
 
-  // ---- 浙江省 ----
+  // 浙江省
   { code: '310000', province: '浙江省', city: '杭州市' },
   { code: '310002', province: '浙江省', city: '杭州市', district: '上城区' },
   { code: '310012', province: '浙江省', city: '杭州市', district: '西湖区' },
@@ -251,7 +250,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '318000', province: '浙江省', city: '台州市' },
   { code: '323000', province: '浙江省', city: '丽水市' },
 
-  // ---- 安徽省 ----
+  // 安徽省
   { code: '230000', province: '安徽省', city: '合肥市' },
   { code: '241000', province: '安徽省', city: '芜湖市' },
   { code: '233000', province: '安徽省', city: '蚌埠市' },
@@ -269,7 +268,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '247000', province: '安徽省', city: '池州市' },
   { code: '242000', province: '安徽省', city: '宣城市' },
 
-  // ---- 福建省 ----
+  // 福建省
   { code: '350000', province: '福建省', city: '福州市' },
   { code: '361000', province: '福建省', city: '厦门市' },
   { code: '351100', province: '福建省', city: '莆田市' },
@@ -280,7 +279,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '364000', province: '福建省', city: '龙岩市' },
   { code: '352100', province: '福建省', city: '宁德市' },
 
-  // ---- 江西省 ----
+  // 江西省
   { code: '330000', province: '江西省', city: '南昌市' },
   { code: '333000', province: '江西省', city: '景德镇市' },
   { code: '337000', province: '江西省', city: '萍乡市' },
@@ -293,7 +292,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '344000', province: '江西省', city: '抚州市' },
   { code: '334000', province: '江西省', city: '上饶市' },
 
-  // ---- 山东省 ----
+  // 山东省
   { code: '250000', province: '山东省', city: '济南市' },
   { code: '266000', province: '山东省', city: '青岛市' },
   { code: '266001', province: '山东省', city: '青岛市', district: '市南区' },
@@ -312,7 +311,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '256600', province: '山东省', city: '滨州市' },
   { code: '274000', province: '山东省', city: '菏泽市' },
 
-  // ---- 河南省 ----
+  // 河南省
   { code: '450000', province: '河南省', city: '郑州市' },
   { code: '475000', province: '河南省', city: '开封市' },
   { code: '471000', province: '河南省', city: '洛阳市' },
@@ -331,7 +330,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '466000', province: '河南省', city: '周口市' },
   { code: '463000', province: '河南省', city: '驻马店市' },
 
-  // ---- 湖北省 ----
+  // 湖北省
   { code: '430000', province: '湖北省', city: '武汉市' },
   { code: '430014', province: '湖北省', city: '武汉市', district: '江岸区' },
   { code: '430060', province: '湖北省', city: '武汉市', district: '武昌区' },
@@ -355,7 +354,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '433100', province: '湖北省', city: '潜江市' },
   { code: '442400', province: '湖北省', city: '神农架林区' },
 
-  // ---- 湖南省 ----
+  // 湖南省
   { code: '410000', province: '湖南省', city: '长沙市' },
   { code: '411100', province: '湖南省', city: '湘潭市' },
   { code: '412000', province: '湖南省', city: '株洲市' },
@@ -371,7 +370,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '417000', province: '湖南省', city: '娄底市' },
   { code: '416000', province: '湖南省', city: '湘西土家族苗族自治州' },
 
-  // ---- 广东省 ----
+  // 广东省
   { code: '510000', province: '广东省', city: '广州市' },
   { code: '510030', province: '广东省', city: '广州市', district: '越秀区' },
   { code: '510620', province: '广东省', city: '广州市', district: '天河区' },
@@ -396,7 +395,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '522000', province: '广东省', city: '揭阳市' },
   { code: '527300', province: '广东省', city: '云浮市' },
 
-  // ---- 广西壮族自治区 ----
+  // 广西壮族自治区
   { code: '530000', province: '广西壮族自治区', city: '南宁市' },
   { code: '545000', province: '广西壮族自治区', city: '柳州市' },
   { code: '541000', province: '广西壮族自治区', city: '桂林市' },
@@ -412,7 +411,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '532200', province: '广西壮族自治区', city: '崇左市' },
   { code: '541200', province: '广西壮族自治区', city: '来宾市' },
 
-  // ---- 海南省 ----
+  // 海南省
   { code: '570000', province: '海南省', city: '海口市' },
   { code: '572000', province: '海南省', city: '三亚市' },
   { code: '571700', province: '海南省', city: '儋州市' },
@@ -420,7 +419,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '571500', province: '海南省', city: '万宁市' },
   { code: '571300', province: '海南省', city: '文昌市' },
 
-  // ---- 四川省 ----
+  // 四川省
   { code: '610000', province: '四川省', city: '成都市' },
   { code: '610015', province: '四川省', city: '成都市', district: '青羊区' },
   { code: '610041', province: '四川省', city: '成都市', district: '武侯区' },
@@ -445,7 +444,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '626000', province: '四川省', city: '甘孜藏族自治州' },
   { code: '615000', province: '四川省', city: '凉山彝族自治州' },
 
-  // ---- 贵州省 ----
+  // 贵州省
   { code: '550000', province: '贵州省', city: '贵阳市' },
   { code: '553000', province: '贵州省', city: '六盘水市' },
   { code: '563000', province: '贵州省', city: '遵义市' },
@@ -456,7 +455,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '558000', province: '贵州省', city: '黔南布依族苗族自治州' },
   { code: '562400', province: '贵州省', city: '黔西南布依族苗族自治州' },
 
-  // ---- 云南省 ----
+  // 云南省
   { code: '650000', province: '云南省', city: '昆明市' },
   { code: '655000', province: '云南省', city: '曲靖市' },
   { code: '653100', province: '云南省', city: '玉溪市' },
@@ -474,7 +473,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '674200', province: '云南省', city: '怒江傈僳族自治州' },
   { code: '674400', province: '云南省', city: '迪庆藏族自治州' },
 
-  // ---- 西藏自治区 ----
+  // 西藏自治区
   { code: '850000', province: '西藏自治区', city: '拉萨市' },
   { code: '854000', province: '西藏自治区', city: '昌都市' },
   { code: '850700', province: '西藏自治区', city: '山南市' },
@@ -483,7 +482,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '860000', province: '西藏自治区', city: '林芝市' },
   { code: '859000', province: '西藏自治区', city: '阿里地区' },
 
-  // ---- 陕西省 ----
+  // 陕西省
   { code: '710000', province: '陕西省', city: '西安市' },
   { code: '710003', province: '陕西省', city: '西安市', district: '新城区' },
   { code: '727000', province: '陕西省', city: '铜川市' },
@@ -496,7 +495,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '725000', province: '陕西省', city: '安康市' },
   { code: '726000', province: '陕西省', city: '商洛市' },
 
-  // ---- 甘肃省 ----
+  // 甘肃省
   { code: '730000', province: '甘肃省', city: '兰州市' },
   { code: '737100', province: '甘肃省', city: '金昌市' },
   { code: '735100', province: '甘肃省', city: '嘉峪关市' },
@@ -511,7 +510,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '731100', province: '甘肃省', city: '临夏回族自治州' },
   { code: '747000', province: '甘肃省', city: '甘南藏族自治州' },
 
-  // ---- 青海省 ----
+  // 青海省
   { code: '810000', province: '青海省', city: '西宁市' },
   { code: '810600', province: '青海省', city: '海东市' },
   { code: '817000', province: '青海省', city: '海西蒙古族藏族自治州' },
@@ -521,14 +520,14 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '814000', province: '青海省', city: '果洛藏族自治州' },
   { code: '815000', province: '青海省', city: '玉树藏族自治州' },
 
-  // ---- 宁夏回族自治区 ----
+  // 宁夏回族自治区
   { code: '750000', province: '宁夏回族自治区', city: '银川市' },
   { code: '753000', province: '宁夏回族自治区', city: '石嘴山市' },
   { code: '751100', province: '宁夏回族自治区', city: '吴忠市' },
   { code: '756000', province: '宁夏回族自治区', city: '固原市' },
   { code: '755000', province: '宁夏回族自治区', city: '中卫市' },
 
-  // ---- 新疆维吾尔自治区 ----
+  // 新疆维吾尔自治区
   { code: '830000', province: '新疆维吾尔自治区', city: '乌鲁木齐市' },
   { code: '834000', province: '新疆维吾尔自治区', city: '克拉玛依市' },
   { code: '838000', province: '新疆维吾尔自治区', city: '吐鲁番市' },
@@ -543,7 +542,7 @@ export const POSTAL_DATA: PostalEntry[] = [
   { code: '834700', province: '新疆维吾尔自治区', city: '塔城地区' },
   { code: '836500', province: '新疆维吾尔自治区', city: '阿勒泰地区' },
 
-  // ---- 台湾省 / 香港 / 澳门（仅列出通用码，不细分） ----
+  // 台湾省 / 香港 / 澳门（仅列出通用码，不细分）
   { code: '999078', province: '澳门特别行政区', city: '澳门' },
   { code: '999077', province: '香港特别行政区', city: '香港' },
 ]

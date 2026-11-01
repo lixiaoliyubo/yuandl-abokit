@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Views/ColorPickerHudWindow.xaml.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows;
 using System.Windows.Media;
 using Yuandl.Platform.Interop;
@@ -21,7 +23,7 @@ namespace Yuandl.Services.Desktop.Views;
 /// </remarks>
 public partial class ColorPickerHudWindow : Window
 {
-    // ---- 定位参数 ----
+    // 定位参数
     private const int MonitorRightSideDeadZone = 285;
     private const int MonitorBottomSideDeadZone = 90;
     private const int WindowOffsetWhenInDeadZone = 10;
@@ -54,12 +56,15 @@ public partial class ColorPickerHudWindow : Window
     /// <summary>
     /// 更新色块（物理采样值，立即生效）。
     /// </summary>
+    /// <param name="color">屏幕采样到的 RGBA 颜色（0~255 各通道），直接刷到色块上、不经前端往返。</param>
     internal void SetColor(Rgba32 color) =>
         _swatchBrush.Color = Color.FromArgb(color.A, color.R, color.G, color.B);
 
     /// <summary>
     /// 更新文本（由前端回填；未回填前只是空字符串，色块照常可用）。
     /// </summary>
+    /// <param name="hex">十六进制文本，如 <c>#FF8800</c>；空串表示尚未回填。</param>
+    /// <param name="name">中文色名，如「橙色」；空串表示尚未回填。</param>
     internal void SetText(string hex, string name)
     {
         HexText.Text = hex;
@@ -69,6 +74,8 @@ public partial class ColorPickerHudWindow : Window
     /// <summary>
     /// 显示并贴到光标右下（物理像素坐标）。
     /// </summary>
+    /// <param name="cursorX">光标屏幕 X（物理像素）。</param>
+    /// <param name="cursorY">光标屏幕 Y（物理像素）。</param>
     internal void ShowNear(int cursorX, int cursorY)
     {
         // 先 Show 再定位：DPI 缩放要等窗口有了 PresentationSource 才取得准
@@ -83,6 +90,8 @@ public partial class ColorPickerHudWindow : Window
     /// <summary>
     /// 只更新位置（会话进行中每次鼠标移动调用）。
     /// </summary>
+    /// <param name="cursorX">光标屏幕 X（物理像素）。</param>
+    /// <param name="cursorY">光标屏幕 Y（物理像素）。</param>
     internal void PlaceNear(int cursorX, int cursorY)
     {
         double dpiScale = MonitorLayout.GetDpiScale(this);

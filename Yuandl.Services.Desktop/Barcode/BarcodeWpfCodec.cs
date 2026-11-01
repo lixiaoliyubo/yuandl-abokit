@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Barcode/BarcodeWpfCodec.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.IO;
 using System.Windows.Media.Imaging;
 using Yuandl.Services.Barcode;
@@ -24,12 +26,8 @@ internal static class BarcodeWpfCodec
     /// <summary>
     /// 把 Base64 转为 WPF 位图源。
     /// </summary>
-    /// <param name="base64">
-    /// Base64 图像数据。
-    /// </param>
-    /// <returns>
-    /// 已冻结（可跨线程使用）的位图源。
-    /// </returns>
+    /// <param name="base64">Base64 图像数据。</param>
+    /// <returns>已冻结（可跨线程使用）的位图源。</returns>
     /// <remarks>
     /// <c>CacheOption = OnLoad</c> + <c>Freeze()</c> 两处都不能去掉：前者保证流可被释放，
     /// 后者让这个对象能跨线程用（宿主方法在线程池线程上被调用）。
@@ -61,12 +59,8 @@ internal static class BarcodeWpfCodec
     /// <summary>
     /// 把 WPF 位图源保存到文件。
     /// </summary>
-    /// <param name="image">
-    /// WPF 位图源。
-    /// </param>
-    /// <param name="filePath">
-    /// 目标路径（**扩展名决定编码格式**）。
-    /// </param>
+    /// <param name="image">WPF 位图源。</param>
+    /// <param name="filePath">目标路径（**扩展名决定编码格式**）。</param>
     /// <remarks>
     /// 🔴 <b>编码器怪癖</b>：只有 <c>.png</c> 走 PNG，<b>其余一切扩展名（含 <c>.bmp</c>）都落成 JPEG</b>。
     /// 已验证的后果：另存为 <c>a.bmp</c> 得到的其实是 JPEG 字节（magic <c>ffd8ffe0</c>），
@@ -92,12 +86,8 @@ internal static class BarcodeWpfCodec
     /// <summary>
     /// 按扩展名挑编码器（<b>怪癖见调用方备注</b>）。
     /// </summary>
-    /// <param name="filePath">
-    /// 文件路径。
-    /// </param>
-    /// <returns>
-    /// 对应的编码器实例。
-    /// </returns>
+    /// <param name="filePath">文件路径。</param>
+    /// <returns>对应的编码器实例。</returns>
     private static BitmapEncoder GetBitmapEncoder(string filePath)
     {
         string extName = Path.GetExtension(filePath).ToLowerInvariant();

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/network/NativeBridge.WakeOnLan.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -27,15 +30,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 向目标 MAC 发送 Wake-on-LAN 魔术包（UDP 广播，连发 3 包）。
     /// </summary>
-    /// <param name="mac">
-    /// MAC 地址，支持 <c>-</c> / <c>:</c> 分隔或无分隔
-    /// </param>
-    /// <param name="port">
-    /// 目标 UDP 端口，默认 9；空串 / 0 用默认值
-    /// </param>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ sent, packets, mac, broadcast }</c>
-    /// </returns>
+    /// <param name="mac">MAC 地址，支持 <c>-</c> / <c>:</c> 分隔或无分隔</param>
+    /// <param name="port">目标 UDP 端口，默认 9；空串 / 0 用默认值</param>
+    /// <returns>BridgeResult JSON：<c>{ sent, packets, mac, broadcast }</c></returns>
     public Task<string> WakeOnLan(string mac, string port)
     {
         // 解析 MAC：剥离分隔符后必须恰好 12 位十六进制

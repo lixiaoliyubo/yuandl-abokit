@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/PortManagerService.cs
+// 【前端入口】经宿主桥接 NativeBridge.PortManager 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.IO;
 
@@ -106,6 +108,7 @@ internal sealed class PortManagerService
     /// <summary>
     /// 枚举全部活动端口（监听器优先，按端口号升序）。
     /// </summary>
+    /// <returns>按端口号升序的端口信息列表，同端口只保留一条。</returns>
     public List<PortInfo> GetAllActivePorts()
     {
         var result = new List<PortInfo>();
@@ -134,12 +137,8 @@ internal sealed class PortManagerService
     /// <summary>
     /// 停止指定进程。
     /// </summary>
-    /// <param name="processId">
-    /// 进程 ID。
-    /// </param>
-    /// <returns>
-    /// 进程是否已退出。
-    /// </returns>
+    /// <param name="processId">进程 ID。</param>
+    /// <returns>进程是否已退出。</returns>
     public bool StopProcess(int processId)
     {
         try
@@ -164,12 +163,9 @@ internal sealed class PortManagerService
     /// <summary>
     /// 通过 <c>cmd /c</c> 启动一个命令行（可见窗口、不重定向）。
     /// </summary>
-    /// <param name="commandLine">
-    /// 命令行。
-    /// </param>
-    /// <param name="workingDirectory">
-    /// 工作目录。
-    /// </param>
+    /// <param name="commandLine">命令行。</param>
+    /// <param name="workingDirectory">工作目录。</param>
+    /// <returns>进程成功启动返回 true；启动失败或异常返回 false。</returns>
     public bool StartProcess(string commandLine, string workingDirectory)
     {
         try
@@ -196,15 +192,10 @@ internal sealed class PortManagerService
     /// <summary>
     /// 重启指定进程：杀掉后用原可执行文件路径重新拉起；拿不到路径时退回命令行方式。
     /// </summary>
-    /// <param name="processId">
-    /// 进程 ID。
-    /// </param>
-    /// <param name="commandLine">
-    /// 命令行（备用）。
-    /// </param>
-    /// <param name="workingDirectory">
-    /// 工作目录（备用）。
-    /// </param>
+    /// <param name="processId">进程 ID。</param>
+    /// <param name="commandLine">命令行（备用）。</param>
+    /// <param name="workingDirectory">工作目录（备用）。</param>
+    /// <returns>停止并重新拉起成功返回 true；任一步失败返回 false。</returns>
     public bool RestartProcess(int processId, string commandLine, string workingDirectory)
     {
         try
@@ -250,9 +241,8 @@ internal sealed class PortManagerService
     /// <summary>
     /// 强制释放端口：找到占用者并结束它。
     /// </summary>
-    /// <param name="port">
-    /// 端口号。
-    /// </param>
+    /// <param name="port">端口号。</param>
+    /// <returns>找到占用进程且成功结束它返回 true；无占用或失败返回 false。</returns>
     public bool KillPort(int port)
     {
         int processId = TcpEndpointTable.QueryAll()
@@ -266,6 +256,9 @@ internal sealed class PortManagerService
     /// <summary>
     /// 拼装一条端口信息；进程已消失时返回 <c>null</c>（该端口不展示）。
     /// </summary>
+    /// <param name="endpoint">内核表中的一条 TCP 端点。</param>
+    /// <param name="cache">PID → 进程对象的缓存，跨条目复用。</param>
+    /// <returns>拼装好的端口信息；进程已退出时返回 <c>null</c>。</returns>
     private static PortInfo? Describe(TcpEndpoint endpoint, Dictionary<int, Process?> cache)
     {
         Process? process;
@@ -313,12 +306,9 @@ internal sealed class PortManagerService
     /// <summary>
     /// 按进程名与路径识别服务类型。
     /// </summary>
-    /// <param name="processName">
-    /// 进程名。
-    /// </param>
-    /// <param name="processPath">
-    /// 可执行文件路径。
-    /// </param>
+    /// <param name="processName">进程名。</param>
+    /// <param name="processPath">可执行文件路径。</param>
+    /// <returns>服务类型标识；路径为空时为 <c>Unknown</c>，未命中规则时为 <c>Application</c>。</returns>
     public static string DetectServiceType(string processName, string? processPath)
     {
         if (string.IsNullOrEmpty(processPath))
@@ -353,9 +343,8 @@ internal sealed class PortManagerService
     /// <summary>
     /// 系统进程名单。
     /// </summary>
-    /// <param name="processName">
-    /// 进程名。
-    /// </param>
+    /// <param name="processName">进程名。</param>
+    /// <returns>命中系统进程名单（大小写不敏感）返回 true。</returns>
     public static bool IsSystemProcessName(string processName)
     {
         string lower = processName.ToLowerInvariant();
@@ -366,6 +355,8 @@ internal sealed class PortManagerService
     /// <summary>
     /// 取进程主模块路径（权限不足返回空串）。
     /// </summary>
+    /// <param name="process">目标进程。</param>
+    /// <returns>可执行文件完整路径；无权限或已退出时为空串。</returns>
     private static string GetMainModulePath(Process process)
     {
         try
@@ -386,6 +377,8 @@ internal sealed class PortManagerService
     /// <c>Process.StartInfo.WorkingDirectory</c> 只能访问由当前代码启动的进程，
     /// 因此这里<b>不</b>去读 PEB 里的真实 CWD。
     /// </remarks>
+    /// <param name="processPath">可执行文件完整路径。</param>
+    /// <returns>可执行文件所在目录；路径为空或目录不存在时为空串。</returns>
     private static string GetWorkingDirectory(string processPath)
     {
         try
@@ -407,6 +400,8 @@ internal sealed class PortManagerService
     /// <summary>
     /// 启动时间；取不到时留空（逐字段容错，不丢整条端口记录）。
     /// </summary>
+    /// <param name="process">目标进程。</param>
+    /// <returns><c>yyyy-MM-dd HH:mm:ss</c> 格式的启动时间；取不到时为空串。</returns>
     private static string SafeStartTime(Process process)
     {
         try
@@ -422,6 +417,8 @@ internal sealed class PortManagerService
     /// <summary>
     /// 工作集内存；取不到时按 0 计。
     /// </summary>
+    /// <param name="process">目标进程。</param>
+    /// <returns>工作集字节数；读取失败返回 0。</returns>
     private static long SafeMemory(Process process)
     {
         try
@@ -437,6 +434,8 @@ internal sealed class PortManagerService
     /// <summary>
     /// 进程名；取不到时留空。
     /// </summary>
+    /// <param name="process">目标进程。</param>
+    /// <returns>不带扩展名的进程名；读取失败返回空串。</returns>
     private static string SafeProcessName(Process process)
     {
         try

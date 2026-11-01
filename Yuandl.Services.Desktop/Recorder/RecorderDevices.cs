@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Recorder/RecorderDevices.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using ScreenRecorderLib;
 using SRecorder = ScreenRecorderLib.Recorder;
 
@@ -6,37 +8,23 @@ namespace Yuandl.Services.Desktop.Recorder;
 /// <summary>
 /// 一个音频设备（投影给前端下拉框）。
 /// </summary>
-/// <param name="DeviceName">
-/// 引擎用的设备名（<c>AudioOptions.AudioInputDevice</c> 要的值）。
-/// </param>
-/// <param name="FriendlyName">
-/// 给人看的名字。
-/// </param>
+/// <param name="DeviceName">引擎用的设备名（<c>AudioOptions.AudioInputDevice</c> 要的值）。</param>
+/// <param name="FriendlyName">给人看的名字。</param>
 internal sealed record RecordingAudioDevice(string DeviceName, string FriendlyName);
 
 /// <summary>
 /// 一个显示器。
 /// </summary>
-/// <param name="Index">
-/// 驱动器序号（<c>Recorder.GetDisplays()</c> 的下标，录制时要回传）。
-/// </param>
-/// <param name="FriendlyName">
-/// 显示名。
-/// </param>
-/// <param name="DeviceName">
-/// 设备名（同 <c>FriendlyName</c>，引擎里两者常相同）。
-/// </param>
+/// <param name="Index">驱动器序号（<c>Recorder.GetDisplays()</c> 的下标，录制时要回传）。</param>
+/// <param name="FriendlyName">显示名。</param>
+/// <param name="DeviceName">设备名（同 <c>FriendlyName</c>，引擎里两者常相同）。</param>
 internal sealed record RecordingDisplay(int Index, string FriendlyName, string DeviceName);
 
 /// <summary>
 /// 一个摄像头。
 /// </summary>
-/// <param name="DeviceName">
-/// 引擎用的设备名。
-/// </param>
-/// <param name="FriendlyName">
-/// 给人看的名字。
-/// </param>
+/// <param name="DeviceName">引擎用的设备名。</param>
+/// <param name="FriendlyName">给人看的名字。</param>
 internal sealed record RecordingCamera(string DeviceName, string FriendlyName);
 
 /// <summary>
@@ -63,6 +51,11 @@ internal static class RecorderDevices
     public static (IReadOnlyList<RecordingAudioDevice> Input, IReadOnlyList<RecordingAudioDevice> Output) AudioDevices()
         => (Audio(AudioDeviceSource.InputDevices), Audio(AudioDeviceSource.OutputDevices));
 
+    /// <summary>
+    /// 按来源枚举音频设备（枚举失败时记日志并返回空列表）。
+    /// </summary>
+    /// <param name="source">设备来源：输入（麦克风）或输出（扬声器回环）。</param>
+    /// <returns>设备列表（引擎设备名 + 友好名）；无声卡 / 音频服务异常时为空列表。</returns>
     private static IReadOnlyList<RecordingAudioDevice> Audio(AudioDeviceSource source)
     {
         try
@@ -81,6 +74,7 @@ internal static class RecorderDevices
     /// <summary>
     /// 枚举显示器。
     /// </summary>
+    /// <returns>显示器列表，<c>Index</c> 即 <c>GetDisplays()</c> 下标（录制时回传）；枚举失败时为空列表。</returns>
     public static IReadOnlyList<RecordingDisplay> Displays()
     {
         try
@@ -99,6 +93,7 @@ internal static class RecorderDevices
     /// <summary>
     /// 枚举摄像头。
     /// </summary>
+    /// <returns>摄像头列表（引擎设备名 + 友好名）；无摄像头或枚举异常时为空列表，不抛异常。</returns>
     public static IReadOnlyList<RecordingCamera> Cameras()
     {
         try

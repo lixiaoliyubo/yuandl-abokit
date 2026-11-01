@@ -26,7 +26,7 @@ const IGNORED_KEY = "yd.deps.ignored.v1";
 /** 「稍后自己装」的静默天数。 */
 const IGNORE_DAYS = 30;
 
-/* ---- 全局单例状态 ---- */
+/* 全局单例状态 */
 
 const visible = ref(false);
 /** 弹窗里展示的缺失项（探测后过滤过「稍后自己装」的）。 */

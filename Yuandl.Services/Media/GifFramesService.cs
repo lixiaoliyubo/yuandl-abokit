@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Media/GifFramesService.cs
+// 【前端入口】经宿主桥接 NativeBridge.GifFrames 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -21,13 +23,19 @@ namespace Yuandl.Services.Media;
 /// </remarks>
 public static class GifFramesService
 {
-    /// <summary>单次拆帧的帧数上限（防止把几百 MB 的长 GIF 拆成上万张图）。</summary>
+    /// <summary>
+    /// 单次拆帧的帧数上限（防止把几百 MB 的长 GIF 拆成上万张图）。
+    /// </summary>
     private const int MaxFrames = 3000;
 
-    /// <summary>合成后的最大画布边长（像素）。</summary>
+    /// <summary>
+    /// 合成后的最大画布边长（像素）。
+    /// </summary>
     private const int MaxCanvasSide = 4096;
 
-    /// <summary>GIF 帧延时属性 ID（单位：1/100 秒）。</summary>
+    /// <summary>
+    /// GIF 帧延时属性 ID（单位：1/100 秒）。
+    /// </summary>
     private const int FrameDelayPropertyId = 0x5100;
 
     /// <summary>
@@ -314,7 +322,9 @@ public sealed record GifInfoResult(int TotalFrames, int Width, int Height, int D
 /// <param name="ToFrame">结束帧（1 起，含；0 表示到最后一帧）。</param>
 public sealed record GifSplitRequest(string InputPath, string OutputDirectory, int FromFrame, int ToFrame);
 
-/// <summary>单帧导出结果。</summary>
+/// <summary>
+/// 单帧导出结果。
+/// </summary>
 /// <param name="Index">帧序号（1 起）。</param>
 /// <param name="DelayMs">该帧延时（毫秒）。</param>
 /// <param name="Path">PNG 路径。</param>

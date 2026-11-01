@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/utility/NativeBridge.ColorPicker.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Windows.Threading;
 using Yuandl.Platform.Interop;
 
@@ -31,6 +34,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 开始屏幕取色。失败（装不上全局钩子）时回 <c>ok:false</c>，由页面提示。
     /// </summary>
+    /// <returns><c>{ active: true }</c> 的成功 JSON；装不上钩子时为 <c>ok:false</c> 且带错误码 <c>ColorPickerUnavailable</c>。</returns>
     public Task<string> StartColorPicker() =>
         _dispatcher.InvokeAsync(() =>
             ColorPicker.Start()
@@ -40,6 +44,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取消屏幕取色（页面卸载、用户导航离开等）。
     /// </summary>
+    /// <returns>恒为 <c>ok:true</c> 的 JSON，<c>active</c> 恒为 <c>false</c>，<c>ended</c> 表示是否确有会话被结束。</returns>
     /// <remarks>
     /// 幂等：没有进行中的会话时同样回 <c>ok:true</c>（<c>active:false</c>），
     /// 免得前端在"离开页面"这类清理路径上还要判错误分支。
@@ -54,6 +59,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 回填取色浮窗的文案（十六进制值 + 中文色名）。
     /// </summary>
+    /// <param name="hex">十六进制色值文本（如 <c>#A1B2C3</c>），为空时浮窗保持原样。</param>
+    /// <param name="name">颜色的中文名称（如「雾霾蓝」），为空时只显示色值。</param>
+    /// <returns><c>{ applied: true }</c> 表示浮窗仍在显示并已更新；会话已结束时为 <c>applied:false</c>。</returns>
     /// <remarks>
     /// 由前端在收到 <c>colorpicker.color</c> 后调用：格式化与颜色命名属纯逻辑，
     /// 按本工程的搬运判据归前端；宿主只把接到的文本画出来。

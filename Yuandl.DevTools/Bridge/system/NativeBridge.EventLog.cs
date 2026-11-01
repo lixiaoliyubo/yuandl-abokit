@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.EventLog.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Security;
 using Yuandl.Services.SystemLogs;
 
@@ -24,15 +27,16 @@ public sealed partial class NativeBridge
     /// </summary>
     private static readonly EventLogService EventLogServiceInstance = new();
 
-    /// <summary>事件日志分页上限（防一次取爆桥接响应）。</summary>
+    /// <summary>
+    /// 事件日志分页上限（防一次取爆桥接响应）。
+    /// </summary>
     private const int EventLogMaxPageSize = 200;
 
     /// <summary>
     /// 探测日志可读性（Security 需管理员；不可用时回稳定原因码）。
     /// </summary>
-    /// <param name="logsJson">
-    /// 日志名数组 JSON，如 <c>["Application","System","Security"]</c>；空 = 默认三个。
-    /// </param>
+    /// <param name="logsJson">日志名数组 JSON，如 <c>["Application","System","Security"]</c>；空 = 默认三个。</param>
+    /// <returns>成功时返回 <c>{ logs:[{ logName, ok, reason }] }</c>，<c>reason</c> 为稳定原因码。</returns>
     public Task<string> EventLogProbe(string logsJson)
     {
         try
@@ -56,9 +60,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 过滤 + 分页取事件条目（时间倒序）。
     /// </summary>
-    /// <param name="queryJson">
-    /// 查询参数 JSON：<c>logName / levels[] / source / keywords / since / page / pageSize</c>。
-    /// </param>
+    /// <param name="queryJson">查询参数 JSON：<c>logName / levels[] / source / keywords / since / page / pageSize</c>。</param>
+    /// <returns>成功时返回 <c>{ logName, totalHits, page, totalPages, items }</c>；无权限返回 <c>accessDenied</c>。</returns>
     public Task<string> EventLogQuery(string queryJson)
     {
         try
@@ -103,6 +106,13 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 事件日志查询请求（桥接入参，camelCase 反序列化）。
     /// </summary>
+    /// <param name="LogName">日志名（Application / System / Security）。</param>
+    /// <param name="Levels">级别过滤（如 Error / Warning）；<c>null</c> 表示不限。</param>
+    /// <param name="Source">来源名称过滤，空串表示不限。</param>
+    /// <param name="Keywords">关键字过滤，空串表示不限。</param>
+    /// <param name="Since">起始时间（ISO 8601 文本），空串表示不限。</param>
+    /// <param name="Page">页码，从 1 开始。</param>
+    /// <param name="PageSize">每页条数（上限 200）。</param>
     private sealed record EventLogQueryRequest(
         string LogName,
         string[]? Levels,

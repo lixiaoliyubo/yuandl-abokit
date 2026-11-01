@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/DbSyncLog.cs
+// 【前端入口】经宿主桥接 NativeBridge.DatabaseSync 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using NLog;
 
 namespace Yuandl.Services.DatabaseSync;
@@ -26,54 +28,38 @@ public static class DbSyncLog
     /// <summary>
     /// 调试级（旧 <c>LogDebug</c>）。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     public static void Debug(string message) => Logger.Debug(message);
 
     /// <summary>
     /// 信息级（旧 <c>LogInformation</c>）。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     public static void Info(string message) => Logger.Info(message);
 
     /// <summary>
     /// 警告级（旧 <c>LogWarning</c>）。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     public static void Warn(string message) => Logger.Warn(message);
 
     /// <summary>
     /// 警告级，附带异常（旧 <c>LogWarning(ex, ...)</c>）。
     /// </summary>
-    /// <param name="exception">
-    /// 异常对象（会写入堆栈）。
-    /// </param>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="exception">异常对象（会写入堆栈）。</param>
+    /// <param name="message">日志正文。</param>
     public static void Warn(Exception exception, string message) => Logger.Warn(exception, message);
 
     /// <summary>
     /// 错误级（旧 <c>LogError</c>）。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     public static void Error(string message) => Logger.Error(message);
 
     /// <summary>
     /// 错误级，附带异常（旧 <c>LogError(ex, ...)</c>）。
     /// </summary>
-    /// <param name="exception">
-    /// 异常对象（会写入堆栈）。
-    /// </param>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="exception">异常对象（会写入堆栈）。</param>
+    /// <param name="message">日志正文。</param>
     public static void Error(Exception exception, string message) => Logger.Error(exception, message);
 }

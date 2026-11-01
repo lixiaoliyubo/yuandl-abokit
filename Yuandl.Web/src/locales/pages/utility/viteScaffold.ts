@@ -66,7 +66,7 @@ const zh = {
   noteInstall: '不勾选「自动安装依赖」时只写文件，之后自己执行包管理器的 install 即可',
   noteGit: 'git init 失败只提示不中断：没装 Git 也不该让整个搭建失败',
   noteGenerated: '生成物是同构骨架（对齐 create-vite 的 vue-ts / react-ts 模板），可直接改，不做后续同步',
-  // ---- 宿主回推：校验失败 ----
+  // 宿主回推：校验失败
   errors: {
     invalidRequest: '请求参数为空或格式不正确',
     parentMissing: '父目录不存在：{path}',
@@ -80,7 +80,7 @@ const zh = {
     managerMissing: '未安装 {manager}，请换一个包管理器或先安装它',
     installFailed: '依赖安装失败（退出码 {code}），已回滚本次创建的目录',
   },
-  // ---- 宿主回推：步骤日志 ----
+  // 宿主回推：步骤日志
   log: {
     prepare: '创建目录 {path}',
     files: '写入 {count} 个文件',

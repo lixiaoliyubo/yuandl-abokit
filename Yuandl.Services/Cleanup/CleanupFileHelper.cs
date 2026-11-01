@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Cleanup/CleanupFileHelper.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.IO;
 namespace Yuandl.Services.Cleanup;
 
@@ -9,6 +11,8 @@ internal static class CleanupFileHelper
     /// <summary>
     /// 把字节数格式化为人类可读大小（B/KB/MB/GB，最多两位小数）。
     /// </summary>
+    /// <param name="bytes">字节数，负数按 0 附近的原值直接格式化。</param>
+    /// <returns>形如 <c>1.25 MB</c> 的文本，单位最大到 GB。</returns>
     public static string FormatSize(long bytes)
     {
         string[] sizes = { "B", "KB", "MB", "GB" };
@@ -26,6 +30,8 @@ internal static class CleanupFileHelper
     /// <summary>
     /// 删除文件；失败返回 false（不抛异常）。
     /// </summary>
+    /// <param name="filePath">文件绝对路径。</param>
+    /// <returns>删除成功返回 <c>true</c>；被占用、无权限或路径不存在时返回 <c>false</c>。</returns>
     public static bool DeleteFile(string filePath)
     {
         try
@@ -42,6 +48,8 @@ internal static class CleanupFileHelper
     /// <summary>
     /// 递归删除目录；失败返回 false（不抛异常）。
     /// </summary>
+    /// <param name="dirPath">目录绝对路径。</param>
+    /// <returns>删除成功返回 <c>true</c>；有文件被占用、无权限或目录不存在时返回 <c>false</c>。</returns>
     public static bool DeleteDirectory(string dirPath)
     {
         try
@@ -58,6 +66,8 @@ internal static class CleanupFileHelper
     /// <summary>
     /// 递归计算目录总大小；目录不存在或不可访问时返回 0（或已累计值）。
     /// </summary>
+    /// <param name="path">目录绝对路径。</param>
+    /// <returns>目录下所有可访问文件的字节数之和。</returns>
     public static long GetDirectorySize(string path)
     {
         if (!Directory.Exists(path))

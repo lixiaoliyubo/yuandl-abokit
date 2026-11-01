@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/GitHealthService.cs
+// 【前端入口】经宿主桥接 NativeBridge.GitHealth 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -30,13 +32,19 @@ namespace Yuandl.Services.FileSystem;
 /// </remarks>
 public static class GitHealthService
 {
-    /// <summary>单个 idx 文件的解析上限（字节）；超过认为对象数过多，跳过 pack 明细。</summary>
+    /// <summary>
+    /// 单个 idx 文件的解析上限（字节）；超过认为对象数过多，跳过 pack 明细。
+    /// </summary>
     private const long MaxIdxBytes = 128L * 1024 * 1024;
 
-    /// <summary>.git 内「值得看一眼」的文件下限（1 MB）。</summary>
+    /// <summary>
+    /// .git 内「值得看一眼」的文件下限（1 MB）。
+    /// </summary>
     private const long LargeGitFileBytes = 1024 * 1024;
 
-    /// <summary>大对象排行上限（防止传入过大的值把结果撑爆）。</summary>
+    /// <summary>
+    /// 大对象排行上限（防止传入过大的值把结果撑爆）。
+    /// </summary>
     private const int MaxTopCount = 200;
 
     /// <summary>
@@ -234,6 +242,7 @@ public static class GitHealthService
     /// 读分支与 tag（松散 refs + <c>packed-refs</c>）。
     /// </summary>
     /// <param name="gitDir">git 目录。</param>
+    /// <returns>按序排列的分支名与 tag 名（已去掉 <c>refs/heads/</c> 等前缀）。</returns>
     private static (List<string> Branches, List<string> Tags) ReadRefs(string gitDir)
     {
         var branches = new List<string>();
@@ -311,6 +320,7 @@ public static class GitHealthService
     /// 解析 <c>.git/config</c> 取 origin 的 url（只认最常见的 <c>[remote "origin"]</c> 段）。
     /// </summary>
     /// <param name="configPath">config 路径。</param>
+    /// <returns>origin 的 url；无该段、无 url 行或读失败时为空串。</returns>
     private static string ReadRemoteUrl(string configPath)
     {
         if (!File.Exists(configPath))
@@ -355,6 +365,7 @@ public static class GitHealthService
     /// 从 <c>logs/HEAD</c> 最后一行取最近提交时间。
     /// </summary>
     /// <param name="logPath">logs/HEAD 路径。</param>
+    /// <returns>最近一次提交的时间；文件缺失、末行格式不符或时间戳非法时为 <c>null</c>。</returns>
     private static DateTimeOffset? ReadLastCommitTime(string logPath)
     {
         if (!File.Exists(logPath))
@@ -483,6 +494,7 @@ public static class GitHealthService
     /// <param name="stream">pack 流（位置在对象头）。</param>
     /// <param name="type">对象类型（1 commit / 2 tree / 3 blob / 4 tag / 6 ofs-delta / 7 ref-delta）。</param>
     /// <param name="size">未压缩大小。</param>
+    /// <returns>头部完整且类型合法时为 <see langword="true"/>；流已结束或变长编码越界时为 <see langword="false"/>。</returns>
     private static bool TryReadPackHeader(Stream stream, out int type, out long size)
     {
         type = 0;
@@ -673,6 +685,7 @@ public static class GitHealthService
     /// <param name="path">对象文件路径。</param>
     /// <param name="type">对象类型（commit / tree / blob / tag）。</param>
     /// <param name="size">未压缩大小。</param>
+    /// <returns>成功解出头时为 <see langword="true"/>；文件读不动、无 <c>\0</c> 分隔或大小非法时为 <see langword="false"/>。</returns>
     private static bool TryReadLooseHeader(string path, out string type, out long size)
     {
         type = string.Empty;
@@ -752,6 +765,7 @@ public static class GitHealthService
     /// 判断字符串是否全部为十六进制字符。
     /// </summary>
     /// <param name="text">待判定文本。</param>
+    /// <returns>全部字符都是十六进制时为 <see langword="true"/>；空串也返回 <see langword="true"/>。</returns>
     private static bool IsHex(string text)
     {
         foreach (char c in text)
@@ -769,6 +783,7 @@ public static class GitHealthService
     /// 读大端 32 位无符号整数。
     /// </summary>
     /// <param name="reader">读取器。</param>
+    /// <returns>读到的 32 位无符号整数。</returns>
     private static uint ReadBigEndianUInt32(BinaryReader reader)
     {
         Span<byte> buffer = stackalloc byte[4];
@@ -785,6 +800,7 @@ public static class GitHealthService
     /// 读大端 64 位整数（idx v2 的 large offset 表）。
     /// </summary>
     /// <param name="reader">读取器。</param>
+    /// <returns>读到的 64 位有符号整数（pack 内偏移）。</returns>
     private static long ReadBigEndianInt64(BinaryReader reader)
     {
         Span<byte> buffer = stackalloc byte[8];
@@ -807,6 +823,7 @@ public static class GitHealthService
     /// 读文本文件；不存在或读不动时返回空串。
     /// </summary>
     /// <param name="path">文件路径。</param>
+    /// <returns>文件全文；不存在或读取抛 IO/权限异常时为空串。</returns>
     private static string ReadTextOrEmpty(string path)
     {
         try
@@ -824,37 +841,59 @@ public static class GitHealthService
     /// </summary>
     private sealed class PackStatistics
     {
-        /// <summary>pack 文件总字节。</summary>
+        /// <summary>
+        /// pack 文件总字节。
+        /// </summary>
         public long PackBytes { get; set; }
 
-        /// <summary>松散对象文件总字节。</summary>
+        /// <summary>
+        /// 松散对象文件总字节。
+        /// </summary>
         public long LooseBytes { get; set; }
 
-        /// <summary>pack 内对象数。</summary>
+        /// <summary>
+        /// pack 内对象数。
+        /// </summary>
         public int PackedObjectCount { get; set; }
 
-        /// <summary>松散对象数。</summary>
+        /// <summary>
+        /// 松散对象数。
+        /// </summary>
         public int LooseCount { get; set; }
 
-        /// <summary>对象总数。</summary>
+        /// <summary>
+        /// 对象总数。
+        /// </summary>
         public long TotalObjects { get; set; }
 
-        /// <summary>commit 数。</summary>
+        /// <summary>
+        /// commit 数。
+        /// </summary>
         public long Commits { get; set; }
 
-        /// <summary>tree 数。</summary>
+        /// <summary>
+        /// tree 数。
+        /// </summary>
         public long Trees { get; set; }
 
-        /// <summary>blob 数。</summary>
+        /// <summary>
+        /// blob 数。
+        /// </summary>
         public long Blobs { get; set; }
 
-        /// <summary>annotated tag 数。</summary>
+        /// <summary>
+        /// annotated tag 数。
+        /// </summary>
         public long Tags { get; set; }
 
-        /// <summary>delta 压缩对象数（不计入大对象排行）。</summary>
+        /// <summary>
+        /// delta 压缩对象数（不计入大对象排行）。
+        /// </summary>
         public long DeltaBlobs { get; set; }
 
-        /// <summary>未压缩总字节（估算）。</summary>
+        /// <summary>
+        /// 未压缩总字节（估算）。
+        /// </summary>
         public long UncompressedBytes { get; set; }
     }
 }

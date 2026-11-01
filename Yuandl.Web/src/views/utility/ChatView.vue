@@ -1,8 +1,14 @@
+<!--
+  工具：AI 助手（菜单：其他工具）
+  路由：/management/chat
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.data、hostApi.chat、@/api/appData、@/api/messages、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 /**
  * AI 助手
- * ----------------------------------------------------------------------------
  * 多会话 AI 聊天：左侧 250px 会话列表 + 右侧消息流，支持多平台/模型切换、
  * 流式回复、会话与消息持久化。布局对齐旧页（左定宽 Border + 右自适应）。
  *
@@ -93,9 +99,7 @@ function dataError(cause: unknown, messageKey: string): string {
 /** `native` 域是否可用（流式对话与剪贴板都在宿主） */
 const nativeBridgeAvailable = isDomainAvailable("native");
 
-/* -------------------------------------------------------------------------- */
 /* 状态                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const sessions = ref<ChatSessionDto[]>([]);
 const selectedSession = ref<ChatSessionDto | null>(null);
@@ -127,9 +131,7 @@ const pendingSends = new Map<string, ChatMessageDto>();
 /** 「停止」针对的任务（= 最近一次发起） */
 let latestTaskId: string | null = null;
 
-/* -------------------------------------------------------------------------- */
 /* 通用小工具                                                                  */
-/* -------------------------------------------------------------------------- */
 
 const scrollerRef = ref<HTMLElement | null>(null);
 let scrollPending = false;
@@ -165,9 +167,7 @@ function localTimestamp(): string {
   return nowLocalIso().replace("T", " ");
 }
 
-/* -------------------------------------------------------------------------- */
 /* 数据加载                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** 加载会话列表（旧 `LoadSessions`：`OrderBy(CreateTime, Desc)`） */
 async function loadSessions(): Promise<void> {
@@ -236,9 +236,7 @@ async function loadModels(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 会话操作                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** 新建会话（旧 `CreateSessionCommand`） */
 async function createSession(): Promise<void> {
@@ -282,9 +280,7 @@ function selectSession(session: ChatSessionDto): void {
   void loadMessages(session.sessionId);
 }
 
-/* -------------------------------------------------------------------------- */
 /* 发送与流式接收                                                              */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 组装上下文消息。
@@ -469,9 +465,7 @@ async function onChatDone(payload: ChatDonePayload): Promise<void> {
   if (payload.canceled) ElMessage.info(t("pages.chat.stopped"));
 }
 
-/* -------------------------------------------------------------------------- */
 /* 输入框键盘                                                                  */
-/* -------------------------------------------------------------------------- */
 
 /**
  * Enter / Ctrl+Enter 发送，Shift+Enter 换行。
@@ -490,9 +484,7 @@ function onInputKeydown(event: KeyboardEvent): void {
   void sendMessage();
 }
 
-/* -------------------------------------------------------------------------- */
 /* 右键「复制」                                                                */
-/* -------------------------------------------------------------------------- */
 
 const contextMenu = ref<{
   visible: boolean;
@@ -544,9 +536,7 @@ function onEscape(event: KeyboardEvent): void {
   if (event.key === "Escape") closeContextMenu();
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生命周期                                                                    */
-/* -------------------------------------------------------------------------- */
 
 let unsubscribeDelta: (() => void) | null = null;
 let unsubscribeDone: (() => void) | null = null;
@@ -739,7 +729,7 @@ onBeforeUnmount(async () => {
   gap: 10px;
 }
 
-/* ---------------------------------- 左栏 ---------------------------------- */
+/* 左栏 */
 
 .session-panel {
   display: flex;
@@ -799,7 +789,7 @@ onBeforeUnmount(async () => {
   white-space: nowrap;
 }
 
-/* ---------------------------------- 右栏 ---------------------------------- */
+/* 右栏 */
 
 .chat-panel {
   display: flex;
@@ -851,7 +841,7 @@ onBeforeUnmount(async () => {
   color: var(--el-text-color-primary);
 }
 
-/* --------------------------------- 输入区 --------------------------------- */
+/* 输入区 */
 
 .input-area {
   display: flex;
@@ -905,7 +895,7 @@ onBeforeUnmount(async () => {
   min-height: 40px;
 }
 
-/* ------------------------------- 右键菜单 ------------------------------- */
+/* 右键菜单 */
 
 .ctx-menu {
   position: fixed;

@@ -1,3 +1,9 @@
+<!--
+  工具：花样字转换（菜单：字符串与文本）
+  路由：/string/fancy-text
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -14,7 +20,6 @@ const { t } = useI18n()
 
 /**
  * 文本 → 花样字 / Unicode 变体
- * ----------------------------------------------------------------------------
  * 输入即转换：18 种变体一次列出，单击整行复制。逻辑在 utils/fancyText.ts。
  * ⚠️ 部分变体字形在个别设备字体下显示为方框是字体缺字形，非工具问题。
  */
@@ -22,7 +27,6 @@ const { t } = useI18n()
 const input = ref(t('pages.fancyText.sampleText'))
 
 const rows = computed(() => convertAll(input.value))
-
 
 /** 复制文本。 */
 async function copyText(text: string): Promise<void> {

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/DbSyncException.cs
+// 【前端入口】经宿主桥接 NativeBridge.DatabaseSync 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Services.DatabaseSync;
 
 /// <summary>
@@ -12,18 +14,10 @@ public sealed class DbSyncException : Exception
     /// <summary>
     /// 初始化业务失败。
     /// </summary>
-    /// <param name="messageKey">
-    /// 前端词条键（<c>pages.databaseSync.errors.*</c>）。
-    /// </param>
-    /// <param name="messageParams">
-    /// 词条占位符参数。
-    /// </param>
-    /// <param name="detail">
-    /// 诊断原文（可空），不会直接上屏。
-    /// </param>
-    /// <param name="inner">
-    /// 内部异常。
-    /// </param>
+    /// <param name="messageKey">前端词条键（<c>pages.databaseSync.errors.*</c>）。</param>
+    /// <param name="messageParams">词条占位符参数。</param>
+    /// <param name="detail">诊断原文（可空），不会直接上屏。</param>
+    /// <param name="inner">内部异常。</param>
     public DbSyncException(
         string messageKey,
         Dictionary<string, string>? messageParams = null,

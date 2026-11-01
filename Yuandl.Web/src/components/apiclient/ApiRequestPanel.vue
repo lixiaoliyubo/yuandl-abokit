@@ -21,7 +21,6 @@ import {
 
 /**
  * 请求编辑面板（清单 ①.2～①.8）
- * ----------------------------------------------------------------------------
  * 🔴 **本组件直接改写传入的 `request` 对象**（而非逐字段 emit）。
  * 理由：这里有 4 张可增删行的表格 + 十余个标量字段 + 一组引擎选项，
  * 逐字段走 `emit('update', {…})` 会写出几十个几乎相同的转发分支，
@@ -73,7 +72,7 @@ const dragDepth = ref(0)
 const dragActive = ref(false)
 const variableMenuVisible = ref(false)
 
-// ---- 认证（Bruno 的 Auth 页签）--------------------------------------------
+// 认证（Bruno 的 Auth 页签）
 
 /**
  * 认证方案候选（与 `AuthKind` 一一对应）。
@@ -114,7 +113,7 @@ function onAuthKindChange(kind: AuthKind): void {
   emit('dirty')
 }
 
-// ---- Params 的 Bulk Edit --------------------------------------------------
+// Params 的 Bulk Edit
 
 /**
  * Params 的批量编辑模式。
@@ -224,7 +223,7 @@ function onBodyKindChange(kind: BodyKind): void {
   emit('dirty')
 }
 
-// ---- 表格行操作 -----------------------------------------------------------
+// 表格行操作
 
 type RowField = 'headers' | 'params' | 'formData' | 'xFormData'
 
@@ -271,7 +270,7 @@ function someChecked(field: RowField): boolean {
   return rowsOf(field).some((row) => row.isCheck)
 }
 
-// ---- 文件选择 / 拖拽投放 --------------------------------------------------
+// 文件选择 / 拖拽投放
 
 /**
  * 原生文件对话框的 filter 串。
@@ -399,7 +398,7 @@ function clearBinary(): void {
   emit('dirty')
 }
 
-// ---- 变量 ----------------------------------------------------------------
+// 变量
 
 function insertVariable(name: string, target: 'url' | 'raw'): void {
   const request = props.request

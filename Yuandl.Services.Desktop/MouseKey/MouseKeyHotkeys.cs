@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/MouseKey/MouseKeyHotkeys.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows.Input;
 using System.Windows.Threading;
 using SqlSugar;
@@ -11,15 +13,9 @@ namespace Yuandl.Services.Desktop.MouseKey;
 /// <summary>
 /// 一条已解析、可被全局热键触发的键鼠录制快捷键。
 /// </summary>
-/// <param name="Action">
-/// 动作标识（<c>start</c> / <c>stop</c>）。
-/// </param>
-/// <param name="DisplayText">
-/// 组合键文本，如 <c>Win + Alt + F2</c>。
-/// </param>
-/// <param name="Value">
-/// 组合键原始 JSON（<c>Keyboard_Info.Value</c>）；落盘热键缓存用，缺省空串。
-/// </param>
+/// <param name="Action">动作标识（<c>start</c> / <c>stop</c>）。</param>
+/// <param name="DisplayText">组合键文本，如 <c>Win + Alt + F2</c>。</param>
+/// <param name="Value">组合键原始 JSON（<c>Keyboard_Info.Value</c>）；落盘热键缓存用，缺省空串。</param>
 internal sealed record MouseKeyHotkey(string Action, string DisplayText, string Value = "");
 
 /// <summary>
@@ -140,6 +136,8 @@ internal sealed class MouseKeyHotkeys : IDisposable
         /// <summary>
         /// 数据库不可用时的空结果（应用它会清空现有注册，与旧行为一致）。
         /// </summary>
+        /// <param name="storeError">数据库不可用的原因（脱敏文本，前端按词条渲染）。</param>
+        /// <returns>不可用态的空结果：计划列表为空、组合无效计数为 0。</returns>
         public static MouseKeyBuild Unavailable(string? storeError) => new(false, storeError, [], 0);
     }
 
@@ -240,6 +238,7 @@ internal sealed class MouseKeyHotkeys : IDisposable
     /// <summary>
     /// 查库并解析注册计划（**不做任何 UI 操作，可在后台线程调用**）。
     /// </summary>
+    /// <returns>构建结果：应注册的计划与组合无效条数；库不可用时返回 <see cref="MouseKeyBuild.Unavailable"/>（<c>StoreAvailable</c>=false）。</returns>
     private MouseKeyBuild BuildFromStore()
     {
         lock (_buildGate)
@@ -325,6 +324,7 @@ internal sealed class MouseKeyHotkeys : IDisposable
     /// 库不可用时清空注册并记录原因 —— 与旧行为一致；可用时注册成功后
     /// 把快照落盘到热键缓存，供下次启动「缓存先行」。
     /// </remarks>
+    /// <param name="build"><see cref="BuildFromStore"/> 在后台解析出的构建结果。</param>
     private void ApplyBuildOnUi(MouseKeyBuild build)
     {
         ApplyCore(build.Plans, build.Invalid, build.StoreAvailable, build.StoreError, fromCache: false);
@@ -414,12 +414,8 @@ internal sealed class MouseKeyHotkeys : IDisposable
     /// <summary>
     /// 按注册名查动作（热键命中时用）。
     /// </summary>
-    /// <param name="hotkeyName">
-    /// 形如 <c>mousekey:start</c>。
-    /// </param>
-    /// <returns>
-    /// 命中的动作标识；不是本服务的注册名时返回 <see langword="null"/>。
-    /// </returns>
+    /// <param name="hotkeyName">形如 <c>mousekey:start</c>。</param>
+    /// <returns>命中的动作标识；不是本服务的注册名时返回 <see langword="null"/>。</returns>
     public string? FindAction(string? hotkeyName)
     {
         if (string.IsNullOrEmpty(hotkeyName) || !hotkeyName.StartsWith(NamePrefix, StringComparison.Ordinal))

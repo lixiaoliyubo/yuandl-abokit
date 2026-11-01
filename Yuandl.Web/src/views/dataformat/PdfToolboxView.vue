@@ -1,3 +1,10 @@
+<!--
+  工具：PDF 工具箱（菜单：数据格式）
+  路由：/dataformat/pdf-toolbox
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file
+-->
+
 <script setup lang="ts">
 
 /**
@@ -16,17 +23,27 @@ defineOptions({ name: "dataformat-pdf-toolbox" });
 const { t } = useI18n()
 
 interface PdfItem {
+  /** 前端行主键（自增，仅用于列表 key 与页 key 拼装） */
   key: number
+  /** 用户选中的原始文件对象（保存时按它再读一次字节） */
   file: File
+  /** 文件名（不带路径），用于列表展示与导出命名 */
   name: string
+  /** 文件字节（页面首次解析时缓存，避免重复读取） */
   bytes: ArrayBuffer
+  /** 该 PDF 的总页数（由 pdf-lib 解析得到） */
   pageCount: number
 }
 interface PageItem {
+  /** 页主键，格式 `${pdfKey}-${pageIndex}`，全局唯一用于列表 key */
   key: string // `${pdfKey}-${pageIndex}`
+  /** 所属 PDF 的 `PdfItem.key` */
   pdfKey: number
+  /** 所属 PDF 的文件名（展示用，导出命名也用它） */
   pdfName: string
+  /** 在所属 PDF 内的页序号（0 起） */
   pageIndex: number
+  /** 旋转角度（度，顺时针；0 / 90 / 180 / 270） */
   rotate: number
 }
 
@@ -116,7 +133,7 @@ function moveSelection(dir: -1 | 1): void {
   selection.value = [] // 位置变化后清空避免错位
 }
 
-/* ---------- 导出 ---------- */
+/* 导出 */
 async function newDoc(pageIdxs: number[]): Promise<Uint8Array> {
   const out = await PDFDocument.create()
   const cache = new Map<number, PDFDocument>()

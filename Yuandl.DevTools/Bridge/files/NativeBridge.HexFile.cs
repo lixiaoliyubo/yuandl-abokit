@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.HexFile.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using Yuandl.Common.Bridge;
 using Yuandl.Services.FileSystem;
@@ -28,6 +31,7 @@ public sealed partial class NativeBridge
     /// 探测文件（大小 / 存在性）。
     /// </summary>
     /// <param name="path">文件绝对路径。</param>
+    /// <returns>成功为 <c>{ path, size }</c> 的 JSON；文件不存在或探测失败为失败 JSON。</returns>
     public Task<string> HexFileOpen(string path)
     {
         try
@@ -51,6 +55,7 @@ public sealed partial class NativeBridge
     /// <param name="path">文件绝对路径。</param>
     /// <param name="offset">起始偏移（十进制字符串）。</param>
     /// <param name="length">长度（十进制字符串）。</param>
+    /// <returns>成功为 <c>{ offset, base64, length }</c> 的 JSON；参数非法或读取失败为失败 JSON。</returns>
     public Task<string> HexFileRead(string path, string offset, string length)
     {
         try
@@ -81,6 +86,7 @@ public sealed partial class NativeBridge
     /// <param name="path">文件绝对路径。</param>
     /// <param name="patternHex">模式串，如 <c>50 4B ?? ??</c>。</param>
     /// <param name="fromOffset">起始偏移（十进制字符串，续扫用）。</param>
+    /// <returns>成功为 <c>{ offsets, truncated, scanned }</c> 的 JSON；模式串非法或搜索失败为失败 JSON。</returns>
     public Task<string> HexFileSearch(string path, string patternHex, string fromOffset)
     {
         try

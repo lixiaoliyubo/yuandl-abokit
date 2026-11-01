@@ -1,3 +1,10 @@
+<!--
+  工具：垃圾清理（菜单：文件工具）
+  路由：/management/junk-cleaner
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.cleanup、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 import {
   computed,
@@ -51,6 +58,7 @@ const { firstLoad, markLoaded } = useFirstLoad();
 /** 单类别明细的最大渲染条数（超出部分仅计数展示，勾选状态不受影响） */
 const MAX_RENDER_DETAILS = 500;
 
+/** 页面状态机：`idle` 待机 / `scanning` 扫描中 / `scanned` 已扫描待清理 / `cleaning` 清理中 / `done` 已出报告 */
 type Phase = "idle" | "scanning" | "cleaning" | "scanned" | "done";
 
 const tab = ref<CleanupTab>("file");
@@ -60,25 +68,34 @@ const commands = ref<CleanupCommandItem[]>([]);
 const checkedIndexes = ref<number[]>([]);
 
 interface DetailRow {
+  /** 明细显示名（真实文件名 / 目录名，属数据不翻译） */
   name: string;
   /** 名称词条键（特殊项如回收站/系统还原点；有它时优先渲染词条） */
   nameKey?: string | null;
+  /** 完整绝对路径（宿主下发，用于展示与定位） */
   fullPath: string;
+  /** 占用体积（字节） */
   size: number;
+  /** 条目类型标识（宿主下发，原样回传给 `cleanup.openLocation` 决定定位方式） */
   itemType: string;
+  /** 文件类型标识（宿主分类，如日志 / 缓存 / 临时文件，用于明细列表展示） */
   fileType: string;
 }
 
 interface CategoryResult {
+  /** 类别在宿主完整清单中的下标（进度回推与勾选都靠它对齐） */
   index: number;
   /** 稳定标识（宿主下发，用于查词条） */
   key?: string;
   /** 分组标识（宿主下发，直接用于分组，不再靠名称猜） */
   group?: string;
+  /** 该类别占用的总字节数 */
   size: number;
+  /** 该类别的明细行（回收站条目、还原点等，由宿主下发） */
   details: DetailRow[];
   /** 与 details 平行的勾选状态 */
   checked: boolean[];
+  /** 明细区是否展开（按类别记忆，重新扫描会重置） */
   expanded: boolean;
 }
 
@@ -119,10 +136,15 @@ const logBox = ref<HTMLElement | null>(null);
 
 /** 清理完成报告（done 阶段渲染） */
 interface CleanReport {
+  /** 本次清理涉及的总体积（字节，宿主回推的 `totalSize`） */
   totalSize: number;
+  /** 删除成功的明细条数 */
   successItems: number;
+  /** 删除失败的明细条数 */
   failedItems: number;
+  /** 是否为被取消的清理（取消时页面不进报告页，故当前恒为 false，仅作占位） */
   canceled: boolean;
+  /** 实际释放的字节数（当前直接取宿主回推的 `totalSize`） */
   cleanedBytes: number;
 }
 const report = ref<CleanReport | null>(null);
@@ -138,9 +160,7 @@ const isProcessing = computed(
   () => phase.value === "scanning" || phase.value === "cleaning",
 );
 
-// ---------------------------------------------------------------------------
 // 环形进度的缓动显示（progressValue 是宿主跳变的，显示层做补间）
-// ---------------------------------------------------------------------------
 
 const displayedPct = ref(0);
 let pctRaf = 0;
@@ -198,14 +218,16 @@ const selectedSize = computed(() =>
   ),
 );
 
-// ---------------------------------------------------------------------------
 // 类别分组（类别按宿主下发的 group 归组 + 搜索过滤）
-// ---------------------------------------------------------------------------
 
 interface CommandGroup {
+  /** 分组稳定标识（与宿主下发的 `group` 逐字匹配，如 `browser` / `dev`） */
   key: string;
+  /** 分组标题词条 key（`pages.junkCleaner.groups.<key>`） */
   labelKey: string;
+  /** 分组图标组件（Element Plus 图标） */
   icon: typeof Monitor;
+  /** 分组是否折叠（只记在内存里，刷新页面恢复展开） */
   collapsed: boolean;
 }
 
@@ -404,9 +426,7 @@ function appendLog(message: string): void {
   });
 }
 
-// ---------------------------------------------------------------------------
 // 宿主交互（与旧版逻辑一致，仅状态机换轨）
-// ---------------------------------------------------------------------------
 
 async function loadCommands(): Promise<void> {
   // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
@@ -1390,7 +1410,7 @@ usePageTask({
   color: var(--el-text-color-secondary);
 }
 
-/* ---------- idle ---------- */
+/* idle */
 /* 行高必须锁死为 minmax(0,1fr)：默认 auto 行会被内容撑开，
    内层 overflow:auto 永远不触发，表现为"显示不全且不能滚动" */
 .idle-grid {
@@ -1561,7 +1581,7 @@ usePageTask({
   max-width: 380px;
 }
 
-/* ---------- scanning / cleaning ---------- */
+/* scanning / cleaning */
 .run-grid {
   display: grid;
   grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.1fr);
@@ -1586,7 +1606,7 @@ usePageTask({
   min-width: 0;
 }
 
-/* ---------- 运行中圆环：EnergyRing（细环/扫光/拖尾/粒子/爆闪） ---------- */
+/* 运行中圆环：EnergyRing（细环/扫光/拖尾/粒子/爆闪） */
 
 .run-ring {
   position: relative;
@@ -1750,7 +1770,7 @@ usePageTask({
   color: var(--el-text-color-secondary);
 }
 
-/* ---------- scanned ---------- */
+/* scanned */
 .result-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
@@ -1944,7 +1964,7 @@ usePageTask({
   flex: 0 0 auto;
 }
 
-/* ---------- done ---------- */
+/* done */
 .done-grid {
   display: grid;
   grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr);
@@ -1994,7 +2014,7 @@ usePageTask({
   overflow: auto;
 }
 
-/* ---------- 底部操作条 ---------- */
+/* 底部操作条 */
 .action-bar {
   flex: 0 0 auto;
   border-top: 1px solid var(--el-border-color-lighter);
@@ -2032,7 +2052,7 @@ usePageTask({
   flex-wrap: wrap;
 }
 
-/* ---------- 流光按钮：高光斜带周期性扫过 ---------- */
+/* 流光按钮：高光斜带周期性扫过 */
 
 .shimmer-btn {
   position: relative;
@@ -2104,7 +2124,7 @@ usePageTask({
   animation-duration: 1.4s;
 }
 
-/* ---------- 动态日志 ---------- */
+/* 动态日志 */
 .log-box {
   height: 100%;
   overflow: auto;

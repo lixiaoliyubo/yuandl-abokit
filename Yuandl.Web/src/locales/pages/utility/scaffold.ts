@@ -1,6 +1,5 @@
 /**
  * 脚手架（ScaffoldView）—— 页面文案
- * ---------------------------------------------------------------------------
  * 命名空间：`scaffold`
  *
  * 🔴 **生成物是数据**：`.gitignore` / `.env` 的规则、注释与变量说明是**产物内容**
@@ -15,13 +14,13 @@
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // ---- 页签 / 卡片标题 ----
+  // 页签 / 卡片标题
   tabEnv: ".env 模板",
   pickStack: "选择技术栈",
   pickGroups: "选择服务分组",
   preview: "预览",
 
-  // ---- 操作 ----
+  // 操作
   selectAll: "全选",
   clearAll: "清空",
   copy: "复制",
@@ -30,30 +29,30 @@ const zh = {
   blankValues: "生成 .env.example（值全部留空）",
   projectName: "项目名",
 
-  // ---- 计数与空状态 ----
+  // 计数与空状态
   ignoreSummary: "已选 {selected} / {total} 组，共 {rules} 条规则（去重后）。",
   lineCount: "{count} 行",
   varCount: "{count} 个变量",
   emptyStack: "（未选择任何技术栈）",
   emptyGroups: "（未选择任何分组）",
 
-  // ---- 说明 ----
+  // 说明
   envHint: "勾「生成 .env.example」时输出可入库的模板；否则输出带示例值的 .env。记得把 .env 加进 .gitignore。",
 
-  // ---- 提示消息 ----
+  // 提示消息
   contentLabel: "内容",
   copied: "{label}已复制",
   copyFailed: "复制失败：{msg}",
   saved: "已保存 {path}",
   saveFailed: "保存失败：{msg}",
 
-  // ---- 原生「另存为」对话框 ----
+  // 原生「另存为」对话框
   saveTitle: "保存文件",
   /** filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
   pickFilterAll: "所有文件 (*.*)",
   pickFilterAllPattern: "*.*",
 
-  // ---- .gitignore 分组（chips 上的标题与说明）----
+  // .gitignore 分组（chips 上的标题与说明）
   ignoreGroupCommon: "通用",
   ignoreGroupCommonHint: "操作系统与编辑器产生的垃圾文件",
   ignoreGroupNode: "Node / 前端",
@@ -73,7 +72,7 @@ const zh = {
   ignoreGroupIde: "JetBrains / Rider",
   ignoreGroupIdeHint: "Rider 与 IntelliJ 系工程文件",
 
-  // ---- .env 分组（chips 上的标题）----
+  // .env 分组（chips 上的标题）
   envGroupApp: "应用基础",
   envGroupApi: "接口地址",
   envGroupDb: "数据库",

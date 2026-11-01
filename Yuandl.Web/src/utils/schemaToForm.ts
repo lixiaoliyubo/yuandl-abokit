@@ -1,6 +1,5 @@
 /**
  * JSON Schema → Element Plus 表单配置
- * ----------------------------------------------------------------------------
  * 把一份 schema 变成「一张能渲染也能保存的表单配置」，产出两样东西：
  *
  * 1. `fields`：扁平化的字段数组（嵌套对象展开成 `address.city` 这种点路径）。
@@ -30,9 +29,7 @@
 
 import type { JsonSchema } from './jsonSchema'
 
-/* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 表单控件类型 */
 export type FormComponent =
@@ -48,18 +45,27 @@ export type FormComponent =
 
 /** 选项 */
 export interface FormFieldOption {
+  /** 下拉/单选展示的文字（enum 值转字符串） */
   label: string
+  /** 选中后写入 model 的原始值（保留 enum 的数字/布尔类型） */
   value: unknown
 }
 
 /** 一条校验规则（Element Plus 认的形状） */
 export interface FormFieldRule {
+  /** 是否必填（由父级 `required` 数组决定） */
   required?: boolean
+  /** 校验不通过时的提示文案（已按当前语言生成） */
   message: string
+  /** 触发时机：输入框用 `blur`，选择类控件用 `change` */
   trigger?: 'blur' | 'change'
+  /** 长度/数值下限，语义随 `type` 变化 */
   min?: number
+  /** 长度/数值上限，语义随 `type` 变化 */
   max?: number
+  /** 正则表达式字符串（来自 schema 的 `pattern`） */
   pattern?: string
+  /** 校验的值类型，决定 Element Plus 用哪套内置规则 */
   type?: 'string' | 'number' | 'array' | 'email' | 'url'
 }
 
@@ -114,14 +120,23 @@ export interface FormConfig {
  * 写死在生成器里就会出现「英文界面复制出来的是中文提示」。
  */
 export interface FormMessages {
+  /** 必填未填时的提示 */
   required: (label: string) => string
+  /** 字符串长度不足 `count` 时的提示 */
   minLength: (label: string, count: number) => string
+  /** 字符串长度超过 `count` 时的提示 */
   maxLength: (label: string, count: number) => string
+  /** 邮箱格式不合法时的提示 */
   email: (label: string) => string
+  /** URL 格式不合法时的提示 */
   url: (label: string) => string
+  /** 正则 `pattern` 不匹配时的提示 */
   pattern: (label: string) => string
+  /** 数组元素个数少于 `count` 时的提示 */
   minItems: (label: string, count: number) => string
+  /** 数值小于下限 `value` 时的提示 */
   minimum: (label: string, value: number) => string
+  /** 数值大于上限 `value` 时的提示 */
   maximum: (label: string, value: number) => string
 }
 
@@ -163,14 +178,13 @@ export const DEFAULT_FORM_OPTIONS: SchemaToFormOptions = {
 
 /** 生成结果 */
 export interface SchemaToFormResult {
+  /** 可直接喂给表单渲染器 / Element Plus 的配置 */
   config: FormConfig
   /** 生成过程中的提示（无法识别的类型、未解析的 $ref 等） */
   notes: string[]
 }
 
-/* -------------------------------------------------------------------------- */
 /* 工具                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 字段名 → 默认 label（`userName` → `User Name`） */
 export function humanize(name: string): string {
@@ -276,15 +290,17 @@ function setPath(model: Record<string, unknown>, path: string, value: unknown): 
   cursor[segments[segments.length - 1]] = value
 }
 
-/* -------------------------------------------------------------------------- */
 /* 主逻辑                                                                      */
-/* -------------------------------------------------------------------------- */
 
 /** 一条字段的选型结果 */
 interface FieldShape {
+  /** 选中的控件类型 */
   component: FormComponent
+  /** enum / array.enum 展开出的候选值 */
   options?: FormFieldOption[]
+  /** 是否多选（仅 checkbox-group 为 true） */
   multiple?: boolean
+  /** 日期选择器的细分类型（date-picker 专用） */
   dateType?: 'date' | 'datetime'
 }
 

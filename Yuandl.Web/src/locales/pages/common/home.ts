@@ -1,6 +1,5 @@
 /**
  * 首页（HomeView）—— 页面文案
- * ---------------------------------------------------------------------------
  * 命名空间：`home`
  *
  * 🔴 **卡片文案已全部归前端**：宿主只回 `titleKey`（`pages.routeTitles.<key>`）
@@ -12,7 +11,7 @@
 import type { PageMessages } from "../../catalog-types/types";
 
 const zh = {
-  // ---- 工具条 ----
+  // 工具条
   /** 卡片统计（占位符拼接，英文态不会被拆散） */
   cardStats: "共 {cards} 张卡片 · 已设快捷键 {shortcuts}",
   cardStatsUnmigrated:
@@ -26,7 +25,7 @@ const zh = {
   hotkeysUnavailable: "卡片库不可用，卡片热键未注册（{error}）",
   refresh: "刷新",
 
-  // ---- 分类筛选 chips ----
+  // 分类筛选 chips
   categoryAll: "全部",
   categoryDev: "开发",
   categoryNetwork: "网络",
@@ -35,7 +34,7 @@ const zh = {
   categoryMedia: "自媒体",
   categoryCommon: "常用",
 
-  // ---- 卡片墙 ----
+  // 卡片墙
   /** 加载失败时的目标库说明（库名来自宿主） */
   dbTarget: "目标库：{db}",
   /** 空状态：整个卡片墙为空（说清「为什么空 + 下一步」） */
@@ -49,7 +48,7 @@ const zh = {
   /** 卡片右下角徽标 */
   notMigratedBadge: "未迁移",
 
-  // ---- 快捷键设置对话框 ----
+  // 快捷键设置对话框
   activateShortcut: "激活快捷键",
   dialogHint: "按组合键可更改此快捷方式",
   waitingKeys: "等待按键…",
@@ -68,7 +67,7 @@ const zh = {
   cancel: "取消",
   save: "保存",
 
-  // ---- 快捷键：系统保留组合 ----
+  // 快捷键：系统保留组合
   /** 系统级保留组合（不能占用） */
   systemReserved: "该快捷键被系统占用",
   /** 该组合已被别的程序注册（真值探测的结果） */
@@ -76,7 +75,7 @@ const zh = {
   /** 键鼠录制进行中：全局钩子那条通道的按键不参与快捷键设置 */
   globalHookActive: "键鼠录制进行中，全局钩子捕获的按键不参与快捷键设置",
 
-  // ---- 提示消息 ----
+  // 提示消息
   loadErrorHost: "宿主桥接不可用（请从应用内打开本页）",
   /** 卡片未迁移（卡片名来自宿主） */
   cardNotMigrated: "「{title}」尚未迁移到新工程",

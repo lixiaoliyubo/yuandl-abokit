@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/media/NativeBridge.FFConverter.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Services.FFConverter;
 
 namespace Yuandl.DevTools.Bridge;
@@ -27,8 +30,14 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
+    /// <summary>
+    /// 当前转换会话；页面未发起过批次时为 <c>null</c>。
+    /// </summary>
     private FFmpegConvertSession? _ffConverterSession;
 
+    /// <summary>
+    /// 保护会话创建、取消与释放的互斥锁。
+    /// </summary>
     private readonly object _ffConverterGate = new();
 
     /// <summary>
@@ -38,6 +47,7 @@ public sealed partial class NativeBridge
     /// 页面挂载时调一次，用于在顶部提示"未检测到 ffmpeg"并禁用「开始转换」。
     /// 探测顺序见 <see cref="FFmpegLocator"/>（环境变量 → 配置 → exe 目录 → 工作目录 → PATH）。
     /// </remarks>
+    /// <returns>桥接 JSON：<c>{ available, ffmpegPath }</c>；异常时为 <c>ok:false</c>。</returns>
     public Task<string> FFConverterProbe()
     {
         try
@@ -58,6 +68,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取支持的目标格式列表（页面下拉用）。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ formats }</c>，共 25 项。</returns>
     public Task<string> FFConverterFormats() =>
         Task.FromResult(BridgeResult.OkJson(new { formats = FFmpegConvertSession.OutFormats }));
 
@@ -69,9 +80,8 @@ public sealed partial class NativeBridge
     /// 校验失败（格式为空 / 不支持的格式 / 输出目录不存在 / 无有效源文件）回 <c>ok:false</c>，
     /// 只带 <c>code + messageKey + messageParams</c>，界面文案由前端按当前语言渲染。
     /// </remarks>
-    /// <param name="batchJson">
-    /// 批次参数 JSON。
-    /// </param>
+    /// <param name="batchJson">批次参数 JSON。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ jobs, maxParallel }</c>，失败为 <c>ok:false</c> + 词条键。</returns>
     public Task<string> FFConverterStart(string batchJson)
     {
         try
@@ -117,6 +127,7 @@ public sealed partial class NativeBridge
     /// 被掐掉的每个任务都会回推一条 <c>ffconverter.done</c>（<c>status=Canceled</c>），
     /// 页面据此把行标成「已取消」。
     /// </remarks>
+    /// <returns>桥接 JSON：<c>{ killed }</c>，为被强制结束的进程数。</returns>
     public Task<string> FFConverterCancel()
     {
         try
@@ -138,6 +149,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 页面卸载时释放：掐掉所有在跑的进程并丢弃会话。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ killed }</c>，为被强制结束的进程数。</returns>
     public Task<string> FFConverterReset()
     {
         try

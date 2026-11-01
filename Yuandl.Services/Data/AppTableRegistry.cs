@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Data/AppTableRegistry.cs
+// 【前端入口】经宿主桥接 NativeBridge.Duplicate、NativeBridge.Data、NativeBridge.Hosts.Profiles 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using SqlSugar;
 using Yuandl.Entity.Models;
 
@@ -6,15 +8,10 @@ namespace Yuandl.Services.Data;
 /// <summary>
 /// 表查找结果。
 /// </summary>
-/// <param name="Table">
-/// 解析出的表包装；失败时为 <see langword="null"/>。
-/// </param>
-/// <param name="Code">
-/// 失败时的机器可读错误码（直接回给前端）。
-/// </param>
-/// <param name="Problem">
-/// 失败时面向用户的说明。
-/// </param>
+/// <param name="Table">解析出的表包装；失败时为 <see langword="null"/>。</param>
+/// <param name="Code">失败时的机器可读错误码（直接回给前端）。</param>
+/// <param name="Problem">失败时面向用户的说明。</param>
+/// <returns>解析成功时 <c>Table</c> 非空且 <c>Ok</c> 为 <see langword="true"/>；失败时 <c>Table</c> 为 null，<c>Code</c>/<c>Problem</c> 给出原因。</returns>
 internal readonly record struct AppTableLookup(IAppTable? Table, string? Code, string? Problem)
 {
     /// <summary>
@@ -104,9 +101,8 @@ internal static class AppTableRegistry
     /// <summary>
     /// 解析表名并返回可用的 CRUD 包装。
     /// </summary>
-    /// <param name="table">
-    /// 表名（必须命中白名单）。
-    /// </param>
+    /// <param name="table">表名（必须命中白名单）。</param>
+    /// <returns>解析成功时含 CRUD 包装；表名未登记或数据库未配置时返回带 <c>Code</c> 与 <c>Problem</c> 的失败结果。</returns>
     public static AppTableLookup Resolve(string? table)
     {
         if (string.IsNullOrWhiteSpace(table) || !TableTypes.TryGetValue(table.Trim(), out Type? entityType))

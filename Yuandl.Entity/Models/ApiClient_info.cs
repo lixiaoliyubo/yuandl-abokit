@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/Models/ApiClient_info.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 using SqlSugar;
 using Yuandl.Entity.Enums;
 using Yuandl.Entity.RootTkey;
@@ -34,7 +36,7 @@ namespace Yuandl.Entity.Models;
 public class Request_info : DateEntityTkey<int>
 {
     /// <summary>
-    /// 所属节点 Id（指向 <see cref="RequestGroup_info.Id"/>，可为任意层级节点）。
+    /// 所属节点 Id（指向 <c>RequestGroup_info.Id</c>，可为任意层级节点）。
     /// </summary>
     [SugarColumn(IsNullable = false)]
     public int GroupId { get; set; } = 0;
@@ -107,9 +109,7 @@ public class Request_info : DateEntityTkey<int>
     [SugarColumn(IsNullable = false, ColumnDataType = "nvarchar", Length = 255)]
     public string BinaryFile { get; set; } = string.Empty;
 
-    // ------------------------------------------------------------------
     // 以下为新增的列
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 请求协议；数值见 <see cref="ApiProtocolEnum"/>。
@@ -194,9 +194,7 @@ public class RequestGroup_info : DateEntityTkey<int>
     [SugarColumn(IsNullable = false, Length = 4000)]
     public string Children { get; set; } = "[]";
 
-    // ------------------------------------------------------------------
     // 以下为新增的列
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 父节点 Id；0 表示顶层。

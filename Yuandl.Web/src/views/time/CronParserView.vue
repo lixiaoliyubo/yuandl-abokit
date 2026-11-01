@@ -1,3 +1,10 @@
+<!--
+  工具：Cron 表达式解析（菜单：时间与日程）
+  路由：/encoding/cron
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -11,7 +18,6 @@ defineOptions({ name: "encoding-cron" });
 
 /**
  * Cron 表达式解析（两 Tab）
- * ----------------------------------------------------------------------------
  * Tab 1 反解（原能力）：中文描述 + 下 N 次执行时间。
  * Tab 2 构建（CronBuilderPanel）：点选字段正向生成表达式 + 预览。
  *
@@ -35,11 +41,13 @@ const LIMIT_OPTIONS = ['5', '10', '25', '50', '100'] as const
  * 🔴 名称与提示是界面文案，存**词条 key**（`labelKey` / `hintKey`），视图里用 `t()` 取值。
  */
 interface CronPreset {
+  /** 预设名词条 key（如 `pages.cronParser.presetEveryMinute`） */
   labelKey: string
   /** 6 段写法（含秒） */
   withSeconds: string
   /** 5 段写法（标准） */
   withoutSeconds: string
+  /** 该预设的人话说明词条 key，展示在速查列表右侧 */
   hintKey: string
 }
 

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/VMModel/SpeechSettings.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 using Yuandl.Entity.Enums;
 using Yuandl.Entity.ExtModels;
 

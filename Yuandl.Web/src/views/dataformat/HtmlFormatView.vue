@@ -1,5 +1,10 @@
-<script setup lang="ts">
+<!--
+  工具：HTML 格式化（菜单：数据格式）
+  路由：/dataformat/html
+  前后端链路：@/api/web
+-->
 
+<script setup lang="ts">
 
 import CodeEditor from '@/components/CodeEditor.vue'
 import {
@@ -16,7 +21,6 @@ defineOptions({ name: "dataformat-html" });
 
 /**
  * HTML 格式化（B3 #7）
- * ----------------------------------------------------------------------------
  * 美化（自写 tokenizer + 标签栈缩进）/ 压缩（去注释 + 折叠空白）/ 校验
  * （未闭合 / 孤儿闭合 / 错配 / 属性引号 / pre·textarea·script·style 内容原样）。
  *

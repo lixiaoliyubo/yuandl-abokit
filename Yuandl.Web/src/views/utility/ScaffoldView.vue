@@ -1,3 +1,9 @@
+<!--
+  工具：脚手架文件生成（菜单：其他工具）
+  路由：/utility/scaffold
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -16,7 +22,6 @@ defineOptions({ name: "utility-scaffold" });
 
 /**
  * 脚手架文件生成（.gitignore / .env）
- * ----------------------------------------------------------------------------
  * 新项目开工第一步总要手写这两个文件，且每次都漏东西。这里把常见技术栈的
  * 规则与变量做成可勾选清单，勾完直接复制走。
  *
@@ -78,9 +83,7 @@ async function saveText(content: string, fileName: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* .gitignore                                                                  */
-/* -------------------------------------------------------------------------- */
 
 const selectedIgnoreGroups = ref<string[]>(
   IGNORE_GROUPS.filter((group) => group.defaultOn).map((group) => group.id),
@@ -116,9 +119,7 @@ function clearAllIgnore(): void {
   selectedIgnoreGroups.value = []
 }
 
-/* -------------------------------------------------------------------------- */
 /* .env                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const selectedEnvGroups = ref<string[]>(
   ENV_GROUPS.filter((group) => group.defaultOn).map((group) => group.id),

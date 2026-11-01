@@ -1484,7 +1484,6 @@ export const router = createRouter({
 
 /**
  * 路由 chunk 加载中（供 App.vue 显示骨架屏）。
- * ---------------------------------------------------------------------------
  * 页面组件全部是 `() => import('@/views/Xxx.vue')` 懒加载，首次进入有 chunk
  * 下载空窗 —— 表现为「空白 → 内容突然出现」。App.vue 消费这个 ref 显示
  * 骨架屏，把这段空窗填上。
@@ -1522,7 +1521,6 @@ router.beforeEach(() => {
 
 /**
  * 动态 import 失败整页刷新，让新的模块图重新建立。
- * ---------------------------------------------------------------------------
  * 这是 Vite 开发期最经典的坑：改了某个页面之后，旧的页面 chunk 已经被销毁，
  * 但浏览器还持有旧模块图 —— 点过去就报
  *   `Failed to fetch dynamically imported module: http://localhost:8868/src/views/X.vue`

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/Models/DatabaseSync/DatabaseConnectionConfig.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 using Yuandl.Entity.Enums.DatabaseSync;
 
 namespace Yuandl.Entity.Models.DatabaseSync;
@@ -101,9 +103,7 @@ public class DatabaseConnectionConfig
     /// <summary>
     /// 测试连接
     /// </summary>
-    /// <returns>
-    /// 连接是否成功
-    /// </returns>
+    /// <returns>连接是否成功</returns>
     public bool TestConnection()
     {
         // 占位方法（永不返回 false，实际连接测试走 IDatabaseSyncService.TestConnection）

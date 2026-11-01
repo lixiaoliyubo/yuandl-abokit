@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Windows/Win32Api.WindowSpy.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -32,9 +34,7 @@ public partial class Win32Api
     /// 取窗口的祖先。
     /// </summary>
     /// <param name="hWnd">窗口句柄。</param>
-    /// <param name="gaFlags">
-    /// 祖先类型：<c>1</c> = 父、<c>2</c> = 根（顶层窗口）、<c>3</c> = 根 Owner。
-    /// </param>
+    /// <param name="gaFlags">祖先类型：<c>1</c> = 父、<c>2</c> = 根（顶层窗口）、<c>3</c> = 根 Owner。</param>
     /// <returns>祖先窗口句柄；不存在时为 <see cref="nint.Zero"/>。</returns>
     [DllImport("user32.dll")]
     public static extern nint GetAncestor(nint hWnd, uint gaFlags);

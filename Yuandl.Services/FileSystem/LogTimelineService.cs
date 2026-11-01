@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/LogTimelineService.cs
+// 【前端入口】经宿主桥接 NativeBridge.LogTimeline 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -32,58 +34,82 @@ namespace Yuandl.Services.FileSystem;
 /// </remarks>
 public static class LogTimelineService
 {
-    /// <summary>全局条目上限（默认 3000）。</summary>
+    /// <summary>
+    /// 全局条目上限（默认 3000）。
+    /// </summary>
     private const int DefaultMaxEntries = 3000;
 
-    /// <summary>单文件行数上限（默认 50 万行）。</summary>
+    /// <summary>
+    /// 单文件行数上限（默认 50 万行）。
+    /// </summary>
     private const int DefaultMaxLinesPerFile = 500_000;
 
-    /// <summary>单条消息最大长度。</summary>
+    /// <summary>
+    /// 单条消息最大长度。
+    /// </summary>
     private const int MaxMessageLength = 600;
 
-    /// <summary>时区偏差判定：偏移至少 20 分钟，且与整小时的差在 4 分钟内。</summary>
+    /// <summary>
+    /// 时区偏差判定：偏移至少 20 分钟，且与整小时的差在 4 分钟内。
+    /// </summary>
     private static readonly TimeSpan TimezoneMinOffset = TimeSpan.FromMinutes(20);
 
-    /// <summary>时区偏差判定的容差。</summary>
+    /// <summary>
+    /// 时区偏差判定的容差。
+    /// </summary>
     private static readonly TimeSpan TimezoneTolerance = TimeSpan.FromMinutes(4);
 
-    /// <summary>默认 traceId 正则。</summary>
+    /// <summary>
+    /// 默认 traceId 正则。
+    /// </summary>
     private static readonly Regex DefaultTracePattern = new(
         "(?i)\\b(?:trace[_-]?id|traceid|request[_-]?id|req[_-]?id|correlation[_-]?id|x-request-id|span[_-]?id)[\"'=:\\s]+([A-Za-z0-9._\\-]{6,})",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(200));
 
-    /// <summary>日志级别正则。</summary>
+    /// <summary>
+    /// 日志级别正则。
+    /// </summary>
     private static readonly Regex LevelPattern = new(
         "\\b(TRACE|DEBUG|INFO|INFORMATION|WARN|WARNING|ERROR|FATAL|CRITICAL|CRIT)\\b",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(200));
 
-    /// <summary>epoch 时间戳（秒 / 毫秒，允许带小数）。</summary>
+    /// <summary>
+    /// epoch 时间戳（秒 / 毫秒，允许带小数）。
+    /// </summary>
     private static readonly Regex EpochPattern = new(
         "^\\s*\\[?(?<t>\\d{10}|\\d{13})(?:[.,]\\d{1,6})?\\]?(?=\\s|\\||,|$)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(200));
 
-    /// <summary>ISO / 常见「年-月-日 时:分:秒」前缀。</summary>
+    /// <summary>
+    /// ISO / 常见「年-月-日 时:分:秒」前缀。
+    /// </summary>
     private static readonly Regex IsoPattern = new(
         "^\\s*\\[?(?<date>\\d{4}-\\d{2}-\\d{2})[T ](?<time>\\d{2}:\\d{2}:\\d{2})(?:[.,](?<frac>\\d{1,7}))?\\s*(?<tz>Z|[+-]\\d{2}:?\\d{2})?",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(200));
 
-    /// <summary>nginx / Apache CLF 时间。</summary>
+    /// <summary>
+    /// nginx / Apache CLF 时间。
+    /// </summary>
     private static readonly Regex ClfPattern = new(
         "^\\s*\\[?(?<date>\\d{2}/[A-Za-z]{3}/\\d{4}:\\d{2}:\\d{2}:\\d{2})\\s*(?<tz>[+-]\\d{4})?",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(200));
 
-    /// <summary>syslog（无年份）。</summary>
+    /// <summary>
+    /// syslog（无年份）。
+    /// </summary>
     private static readonly Regex SyslogPattern = new(
         "^\\s*(?<mon>[A-Z][a-z]{2})\\s+(?<day>\\d{1,2})\\s+(?<time>\\d{2}:\\d{2}:\\d{2})",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(200));
 
-    /// <summary>IIS / 美式日期。</summary>
+    /// <summary>
+    /// IIS / 美式日期。
+    /// </summary>
     private static readonly Regex UsPattern = new(
         "^\\s*\\[?(?<date>\\d{1,2}/\\d{1,2}/\\d{4})\\s+(?<time>\\d{2}:\\d{2}:\\d{2})",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
@@ -247,9 +273,7 @@ public static class LogTimelineService
             watch.ElapsedMilliseconds);
     }
 
-    /* ---------------------------------------------------------------------- */
     /* 扫描                                                                    */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 扫一个文件（流式，命中上限即停）。
@@ -597,9 +621,7 @@ public static class LogTimelineService
         }
     }
 
-    /* ---------------------------------------------------------------------- */
     /* 内部类型                                                                */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 一份日志来源（内部用，带序号）。
@@ -616,35 +638,55 @@ public static class LogTimelineService
     {
         private readonly SourceInfo _source;
 
-        /// <summary>构造。</summary>
+        /// <summary>
+        /// 构造。
+        /// </summary>
         /// <param name="source">来源。</param>
         public FileStatBuilder(SourceInfo source) => _source = source;
 
-        /// <summary>总行数。</summary>
+        /// <summary>
+        /// 总行数。
+        /// </summary>
         public int Lines { get; set; }
 
-        /// <summary>解析成功条数。</summary>
+        /// <summary>
+        /// 解析成功条数。
+        /// </summary>
         public int Parsed { get; private set; }
 
-        /// <summary>无时间戳行数。</summary>
+        /// <summary>
+        /// 无时间戳行数。
+        /// </summary>
         public int Skipped { get; set; }
 
-        /// <summary>是否被截断。</summary>
+        /// <summary>
+        /// 是否被截断。
+        /// </summary>
         public bool Truncated { get; set; }
 
-        /// <summary>首条时间。</summary>
+        /// <summary>
+        /// 首条时间。
+        /// </summary>
         public DateTimeOffset? FirstTime { get; private set; }
 
-        /// <summary>末条时间。</summary>
+        /// <summary>
+        /// 末条时间。
+        /// </summary>
         public DateTimeOffset? LastTime { get; private set; }
 
-        /// <summary>错误说明。</summary>
+        /// <summary>
+        /// 错误说明。
+        /// </summary>
         public string? Error { get; private set; }
 
-        /// <summary>是否文件不存在。</summary>
+        /// <summary>
+        /// 是否文件不存在。
+        /// </summary>
         public bool Missing { get; private set; }
 
-        /// <summary>接收一条解析成功的记录。</summary>
+        /// <summary>
+        /// 接收一条解析成功的记录。
+        /// </summary>
         /// <param name="time">时间。</param>
         public void Accept(DateTimeOffset time)
         {
@@ -660,14 +702,20 @@ public static class LogTimelineService
             }
         }
 
-        /// <summary>标记文件不存在。</summary>
+        /// <summary>
+        /// 标记文件不存在。
+        /// </summary>
         public void MarkMissing() => Missing = true;
 
-        /// <summary>标记读取失败。</summary>
+        /// <summary>
+        /// 标记读取失败。
+        /// </summary>
         /// <param name="message">异常说明。</param>
         public void MarkUnreadable(string message) => Error = message;
 
-        /// <summary>产出统计快照。</summary>
+        /// <summary>
+        /// 产出统计快照。
+        /// </summary>
         /// <returns>统计。</returns>
         public LogFileStat Build() => new(
             _source.Path,
@@ -689,9 +737,7 @@ public static class LogTimelineService
     }
 }
 
-/* -------------------------------------------------------------------------- */
 /* DTO                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /// <summary>
 /// 一份日志来源。

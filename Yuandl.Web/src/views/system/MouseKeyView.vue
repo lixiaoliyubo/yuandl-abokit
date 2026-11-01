@@ -1,7 +1,13 @@
+<!--
+  工具：鼠标键盘录制（菜单：系统管理）
+  路由：/management/mouse-key
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.data、hostApi.home、@/api/bridge、@/api/appData、@/api/messages
+-->
+
 <script setup lang="ts">
 /**
  * 鼠标键盘录制
- * ----------------------------------------------------------------------------
  * 页面定位：全局录制鼠标 / 键盘操作生成脚本 → 存库 → 可按脚本回放（可倒计时 / 循环），
  * 支持「开始 / 停止」两个页面级快捷键。
  *
@@ -28,7 +34,6 @@
  * 低层钩子仍在偷偷记录他的一切键盘输入。
  */
 
-
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { onHostEvent, formatHostError } from "@/api/bridge";
 import { APP_TABLES, describeDataError } from "@/api/appData";
@@ -52,9 +57,7 @@ defineOptions({ name: "management-mouse-key" });
 
 const nativeBridgeAvailable = isDomainAvailable("native");
 
-/* -------------------------------------------------------------------------- */
 /* 数据模型                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 脚本行（对应宿主 `Mock_Acttion` 表）。
@@ -63,23 +66,37 @@ const nativeBridgeAvailable = isDomainAvailable("native");
  * 不能拿本地对象里的 `id` 当准（那是 0）。
  */
 interface MockActionRow {
+  /** 自增主键；新增时为 0，保存后以宿主回读的真实行为准 */
   id: number;
+  /** 脚本名称，列表里显示的名字 */
   actionName: string;
+  /** 脚本正文（一行一条动作指令） */
   currentScript: string;
+  /** 开始执行前的延迟秒数，0 表示立即开始 */
   startTime: number;
+  /** 循环执行次数，最小 1（勾了「循环执行」才生效） */
   count: number;
 }
 
 /** 页面快捷键行（`Keyboard_Info` 表的三元定位：PageType + ActionType + KeyType）。 */
 interface KeyboardRow {
+  /** 自增主键 */
   id: number;
+  /** 快捷键的序列化结果（原始 JSON 文本，解析成组合键后展示） */
   value: string;
+  /** 该行的默认快捷键，重置时回填到 `value` */
   defaultValue: string;
+  /** 所属页面的标题，仅用于管理界面展示 */
   pageTitle: string;
+  /** 所属页面标识，本页固定为 `MouseKeyPage` */
   pageType: string;
+  /** 动作标识：`start`（开始）或 `stop`（停止） */
   actionType: string;
+  /** 是否系统内置行；内置行不允许删除 */
   isSystem: boolean;
+  /** 是否启用该快捷键（false 时按下不触发） */
   status: boolean;
+  /** 快捷键归属类型，本页固定 0（页面级，而非全局） */
   keyType: number;
 }
 
@@ -89,9 +106,7 @@ const PAGE_TYPE = "MouseKeyPage";
 /** 快捷键归属类型：`Page`（旧 `ShortcutKeyTypeEnum.Page`）。 */
 const KEY_TYPE_PAGE = 0;
 
-/* -------------------------------------------------------------------------- */
 /* 状态                                                                         */
-/* -------------------------------------------------------------------------- */
 
 /** 脚本列表（旧 `Items`）。 */
 const items = ref<MockActionRow[]>([]);
@@ -130,9 +145,7 @@ const delayEnabled = ref(false);
 
 const loading = ref(false);
 
-/* -------------------------------------------------------------------------- */
 /* 快捷键                                                                       */
-/* -------------------------------------------------------------------------- */
 
 /** 开始 / 停止快捷键的**原始 JSON 文本**（`HotkeyCode` 的序列化形态）。 */
 const startShortcutJson = ref("");
@@ -176,9 +189,7 @@ const shortcutReservedReason = computed(() => {
   return text === path ? t("pages.common.shortcutReserved.fallback") : text;
 });
 
-/* -------------------------------------------------------------------------- */
 /* 生命周期                                                                     */
-/* -------------------------------------------------------------------------- */
 
 const disposers: Array<() => void> = [];
 
@@ -226,9 +237,7 @@ async function syncSessionState(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 脚本列表（旧 `Init` / `OnListBoxChanged` / `OnResetBtn`）                     */
-/* -------------------------------------------------------------------------- */
 
 async function loadItems(): Promise<void> {
   loading.value = true;
@@ -268,9 +277,7 @@ async function onReset(): Promise<void> {
   await loadItems();
 }
 
-/* -------------------------------------------------------------------------- */
 /* 保存 / 删除（旧 `OnSaveBtn` / `OnDeleteBtn`）                                 */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 保存（旧 `OnSaveBtn`）。
@@ -378,9 +385,7 @@ async function onCreateNew(): Promise<void> {
   };
 }
 
-/* -------------------------------------------------------------------------- */
 /* 录制（旧 `OnStartBtn`）                                                      */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 开始 / 停止录制。
@@ -461,9 +466,7 @@ function onMouseKeyHotkey(payload: MouseKeyHotkeyPayload): void {
   void onToggleRecord();
 }
 
-/* -------------------------------------------------------------------------- */
 /* 回放（旧 `OnRun`）                                                           */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 执行 / 停止（旧 `OnRun`）。
@@ -553,9 +556,7 @@ function onPlayDone(payload: MouseKeyDonePayload): void {
   });
 }
 
-/* -------------------------------------------------------------------------- */
 /* 快捷键（旧 `InitKeyboard` / `UpdateableData`）                                */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 默认快捷键。
@@ -849,9 +850,7 @@ async function refreshShortcutTexts(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 派生                                                                         */
-/* -------------------------------------------------------------------------- */
 
 /** 脚本列表为空（旧 `ListBox` 的 `PlaceholderText=t('pages.mouseKey.scriptList')` 的显示条件）。 */
 const itemsEmpty = computed(() => items.value.length === 0);

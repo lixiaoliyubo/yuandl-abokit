@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/RedisClientService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Redis 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
@@ -28,16 +30,24 @@ namespace Yuandl.Services.Network;
 /// </remarks>
 public static class RedisClientService
 {
-    /// <summary>活动连接（key = 会话 id）。</summary>
+    /// <summary>
+    /// 活动连接（key = 会话 id）。
+    /// </summary>
     private static readonly ConcurrentDictionary<string, ConnectionMultiplexer> Connections = new();
 
-    /// <summary>值展示的最大字符数（超过则截断，避免把 10MB 字符串塞进前端）。</summary>
+    /// <summary>
+    /// 值展示的最大字符数（超过则截断，避免把 10MB 字符串塞进前端）。
+    /// </summary>
     private const int MaxValueChars = 100_000;
 
-    /// <summary>集合类值一次最多取多少条。</summary>
+    /// <summary>
+    /// 集合类值一次最多取多少条。
+    /// </summary>
     private const int MaxCollectionItems = 200;
 
-    /// <summary>命令台禁止执行的命令（会让连接不可用 / 数据不可恢复）。</summary>
+    /// <summary>
+    /// 命令台禁止执行的命令（会让连接不可用 / 数据不可恢复）。
+    /// </summary>
     private static readonly string[] BlockedCommands = ["SHUTDOWN", "MONITOR", "SUBSCRIBE", "PSUBSCRIBE", "SYNC", "PSYNC"];
 
     /// <summary>
@@ -530,7 +540,9 @@ public static class RedisClientService
 /// <param name="Ssl">是否使用 TLS。</param>
 public sealed record RedisConnectRequest(string Host, int Port, string? Password, string? User, int Database, bool Ssl);
 
-/// <summary>连接结果。</summary>
+/// <summary>
+/// 连接结果。
+/// </summary>
 /// <param name="ConnectionId">会话 id。</param>
 /// <param name="Host">主机。</param>
 /// <param name="Port">端口。</param>
@@ -540,26 +552,34 @@ public sealed record RedisConnectRequest(string Host, int Port, string? Password
 /// <param name="KeyCount">当前库键数量（DBSIZE）。</param>
 public sealed record RedisConnectResult(string ConnectionId, string Host, int Port, int Database, string Version, double LatencyMs, long KeyCount);
 
-/// <summary>SCAN 请求。</summary>
+/// <summary>
+/// SCAN 请求。
+/// </summary>
 /// <param name="ConnectionId">会话 id。</param>
 /// <param name="Pattern">匹配模式（`*` / `user:*`）。</param>
 /// <param name="Cursor">游标。</param>
 /// <param name="Count">每页条数。</param>
 public sealed record RedisScanRequest(string ConnectionId, string Pattern, long Cursor, int Count);
 
-/// <summary>SCAN 结果。</summary>
+/// <summary>
+/// SCAN 结果。
+/// </summary>
 /// <param name="NextCursor">下一页游标（0 表示扫完）。</param>
 /// <param name="Keys">本页键。</param>
 /// <param name="Finished">是否已扫完。</param>
 /// <param name="Count">本页条数。</param>
 public sealed record RedisScanResult(long NextCursor, IReadOnlyList<string> Keys, bool Finished, int Count);
 
-/// <summary>读键请求。</summary>
+/// <summary>
+/// 读键请求。
+/// </summary>
 /// <param name="ConnectionId">会话 id。</param>
 /// <param name="Key">键名。</param>
 public sealed record RedisKeyRequest(string ConnectionId, string Key);
 
-/// <summary>键详情。</summary>
+/// <summary>
+/// 键详情。
+/// </summary>
 /// <param name="Key">键名。</param>
 /// <param name="Type">类型（string / hash / list / set / zset）。</param>
 /// <param name="TtlSeconds">剩余秒数（-1 = 永久）。</param>
@@ -568,54 +588,72 @@ public sealed record RedisKeyRequest(string ConnectionId, string Key);
 /// <param name="Truncated">是否因超限截断。</param>
 public sealed record RedisKeyDetail(string Key, string Type, long TtlSeconds, string Text, int Shown, bool Truncated);
 
-/// <summary>写字符串请求。</summary>
+/// <summary>
+/// 写字符串请求。
+/// </summary>
 /// <param name="ConnectionId">会话 id。</param>
 /// <param name="Key">键名。</param>
 /// <param name="Value">值。</param>
 /// <param name="TtlSeconds">TTL 秒数（0 = 不过期）。</param>
 public sealed record RedisSetRequest(string ConnectionId, string Key, string Value, int TtlSeconds);
 
-/// <summary>写字符串结果。</summary>
+/// <summary>
+/// 写字符串结果。
+/// </summary>
 /// <param name="Created">是否为新建（false 表示覆盖）。</param>
 /// <param name="Key">键名。</param>
 /// <param name="TtlSeconds">TTL 秒数。</param>
 public sealed record RedisSetResult(bool Created, string Key, int TtlSeconds);
 
-/// <summary>删除请求。</summary>
+/// <summary>
+/// 删除请求。
+/// </summary>
 /// <param name="ConnectionId">会话 id。</param>
 /// <param name="Keys">要删除的键。</param>
 public sealed record RedisDeleteRequest(string ConnectionId, IReadOnlyList<string> Keys);
 
-/// <summary>删除结果。</summary>
+/// <summary>
+/// 删除结果。
+/// </summary>
 /// <param name="Deleted">实际删除数量。</param>
 /// <param name="Requested">请求删除数量。</param>
 public sealed record RedisDeleteResult(long Deleted, int Requested);
 
-/// <summary>TTL 请求。</summary>
+/// <summary>
+/// TTL 请求。
+/// </summary>
 /// <param name="ConnectionId">会话 id。</param>
 /// <param name="Key">键名。</param>
 /// <param name="Seconds">秒数（-1 = 永久）。</param>
 public sealed record RedisTtlRequest(string ConnectionId, string Key, int Seconds);
 
-/// <summary>TTL 结果。</summary>
+/// <summary>
+/// TTL 结果。
+/// </summary>
 /// <param name="Applied">是否生效（键不存在时为 false）。</param>
 /// <param name="Key">键名。</param>
 /// <param name="Seconds">设置后的秒数。</param>
 public sealed record RedisTtlResult(bool Applied, string Key, int Seconds);
 
-/// <summary>命令台请求。</summary>
+/// <summary>
+/// 命令台请求。
+/// </summary>
 /// <param name="ConnectionId">会话 id。</param>
 /// <param name="Command">完整命令行。</param>
 public sealed record RedisCommandRequest(string ConnectionId, string Command);
 
-/// <summary>命令台结果。</summary>
+/// <summary>
+/// 命令台结果。
+/// </summary>
 /// <param name="Command">执行的命令名。</param>
 /// <param name="Text">渲染后的回复。</param>
 /// <param name="ElapsedMs">耗时（毫秒）。</param>
 /// <param name="IsError">是否为错误回复。</param>
 public sealed record RedisCommandResult(string Command, string Text, long ElapsedMs, bool IsError);
 
-/// <summary>断连结果。</summary>
+/// <summary>
+/// 断连结果。
+/// </summary>
 /// <param name="Closed">是否关闭了一个连接。</param>
 /// <param name="ActiveCount">剩余活动连接数。</param>
 public sealed record RedisDisconnectResult(bool Closed, int ActiveCount);

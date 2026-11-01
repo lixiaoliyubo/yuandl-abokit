@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.Dependency.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Diagnostics;
 using Yuandl.Common.Bridge;
 using Yuandl.Services.SystemInfo;
@@ -28,9 +31,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 探测依赖（可传 id 子集；不传 = 全量）。
     /// </summary>
-    /// <param name="idsJson">
-    /// JSON 数组字符串，如 <c>["node","pnpm"]</c>；空串 / 非法 JSON = 全量探测。
-    /// </param>
+    /// <param name="idsJson">JSON 数组字符串，如 <c>["node","pnpm"]</c>；空串 / 非法 JSON = 全量探测。</param>
     /// <returns><see cref="DependencyProbeResult"/> 的 JSON。</returns>
     public Task<string> DependencyProbe(string idsJson)
     {
@@ -170,6 +171,11 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 推送安装终态事件。
     /// </summary>
+    /// <param name="hub">宿主事件通道，用于向前端广播。</param>
+    /// <param name="taskId">本次安装任务 Id，前端据此回收进度条。</param>
+    /// <param name="ok">是否安装成功。</param>
+    /// <param name="canceled">是否由用户取消（与失败区分，取消不报错）。</param>
+    /// <param name="status">安装后的依赖状态快照；<c>null</c> 表示失败/取消时无可用状态。</param>
     private static void PublishDependencyDone(
         HostEventHub hub,
         string taskId,

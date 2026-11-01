@@ -1,4 +1,7 @@
-﻿using System.Text.Json;
+﻿// 【宿主桥接】Yuandl.DevTools/Bridge/common/HostEventHub.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— （方法名与前端词条未能自动配对，人工核对）
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
+using System.Text.Json;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Yuandl.DevTools.Web;
@@ -26,10 +29,20 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 internal sealed class HostEventHub : IBridgeEventPublisher
 {
+    /// <summary>
+    /// 创建 WebView2 的 UI 线程调度器，用于把后台线程的推送切回 UI 线程。
+    /// </summary>
     private readonly Dispatcher _dispatcher;
 
+    /// <summary>
+    /// 已绑定的 WebView2 实例；<c>null</c> 表示尚未就绪或已解绑。
+    /// </summary>
     private CoreWebView2? _core;
 
+    /// <summary>
+    /// 用 UI 线程调度器构造事件总线。
+    /// </summary>
+    /// <param name="dispatcher">创建 WebView2 的 UI 线程调度器。</param>
     public HostEventHub(Dispatcher dispatcher) => _dispatcher = dispatcher;
 
     /// <summary>
@@ -40,6 +53,7 @@ internal sealed class HostEventHub : IBridgeEventPublisher
     /// <summary>
     /// 绑定 WebView2 实例，开始接收前端消息。
     /// </summary>
+    /// <param name="core">WebView2 核心对象；绑定前会先解绑旧实例。</param>
     public void Attach(CoreWebView2 core)
     {
         Detach();
@@ -64,12 +78,15 @@ internal sealed class HostEventHub : IBridgeEventPublisher
     /// <summary>
     /// 向前端广播一条消息（可在任意线程调用）。
     /// </summary>
+    /// <param name="name">事件名（前端按名订阅）。</param>
+    /// <param name="payload">负载对象，序列化为 JSON；可为 <c>null</c>。</param>
     public void Publish(string name, object? payload = null) =>
         Publish(new HostMessage { Name = name, Payload = payload });
 
     /// <summary>
     /// 向前端广播一条消息（可在任意线程调用）。
     /// </summary>
+    /// <param name="message">消息包，含事件名与负载。</param>
     public void Publish(HostMessage message)
     {
         CoreWebView2? core = _core;
@@ -98,10 +115,17 @@ internal sealed class HostEventHub : IBridgeEventPublisher
     /// <remarks>
     /// 前端发来的 payload 经反序列化后是 <see cref="JsonElement"/>，需二次反序列化才能拿到具体类型。
     /// </remarks>
+    /// <param name="message">收到的宿主消息。</param>
+    /// <returns>反序列化出的强类型对象；负载类型不匹配或为空时返回 <c>null</c>。</returns>
     public static T? PayloadAs<T>(HostMessage message)
         where T : class =>
         message.Payload is JsonElement element ? element.Deserialize<T>(BridgeJson.Api) : null;
 
+    /// <summary>
+    /// WebView2 消息回调：反序列化消息、附加拖拽文件路径后抛给 <see cref="MessageReceived"/>。
+    /// </summary>
+    /// <param name="sender">事件源。</param>
+    /// <param name="e">消息事件参数，含 JSON 原文与附加对象。</param>
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         HostMessage? message;
@@ -144,6 +168,8 @@ internal sealed class HostEventHub : IBridgeEventPublisher
     /// 故逐个判型再取；非文件对象一律忽略，不抛异常。
     /// </para>
     /// </remarks>
+    /// <param name="e">消息事件参数，从 <c>AdditionalObjects</c> 取拖拽对象。</param>
+    /// <returns>拖入的绝对路径列表；无文件或当前运行时读不到该属性时为空数组。</returns>
     private static IReadOnlyList<string> ReadDroppedFilePaths(CoreWebView2WebMessageReceivedEventArgs e)
     {
         IReadOnlyList<object>? additional;

@@ -1,3 +1,10 @@
+<!--
+  工具：运行时版本管理（菜单：系统管理）
+  路由：/management/runtimes
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * .NET / Node 运行时版本管理器（#42）。

@@ -1,3 +1,10 @@
+<!--
+  工具：AI SQL 优化（菜单：AI 助手）
+  路由：/ai/sql-optimize
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * AI SQL 优化（P4，方案 §5.3）。

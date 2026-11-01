@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Views/ScreenCutOverlayWindow.xaml.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -187,6 +189,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 把整屏冻结快照铺到窗口上（会话层在 Show 之前抓好）。
     /// </summary>
+    /// <param name="snapshot">已冻结的整屏快照（物理像素铺满 <see cref="TargetPhysicalRect"/>）；覆盖层直接当背景图用它，不持有所有权。</param>
     public void SetSnapshot(ImageSource snapshot) => BackgroundImage.Source = snapshot;
 
     /// <summary>
@@ -200,6 +203,15 @@ public partial class ScreenCutOverlayWindow : Window
     /// </remarks>
     public Rect TargetPhysicalRect { get; set; }
 
+    /// <summary>
+    /// 重写 <c>OnSourceInitialized</c>：拿到 HWND 后按本窗口的 DPI
+    /// 把 <see cref="TargetPhysicalRect"/>（物理像素）换算成 DIP 重新摆位。
+    /// </summary>
+    /// <remarks>
+    /// UI 线程回调。换算失败（如 <c>PresentationSource</c> 尚不可用）时**保留**会话层
+    /// 「物理当 DIP」的粗摆值，不抛异常。
+    /// </remarks>
+    /// <param name="e">源初始化事件参数（传给基类）。</param>
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -224,10 +236,14 @@ public partial class ScreenCutOverlayWindow : Window
     /// </summary>
     public void RefreshWindowRects() => _windowRects = TopLevelWindows.VisibleRects();
 
-    // ------------------------------------------------------------------
     // 生命周期
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// <see cref="FrameworkElement.Loaded"/> 处理器：把快照、画布、提示块对齐到实际尺寸，
+    /// 重建遮罩并抢键盘焦点（否则 Esc / 快捷键不生效）。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         BackgroundImage.Width = Math.Max(1, ActualWidth);
@@ -243,11 +259,17 @@ public partial class ScreenCutOverlayWindow : Window
         Focus();
     }
 
+    /// <summary>
+    /// <see cref="FrameworkElement.Unloaded"/> 处理器：断开对快照的引用，让位图能被回收。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnUnloaded(object sender, RoutedEventArgs e) => BackgroundImage.Source = null;
 
     /// <summary>
     /// 尺寸变化（多屏热插拔）时重新对齐画布、快照与遮罩。
     /// </summary>
+    /// <param name="info">尺寸变化信息（DIP，窗口坐标）；未加载时直接返回，避免初始化阶段空引用。</param>
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     {
         base.OnRenderSizeChanged(info);
@@ -268,9 +290,7 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    // ------------------------------------------------------------------
     // 选区
-    // ------------------------------------------------------------------
 
     private void RebuildMask()
     {
@@ -288,6 +308,11 @@ public partial class ScreenCutOverlayWindow : Window
             new RectangleGeometry(_selection));
     }
 
+    /// <summary>
+    /// 提交新选区：钳到窗口范围内，过小则**保留原选区**（不清空），并重绘边框、手柄与遮罩。
+    /// </summary>
+    /// <param name="selection">候选选区（DIP，窗口坐标系，左上原点）。</param>
+    /// <param name="notify">是否同步重排工具条并写诊断日志；拖拽每帧传 <c>false</c>，定稿时传 <c>true</c>。</param>
     private void ApplySelection(Rect selection, bool notify = true)
     {
         Rect bounds = new(0, 0, Root.Width, Root.Height);
@@ -355,6 +380,10 @@ public partial class ScreenCutOverlayWindow : Window
         RebuildMask();
     }
 
+    /// <summary>
+    /// 按选区重排八个缩放手柄（10×10 白底红边小方块，中心落在选区边/角上）。
+    /// </summary>
+    /// <param name="r">选区矩形（DIP，窗口坐标），决定各手柄中心位置。</param>
     private void LayoutHandles(Rect r)
     {
         Handles.Children.Clear();
@@ -385,6 +414,12 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
+    /// <summary>
+    /// 求某个手柄的中心点（边中点或角点）。
+    /// </summary>
+    /// <param name="kind">手柄方位。</param>
+    /// <param name="r">选区矩形（DIP，窗口坐标）。</param>
+    /// <returns>手柄中心坐标（DIP，窗口坐标）；<see cref="HandleKind.None"/> 退化为左上角。</returns>
     private static Point HandleCenter(HandleKind kind, Rect r) => kind switch
     {
         HandleKind.TopLeft => new Point(r.Left, r.Top),
@@ -398,6 +433,11 @@ public partial class ScreenCutOverlayWindow : Window
         _ => new Point(r.Left, r.Top),
     };
 
+    /// <summary>
+    /// 取手柄的鼠标指针（角用斜向双箭头，边用单向双箭头）。
+    /// </summary>
+    /// <param name="kind">手柄方位。</param>
+    /// <returns>对应的 <see cref="Cursor"/>；<see cref="HandleKind.None"/> 返回普通箭头。</returns>
     private static Cursor CursorFor(HandleKind kind) => kind switch
     {
         HandleKind.TopLeft or HandleKind.BottomRight => Cursors.SizeNWSE,
@@ -485,10 +525,13 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    // ------------------------------------------------------------------
     // 鼠标交互
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// <see cref="UIElement.MouseLeave"/> 处理器：非拖拽状态下把光标恢复成十字准星（UI 线程回调）。
+    /// </summary>
+    /// <param name="sender">事件源（根画布）。</param>
+    /// <param name="e">鼠标事件参数。</param>
     private void OnMouseLeave(object sender, MouseEventArgs e)
     {
         if (_dragMode == DragMode.None)
@@ -497,6 +540,16 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseLeftButtonDown"/> 处理器（UI 线程）：按命中的对象分派手势 ——
+    /// 双击红框=完成、点工具条/Popup=放行、点标注元素=选中、点手柄=缩放、首次按下=画框、选区内=按当前工具标注或移动。
+    /// </summary>
+    /// <remarks>
+    /// 命中顺序有强约束：chrome → 文本提交 → 标注元素 → 手柄 → 首次画框 → 区内工具/移动，
+    /// 调整顺序会引入"点框外锁死"「点哪都在输入」等已知缺陷。
+    /// </remarks>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标按键事件参数（含 <c>ClickCount</c> 与原始命中元素）。</param>
     private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         Point p = e.GetPosition(this);
@@ -589,6 +642,8 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 点是否落在工具条 / 取色 Popup 这些"chrome"上。
     /// </summary>
+    /// <param name="source">命中测试得到的原始元素（可为 <see langword="null"/>）。</param>
+    /// <returns>命中链上出现工具条、取色 Popup 或 Popup 边框时返回 <c>true</c>，表示该点击应由控件自己处理。</returns>
     private bool IsOverChrome(DependencyObject? source)
     {
         for (DependencyObject? node = source; node is not null; node = GetVisualOrLogicalParent(node))
@@ -605,6 +660,8 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 点是否落在某个标注元素（Tag = "Draw"）或其子树上。
     /// </summary>
+    /// <param name="source">命中测试得到的原始元素（可为 <see langword="null"/>）。</param>
+    /// <returns>命中链上出现 <c>Tag="Draw"</c> 的元素时返回 <c>true</c>，此时按下交给该元素自己处理（选中它）。</returns>
     private bool IsOverDrawnElement(DependencyObject? source)
     {
         for (DependencyObject? node = source; node is not null; node = GetVisualOrLogicalParent(node))
@@ -618,6 +675,12 @@ public partial class ScreenCutOverlayWindow : Window
         return false;
     }
 
+    /// <summary>
+    /// 取父节点：可视化元素走 <see cref="VisualTreeHelper"/>，纯逻辑对象（如 <c>Run</c>）退回
+    /// <see cref="LogicalTreeHelper"/>，使向上遍历在混合树上不中断。
+    /// </summary>
+    /// <param name="node">当前节点；为 <see langword="null"/> 时返回 <see langword="null"/>。</param>
+    /// <returns>父节点；到达树顶时返回 <see langword="null"/>（遍历的终止条件）。</returns>
     private static DependencyObject? GetVisualOrLogicalParent(DependencyObject? node) =>
         node switch
         {
@@ -625,6 +688,12 @@ public partial class ScreenCutOverlayWindow : Window
             _ => LogicalTreeHelper.GetParent(node!),
         };
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseLeftButtonUp"/> 处理器（UI 线程）：结束本次拖拽 ——
+    /// 画框分支落定 <c>_hasDrawn</c>，并把绘制中的元素引用置空（下次拖拽新建），最后释放鼠标捕获。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标按键事件参数。</param>
     private void OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_dragMode == DragMode.None)
@@ -657,6 +726,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 捕获被外力夺走时强制结束拖拽（与 GIF 覆盖层同一兜底）。
     /// </summary>
+    /// <param name="e">鼠标事件参数（传给基类）。</param>
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
@@ -668,6 +738,12 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseMove"/> 处理器（UI 线程）：拖拽期间按模式更新选区/标注，
+    /// 非拖拽时只换光标，并在首次按下前做"悬停吸附到光标下窗口"。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标事件参数；<c>GetPosition(this)</c> 取的是 DIP 窗口坐标。</param>
     private void OnPreviewMouseMove(object sender, MouseEventArgs e)
     {
         Point p = e.GetPosition(this);
@@ -728,6 +804,12 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewKeyDown"/> 处理器（UI 线程）：Esc=取消（编辑文本时改为提交）、
+    /// Delete=删选中标注、Backspace / Ctrl+Z=撤销最后一个标注。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">键盘事件参数；处理过的键置 <c>Handled=true</c> 以免重复响应。</param>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
@@ -770,9 +852,22 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
+    /// <summary>
+    /// 平移选区矩形（尺寸不变）。
+    /// </summary>
+    /// <param name="origin">拖拽起点的选区（DIP，窗口坐标）。</param>
+    /// <param name="delta">相对按下点的位移（DIP，非像素）。</param>
+    /// <returns>平移后的矩形（DIP，窗口坐标）；调用方再经 <see cref="ApplySelection"/> 做越界钳制。</returns>
     private static Rect Translate(Rect origin, Vector delta) =>
         new(origin.Location + delta, origin.Size);
 
+    /// <summary>
+    /// 按手柄方位缩放选区：只改动被拖的那条边/那个角，拖过头就翻转（允许反向拖拽）。
+    /// </summary>
+    /// <param name="origin">拖拽起点的选区（DIP，窗口坐标）。</param>
+    /// <param name="kind">被拖拽的手柄方位。</param>
+    /// <param name="current">鼠标当前坐标（DIP，窗口坐标）。</param>
+    /// <returns>缩放后的矩形（DIP）；任一边小于 <c>MinResizeSize</c> 时原样返回 <paramref name="origin"/>。</returns>
     private static Rect Resize(Rect origin, HandleKind kind, Point current)
     {
         double left = origin.Left;
@@ -816,10 +911,12 @@ public partial class ScreenCutOverlayWindow : Window
         return result;
     }
 
-    // ------------------------------------------------------------------
     // 标注绘制（五个 Draw* 方法）
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 标注绘制总入口：按 <c>_tool</c> 分派到矩形/椭圆、箭头、画笔、马赛克四条绘制分支。
+    /// </summary>
+    /// <param name="current">鼠标当前坐标（DIP，窗口坐标），与 <c>_dragStart</c> 一起决定图元范围。</param>
     private void Annotate(Point current)
     {
         switch (_tool)
@@ -843,6 +940,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 矩形 / 椭圆（含 0 尺寸怪癖）。
     /// </summary>
+    /// <param name="current">鼠标当前坐标（DIP，窗口坐标）；与 <c>_dragStart</c> 构成绘制矩形，超出选区时按边钳制。</param>
     private void DrawMultipleControl(Point current)
     {
         Rect drawRect = new(_dragStart, current);
@@ -939,6 +1037,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 箭头（含把终点裁剪回选区的四分支几何）。
     /// </summary>
+    /// <param name="current">鼠标当前坐标（DIP，窗口坐标）；决定旋转角与箭头长度（长度不足 15 DIP 时按 15 画）。</param>
     private void DrawArrowControl(Point current)
     {
         if (_tool != CutTool.Arrow)
@@ -989,6 +1088,9 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 四分支"终点裁剪回选区"几何（直线与选区边求交）。
     /// </summary>
+    /// <param name="vPoint">箭头起点（DIP，窗口坐标），必须落在选区内。</param>
+    /// <param name="current">箭头终点（DIP，窗口坐标），通常已在选区外。</param>
+    /// <returns>裁剪到选区边界上的终点坐标（DIP，窗口坐标）；起点终点重合等退化情况原样返回 <paramref name="current"/>。</returns>
     private Point ClipArrowToSelection(Point vPoint, Point current)
     {
         double a1 = (current.Y - vPoint.Y) / (current.X - vPoint.X);
@@ -1065,6 +1167,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 自由手绘直线。
     /// </summary>
+    /// <param name="current">鼠标当前坐标（DIP，窗口坐标）；落在选区外时直接丢弃该点（画笔不出框）。</param>
     private void DrawInkControl(Point current)
     {
         if (current.X < _selection.Left
@@ -1094,9 +1197,7 @@ public partial class ScreenCutOverlayWindow : Window
         _polyline.Points.Add(current);
     }
 
-    // ------------------------------------------------------------------
     // 马赛克（微信截图语义：把冻结快照里的对应区域降采样后 NN 放大成像素块）
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 马赛克块大小（物理像素）。
@@ -1111,6 +1212,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 把当前选区的冻结快照降采样成"小图"缓存 —— 元素用 NN 拉伸回原尺寸即成马赛克。
     /// </summary>
+    /// <returns>选区范围的小图（已 <c>Freeze()</c>，可按 <c>MosaicBlockSize</c> 倍放大使用）；无快照或选区为空时返回 <see langword="null"/>。</returns>
     private BitmapSource? BuildMosaicSource()
     {
         if (BackgroundImage.Source is not BitmapSource snapshot)
@@ -1141,6 +1243,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 拖拽期间持续用当前矩形从像素化缓存里裁一块铺上去（NN 拉伸 = 马赛克块）。
     /// </summary>
+    /// <param name="current">鼠标当前坐标（DIP，窗口坐标）；与 <c>_dragStart</c> 构成的矩形会先与选区求交，宽高不足 2 DIP 时不画。</param>
     private void DrawMosaic(Point current)
     {
         Rect r = Rect.Intersect(new Rect(_dragStart, current), _selection);
@@ -1200,6 +1303,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// 在点击位置就地出现一个无边框编辑框，输入什么就在什么位置；
     /// 🔴 提交后文字变成**固定元素** —— 不可移动、不可再编辑，也不允许"点哪都在输入"。
     /// </summary>
+    /// <param name="pointStart">按下位置的 DIP 窗口坐标（即文本块左上角锚点；越出选区右/下边界时整体平移回来）。</param>
     private void OpenTextEditor(Point pointStart)
     {
         if (pointStart.X <= _selection.Left
@@ -1338,6 +1442,8 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 点中标注元素 → 选中它（其余恢复不透明，自己降到 0.7）。
     /// </summary>
+    /// <param name="element">刚创建的标注元素（矩形/椭圆/箭头/画笔/马赛克/文本块）。</param>
+    /// <param name="tool">创建它时使用的工具（保留参数以便追溯来源，当前选中逻辑不区分工具）。</param>
     private void AttachSelectionHandler(FrameworkElement element, CutTool tool)
     {
         element.MouseLeftButtonDown += (s, _) =>
@@ -1359,9 +1465,7 @@ public partial class ScreenCutOverlayWindow : Window
         }
     }
 
-    // ------------------------------------------------------------------
     // 完成 / 保存 / 钉图 / 取消
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 钉图（微信语义）：把当前选区成品做成一张**置顶悬浮图**钉在屏幕上。
@@ -1432,6 +1536,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 按当前选区抓屏（坐标走 PointToScreen）。
     /// </summary>
+    /// <returns>新分配的 32 位 ARGB 位图（物理像素，尺寸即选区像素大小，至少 1×1）；调用方负责释放。</returns>
     private System.Drawing.Bitmap GrabRegion()
     {
         Rect region = ToPhysical(_selection);
@@ -1454,9 +1559,7 @@ public partial class ScreenCutOverlayWindow : Window
         return bmp;
     }
 
-    // ------------------------------------------------------------------
     // 工具条（代码态构建）
-    // ------------------------------------------------------------------
 
     private RadioButton? _currentColorSwatch;
 
@@ -1486,6 +1589,8 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 取工具按钮的显示文案（前端推来的快照；宿主只存标识不存句子）。
     /// </summary>
+    /// <param name="id">稳定按钮标识，如 <c>rect</c> / <c>save</c> / <c>done</c>（见 <c>ToolButtons</c>）。</param>
+    /// <returns>当前语言下的按钮文案；未知标识返回空串。</returns>
     private static string ToolLabel(string id)
     {
         NativeShellText text = NativeShellText.Current;
@@ -1517,6 +1622,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// 所以必须给自绘模板，只保留图标本身）。
     /// 形态：透明底 → 悬停浅灰 → 选中浅蓝。
     /// </summary>
+    /// <returns>可直接赋给 <c>RadioButton.Template</c> 的模板（全工具条共用一个实例）。</returns>
     private static ControlTemplate CreateToolButtonTemplate()
     {
         ControlTemplate template = new(typeof(RadioButton));
@@ -1559,6 +1665,8 @@ public partial class ScreenCutOverlayWindow : Window
     /// Background / BorderBrush / BorderThickness 走 TemplateBinding；
     /// 选中 = 描一圈深色边。<paramref name="circular"/> 为色点给大圆角。
     /// </summary>
+    /// <param name="circular"><c>true</c> 用大圆角（色点）；<c>false</c> 用 2px 小圆角（线宽/字号块）。</param>
+    /// <returns>纯色块形态的 <see cref="ControlTemplate"/>，同样不含钩选圆圈。</returns>
     private static ControlTemplate CreateSwatchTemplate(bool circular)
     {
         ControlTemplate template = new(typeof(RadioButton));
@@ -1634,6 +1742,13 @@ public partial class ScreenCutOverlayWindow : Window
         ToolBar.Child = panel;
     }
 
+    /// <summary>
+    /// 工具按钮被选中：切到该工具（必要时弹出取色板），或直接执行撤销/保存/钉图/退出/完成。
+    /// </summary>
+    /// <param name="tool">该按钮对应的工具；<see cref="CutTool.Default"/> 表示动作类按钮。</param>
+    /// <param name="id">按钮稳定 id（如 <c>undo</c> / <c>done</c>），用于分派动作。</param>
+    /// <param name="showPopup">选中该工具时是否弹出取色/字号面板。</param>
+    /// <param name="button">被选中的按钮，用于按它水平居中对齐弹窗。</param>
     private void OnToolButtonChecked(CutTool tool, string id, bool showPopup, RadioButton button)
     {
         // 切工具 / 点动作前先把手上的文本提交掉（微信语义：文本一交就是固定元素）
@@ -1791,10 +1906,13 @@ public partial class ScreenCutOverlayWindow : Window
         PopupBorder.Child = panel;
     }
 
-    // ------------------------------------------------------------------
     // DIP ↔ 物理像素
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 把窗口内 DIP 矩形换算成物理屏幕像素矩形（多屏 / 高 DPI 下两者不成 1:1）。
+    /// </summary>
+    /// <param name="dips">窗口坐标系下的矩形（DIP，左上原点在本窗口）。</param>
+    /// <returns>屏幕坐标系下的矩形（物理像素，可为负，虚拟桌面坐标）；宽高按屏幕坐标两点差计算，不会为负。</returns>
     private Rect ToPhysical(Rect dips)
     {
         Point tl = PointToScreen(new Point(dips.Left, dips.Top));
@@ -1802,6 +1920,11 @@ public partial class ScreenCutOverlayWindow : Window
         return new Rect(tl.X, tl.Y, Math.Max(0, br.X - tl.X), Math.Max(0, br.Y - tl.Y));
     }
 
+    /// <summary>
+    /// 把物理屏幕像素矩形换算回窗口 DIP 矩形（<see cref="ToPhysical"/> 的逆运算）。
+    /// </summary>
+    /// <param name="physical">屏幕坐标系下的矩形（物理像素，虚拟桌面坐标，可为负）。</param>
+    /// <returns>窗口坐标系下的矩形（DIP，左上原点在本窗口）；宽高按两点差计算，不会为负。</returns>
     private Rect ToDips(Rect physical)
     {
         Point tl = PointFromScreen(new Point(physical.Left, physical.Top));

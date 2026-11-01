@@ -1,3 +1,9 @@
+<!--
+  工具：邮编查询（菜单：其他工具）
+  路由：/utility/postal-code
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**

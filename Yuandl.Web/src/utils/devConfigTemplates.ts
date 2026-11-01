@@ -1,6 +1,5 @@
 /**
  * `.gitignore` / `.editorconfig` 模板生成 —— **纯逻辑**，不碰文件系统。
- * ----------------------------------------------------------------------------
  * 两个文件都是「多选技术栈 → 合并成一份」的典型场景，难点不在模板本身，在**合并**：
  *
  * 1. **重复规则**：`.idea/` 同时出现在 Rider 与 JetBrains 两组，直接拼接会写两遍；
@@ -148,10 +147,13 @@ export type EditorCharset = 'utf-8' | 'utf-8-bom' | 'latin1' | 'utf-16be'
 export interface EditorConfigOptions {
   /** 是否写 `root = true`（子目录项目应关掉，否则会截断上层配置） */
   root: boolean
+  /** 缩进用空格还是制表符，写进 `indent_style` */
   indentStyle: EditorIndentStyle
   /** 缩进宽度，1 ~ 8 */
   indentSize: number
+  /** 换行符，写进 `end_of_line` */
   endOfLine: EditorEndOfLine
+  /** 文件编码，写进 `charset`（`utf-8-bom` 会带 BOM） */
   charset: EditorCharset
   /** 删行尾空白（Markdown 的硬换行依赖它，故 `*.md` 分节固定为 false） */
   trimTrailingWhitespace: boolean

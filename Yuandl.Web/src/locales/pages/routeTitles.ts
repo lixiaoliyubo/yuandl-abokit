@@ -1,6 +1,5 @@
 /**
  * 路由标题词条（中文 / English 成对）。
- * ---------------------------------------------------------------------------
  * 路由表里原本是 `meta.title: '概览'` 这样的硬编码中文，标签页标题、
  * 收藏卡片标题都读它 —— 切到英文后仍然是中文。
  *
@@ -20,7 +19,7 @@
 import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
-  // ---- 侧边菜单分组标题 ----
+  // 侧边菜单分组标题
   // 🔴 键必须与 `src/navigation/menu.ts` 的 `groupKey` 一一对应（门禁脚本校验）。
   group: {
     ai: "AI 助手",
@@ -254,7 +253,7 @@ const zh = {
 } as const;
 
 const en: PageMessages<typeof zh> = {
-  // ---- Sidebar menu group titles ----
+  // Sidebar menu group titles
   group: {
     ai: "AI Assistant",
     encoding: "Encoding & Crypto",

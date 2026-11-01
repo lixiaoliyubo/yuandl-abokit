@@ -1,3 +1,10 @@
+<!--
+  工具：事件日志（菜单：系统管理）
+  路由：/management/event-log
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * Windows 事件日志查看器 —— 列日志 → 级别/来源/关键字/起始时间过滤 → 分页加载 →
@@ -36,7 +43,7 @@ const LEVELS = [
   { key: 'levelFailureAudit', value: 'FailureAudit' },
 ] as const
 
-/* ---- 过滤条件 ---- */
+/* 过滤条件 */
 const logName = ref<string>('Application')
 const levels = ref<string[]>([])
 const source = ref('')
@@ -45,7 +52,7 @@ const sinceEnabled = ref(false)
 const sinceValue = ref('')
 const pageSize = ref(50)
 
-/* ---- 结果 ---- */
+/* 结果 */
 const busy = ref(false)
 const items = ref<EventLogEntryDto[]>([])
 const totalHits = ref(0)
@@ -53,7 +60,7 @@ const page = ref(1)
 const totalPages = ref(0)
 const hasResult = ref(false)
 
-/* ---- 详情抽屉 ---- */
+/* 详情抽屉 */
 const detailVisible = ref(false)
 const detailEntry = ref<EventLogEntryDto | null>(null)
 

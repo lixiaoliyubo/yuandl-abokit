@@ -1,3 +1,9 @@
+<!--
+  工具：文本排序去重（菜单：字符串与文本）
+  路由：/utility/text-sort
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -26,7 +32,6 @@ defineOptions({ name: "utility-text-sort" });
 
 /**
  * 文本排序 / 去重 / 统计
- * ----------------------------------------------------------------------------
  * 一个页面覆盖「拿到一堆行之后最常做的六件事」：
  *   1. **排序**：字典序 / 自然序（item2 < item10）/ 长度 / 随机 / 反转；
  *   2. **去重**：保留首次 / 保留末次，可比对时忽略大小写与首尾空格；
@@ -69,9 +74,7 @@ async function copyText(text: string, label: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 实时处理                                                                     */
-/* -------------------------------------------------------------------------- */
 
 const result = computed(() => processLines(input.value, options.value, newline.value))
 const stats = computed(() => computeStats(input.value))
@@ -120,9 +123,7 @@ function resetOptions(): void {
   ElMessage.success(t('pages.textSort.optionsReset'))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 输入动作                                                                     */
-/* -------------------------------------------------------------------------- */
 
 async function loadDemo(): Promise<void> {
   input.value = DEMO_TEXT
@@ -214,9 +215,7 @@ const dropLoad = computed<DropLoadOptions>(() => ({
   hintKey: 'pages.textSort.dropHint',
 }))
 
-/* -------------------------------------------------------------------------- */
 /* 统计 / 词频 / 正则                                                            */
-/* -------------------------------------------------------------------------- */
 
 const freqUnit = ref<'line' | 'word' | 'char'>('word')
 const freqIgnoreCase = ref(true)
@@ -274,9 +273,7 @@ function keepTopFreq(limit: number): void {
   ElMessage.success(t('pages.textSort.topKept', { count: kept.length }))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 预设：把常见的一次性需求做成按钮                                              */
-/* -------------------------------------------------------------------------- */
 
 /** 拼 SQL IN 列表：'a', 'b', 'c' */
 function presetSqlIn(): void {

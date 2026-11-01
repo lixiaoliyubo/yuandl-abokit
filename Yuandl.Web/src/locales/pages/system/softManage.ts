@@ -9,7 +9,7 @@
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // ---- 工具栏 ----
+  // 工具栏
   refresh: "刷新",
   searchPlaceholder: "搜索名称 / 发布者 / 版本…",
   sortByName: "按名称",
@@ -18,7 +18,7 @@ const zh = {
   showSystem: "显示系统组件",
   totalCount: "共 {count} 项",
 
-  // ---- 表格列 ----
+  // 表格列
   colIcon: "图标",
   colName: "名称",
   colVersion: "版本",
@@ -28,14 +28,14 @@ const zh = {
   colSize: "大小",
   colActions: "操作",
 
-  // ---- 行操作 ----
+  // 行操作
   uninstall: "卸载",
   openLocation: "打开位置",
 
-  // ---- 空状态 ----
+  // 空状态
   bridgeUnavailable: "原生桥接不可用（需在宿主内运行）",
 
-  // ---- 提示消息 ----
+  // 提示消息
   refreshFailed: "刷新失败：{msg}",
   uninstallConfirm: "您确定要卸载【{name}】吗？",
   confirmTitle: "友情提示",

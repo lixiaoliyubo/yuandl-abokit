@@ -1,3 +1,9 @@
+<!--
+  工具：Markdown 目录生成（菜单：数据格式）
+  路由：/dataformat/md-toc
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * Markdown 目录（TOC）生成器 —— 纯前端：识别 ATX 标题（# ~ ######）生成目录。
@@ -49,8 +55,11 @@ const wrap = ref(false)
 
 /** 解析出的标题项 */
 interface Heading {
+  /** 标题层级 1–6，对应 `#` 到 `######` 的个数 */
   level: number
+  /** 标题的纯文本（已剔除行内代码、链接、HTML 标签与强调标记） */
   text: string
+  /** 生成的锚点名（GitHub 风格小写连字符，重名时由调用方补 `-1` 后缀） */
   slug: string
 }
 

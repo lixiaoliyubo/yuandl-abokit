@@ -1,3 +1,10 @@
+<!--
+  工具：SSH/SFTP 客户端（菜单：网络与调试）
+  路由：/debugging/ssh
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/bridge
+-->
+
 ﻿<script setup lang="ts">
 /**
  * SSH / SFTP 客户端
@@ -28,7 +35,7 @@ defineOptions({ name: "debugging-ssh" });
 
 const { t } = useI18n();
 
-/* ------------------------------ 连接表单 ------------------------------ */
+/* 连接表单 */
 const form = reactive({
   host: "",
   port: 22,
@@ -53,7 +60,7 @@ const fingerprintTitle = computed(() =>
     : t("pages.ssh.fingerprintTitleUnknown"),
 );
 
-/* ------------------------------ 终端 ------------------------------ */
+/* 终端 */
 const termHost = ref<HTMLDivElement | null>(null);
 let term: Terminal | null = null;
 let fitAddon: FitAddon | null = null;
@@ -163,7 +170,7 @@ async function pumpOnce() {
   }
 }
 
-/* ------------------------------ 连接 / 断开 ------------------------------ */
+/* 连接 / 断开 */
 async function doConnect(forceTrust = false) {
   if (!form.host.trim()) {
     ElMessage.warning(t("pages.ssh.msg.hostRequired"));
@@ -244,7 +251,7 @@ async function disconnect(silent = false) {
   if (!silent) ElMessage.info(t("pages.ssh.msg.disconnected"));
 }
 
-/* ------------------------------ SFTP ------------------------------ */
+/* SFTP */
 const remotePath = ref("");
 const pathInput = ref("");
 const entries = ref<SshRemoteEntry[]>([]);
@@ -463,7 +470,7 @@ async function removeEntry(entry: SshRemoteEntry) {
   }
 }
 
-/* ------------------------------ 工具函数 ------------------------------ */
+/* 工具函数 */
 function fmtBytes(n: number) {
   if (n < 1024) return n + " B";
   const units = ["KB", "MB", "GB", "TB"];
@@ -501,7 +508,7 @@ async function pickPrivateKey() {
   form.privateKeyPath = picked.paths[0];
 }
 
-/* ------------------------------ 生命周期 ------------------------------ */
+/* 生命周期 */
 onMounted(() => {
   if (typeof ResizeObserver !== "undefined") {
     resizeObserver = new ResizeObserver(() => fitTerminal());

@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿// 【模块】Yuandl.DevTools/App.xaml.cs
+// 【前端入口】经宿主桥接 NativeBridge、NativeBridge.Home、NativeBridge.Settings、NativeBridge.MouseKey 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Yuandl.DevTools.Bridge;
@@ -37,15 +39,49 @@ public partial class App : Application
     private static readonly GlobalHotkey ActivateHotkey =
         new("activate-window", ModifierKeys.Control | ModifierKeys.Alt, Key.Y);
 
+    /// <summary>
+    /// 应用级 message-only 窗口，承载热键与托盘消息。
+    /// </summary>
     private MessageWindow? _messageWindow;
+
+    /// <summary>
+    /// 全局热键服务。
+    /// </summary>
     private GlobalHotkeyService? _hotkeys;
+
+    /// <summary>
+    /// 导航卡片热键注册表（数据驱动）。
+    /// </summary>
     private Yuandl.Services.Desktop.Home.NavigationCardHotkeys? _navCardHotkeys;
+
+    /// <summary>
+    /// 键鼠录制快捷键注册表（数据驱动）。
+    /// </summary>
     private Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys? _mouseKeyHotkeys;
+
+    /// <summary>
+    /// 托盘图标。
+    /// </summary>
     private TrayIcon? _tray;
+
+    /// <summary>
+    /// 应用级窗口管理器。
+    /// </summary>
     private WindowManager? _windows;
+
+    /// <summary>
+    /// 单实例互斥体守卫。
+    /// </summary>
     private readonly SingleInstance _singleInstance = new();
 
+    /// <summary>
+    /// 是否已弹过"隐藏到托盘"气泡，保证只提示一次。
+    /// </summary>
     private bool _trayHintShown;
+
+    /// <summary>
+    /// 是否正在执行退出流程，用于防止重入。
+    /// </summary>
     private bool _exiting;
 
     /// <summary>
@@ -80,6 +116,10 @@ public partial class App : Application
     /// </remarks>
     internal WindowManager? ManagedWindows => _windows;
 
+    /// <summary>
+    /// 应用启动入口：日志、单实例、配置迁移、数据库、主题与壳能力按序初始化。
+    /// </summary>
+    /// <param name="e">启动参数，含路径与 <c>--selftest</c> 等开关。</param>
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -231,6 +271,7 @@ public partial class App : Application
     /// <summary>
     /// 显示启动加载动画窗口；失败返回 <see langword="null"/>（调用方退回普通启动）。
     /// </summary>
+    /// <returns>已显示的加载动画窗口；窗口构造或 <c>Show</c> 抛异常时返回 <see langword="null"/>。</returns>
     private static StartupSplash? ShowStartupSplash()
     {
         try
@@ -374,7 +415,7 @@ public partial class App : Application
         {
             _messageWindow = new MessageWindow("Yuandl.DevTools.Shell");
 
-            // ---- 全局热键 ----
+            // 全局热键
             _hotkeys = new GlobalHotkeyService(_messageWindow.Source);
             _hotkeys.Pressed += OnGlobalHotkeyPressed;
 
@@ -388,7 +429,7 @@ public partial class App : Application
                 StartupDiagnostics.Write($"【热键未注册】{hotkeyError}");
             }
 
-            // ---- 导航卡片热键 / 键鼠录制快捷键（数据驱动，读远程库）----
+            // 导航卡片热键 / 键鼠录制快捷键（数据驱动，读远程库）
             // 🔴 **这里只做对象创建，不查库**：查库刷新已挪到 RefreshDataHotkeysInBackground
             //    （窗口出现后缓存先行 + 后台校正）。历史上这两处 RefreshOnUi 在启动路径上
             //    同步直连 TiDB，实测把首帧拖慢 1.9s（断网时最坏卡 90s+，Connect Timeout=90）。
@@ -398,7 +439,7 @@ public partial class App : Application
             _navCardHotkeys = new Yuandl.Services.Desktop.Home.NavigationCardHotkeys(_hotkeys);
             _mouseKeyHotkeys = new Yuandl.Services.Desktop.MouseKey.MouseKeyHotkeys(_hotkeys);
 
-            // ---- 托盘 ----
+            // 托盘
             _tray = new TrayIcon(_messageWindow.Source, Yuandl.Platform.Shell.NativeShellText.Current.AppTitle);
             _tray.Activated += (_, _) => _windows?.EnsureVisible();
             _tray.ShowRequested += (_, _) => _windows?.EnsureVisible();
@@ -487,6 +528,8 @@ public partial class App : Application
     /// </list>
     /// 两条不能合并：前者是**跳页**（页面要自己处理路由），后者只是**唤起窗口**。
     /// </remarks>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="hotkey">被触发的热键（名称与展示文本）。</param>
     private void OnGlobalHotkeyPressed(object? sender, GlobalHotkey hotkey)
     {
         _windows?.EnsureVisible();
@@ -548,6 +591,7 @@ public partial class App : Application
     /// <summary>
     /// 前端推送了新文案：切回 UI 线程后刷新托盘菜单。
     /// </summary>
+    /// <param name="text">新的壳层文案快照。</param>
     private void OnNativeShellTextChanged(NativeShellText text)
     {
         if (Dispatcher.CheckAccess())
@@ -562,6 +606,7 @@ public partial class App : Application
     /// <summary>
     /// 把文案应用到托盘右键菜单（菜单每次右键现建，改字段即生效）。
     /// </summary>
+    /// <param name="text">壳层文案快照（标题、显示、隐藏、退出）。</param>
     private void ApplyTrayText(NativeShellText text)
     {
         if (_tray is null)
@@ -673,6 +718,11 @@ public partial class App : Application
         ExitApplication();
     }
 
+    /// <summary>
+    /// UI 线程未处理异常：弹出崩溃提示并把异常标记为已处理，避免进程直接退出。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">异常事件参数，处理后置 <c>Handled</c> 为 true。</param>
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         // 崩溃兜底对话框：文案同样走前端推送的快照（前端未起来时用内置默认值）

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Crypto/DevCertificateService.cs
+// 【前端入口】经宿主桥接 NativeBridge.DevCertificate 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
@@ -15,46 +17,74 @@ namespace Yuandl.Services.Crypto;
 /// </remarks>
 public sealed record DevCertificateInfo
 {
-    /// <summary>SHA-1 指纹（十六进制大写，无分隔符）—— 全局唯一标识，页面按它定位。</summary>
+    /// <summary>
+    /// SHA-1 指纹（十六进制大写，无分隔符）—— 全局唯一标识，页面按它定位。
+    /// </summary>
     public string Thumbprint { get; init; } = string.Empty;
 
-    /// <summary>主体完整 DN。</summary>
+    /// <summary>
+    /// 主体完整 DN。
+    /// </summary>
     public string Subject { get; init; } = string.Empty;
 
-    /// <summary>主体简单名（通常是 CN），列表主列显示它。</summary>
+    /// <summary>
+    /// 主体简单名（通常是 CN），列表主列显示它。
+    /// </summary>
     public string SubjectCn { get; init; } = string.Empty;
 
-    /// <summary>颁发者完整 DN。</summary>
+    /// <summary>
+    /// 颁发者完整 DN。
+    /// </summary>
     public string Issuer { get; init; } = string.Empty;
 
-    /// <summary>是否 CA 证书（BasicConstraints CA=true）。</summary>
+    /// <summary>
+    /// 是否 CA 证书（BasicConstraints CA=true）。
+    /// </summary>
     public bool IsAuthority { get; init; }
 
-    /// <summary>证书是否带私钥（带私钥才能继续签发或导出 PFX）。</summary>
+    /// <summary>
+    /// 证书是否带私钥（带私钥才能继续签发或导出 PFX）。
+    /// </summary>
     public bool HasPrivateKey { get; init; }
 
-    /// <summary>是否已装进「受信任的根证书颁发机构」（链验证能否通过看它）。</summary>
+    /// <summary>
+    /// 是否已装进「受信任的根证书颁发机构」（链验证能否通过看它）。
+    /// </summary>
     public bool IsTrusted { get; init; }
 
-    /// <summary>生效时间（本地时间，<c>yyyy-MM-dd HH:mm</c>）。</summary>
+    /// <summary>
+    /// 生效时间（本地时间，<c>yyyy-MM-dd HH:mm</c>）。
+    /// </summary>
     public string NotBefore { get; init; } = string.Empty;
 
-    /// <summary>到期时间（本地时间，<c>yyyy-MM-dd HH:mm</c>）。</summary>
+    /// <summary>
+    /// 到期时间（本地时间，<c>yyyy-MM-dd HH:mm</c>）。
+    /// </summary>
     public string NotAfter { get; init; } = string.Empty;
 
-    /// <summary>距到期天数：&gt; 0 未到期，0 = 今天，&lt; 0 已过期。</summary>
+    /// <summary>
+    /// 距到期天数：&gt; 0 未到期，0 = 今天，&lt; 0 已过期。
+    /// </summary>
     public int DaysLeft { get; init; }
 
-    /// <summary>序列号（十六进制）。</summary>
+    /// <summary>
+    /// 序列号（十六进制）。
+    /// </summary>
     public string SerialNumber { get; init; } = string.Empty;
 
-    /// <summary>主题备用名称（DNS 与 IP 混排，保持签发时的顺序）。</summary>
+    /// <summary>
+    /// 主题备用名称（DNS 与 IP 混排，保持签发时的顺序）。
+    /// </summary>
     public IReadOnlyList<string> San { get; init; } = Array.Empty<string>();
 
-    /// <summary>签名算法友好名（如 <c>sha256RSA</c>），排障时用于确认强度。</summary>
+    /// <summary>
+    /// 签名算法友好名（如 <c>sha256RSA</c>），排障时用于确认强度。
+    /// </summary>
     public string SignatureAlgorithm { get; init; } = string.Empty;
 
-    /// <summary>公钥位数（RSA 才有意义，非 RSA 回 0）。</summary>
+    /// <summary>
+    /// 公钥位数（RSA 才有意义，非 RSA 回 0）。
+    /// </summary>
     public int KeySize { get; init; }
 }
 
@@ -82,32 +112,46 @@ public sealed record DevCertificateInfo
 /// </remarks>
 public sealed class DevCertificateService
 {
-    /// <summary>个人证书存储名（私钥落在用户 profile，不需要管理员）。</summary>
+    /// <summary>
+    /// 个人证书存储名（私钥落在用户 profile，不需要管理员）。
+    /// </summary>
     private const string PersonalStore = "My";
 
-    /// <summary>受信任的根证书颁发机构存储名。</summary>
+    /// <summary>
+    /// 受信任的根证书颁发机构存储名。
+    /// </summary>
     private const string RootStore = "Root";
 
-    /// <summary>服务器身份验证 EKU 的 OID（1.3.6.1.5.5.7.3.1）。</summary>
+    /// <summary>
+    /// 服务器身份验证 EKU 的 OID（1.3.6.1.5.5.7.3.1）。
+    /// </summary>
     private const string ServerAuthOid = "1.3.6.1.5.5.7.3.1";
 
-    /// <summary>允许的最短有效期（年）：再短就没有实用价值，多半是填错了。</summary>
+    /// <summary>
+    /// 允许的最短有效期（年）：再短就没有实用价值，多半是填错了。
+    /// </summary>
     private const int MinYears = 1;
 
-    /// <summary>允许的最长有效期（年）。</summary>
+    /// <summary>
+    /// 允许的最长有效期（年）。
+    /// </summary>
     /// <remarks>
     /// 🔴 卡在 20 年：Apple 与部分 Android 版本拒绝信任有效期超过 825 天（约 2.25 年）的
     /// 服务器证书，根 CA 虽不受此限，但超过 2038 年的时间戳在 32 位客户端上会溢出。
     /// </remarks>
     private const int MaxYears = 20;
 
-    /// <summary>允许的 RSA 位数白名单。</summary>
+    /// <summary>
+    /// 允许的 RSA 位数白名单。
+    /// </summary>
     /// <remarks>
     /// 🔴 不接受任意值：2048 以下现代客户端已判不安全，8192 生成一次要十几秒。
     /// </remarks>
     private static readonly int[] AllowedKeySizes = [2048, 3072, 4096];
 
-    /// <summary>一次签发允许的最大域名条数（再多是误用，也说明该重新规划命名）。</summary>
+    /// <summary>
+    /// 一次签发允许的最大域名条数（再多是误用，也说明该重新规划命名）。
+    /// </summary>
     private const int MaxSanCount = 32;
 
     /// <summary>
@@ -130,7 +174,9 @@ public sealed class DevCertificateService
         "Yuandl.DevTools",
         "devcerts");
 
-    /// <summary>域名条目的白名单：字母数字与点/连字符/下划线/星号（通配符只允许最左一段）。</summary>
+    /// <summary>
+    /// 域名条目的白名单：字母数字与点/连字符/下划线/星号（通配符只允许最左一段）。
+    /// </summary>
     private static readonly System.Text.RegularExpressions.Regex DnsPattern = new(
         @"^(\*\.)?[A-Za-z0-9]([A-Za-z0-9._\-]{0,251})$",
         System.Text.RegularExpressions.RegexOptions.Compiled);
@@ -138,9 +184,7 @@ public sealed class DevCertificateService
     /// <summary>
     /// 列出「可作为签发者」的 CA：个人存储中带私钥且 BasicConstraints CA=true 的证书。
     /// </summary>
-    /// <param name="installTrustState">
-    /// 是否同时探测每个 CA 是否已装进根的信任存储（要额外开一次 <c>Root</c> 存储，稍慢）。
-    /// </param>
+    /// <param name="installTrustState">是否同时探测每个 CA 是否已装进根的信任存储（要额外开一次 <c>Root</c> 存储，稍慢）。</param>
     /// <returns>按到期时间升序排列的 CA 摘要。</returns>
     public IReadOnlyList<DevCertificateInfo> ListAuthorities(bool installTrustState)
     {
@@ -369,13 +413,8 @@ public sealed class DevCertificateService
     /// 按指定格式导出证书字节（Base64，前端拿到后自行落盘或展示）。
     /// </summary>
     /// <param name="thumbprint">目标证书指纹。</param>
-    /// <param name="format">
-    /// 导出格式：<c>pfx</c>（含私钥，可加密）/ <c>cer</c>（DER 公钥证书）/
-    /// <c>pem</c>（PEM 公钥证书）/ <c>key</c>（PEM 的 PKCS#8 私钥）。
-    /// </param>
-    /// <param name="password">
-    /// PFX 的导出密码；空串表示不加密（🔴 页面上必须提示风险）。
-    /// </param>
+    /// <param name="format">导出格式：<c>pfx</c>（含私钥，可加密）/ <c>cer</c>（DER 公钥证书）/ <c>pem</c>（PEM 公钥证书）/ <c>key</c>（PEM 的 PKCS#8 私钥）。</param>
+    /// <param name="password">PFX 的导出密码；空串表示不加密（🔴 页面上必须提示风险）。</param>
     /// <returns>Base64 字符串（无换行）。</returns>
     /// <exception cref="HostMessageException">证书不存在、私钥缺失或格式不支持。</exception>
     public string ExportBase64(string thumbprint, string format, string password)
@@ -487,9 +526,7 @@ public sealed class DevCertificateService
         AddTrust(authority);
     }
 
-    // ------------------------------------------------------------------
     // 内部实现
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 把证书写入当前用户的个人存储（私钥持久化到用户 profile），并另存一份可导出的私钥副本。

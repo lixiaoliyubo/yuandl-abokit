@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/ProcessParent.cs
+// 【前端入口】经宿主桥接 NativeBridge 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using Yuandl.Platform.Interop;
 
 namespace Yuandl.Services.Network;
@@ -29,12 +31,8 @@ internal static class ProcessParent
     /// <summary>
     /// 读取父进程 ID。
     /// </summary>
-    /// <param name="processId">
-    /// 目标进程 ID。
-    /// </param>
-    /// <returns>
-    /// 父进程 ID；读取失败或没有父进程时返回 0。
-    /// </returns>
+    /// <param name="processId">目标进程 ID。</param>
+    /// <returns>父进程 ID；读取失败或没有父进程时返回 0。</returns>
     public static int Read(int processId)
     {
         if (processId <= 0)

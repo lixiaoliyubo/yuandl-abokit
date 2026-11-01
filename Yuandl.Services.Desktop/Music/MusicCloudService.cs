@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Music/MusicCloudService.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.IO;
 using System.Net.Http;
 
@@ -32,12 +34,9 @@ internal sealed class MusicCloudService : IDisposable
     /// <summary>
     /// 下载音频到缓存目录，返回本地路径；响应为空返回 null。
     /// </summary>
-    /// <param name="songUrl">
-    /// http/https 音频直链。
-    /// </param>
-    /// <param name="fileKey">
-    /// 文件名主体（用歌曲 Id，避免重名与路径注入）。
-    /// </param>
+    /// <param name="songUrl">http/https 音频直链。</param>
+    /// <param name="fileKey">文件名主体（用歌曲 Id，避免重名与路径注入）。</param>
+    /// <returns>落盘后的本地绝对路径；响应体为空时返回 <see langword="null"/>。</returns>
     public async Task<string?> DownloadAsync(string songUrl, int fileKey)
     {
         byte[] bytes = await _http.GetByteArrayAsync(songUrl);
@@ -57,6 +56,8 @@ internal sealed class MusicCloudService : IDisposable
     /// <summary>
     /// 从 URL 猜扩展名（取不到就按 mp3；<c>AudioFileReader</c> 按内容嗅探，不挑扩展名）。
     /// </summary>
+    /// <param name="url">音频直链，可带查询串或 <c>#</c> 片段。</param>
+    /// <returns>含点扩展名（如 <c>.flac</c>）；无扩展名或长度不在 2~5 字符内时返回 <c>.mp3</c>。</returns>
     private static string GuessExtension(string url)
     {
         string clean = url.Split('?')[0].Split('#')[0];

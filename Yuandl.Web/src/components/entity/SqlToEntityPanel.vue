@@ -14,7 +14,6 @@ import { CopyDocument, Document, Switch } from '@element-plus/icons-vue'
 
 /**
  * SQL 表结构 → 实体类面板（实体类生成页 Tab 2）
- * ----------------------------------------------------------------------------
  * 粘贴 CREATE TABLE（四种方言自动识别）→ 生成 C#(SqlSugar) / Java / TypeScript / Go / Python。
  *
  * 🔴 界面文案走 vue-i18n，词条在 `src/locales/pages/jsonToCode.ts` 的

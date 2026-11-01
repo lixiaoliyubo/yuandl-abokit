@@ -1,3 +1,10 @@
+<!--
+  工具：敏感信息扫描（菜单：系统管理）
+  路由：/management/secret-scan
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * 敏感信息扫描（#54）。

@@ -1,3 +1,10 @@
+<!--
+  工具：文件校验批量生成（菜单：编码与加密）
+  路由：/management/hash-list
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * 文件校验批量生成 —— 选/拖目录 → 宿主流式哈希（MD5/SHA1/SHA256/SHA512）→ 清单表格 + CSV 导出

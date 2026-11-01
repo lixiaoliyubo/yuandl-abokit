@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/GdiCaptureInterop.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -57,6 +59,9 @@ internal static class GdiCaptureInterop
     [StructLayout(LayoutKind.Sequential)]
     internal struct CursorInfo
     {
+        /// <summary>
+        /// 结构体大小（字节），调用前须赋为 <c>sizeof(CURSORINFO)</c>。
+        /// </summary>
         public int cbSize;
 
         /// <summary>
@@ -64,6 +69,9 @@ internal static class GdiCaptureInterop
         /// </summary>
         public int flags;
 
+        /// <summary>
+        /// 当前光标图标句柄；系统所有，不需释放。
+        /// </summary>
         public IntPtr hCursor;
 
         /// <summary>
@@ -87,34 +95,71 @@ internal static class GdiCaptureInterop
     [StructLayout(LayoutKind.Sequential)]
     internal struct IconInfo
     {
+        /// <summary>
+        /// <c>true</c> 表示图标，<c>false</c> 表示光标。
+        /// </summary>
         public bool fIcon;
+
+        /// <summary>
+        /// 热点 X 坐标（像素）。
+        /// </summary>
         public int xHotspot;
+
+        /// <summary>
+        /// 热点 Y 坐标（像素）。
+        /// </summary>
         public int yHotspot;
+
+        /// <summary>
+        /// AND 掩码位图句柄，调用方需 <c>DeleteObject</c> 释放。
+        /// </summary>
         public IntPtr hbmMask;
+
+        /// <summary>
+        /// 颜色位图句柄，调用方需 <c>DeleteObject</c> 释放。
+        /// </summary>
         public IntPtr hbmColor;
     }
 
-    // ------------------------------------------------------------------
     // gdi32：光标图标绘制（捕获复制与位图创建见 NativeMethods 的 DC/位图族）
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 取系统预定义 GDI 对象句柄。
+    /// </summary>
+    /// <param name="fnObject">预定义对象编号。</param>
+    /// <returns>对象句柄；系统所有，不需释放。</returns>
     [DllImport("gdi32.dll")]
     internal static extern IntPtr GetStockObject(StockObjects fnObject);
 
     /// <summary>
     /// 改写「DC 画笔」的颜色（<c>0x00bbggrr</c> 顺序，注意与 <c>COLORREF</c> 的字节序一致）。
     /// </summary>
+    /// <param name="hDc">设备上下文句柄。</param>
+    /// <param name="color">新颜色（<c>COLORREF</c>）。</param>
+    /// <returns>原颜色值；失败返回 <c>CLR_INVALID</c>。</returns>
     [DllImport("gdi32.dll")]
     internal static extern uint SetDCPenColor(IntPtr hDc, uint color);
 
+    /// <summary>
+    /// 画椭圆（使用当前画刷填充、当前画笔描边）。
+    /// </summary>
+    /// <param name="hDc">设备上下文句柄。</param>
+    /// <param name="left">外接矩形左边界（像素）。</param>
+    /// <param name="top">外接矩形上边界（像素）。</param>
+    /// <param name="right">外接矩形右边界（像素）。</param>
+    /// <param name="bottom">外接矩形下边界（像素）。</param>
+    /// <returns>成功返回 <c>true</c>。</returns>
     [DllImport("gdi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool Ellipse(IntPtr hDc, int left, int top, int right, int bottom);
 
-    // ------------------------------------------------------------------
     // user32：光标图标读取与绘制
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 读取当前光标的显示状态、句柄与位置。
+    /// </summary>
+    /// <param name="pci">接收结果的 <see cref="CursorInfo"/>；调用前须设置 <c>cbSize</c>。</param>
+    /// <returns>成功返回 <c>true</c>。</returns>
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetCursorInfo(ref CursorInfo pci);
@@ -122,13 +167,34 @@ internal static class GdiCaptureInterop
     /// <summary>
     /// 复制一份图标句柄（<b>必须</b> <c>DestroyIcon</c> 释放）。
     /// </summary>
+    /// <param name="hIcon">源图标句柄。</param>
+    /// <returns>新图标句柄；失败返回 <see cref="IntPtr.Zero"/>。</returns>
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern IntPtr CopyIcon(IntPtr hIcon);
 
+    /// <summary>
+    /// 读取图标 / 光标的热点与掩码位图句柄。
+    /// </summary>
+    /// <param name="hIcon">图标句柄。</param>
+    /// <param name="piconinfo">接收结果的 <see cref="IconInfo"/>；其中的位图需调用方释放。</param>
+    /// <returns>成功返回 <c>true</c>。</returns>
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetIconInfo(IntPtr hIcon, out IconInfo piconinfo);
 
+    /// <summary>
+    /// 在指定位置按指定尺寸绘制图标。
+    /// </summary>
+    /// <param name="hdc">目标设备上下文句柄。</param>
+    /// <param name="left">左上角 X 坐标（像素）。</param>
+    /// <param name="top">左上角 Y 坐标（像素）。</param>
+    /// <param name="hIcon">图标句柄。</param>
+    /// <param name="width">绘制宽度（像素）。</param>
+    /// <param name="height">绘制高度（像素）。</param>
+    /// <param name="istepIfAniCur">动画图标帧序号，静态图标传 0。</param>
+    /// <param name="hbrFlickerFreeDraw">用于防闪烁的画刷句柄，不需要时传 <see cref="IntPtr.Zero"/>。</param>
+    /// <param name="diFlags">绘制标志。</param>
+    /// <returns>成功返回 <c>true</c>。</returns>
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool DrawIconEx(
@@ -150,6 +216,8 @@ internal static class GdiCaptureInterop
     /// 这里一律 <c>Math.Round</c> 而不是截断：截断会让区域向原点侧偏一个像素，
     /// 在高 DPI 下这个偏差会被缩放放大。
     /// </remarks>
+    /// <param name="rect">WPF 浮点矩形。</param>
+    /// <returns>四边取整后的 GDI 矩形。</returns>
     internal static RECT ToRect(Rect rect) => new()
     {
         Left = (int)Math.Round(rect.Left),

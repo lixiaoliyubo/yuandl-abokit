@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/network/NativeBridge.Whois.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using System.Net.Sockets;
 using System.Text;
@@ -44,12 +47,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 查询域名 / IP 的 Whois 原文。
     /// </summary>
-    /// <param name="query">
-    /// 域名（example.com）或 IP（8.8.8.8）
-    /// </param>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ query, server, text, elapsedMs }</c>
-    /// </returns>
+    /// <param name="query">域名（example.com）或 IP（8.8.8.8）</param>
+    /// <returns>BridgeResult JSON：<c>{ query, server, text, elapsedMs }</c></returns>
     public async Task<string> WhoisQuery(string query)
     {
         string q = (query ?? "").Trim().ToLowerInvariant();
@@ -97,6 +96,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 连一次 Whois 服务器并把全部响应读成字符串；失败返回 null（不抛）。
     /// </summary>
+    /// <param name="server">Whois 服务器主机名（默认 43 端口）。</param>
+    /// <param name="query">查询串（域名或 IP）。</param>
+    /// <param name="timeout">整体连接与读取的超时时间。</param>
+    /// <returns>响应原文（UTF-8，解码出现替换字符时回退 Latin-1）；连接或读取失败返回 <c>null</c>。</returns>
     private static async Task<string?> RawWhois(string server, string query, TimeSpan timeout)
     {
         try
@@ -136,6 +139,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 从 IANA 响应里抽 <c>refer:</c> 行。
     /// </summary>
+    /// <param name="ianaText">IANA 的 Whois 响应原文。</param>
+    /// <returns><c>refer:</c> 后的服务器主机名；无此行或响应为空时返回 <c>null</c>。</returns>
     private static string? ExtractRefer(string? ianaText)
     {
         if (ianaText is null) return null;

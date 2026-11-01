@@ -1,8 +1,14 @@
+<!--
+  工具：Markdown 编辑器（菜单：数据格式）
+  路由：/dataformat/markdown
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/drop、@/api/web
+-->
+
 <script setup lang="ts">
 
 /**
  * Markdown 编辑器 —— 基于 Vditor。
- * ----------------------------------------------------------------------------
  * 纯前端能力：Vditor 是浏览器端 Markdown 编辑器（三种模式 + 完整工具栏 +
  * 公式/流程图/表格/代码高亮），不触系统边界 → 全部留在前端。
  *
@@ -72,9 +78,7 @@ const wordCount = ref(0)
 /** 导出图片进行中（按钮 loading 态）。 */
 const exportingImage = ref(false)
 
-// ---------------------------------------------------------------------------
 // 拖入 .md / .txt 文件载入
-// ---------------------------------------------------------------------------
 
 /** 支持拖入载入的文本文件扩展名（小写）。 */
 const TEXT_FILE_EXTS = ['.md', '.markdown', '.txt'] as const
@@ -242,9 +246,7 @@ function attachCodeCardObserver(): void {
   codeCardObserver.observe(editorRef.value, { childList: true, subtree: true })
 }
 
-// ---------------------------------------------------------------------------
 // 图片上传
-// ---------------------------------------------------------------------------
 
 /**
  * 解析图片落地目录（`图片\Yuandl\markdown\`）。
@@ -328,9 +330,7 @@ function fileToBase64(file: File): Promise<string | null> {
   })
 }
 
-// ---------------------------------------------------------------------------
 // 导出
-// ---------------------------------------------------------------------------
 
 function currentMarkdown(): string {
   return vditor?.getValue() ?? ''
@@ -531,9 +531,7 @@ async function exportHtml(): Promise<void> {
   ElMessage.success(t('pages.markdownEditor.msgExportedHtml'))
 }
 
-// ---------------------------------------------------------------------------
 // 初始化 / 销毁
-// ---------------------------------------------------------------------------
 
 /** 工具栏（完整：公式/图表/表格/图片/目录等）。 */
 const TOOLBAR = [

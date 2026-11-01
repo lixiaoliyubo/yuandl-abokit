@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/WindowHitTest.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Windows;
 using System.Windows.Interop;
 
@@ -26,16 +28,25 @@ namespace Yuandl.Platform.Interop;
 /// </remarks>
 internal static class WindowHitTest
 {
+    /// <summary>
+    /// <c>GWL_EXSTYLE</c>：扩展窗口样式的索引。
+    /// </summary>
     private const int GwlExStyle = -20;
+    /// <summary>
+    /// <c>WS_EX_LAYERED</c>：分层窗口标志位，穿透样式生效的前提。
+    /// </summary>
     private const long WsExLayered = 0x00080000L;
+    /// <summary>
+    /// <c>WS_EX_TRANSPARENT</c>：命中测试透明标志位（鼠标事件穿透到下层窗口）。
+    /// </summary>
     private const long WsExTransparent = 0x00000020L;
 
     /// <summary>
     /// 打开/关闭鼠标穿透。<paramref name="on"/> 为 <see langword="true"/> 时事件穿透到下层窗口。
     /// </summary>
-    /// <returns>
-    /// 是否成功（句柄未就绪 / 非分层窗口时返回 <see langword="false"/>）。
-    /// </returns>
+    /// <param name="window">目标 WPF 窗口，须已创建句柄且为分层窗口。</param>
+    /// <param name="on"><c>true</c> 开启穿透，<c>false</c> 关闭穿透。</param>
+    /// <returns>是否成功（句柄未就绪 / 非分层窗口时返回 <see langword="false"/>）。</returns>
     public static bool SetClickThrough(Window window, bool on)
     {
         IntPtr handle = new WindowInteropHelper(window).Handle;

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FFConverter/FFmpegLocator.cs
+// 【前端入口】经宿主桥接 NativeBridge.FFConverter 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 
 namespace Yuandl.Services.FFConverter;
@@ -22,6 +24,7 @@ internal static class FFmpegLocator
     /// <summary>
     /// 解析到的 ffmpeg.exe 绝对路径；找不到时为 <see langword="null"/>。
     /// </summary>
+    /// <returns>可用的 ffmpeg.exe 路径（配置值/环境变量命中时已转为绝对路径）；全部候选都不存在时为 <c>null</c>。</returns>
     public static string? Resolve()
     {
         // 1) 环境变量显式指定
@@ -81,6 +84,11 @@ internal static class FFmpegLocator
         return null;
     }
 
+    /// <summary>
+    /// 判断候选路径是否非空且文件真实存在。
+    /// </summary>
+    /// <param name="path">候选的 ffmpeg.exe 路径，可为空。</param>
+    /// <returns>非空且文件存在时为 <c>true</c>。</returns>
     private static bool IsUsable(string? path) =>
         !string.IsNullOrWhiteSpace(path) && File.Exists(path);
 }

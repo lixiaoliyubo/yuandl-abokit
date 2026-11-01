@@ -1,6 +1,5 @@
 /**
  * OpenAPI / Swagger 解析（纯函数，不碰 DOM 与网络）
- * ----------------------------------------------------------------------------
  * 目标不是"完整实现 OpenAPI 规范"，而是**把一份 spec 变成一张能查的接口清单**：
  *   「这服务有哪些接口、要什么参数、返回什么、有没有鉴权、哪些已废弃」。
  * 因此只抽取阅读时真正会看的部分，遇到不懂的字段就跳过并记一条 notes。
@@ -20,9 +19,7 @@
  * 后续逻辑就只用写一套。
  */
 
-/* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 归一后的 schema（只保留展示需要的字段） */
 export interface NormalizedSchema {
@@ -50,13 +47,17 @@ export interface NormalizedSchema {
 
 /** 参数（含 body / header / query / path / cookie） */
 export interface ApiParameter {
+  /** 参数名，原样取自 spec（query/header 里即为键名） */
   name: string
   /** 位置：path / query / header / cookie / body / formData */
   location: string
+  /** 是否必填；path 参数按规范恒为 true */
   required: boolean
   /** 归一后的类型描述（一句话） */
   typeText: string
+  /** 参数的 schema 详情（v2 的平铺 type 也已归一进来） */
   schema?: NormalizedSchema
+  /** 参数说明原文 */
   description?: string
   /** 示例值（可能来自 example / default / example 对象） */
   example?: string
@@ -66,6 +67,7 @@ export interface ApiParameter {
 export interface ApiResponse {
   /** 状态码字符串（`200` / `default` / `4XX`） */
   code: string
+  /** 状态码对应的说明文字（取自 spec，缺失时为空串） */
   description: string
   /** 主要媒体类型（content 的第一个 key） */
   mediaType?: string
@@ -79,21 +81,36 @@ export interface ApiResponse {
 export interface ApiOperation {
   /** 唯一键：`method path` */
   key: string
+  /** HTTP 方法，统一小写（get / post …） */
   method: string
+  /** 接口路径，原样保留 `{param}` 占位符 */
   path: string
+  /** 一句话标题，缺省时由 method + path 兜底 */
   summary: string
+  /** 详细说明原文（可能为空串） */
   description: string
+  /** 所属分组 tag 列表，空数组表示未分组 */
   tags: string[]
+  /** 是否标记为已废弃（spec 的 `deprecated: true`） */
   deprecated: boolean
+  /** spec 声明的 operationId，用于代码生成命名 */
   operationId?: string
+  /** 全部参数（path / query / header / cookie / formData） */
   parameters: ApiParameter[]
+  /** 请求体；仅 v3 的 requestBody 或 v2 的 `in: body` 参数才有 */
   requestBody?: {
+    /** 请求体是否必填 */
     required: boolean
+    /** 请求体说明原文 */
     description?: string
+    /** 请求体媒体类型（取 content 的第一个 key） */
     mediaType?: string
+    /** 请求体的 schema 详情 */
     schema?: NormalizedSchema
+    /** 请求体示例（格式化后的 JSON 字符串） */
     example?: string
   }
+  /** 按状态码排列的响应列表 */
   responses: ApiResponse[]
   /** 该接口显式声明的 security（空表示继承全局） */
   security: string[]
@@ -101,6 +118,7 @@ export interface ApiOperation {
 
 /** 鉴权方案 */
 export interface SecurityScheme {
+  /** 方案名，即 spec 里 securitySchemes 的 key（如 `bearerAuth`） */
   name: string
   /** http / apiKey / oauth2 / openIdConnect / basic(v2) */
   type: string
@@ -120,7 +138,9 @@ export const UNTAGGED_TAG = '（未分组）'
 export interface OpenApiDocument {
   /** 规范版本（`2.0` / `3.0.3` …） */
   version: string
+  /** 文档标题（spec 的 `info.title`） */
   title: string
+  /** 文档整体说明原文 */
   description: string
   /** 服务地址列表 */
   servers: string[]
@@ -138,15 +158,16 @@ export interface OpenApiDocument {
   notes: string[]
   /** 统计 */
   stats: {
+    /** 接口总数 */
     operations: number
+    /** 各 HTTP 方法对应的接口数（key 为小写方法名） */
     byMethod: Record<string, number>
+    /** 标记为已废弃的接口数 */
     deprecated: number
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 小工具                                                                      */
-/* -------------------------------------------------------------------------- */
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'] as const
 
@@ -180,9 +201,7 @@ function prettyJson(value: unknown): string {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* schema 归一                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 把 schema 归一成 {@link NormalizedSchema}。
@@ -324,9 +343,7 @@ function resolvePointer(root: unknown, pointer: string): unknown {
   return current
 }
 
-/* -------------------------------------------------------------------------- */
 /* 类型描述（给表格用的一行文本）                                                */
-/* -------------------------------------------------------------------------- */
 
 /** 把归一后的 schema 压成一句话：`object{id, name, tags[]}` / `array<string>` / `string(date-time)` */
 export function describeSchema(schema: NormalizedSchema | undefined, depth = 0): string {
@@ -350,9 +367,7 @@ export function describeSchema(schema: NormalizedSchema | undefined, depth = 0):
   return `${prefix}${schema.type}${schema.format ? `(${schema.format})` : ''}`
 }
 
-/* -------------------------------------------------------------------------- */
 /* 主解析                                                                      */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 解析一份 OpenAPI / Swagger 文档。
@@ -658,9 +673,7 @@ function parseResponses(raw: unknown, root: unknown, isV2: boolean): ApiResponse
   })
 }
 
-/* -------------------------------------------------------------------------- */
 /* 导出便利函数                                                                */
-/* -------------------------------------------------------------------------- */
 
 /** 为 cURL 生成一条可复制命令（够用于联调） */
 export function toCurl(doc: OpenApiDocument, operation: ApiOperation, baseUrl?: string): string {
@@ -724,9 +737,7 @@ export function sampleFromSchema(schema: NormalizedSchema | undefined, depth = 0
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 示例文档                                                                    */
-/* -------------------------------------------------------------------------- */
 
 export const DEMO_OPENAPI_YAML = `openapi: 3.0.3
 info:

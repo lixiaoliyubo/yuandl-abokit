@@ -1,8 +1,13 @@
+<!--
+  工具：SVG 工具（菜单：多媒体）
+  路由：/mediaing/svg-tool
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
  * SVG 工具 —— 查看 / 代码编辑 / **可视化绘制**
- * ----------------------------------------------------------------------------
  * 三个 Tab：
  *   1. 预览：拖入或粘贴 SVG，缩放查看（支持 img 隔离渲染 / 内联渲染切换）；
  *   2. 代码：直接改 SVG 源码，属性面板可批量替换 fill/stroke；
@@ -160,18 +165,27 @@ function dropLoad(ev: DragEvent) {
 /* ============================ 可视化绘制 ============================ */
 const DRAW_SIZE = 600
 
+/** 图形种类：矩形 / 圆 / 椭圆 / 直线 / 自由路径 / 文本 */
 type ShapeKind = 'rect' | 'circle' | 'ellipse' | 'line' | 'path' | 'text'
 
 interface Shape {
+  /** 图形主键（自增，选中态与撤销栈靠它定位） */
   id: number
+  /** 图形种类，决定导出成哪个 SVG 元素 */
   kind: ShapeKind
   /** 所有图形统一用包围盒描述，拖动/缩放的数学与类型无关 */
   x: number
+  /** 包围盒左上角 Y（逻辑坐标，画布转换后落到 SVG 用户单位） */
   y: number
+  /** 包围盒宽度（>0；直线按起止点算出的水平跨度） */
   w: number
+  /** 包围盒高度（>0；直线按起止点算出的垂直跨度） */
   h: number
+  /** 填充色（CSS 颜色串或 `none`；直线/路径导出时强制 `none`） */
   fill: string
+  /** 描边色（CSS 颜色串或 `none`；`none` 时导出不带描边属性） */
   stroke: string
+  /** 描边宽度（px，画布坐标单位；`stroke` 为 `none` 时不生效） */
   strokeWidth: number
   /** 圆角（仅 rect） */
   radius: number
@@ -227,11 +241,16 @@ let dragCur: { x: number; y: number } | null = null
 let penPoints: Array<{ x: number; y: number }> = []
 
 /** 拖动已有图形 / 缩放控制点的会话状态 */
+/** 拖动模式：`move` 整体平移；其余为命中的手柄方向（n/s/e/w 与四角） */
 type DragMode = 'move' | 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 interface DragSession {
+  /** 本次拖动的模式（平移还是某个方向缩放） */
   mode: DragMode
+  /** 被拖动图形的 `Shape.id` */
   id: number
+  /** 指针按下时的视口坐标（用于算位移增量） */
   startPointer: { x: number; y: number }
+  /** 按下瞬间的图形快照（拖动中按它 + 增量重算，避免误差累积） */
   origin: Shape
 }
 const dragSession = ref<DragSession | null>(null)
@@ -251,7 +270,7 @@ function screenToCanvas(ev: PointerEvent): { x: number; y: number } {
 
 const selected = computed<Shape | null>(() => shapes.value.find((s) => s.id === selectedId.value) ?? null)
 
-/* ------------------------------ 撤销 / 重做 ------------------------------ */
+/* 撤销 / 重做 */
 const undoStack = ref<string[]>([])
 const redoStack = ref<string[]>([])
 const MAX_HISTORY = 50
@@ -293,7 +312,7 @@ function redo(): void {
   restore(next)
 }
 
-/* ------------------------------ 绘制交互 ------------------------------ */
+/* 绘制交互 */
 function onPointerDown(ev: PointerEvent): void {
   if (ev.button !== 0) return
   const p = screenToCanvas(ev)
@@ -437,7 +456,7 @@ const draftShape = computed<Shape | null>(() => {
   }
 })
 
-/* ------------------------------ 选中 / 拖动 / 缩放 ------------------------------ */
+/* 选中 / 拖动 / 缩放 */
 function selectShape(s: Shape, ev: PointerEvent): void {
   ev.stopPropagation()
   selectedId.value = s.id
@@ -536,7 +555,7 @@ const handles = computed(() => {
   ]
 })
 
-/* ------------------------------ 图形渲染 ------------------------------ */
+/* 图形渲染 */
 /** 把 Shape 变成真正的 SVG 属性（模板里逐个 kind 分支会更啰嗦） */
 function shapeEl(s: Shape): Record<string, string | number> {
   const base = {
@@ -582,7 +601,7 @@ function pathD(points: Array<{ x: number; y: number }> = []): string {
   return d
 }
 
-/* ------------------------------ 导出到代码 ------------------------------ */
+/* 导出到代码 */
 function esc(v: string): string {
   return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }

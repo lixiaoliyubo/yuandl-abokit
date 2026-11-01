@@ -1,3 +1,9 @@
+<!--
+  工具：文本编码批量探测（菜单：编码与加密）
+  路由：/encoding/detect
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -17,7 +23,6 @@ defineOptions({ name: "encoding-detect" });
 
 /**
  * 文本编码批量探测
- * ----------------------------------------------------------------------------
  * 一次丢进来一批文本（一行一段 / 空行分段 / 逗号分隔），逐段判「最可能是什么编码」，
  * 并给出**依据**（命中了哪些判据）与**还原建议**（乱码链诊断）。
  *
@@ -53,9 +58,7 @@ async function copyText(text: string, label?: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 探测                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const segments = computed(() => splitBatch(input.value, separator.value))
 
@@ -94,9 +97,7 @@ function restoredAll(): string {
   return visibleResults.value.map((item) => bestText(item)).join(separator.value === 'line' ? '\n' : '\n\n')
 }
 
-/* -------------------------------------------------------------------------- */
 /* 输入动作                                                                     */
-/* -------------------------------------------------------------------------- */
 
 function loadDemo(): void {
   input.value = DEMO_BATCH

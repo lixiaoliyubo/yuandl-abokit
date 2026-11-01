@@ -1,6 +1,5 @@
 /**
  * 网速测试引擎（纯前端，Cloudflare speed 端点）
- * ----------------------------------------------------------------------------
  * 端点：`https://speed.cloudflare.com/__down?bytes=N` / `https://speed.cloudflare.com/__up`
  * 两者均明确返回 `Access-Control-Allow-Origin: *`，WebView2 内可跨域直连，无需宿主代理。
  *
@@ -20,17 +19,24 @@ const PHASE_SECONDS = 8
 /** 慢启动剔除窗口（毫秒）：该窗口内的样本不进入均值。 */
 const WARMUP_MS = 1000
 
+/** 测试阶段：`latency` 延迟 → `download` 下载 → `upload` 上传 → `done` 全部完成 */
 export type SpeedPhase = 'latency' | 'download' | 'upload' | 'done'
 
 export interface SpeedTestResult {
+  /** 往返延迟中位数（毫秒，保留一位小数） */
   latencyMs: number
+  /** 抖动：相邻两次延迟差的绝对值均值（毫秒） */
   jitterMs: number
+  /** 下载速率（Mbps，已剔除慢启动窗口） */
   downloadMbps: number
+  /** 上传速率（Mbps） */
   uploadMbps: number
+  /** 测试结束时刻的 `Date.now()` 时间戳（毫秒），用于展示「x 分钟前」 */
   finishedAt: number
 }
 
 export interface SpeedTestProgress {
+  /** 当前所处阶段 */
   phase: SpeedPhase
   /** 该阶段内进度 0–1（总进度由视图按阶段权重换算）。 */
   stageProgress: number
@@ -39,6 +45,7 @@ export interface SpeedTestProgress {
 }
 
 export interface SpeedTestHooks {
+  /** 阶段内进度回调，由视图订阅刷新仪表盘；延迟阶段 `instantMbps` 恒为 0 */
   onProgress(progress: SpeedTestProgress): void
 }
 
@@ -50,6 +57,7 @@ export function formatMbps(mbps: number): { value: string; unit: string } {
   return { value: (mbps * 1000).toFixed(0), unit: 'Kbps' }
 }
 
+/** 延迟评级的配色档位，取值对齐 Element Plus 的 tag/alert `type` 枚举 */
 export type LatencyGradeType = 'success' | 'primary' | 'warning' | 'danger' | 'info'
 
 /** 返回延迟 Grade。 */

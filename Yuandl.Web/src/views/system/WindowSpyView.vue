@@ -1,3 +1,10 @@
+<!--
+  工具：窗口探测器（菜单：系统管理）
+  路由：/management/window-spy
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * 窗口探测器（#49，Spy++ 简版）。

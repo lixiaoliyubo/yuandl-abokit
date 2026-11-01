@@ -1,6 +1,5 @@
 /**
  * 颜色格式引擎（取色工具的 14 种格式展示与导出）
- * ----------------------------------------------------------------------------
  * 基准：`tools/oracle-colorformats`（引用真 DLL 的
  * `Yuandl.ThemeUI.Helpers.ColorHelper`），873 个颜色 × 14 格式逐字节比对。
  *
@@ -40,15 +39,17 @@ import { convertToHSL, getColorNameIdentifier, getColorNameFromIdentifier, getHu
 
 /** 颜色（0..255）。取色工具的 `SelectedColor` 带 alpha，但 14 种格式里只有 `%Al` 用它。 */
 export interface Rgb {
+  /** 不透明度通道 0..255（对应 .NET `Color.A`） */
   a: number
+  /** 红色通道 0..255 */
   r: number
+  /** 绿色通道 0..255 */
   g: number
+  /** 蓝色通道 0..255 */
   b: number
 }
 
-/* -------------------------------------------------------------------------- */
 /* .NET 数值语义                                                               */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 把数值 v 按**十进制**舍入到 digits 位小数，使用 `MidpointRounding.ToEven`（银行家舍入）。
@@ -178,9 +179,7 @@ export function formatFixed2(v: number, keepLeadingZero: boolean): string {
   return negative ? '-' + text : text
 }
 
-/* -------------------------------------------------------------------------- */
 /* 色彩空间换算（逐个对齐 ColorFormatHelper）                                  */
-/* -------------------------------------------------------------------------- */
 
 function min255(r: number, g: number, b: number): number {
   return Math.min(r, g, b) / 255
@@ -497,9 +496,7 @@ export function convertToNatural(c: Rgb): [string, number, number] {
   return [getNaturalHue(getHue(c.r, c.g, c.b)), min255(c.r, c.g, c.b), 1 - max255(c.r, c.g, c.b)]
 }
 
-/* -------------------------------------------------------------------------- */
 /* `%XX` 占位符引擎                                                            */
-/* -------------------------------------------------------------------------- */
 
 /** `DefaultFormatTypes` —— 每个参数类型的默认格式字符 */
 export const DEFAULT_FORMAT_TYPES: Readonly<Record<string, string>> = {
@@ -730,9 +727,7 @@ export function replaceColorName(text: string, c: Rgb, locale: ColorNameLocale =
   return text.split(COLOR_NAME_PARAMETER).join(name)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 14 种格式                                                                   */
-/* -------------------------------------------------------------------------- */
 
 /** 规范名（驼峰）—— 用于查默认格式串。顺序 = 旧 VM 的构建顺序 = 页面展示顺序 */
 export const FORMAT_KEYS = [
@@ -752,6 +747,7 @@ export const FORMAT_KEYS = [
   'HEX Int',
 ] as const
 
+/** 14 种颜色格式之一的规范名（取自 {@link FORMAT_KEYS}），用作格式串表的键 */
 export type ColorFormatKey = (typeof FORMAT_KEYS)[number]
 
 /** 默认格式串表（按**规范名**索引） */
@@ -806,9 +802,7 @@ export function getAllColorTexts(
   return FORMAT_KEYS.map((key) => ({ key, label: formatLabel(key), text: getColorText(c, key, locale) }))
 }
 
-/* -------------------------------------------------------------------------- */
 /* HEX 输入框三件套（对齐 `Yuandl.ThemeUI.Helpers.ColorHelper` 与 `ColorConverter`）  */
-/* -------------------------------------------------------------------------- */
 
 /**
  * HEX 输入框的准入正则 —— 旧 `HexCode_TextChanged` 用的就是这一条。
@@ -882,9 +876,7 @@ function toHex2(v: number): string {
   return v.toString(16).padStart(2, '0')
 }
 
-/* -------------------------------------------------------------------------- */
 /* 取色后的剪贴板内容                                                          */
-/* -------------------------------------------------------------------------- */
 
 /**
  * `System.Drawing.Color.Name` —— **取色结果写进剪贴板的就是这个字符串**。

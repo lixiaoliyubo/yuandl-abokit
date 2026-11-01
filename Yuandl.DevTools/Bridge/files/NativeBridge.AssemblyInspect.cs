@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.AssemblyInspect.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Text.Json;
 using Yuandl.Common.Bridge;
 using Yuandl.Services.Reflection;
@@ -14,7 +17,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 即可回答，**不加载、不执行任何代码**，依赖缺失也不影响查看。
 /// </para>
 /// <para>
-/// 🔴 解析放 <see cref="Task.Run"/>：几十 MB 的程序集读完元数据要几百毫秒，
+/// 🔴 解析放 <see cref="Task.Run(Action)"/>：几十 MB 的程序集读完元数据要几百毫秒，
 /// 桥接调用线程是 WebView2 的消息线程，卡住会连带界面一起卡。
 /// </para>
 /// </remarks>

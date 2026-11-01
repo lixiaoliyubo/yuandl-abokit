@@ -1,22 +1,30 @@
 /**
  * TOTP 动态验证码（RFC 6238）—— 纯前端 WebCrypto，零依赖
- * ----------------------------------------------------------------------------
  * - Base32 密钥解码（兼容 otpauth:// URI 粘贴：自动提取 secret / issuer / account）；
  * - HMAC-SHA1（Google Authenticator 默认）/ SHA256 / SHA512；
  * - RFC 4226 动态截断 → 6/8 位数字码；
  * - 30s 步长（可配 60s），剩余秒数由视图用本地时钟推算。
  */
 
+/** 一个已录入的令牌（对应 otpauth URI 的一条配置） */
 export interface TotpAccount {
+  /** 本地唯一 id，用于列表 key 与删除 */
   id: string
+  /** 展示名，通常为 `issuer (account)` */
   label: string
+  /** Base32 密钥（已去除空格与短横线、转大写） */
   secret: string
+  /** HMAC 哈希算法，Google Authenticator 默认 SHA1 */
   algorithm: 'SHA1' | 'SHA256' | 'SHA512'
+  /** 验证码位数 */
   digits: 6 | 8
+  /** 步长（秒），标准为 30，兼容 60 */
   period: number
 }
 
+/** 一次生成的验证码结果 */
 export interface TotpCode {
+  /** 补零后的数字验证码 */
   code: string
   /** 当前周期剩余秒数 */
   remaining: number

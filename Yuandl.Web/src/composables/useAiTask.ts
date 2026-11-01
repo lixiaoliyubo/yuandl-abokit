@@ -1,6 +1,5 @@
 /**
  * AI 工具任务的发起 / 订阅 / 取消（方案 §5.2）。
- * ---------------------------------------------------------------------------
  * 5 个 AI 页面共用这一份状态机，页面只负责"输入面板 + 结果渲染"：
  *
  *   idle ──run()──▶ running ──ai.done──▶ idle（raw / elapsed 已落地）
@@ -68,7 +67,7 @@ function isChatPlatform(value: string): value is ChatPlatform {
   return (CHAT_PLATFORMS as readonly string[]).includes(value)
 }
 
-/* ---- 跨页面共享的平台 / 模型选择 ---- */
+/* 跨页面共享的平台 / 模型选择 */
 
 const platform = ref<ChatPlatform>(
   isChatPlatform(readStored(PLATFORM_KEY)) ? (readStored(PLATFORM_KEY) as ChatPlatform) : DEFAULT_CHAT_PLATFORM,

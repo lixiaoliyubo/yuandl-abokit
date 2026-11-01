@@ -47,6 +47,7 @@ export type HtmlIssueKind =
 
 /** 一条校验问题（文案归页面词条）。 */
 export interface HtmlIssue {
+  /** 问题种类：未闭合 / 多余闭合 / 交叉错配 / 属性未加引号 / script 转义 / 非法标签名 */
   kind: HtmlIssueKind;
   /** 源码中的 1-based 行号。 */
   line: number;
@@ -58,6 +59,7 @@ export interface HtmlIssue {
 
 /** 单个 token。 */
 interface HtmlToken {
+  /** token 种类：声明 / 注释 / 开标签 / 闭标签 / 文本片段 */
   kind: "doctype" | "comment" | "open" | "close" | "text";
   /** 原样片段（输出美化结果时文本要重排，其余按原样保留）。 */
   raw: string;
@@ -345,7 +347,7 @@ export function formatHtml(source: string, options: HtmlFormatOptions): string {
   return renderPretty(kept, options);
 }
 
-/* ---------------- 美化渲染 ---------------- */
+/* 美化渲染 */
 
 function renderPretty(tokens: HtmlToken[], options: HtmlFormatOptions): string {
   const unit = options.indent === "tab" ? "\t" : options.indent === "four" ? "    " : "  ";
@@ -511,7 +513,7 @@ function collapseWhitespace(text: string, keepBlankLines: boolean): string {
   return keepBlankLines && /\n\s*\n/.test(text) ? "" : "";
 }
 
-/* ---------------- 压缩渲染 ---------------- */
+/* 压缩渲染 */
 
 function renderMinified(tokens: HtmlToken[]): string {
   let out = "";
@@ -550,7 +552,7 @@ function renderMinified(tokens: HtmlToken[]): string {
   return out;
 }
 
-/* ---------------- 小工具 ---------------- */
+/* 小工具 */
 
 /** 偏移 → 1-based 行号。 */
 function lineAt(source: string, offset: number): number {

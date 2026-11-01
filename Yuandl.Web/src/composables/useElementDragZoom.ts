@@ -1,6 +1,5 @@
 /**
  * 预览图的「拖拽 + 滚轮缩放」。
- * ----------------------------------------------------------------------------
  * 做成组合式函数：每次调用 `useElementDragZoom()` 得到一份独立状态，
  * 多个预览图各自绑定自己的事件与变换状态，互不干扰。
  *
@@ -46,9 +45,13 @@ export interface ElementDragZoom {
    * 这个坑由 `tools/verify-qrcode.mjs` 的 pointerdown 探针抓到。
    */
   handlers: {
+    /** 滚轮缩放：以指针位置为锚点，按刻度累加/衰减 `scale` */
     wheel: (event: WheelEvent) => void
+    /** 按下左键开始拖拽（记录起点与当前平移量） */
     pointerdown: (event: PointerEvent) => void
+    /** 拖拽中按位移量更新 `translateX/Y`，并夹在容器边界内 */
     pointermove: (event: PointerEvent) => void
+    /** 松开按键结束拖拽，释放指针捕获 */
     pointerup: (event: PointerEvent) => void
     /**
      * 指针被系统取消（手势 / 失焦 / 触控被打断）时收尾。

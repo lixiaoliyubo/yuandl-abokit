@@ -1,3 +1,10 @@
+<!--
+  工具：端口扫描（菜单：网络与调试）
+  路由：/debugging/port-scan
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.portManager、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -10,7 +17,6 @@ defineOptions({ name: "debugging-port-scan" });
 
 /**
  * 端口扫描（TCP Connect 探测）
- * ----------------------------------------------------------------------------
  * 与「端口管理」页的分工：
  *   · 端口管理 = 看**本机**哪些端口被这个进程占着，并可以杀进程；
  *   · 端口扫描 = 探**目标主机**哪些端口有服务在听，用来排查防火墙、验证部署。
@@ -43,15 +49,16 @@ async function copyWithToast(text: string, label?: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 扫描参数                                                                     */
-/* -------------------------------------------------------------------------- */
 
 interface RangePreset {
   /** 词条 key（名称与说明分开存，页面用 `t()` 取值） */
   labelKey: string;
+  /** 预设说明词条 key（下拉项的副标题） */
   hintKey: string;
+  /** 起始端口（含），1–65535 */
   start: number;
+  /** 结束端口（含），不得小于 `start` */
   end: number;
 }
 
@@ -281,9 +288,7 @@ usePageTask({
   stop: () => stopScan(true),
 });
 
-/* -------------------------------------------------------------------------- */
 /* 结果处理                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /** 常见端口 → 词条键后缀（宿主只回端口号，服务名文案全在前端）。 */
 const PORT_SERVICES: Record<number, string> = {
@@ -350,9 +355,7 @@ function portTone(hit: PortScanHitDto): "success" | "info" | "warning" {
   return "info";
 }
 
-/* -------------------------------------------------------------------------- */
 /* 进程信息与操作（仅本机目标有进程画像；复用端口管理页的桥接能力）             */
-/* -------------------------------------------------------------------------- */
 
 /** 目标是否本机 —— 只有本机目标的命中才带进程画像 */
 const isLocalTarget = computed(() => progress.value?.isLocalTarget === true);

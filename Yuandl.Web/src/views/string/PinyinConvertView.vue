@@ -1,3 +1,9 @@
+<!--
+  工具：拼音/简繁转换（菜单：字符串与文本）
+  路由：/string/pinyin
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -15,7 +21,7 @@ const { t } = useI18n()
 
 const text = ref(t('pages.pinyinConvert.sampleText'))
 
-/* ---------- 拼音 ---------- */
+/* 拼音 */
 const toneType = ref<'symbol' | 'num' | 'none'>('symbol')
 const v = ref(true)
 const sep = ref(' ')
@@ -50,7 +56,7 @@ const perLine = computed(() =>
     .map((p) => ({ hanzi: '', py: p })),
 )
 
-/* ---------- 简繁 ---------- */
+/* 简繁 */
 const convKey = ref('s2t')
 /**
  * 转换方向。

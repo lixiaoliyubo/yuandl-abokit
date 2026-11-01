@@ -1,6 +1,5 @@
 /**
  * 代码块卡片（One Dark 外观）+ 复制能力
- * ----------------------------------------------------------------------------
  * 视觉规范与官网 portal（E:\源动力官网\Yuandl.Web packages/shared-utils/code-block.ts
  * + apps/portal-web/src/styles/markdown.scss）同源：固定深色 macOS 窗口卡 ——
  * 三色圆点 + 语言标签 + 「复制」按钮。
@@ -129,9 +128,7 @@ const COPY_INSTALL_FLAG = '__yuandlMdCodeCopyInstalled'
 /** 「已复制」反馈时长（毫秒） */
 const COPY_FEEDBACK_MS = 1600
 
-// ---------------------------------------------------------------------------
 // 预览代码块高亮（自管，绕开 Vditor hljs 管线的两个坑）
-// ---------------------------------------------------------------------------
 // 坑 1：Vditor 4.0.0 构造时直入 sv 模式，首帧渲染可能不加载 hljs 脚本
 //       （wysiwyg→sv 直切实测复现：预览代码块一直是纯文本）。
 // 坑 2：其 tokenize 循环用 `className.replace("language-", "")` 取语言，代码块
@@ -144,7 +141,9 @@ const COPY_FEEDBACK_MS = 1600
 
 /** hljs 全局对象（Vditor / 本模块注入脚本后挂在 window 上）。 */
 interface HljsGlobal {
+  /** 查询是否内置该语言定义；返回假值即降级到 `plaintext` */
   getLanguage: (lang: string) => unknown
+  /** 对源码做 token 化，返回带 `<span class="hljs-*">` 的 HTML 片段 */
   highlight: (code: string, option: { language: string; ignoreIllegals?: boolean }) => { value: string }
 }
 

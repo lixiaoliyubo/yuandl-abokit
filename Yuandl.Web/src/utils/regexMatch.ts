@@ -1,6 +1,5 @@
 /**
  * 正则匹配 —— 语法树解析、代码生成、匹配/替换
- * ----------------------------------------------------------------------------
  * - 语法树解析器 `parseRegexPattern` 由 oracle 基准（`tools/oracle-regex-match`）逐字节比对验证。
  * - 代码生成 `generateCode` 产出 8 种语言的示例代码。
  * - 常用正则 `COMMON_PATTERNS` 共 18 条。
@@ -14,14 +13,19 @@
  */
 
 export interface RegexTreeNode {
+  /** 该节点对应的正则片段原文（含量词，如 `abc*`） */
   Text: string
   /** 稳定的语义 id（与语言无关）—— 显示文案由调用方翻译 */
   Kind: RegexTreeKind
   /** 译文插值参数（如命名捕获组的组名） */
   Params?: Record<string, string>
+  /** 片段在原始 pattern 中的起始偏移（含，0 起） */
   StartIndex: number
+  /** 片段在原始 pattern 中的结束偏移（不含） */
   EndIndex: number
+  /** 树上是否默认展开该节点（大节点默认折叠，避免一次渲染过多子节点） */
   IsExpanded: boolean
+  /** 子节点（解析树的下一层，按出现顺序） */
   Children: RegexTreeNode[]
 }
 
@@ -62,9 +66,7 @@ function node(kind: RegexTreeKind, text = '', startIndex = 0, endIndex = 0, isEx
   return { Text: text, Kind: kind, StartIndex: startIndex, EndIndex: endIndex, IsExpanded: isExpanded, Children: [] }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 语法树解析                                                                  */
-/* -------------------------------------------------------------------------- */
 
 const QUANT_RE = /^((\{\d+,\d+\})|(\{\d+,\})|(\{\d+\})|([+?*]*))/
 const NAMED_GROUP_RE = /^\?(<([A-Za-z0-9-_]+)>)/
@@ -310,9 +312,7 @@ function parseInto(root: RegexTreeNode, pattern: string, index: number): void {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 代码生成                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** 去掉文本末尾换行（沿用历史 -4/-2 的截断口径） */
 function toStringRN(obj: string): string {
@@ -346,10 +346,9 @@ export function generateCode(pattern: string, text: string, lang: string): strin
   return templates[lang] ?? ''
 }
 
-/* -------------------------------------------------------------------------- */
 /* 常用正则（18 条）                                                           */
-/* -------------------------------------------------------------------------- */
 
+/** 常用正则预设：`label` 是列表里直接展示的中文名称，`pattern` 是可直接编译的正则源码 */
 export const COMMON_PATTERNS: { label: string; pattern: string }[] = [
   { label: '匹配中文字符', pattern: String.raw`[\u4e00-\u9fa5]` },
   { label: '匹配双字节字符 (包括汉字在内)', pattern: String.raw`[^\x00-\xff]` },
@@ -371,13 +370,14 @@ export const COMMON_PATTERNS: { label: string; pattern: string }[] = [
   { label: '匹配负浮点数', pattern: String.raw`^-[1-9]\d*.\d*|-0.\d*[1-9]\d*$` },
 ]
 
-/* -------------------------------------------------------------------------- */
 /* 匹配 / 替换（.NET Regex → JS RegExp，选项映射）                              */
-/* -------------------------------------------------------------------------- */
 
 export interface RegexOptions {
+  /** 忽略大小写，对应 .NET `IgnoreCase` → JS 的 `i` */
   ignoreCase: boolean
+  /** 单行模式：`.` 可跨行匹配，对应 .NET `Singleline` → JS 的 `s` */
   singleline: boolean
+  /** 多行模式：`^` / `$` 匹配每行首尾，对应 .NET `Multiline` → JS 的 `m` */
   multiline: boolean
 }
 
@@ -395,12 +395,16 @@ export function buildRegexFlags(options: RegexOptions): string {
 }
 
 export interface MatchGroup {
+  /** 该组在整个匹配文本中的起始偏移（沿用整体匹配起点，非组自身的偏移） */
   index: number
+  /** 该组捕获到的文本长度（未参与匹配时为 0） */
   length: number
+  /** 该组捕获到的文本内容（未参与匹配时为空串） */
   value: string
 }
 
 export interface MatchResult {
+  /** 单次匹配的全部捕获组，`groups[0]` 是整体匹配 */
   groups: MatchGroup[]
 }
 

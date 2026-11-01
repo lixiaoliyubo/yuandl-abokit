@@ -1,3 +1,10 @@
+<!--
+  工具：远程桌面（菜单：网络与调试）
+  路由：/management/remote-desktop
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.des、hostApi.data、hostApi.native、hostApi.file、@/api/bridge、@/api/appData
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -13,7 +20,6 @@ defineOptions({ name: "management-remote-desktop" });
 
 /**
  * 远程桌面连接
- * ----------------------------------------------------------------------------
  * 核心是分组 + 连接 CRUD + 搜索 + 导入/导出 JSON + mstsc 连接（cmdkey 保存凭据）。
  *
  * 🔴 持久化（README §6.47 D2 决策）：落**远程库** `RdpConnection_Info`（4 行真实配置）
@@ -122,7 +128,7 @@ const filteredConnections = computed(() => {
   return list
 })
 
-/* -------------------- 连接 CRUD -------------------- */
+/* 连接 CRUD */
 
 function openAdd(): void {
   editingId.value = null
@@ -289,7 +295,7 @@ function onRowCommand(command: string, row: RdpConnectionDto): void {
   }
 }
 
-/* -------------------- 分组 -------------------- */
+/* 分组 */
 
 function openAddGroup(): void {
   groupDialogTitle.value = t('pages.remoteDesktop.addGroup')
@@ -377,7 +383,7 @@ async function moveGroup(index: number, delta: number): Promise<void> {
   }
 }
 
-/* -------------------- 导入 / 导出 -------------------- */
+/* 导入 / 导出 */
 
 /**
  * 导出当前筛选出的连接为 JSON。

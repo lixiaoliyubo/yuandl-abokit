@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Icons/FileIconExtractor.cs
+// 【前端入口】经宿主桥接 NativeBridge、NativeBridge.Icons 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections.Concurrent;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -70,6 +72,7 @@ internal static class FileIconExtractor
     /// <summary>
     /// 最后的兜底：浅底 + 描边的空方格，与前端 CSS 占位块同一套观感。
     /// </summary>
+    /// <returns>32×32 PNG 的 data URI；编码失败时返回空字符串。</returns>
     private static string DrawPlaceholderDataUri()
     {
         const int size = 32;
@@ -84,12 +87,17 @@ internal static class FileIconExtractor
         return EncodePng(bitmap) ?? string.Empty;
     }
 
+    /// <summary>
+    /// 规范化路径 → 图标 data URI 的进程级缓存（键比较不区分大小写，失败结果同样缓存）。
+    /// </summary>
     private static readonly ConcurrentDictionary<string, string> Cache =
         new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// 把注册表 / 进程给出的"图标来源串"规范成磁盘路径。
     /// </summary>
+    /// <param name="source">原始图标来源串，可为 <c>null</c>。</param>
+    /// <returns>去掉引号 / 索引后缀并展开环境变量后的路径；输入为空时返回空字符串。</returns>
     /// <remarks>
     /// 处理的三种脏写法（都来自 <c>DisplayIcon</c> / <c>ProductIcon</c>）：
     /// 带引号 <c>"C:\Program Files\A\a.exe",0</c>、裸索引 <c>C:\…\a.exe,0</c>、
@@ -143,6 +151,8 @@ internal static class FileIconExtractor
     /// <summary>
     /// 取图标的 data URI；任何失败都回退到 <see cref="DefaultDataUri"/>（不抛异常）。
     /// </summary>
+    /// <param name="source">图标来源串（文件、目录或带索引的 <c>DisplayIcon</c> 值）。</param>
+    /// <returns><c>data:image/*;base64,…</c> 字符串；无法解析或提取失败时返回兜底图。</returns>
     internal static string ToDataUri(string? source)
     {
         string path = Resolve(source);
@@ -162,6 +172,8 @@ internal static class FileIconExtractor
     /// + PNG 编码，单线程约 3–6ms；进程页一次要 ~150 个，串行就是几百毫秒的空等。
     /// 并行度取 6 —— 再高收益递减，而每个并行任务都在做 GDI+ 分配。
     /// </remarks>
+    /// <param name="normalizedPaths">已规范化的路径集合，空串会被忽略。</param>
+    /// <param name="maxDegreeOfParallelism">并行度，默认 6。</param>
     internal static void Prefetch(IEnumerable<string> normalizedPaths, int maxDegreeOfParallelism = 6)
     {
         List<string> todo = normalizedPaths
@@ -179,6 +191,11 @@ internal static class FileIconExtractor
             path => Cache.GetOrAdd(path, static p => Extract(p)));
     }
 
+    /// <summary>
+    /// 按扩展名分派提取图标；任何异常都兜底，不向外抛。
+    /// </summary>
+    /// <param name="path">已规范化的文件或目录绝对路径。</param>
+    /// <returns>图标 data URI；文件不存在或提取失败时返回 <see cref="DefaultDataUri"/>。</returns>
     private static string Extract(string path)
     {
         try
@@ -219,6 +236,8 @@ internal static class FileIconExtractor
     /// <summary>
     /// 三级提取：关联图标 → 嵌入图标 → shell 关联图标。
     /// </summary>
+    /// <param name="path">可执行文件绝对路径。</param>
+    /// <returns>提取到的位图，由调用方释放；三级全部失败返回 <c>null</c>。</returns>
     private static Bitmap? ExtractBitmap(string path)
     {
         // 一级：ExtractAssociatedIcon —— 拿的是 shell 认可的主图标
@@ -265,6 +284,11 @@ internal static class FileIconExtractor
         return FromShell(path);
     }
 
+    /// <summary>
+    /// 走 shell 文件关联取大图标（覆盖 .lnk / 目录 / 无扩展名）。
+    /// </summary>
+    /// <param name="path">文件或目录绝对路径。</param>
+    /// <returns>位图，由调用方释放；shell 未返回图标时返回 <c>null</c>。</returns>
     private static Bitmap? FromShell(string path)
     {
         var info = new NativeMethods.SHFILEINFO();
@@ -287,6 +311,9 @@ internal static class FileIconExtractor
     /// 🔴 <c>Icon.FromHandle</c> <b>不接管所有权</b>：包装对象被 Dispose 也不会销毁 HICON。
     /// 所以这里必须显式 <c>DestroyIcon</c>，且必须在 <c>ToBitmap()</c> 之后 —— 否则取到空位图。
     /// </remarks>
+    /// <param name="hIcon">图标句柄。</param>
+    /// <param name="ownsHandle">为 <c>true</c> 时在复制像素后销毁句柄。</param>
+    /// <returns>复制出的位图，由调用方释放；句柄为空或转换失败返回 <c>null</c>。</returns>
     private static Bitmap? FromHIcon(IntPtr hIcon, bool ownsHandle)
     {
         if (hIcon == IntPtr.Zero)
@@ -317,9 +344,11 @@ internal static class FileIconExtractor
     /// </summary>
     /// <remarks>
     /// 🔴 故意返回可空而不是"失败时给 <see cref="DefaultDataUri"/>"：
-    /// <see cref="DefaultDataUri"/> 自己也走这条编码（见 <see cref="LoadDefaultDataUri"/>），
+    /// <see cref="DefaultDataUri"/> 自己也走这条编码（见 <c>LoadDefaultDataUri</c>），
     /// 在这里引用它会形成静态初始化递归。
     /// </remarks>
+    /// <param name="bitmap">待编码的位图。</param>
+    /// <returns>PNG 的 data URI；编码失败或超过 <see cref="MaxIconBytes"/> 时返回 <c>null</c>。</returns>
     private static string? EncodePng(Bitmap bitmap)
     {
         try
@@ -341,6 +370,11 @@ internal static class FileIconExtractor
         }
     }
 
+    /// <summary>
+    /// 按扩展名给出图片的 MIME 类型。
+    /// </summary>
+    /// <param name="extension">带点的小写扩展名，如 <c>.png</c>。</param>
+    /// <returns>对应 MIME 类型；未知扩展名按 <c>image/png</c> 处理。</returns>
     private static string MimeOf(string extension) => extension switch
     {
         ".jpg" or ".jpeg" => "image/jpeg",

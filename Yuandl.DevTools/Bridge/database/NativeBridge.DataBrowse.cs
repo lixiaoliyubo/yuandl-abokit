@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/database/NativeBridge.DataBrowse.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Services.DataBrowse;
 using Yuandl.Entity.Models.DatabaseSync;
 using SqlSugar;
@@ -30,17 +33,16 @@ public sealed partial class NativeBridge
     /// </summary>
     private static readonly Dictionary<string, DatabaseConnectionConfig> DbBrowseSessions = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// 保护 <see cref="DbBrowseSessions"/> 的锁（连接登记 / 取用 / 注销都在锁内完成）。
+    /// </summary>
     private static readonly object DbBrowseGate = new();
 
     /// <summary>
     /// 登记一条连接并立即测试连通性。
     /// </summary>
-    /// <param name="connectionString">
-    /// 完整连接串（服务端自动识别类型）
-    /// </param>
-    /// <returns>
-    /// sessionId + 类型 + 服务端版本
-    /// </returns>
+    /// <param name="connectionString">完整连接串（服务端自动识别类型）</param>
+    /// <returns>sessionId + 类型 + 服务端版本</returns>
     public Task<string> DbBrowseConnect(string connectionString)
     {
         return Task.Run(() =>
@@ -75,6 +77,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 释放一条连接登记。
     /// </summary>
+    /// <param name="sessionId">连接会话标识。</param>
+    /// <returns>固定返回 <c>{ ok: true }</c>（会话本就不存在也算释放成功）。</returns>
     public Task<string> DbBrowseDisconnect(string sessionId)
     {
         lock (DbBrowseGate)
@@ -87,6 +91,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 列出全部表与视图。
     /// </summary>
+    /// <param name="sessionId">连接会话标识。</param>
+    /// <returns>返回 <c>{ tables }</c>；会话失效回 <c>NoSession</c>，查询失败回 <c>QueryFailed</c>。</returns>
     public Task<string> DbBrowseTables(string sessionId)
     {
         return Task.Run(() =>
@@ -113,6 +119,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 列出某表的字段。
     /// </summary>
+    /// <param name="sessionId">连接会话标识。</param>
+    /// <param name="table">表名或视图名（原样拼进元数据查询）。</param>
+    /// <returns>返回 <c>{ table, columns }</c>；会话失效回 <c>NoSession</c>，查询失败回 <c>QueryFailed</c>。</returns>
     public Task<string> DbBrowseColumns(string sessionId, string table)
     {
         return Task.Run(() =>
@@ -139,20 +148,11 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 执行 SQL。桥接层只做转发 + 闸门，SQL 本体由服务校验。
     /// </summary>
-    /// <param name="sessionId">
-    /// 连接会话
-    /// </param>
-    /// <param name="sql">
-    /// 待执行 SQL
-    /// </param>
-    /// <param name="maxRows">
-    /// 查询语句的最大返回行数
-    /// </param>
-    /// <param name="allowWrite">
-    /// 是否读写模式。由前端「读写模式」开关显式打开（带二次确认弹窗）。
-    /// <c>"1"</c>/<c>"true"</c> 为开，其余为只读。即使开启，<c>DROP</c>/<c>TRUNCATE</c>/
-    /// <c>GRANT</c> 等毁灭级语句仍被服务层无条件拒绝。
-    /// </param>
+    /// <param name="sessionId">连接会话</param>
+    /// <param name="sql">待执行 SQL</param>
+    /// <param name="maxRows">查询语句的最大返回行数</param>
+    /// <param name="allowWrite">是否读写模式。由前端「读写模式」开关显式打开（带二次确认弹窗）。<c>"1"</c>/<c>"true"</c> 为开，其余为只读。即使开启，<c>DROP</c>/<c>TRUNCATE</c>/ <c>GRANT</c> 等毁灭级语句仍被服务层无条件拒绝。</param>
+    /// <returns>查询结果（列名 + 行数据 + 耗时等）；会话失效回 <c>NoSession</c>，被只读闸门拦下或执行出错回 <c>QueryFailed</c>。</returns>
     public Task<string> DbBrowseQuery(string sessionId, string sql, string maxRows, string allowWrite)
     {
         return Task.Run(() =>
@@ -193,6 +193,11 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 浏览某表前 N 行（拼方言分页 SQL，避免 SELECT * 拖全表）。
     /// </summary>
+    /// <param name="sessionId">连接会话标识。</param>
+    /// <param name="table">表名或视图名。</param>
+    /// <param name="skip">跳过的行数（非整数或负数按 0 处理）。</param>
+    /// <param name="take">最多返回的行数（非整数按 200 处理）。</param>
+    /// <returns>返回 <c>{ sql, result }</c>（附带实际执行的 SQL 便于排查）；会话失效回 <c>NoSession</c>，查询失败回 <c>QueryFailed</c>。</returns>
     public Task<string> DbBrowsePreview(string sessionId, string table, string skip, string take)
     {
         return Task.Run(() =>
@@ -222,6 +227,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取会话配置；不存在时给统一错误文案。
     /// </summary>
+    /// <param name="sessionId">连接会话标识；<c>null</c> 视作空串。</param>
+    /// <param name="cfg">命中时输出连接配置，未命中为 <c>null</c>。</param>
+    /// <param name="error">未命中时的诊断信息（英文，供 <c>detail</c> 字段使用）；命中为 <c>null</c>。</param>
+    /// <returns>会话存在返回 <c>true</c>。</returns>
     private static bool TryGetDbSession(string sessionId, out DatabaseConnectionConfig? cfg, out string? error)
     {
         lock (DbBrowseGate)
@@ -237,6 +246,11 @@ public sealed partial class NativeBridge
         return false;
     }
 
+    /// <summary>
+    /// 读取数据库服务端版本号（执行 <c>SELECT VERSION()</c>）。
+    /// </summary>
+    /// <param name="db">已创建的客户端连接。</param>
+    /// <returns>版本字符串；非 MySQL 系方言或查询失败时为空串。</returns>
     private static string SafeVersion(ISqlSugarClient db)
     {
         try
@@ -249,6 +263,11 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 统计库中表数量。
+    /// </summary>
+    /// <param name="db">已创建的客户端连接。</param>
+    /// <returns>表数量；读取失败时返回 <c>-1</c>。</returns>
     private static int SafeTableCount(ISqlSugarClient db)
     {
         try

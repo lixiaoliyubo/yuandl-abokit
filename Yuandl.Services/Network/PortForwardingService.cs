@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/PortForwardingService.cs
+// 【前端入口】经宿主桥接 NativeBridge.PortProxy、NativeBridge.Duplicate 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
@@ -8,18 +10,10 @@ namespace Yuandl.Services.Network;
 /// <summary>
 /// 一条端口转发日志（🔴 界面文案由前端按词条键渲染，宿主只给键与参数）。
 /// </summary>
-/// <param name="Id">
-/// 规则主键。
-/// </param>
-/// <param name="MessageKey">
-/// 词条键（完整路径，如 <c>pages.portProxy.log.listening</c>）。
-/// </param>
-/// <param name="MessageParams">
-/// 词条占位符参数。
-/// </param>
-/// <param name="Detail">
-/// 原始诊断文本（异常原文等数据，不直接上屏）。
-/// </param>
+/// <param name="Id">规则主键。</param>
+/// <param name="MessageKey">词条键（完整路径，如 <c>pages.portProxy.log.listening</c>）。</param>
+/// <param name="MessageParams">词条占位符参数。</param>
+/// <param name="Detail">原始诊断文本（异常原文等数据，不直接上屏）。</param>
 internal sealed record PortForwardLogEntry(
     int Id,
     string? MessageKey = null,
@@ -61,6 +55,9 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 单个转发器：监听器 + 取消令牌。
     /// </summary>
+    /// <param name="Listener">本条转发使用的监听器，接受客户端后桥接两端流量。</param>
+    /// <param name="Cancellation">停止该条转发时触发的取消令牌。</param>
+    /// <returns>登记进转发表、按端口 Id 索引的单条转发记录。</returns>
     private readonly record struct Forwarder(TcpListener Listener, CancellationTokenSource Cancellation);
 
     private readonly ConcurrentDictionary<int, Forwarder> _forwarders = new();
@@ -76,9 +73,8 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 端口号是否合法（1-65535）。
     /// </summary>
-    /// <param name="port">
-    /// 端口号。
-    /// </param>
+    /// <param name="port">端口号。</param>
+    /// <returns>在 1-65535 之间为 <c>true</c>。</returns>
     public static bool ValidatePort(int port) => port is >= 1 and <= 65535;
 
     /// <summary>
@@ -87,9 +83,8 @@ internal sealed class PortForwardingService : IDisposable
     /// <remarks>
     /// 试着用 <c>IPAddress.Any</c> 绑一下，能绑上就说明没人占。
     /// </remarks>
-    /// <param name="port">
-    /// 端口号。
-    /// </param>
+    /// <param name="port">端口号。</param>
+    /// <returns><c>true</c> 表示已被占用（绑定抛 <see cref="SocketException"/>）。</returns>
     public static bool IsPortInUse(int port)
     {
         try
@@ -108,34 +103,24 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 当前正在转发的规则 ID 集合（页面挂载时对齐状态用）。
     /// </summary>
+    /// <returns>规则 ID 升序列表；无转发时为空列表。</returns>
     public List<int> GetRunningIds() => _forwarders.Keys.OrderBy(id => id).ToList();
 
     /// <summary>
     /// 指定规则是否正在转发。
     /// </summary>
-    /// <param name="id">
-    /// 规则 ID。
-    /// </param>
+    /// <param name="id">规则 ID。</param>
+    /// <returns><c>true</c> 表示该规则已登记且在监听。</returns>
     public bool IsRunning(int id) => _forwarders.ContainsKey(id);
 
     /// <summary>
     /// 启动一条转发规则。
     /// </summary>
-    /// <param name="id">
-    /// 规则 ID（用于日志与停止）。
-    /// </param>
-    /// <param name="localPort">
-    /// 本地监听端口。
-    /// </param>
-    /// <param name="remoteHost">
-    /// 远程主机。
-    /// </param>
-    /// <param name="remotePort">
-    /// 远程端口。
-    /// </param>
-    /// <returns>
-    /// 是否已开始监听。
-    /// </returns>
+    /// <param name="id">规则 ID（用于日志与停止）。</param>
+    /// <param name="localPort">本地监听端口。</param>
+    /// <param name="remoteHost">远程主机。</param>
+    /// <param name="remotePort">远程端口。</param>
+    /// <returns>是否已开始监听。</returns>
     public bool StartForwarding(int id, string localPort, string remoteHost, string remotePort)
     {
         if (!int.TryParse(localPort, out int localPortNumber) || !int.TryParse(remotePort, out int remotePortNumber))
@@ -176,9 +161,7 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 停止一条转发规则。
     /// </summary>
-    /// <param name="id">
-    /// 规则 ID。
-    /// </param>
+    /// <param name="id">规则 ID。</param>
     public void StopForwarding(int id)
     {
         if (!_forwarders.TryRemove(id, out Forwarder forwarder))
@@ -218,13 +201,16 @@ internal sealed class PortForwardingService : IDisposable
     /// </summary>
     public void Dispose() => StopAll();
 
-    // ---------------------------------------------------------------------
     // 内部：接受连接与双向搬运
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 接受连接的主循环。
     /// </summary>
+    /// <param name="id">规则 ID（用于日志）。</param>
+    /// <param name="listener">已启动的本地监听器。</param>
+    /// <param name="token">停止令牌；取消时正常退出。</param>
+    /// <param name="remoteHost">远程主机。</param>
+    /// <param name="remotePort">远程端口。</param>
     private async Task AcceptLoopAsync(int id, TcpListener listener, CancellationToken token, string remoteHost, int remotePort)
     {
         while (!token.IsCancellationRequested)
@@ -266,6 +252,10 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 处理一对已建立的连接。
     /// </summary>
+    /// <param name="clientSocket">本地接入的连接。</param>
+    /// <param name="forwardSocket">到远程主机的连接。</param>
+    /// <param name="id">规则 ID（用于日志）。</param>
+    /// <param name="token">停止令牌。</param>
     private async Task HandleClientConnectionAsync(TcpClient clientSocket, TcpClient forwardSocket, int id, CancellationToken token)
     {
         try
@@ -292,6 +282,11 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 单向搬运循环（8 KB 缓冲）。
     /// </summary>
+    /// <param name="source">数据来源流。</param>
+    /// <param name="destination">数据目标流。</param>
+    /// <param name="direction">方向标识（<c>clientToServer</c> / <c>serverToClient</c>，用于日志词条）。</param>
+    /// <param name="id">规则 ID（用于日志）。</param>
+    /// <param name="token">停止令牌。</param>
     private async Task ForwardDataAsync(NetworkStream source, NetworkStream destination, string direction, int id, CancellationToken token)
     {
         byte[] buffer = new byte[8192];
@@ -348,6 +343,7 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 套接字参数配置。
     /// </summary>
+    /// <param name="client">要配置的连接（NoDelay/KeepAlive/ReuseAddress 与 60 秒收发超时）。</param>
     private static void ConfigureSocket(TcpClient client)
     {
         client.NoDelay = true;
@@ -360,6 +356,8 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 派发一条日志（订阅方负责编组）。
     /// </summary>
+    /// <param name="id">规则 ID，会写入条目的 <c>Id</c>。</param>
+    /// <param name="entry">日志条目（词条键/参数或原始文本）。</param>
     private void Log(int id, PortForwardLogEntry entry)
     {
         try
@@ -375,6 +373,9 @@ internal sealed class PortForwardingService : IDisposable
     /// <summary>
     /// 派发一条**模板**日志（词条键 + 参数）。
     /// </summary>
+    /// <param name="id">规则 ID。</param>
+    /// <param name="messageKey">前端词条键，如 <c>pages.portProxy.log.listening</c>。</param>
+    /// <param name="parameters">词条占位符参数，值会调用 <c>ToString()</c>，<c>null</c> 转为空串。</param>
     private void LogKey(int id, string messageKey, params (string Key, object? Value)[] parameters)
     {
         var messageParams = new Dictionary<string, string>(parameters.Length);

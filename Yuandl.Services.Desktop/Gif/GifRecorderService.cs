@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Gif/GifRecorderService.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -9,18 +11,10 @@ namespace Yuandl.Services.Desktop.Gif;
 /// <summary>
 /// 一次录制会话的参数。
 /// </summary>
-/// <param name="Region">
-/// 录制区域（**物理**像素，虚拟桌面坐标系）。
-/// </param>
-/// <param name="Fps">
-/// 目标帧率（1–60，超出会被夹紧）。
-/// </param>
-/// <param name="IncludeCursor">
-/// 是否把鼠标指针画进每一帧。
-/// </param>
-/// <param name="OutputPath">
-/// 成品 GIF 的绝对路径。
-/// </param>
+/// <param name="Region">录制区域（**物理**像素，虚拟桌面坐标系）。</param>
+/// <param name="Fps">目标帧率（1–60，超出会被夹紧）。</param>
+/// <param name="IncludeCursor">是否把鼠标指针画进每一帧。</param>
+/// <param name="OutputPath">成品 GIF 的绝对路径。</param>
 internal readonly record struct GifRecorderOptions(Rect Region, int Fps, bool IncludeCursor, string OutputPath);
 
 /// <summary>
@@ -128,6 +122,8 @@ internal sealed class GifRecorderService
     /// <summary>
     /// 开始录制。返回的 <see cref="Task{TResult}"/> 在会话收尾（完成 / 取消 / 异常）后完成。
     /// </summary>
+    /// <param name="options">本次录制的参数（选区、帧率、输出路径等）。</param>
+    /// <returns>会话收尾后完成的 <see cref="GifRecorderResult"/>，含成帧数、输出文件与失败原因。</returns>
     /// <exception cref="InvalidOperationException">已有会话在跑。</exception>
     public Task<GifRecorderResult> StartAsync(GifRecorderOptions options)
     {
@@ -202,6 +198,7 @@ internal sealed class GifRecorderService
     /// <summary>
     /// 切换暂停/继续，返回切换后的新阶段。
     /// </summary>
+    /// <returns>切换后的阶段：本轮为暂停则返回 <see cref="GifRecorderPhase.Paused"/>，否则为 <see cref="GifRecorderPhase.Recording"/>。</returns>
     public GifRecorderPhase TogglePause()
     {
         if (Phase == GifRecorderPhase.Paused)
@@ -254,6 +251,7 @@ internal sealed class GifRecorderService
     /// <summary>
     /// 录制主循环（专用线程）。
     /// </summary>
+    /// <param name="options">本次录制的参数：输出路径、帧率、选区与是否含光标。</param>
     private void RunCore(GifRecorderOptions options)
     {
         string file = options.OutputPath;
@@ -372,6 +370,10 @@ internal sealed class GifRecorderService
             Error: error));
     }
 
+    /// <summary>
+    /// 尽力删除文件：文件不存在、被占用或无权限时静默跳过。
+    /// </summary>
+    /// <param name="path">要删除的文件绝对路径。</param>
     private static void TryDelete(string path)
     {
         try
@@ -394,6 +396,7 @@ internal sealed class GifRecorderService
     /// <c>Thread.Sleep</c> 的实际唤醒误差在 Windows 上可达 15.6ms，直接睡满
     /// 会把 20 fps（50ms 间隔）的节奏拖散 —— 所以留 16ms 给自旋。
     /// </remarks>
+    /// <param name="ms">目标间隔时长（毫秒）；小于 16 时只自旋不睡眠。</param>
     private static void Sleep(int ms)
     {
         Stopwatch sw = Stopwatch.StartNew();

@@ -1,3 +1,9 @@
+<!--
+  工具：Base64 加密/解密（菜单：编码与加密）
+  路由：/encoding/base64
+  前后端链路：@/api/web
+-->
+
 <script setup lang="ts">
 
 import type { DropLoadOptions } from '@/directives/dropLoad'
@@ -14,7 +20,6 @@ const { t } = useI18n()
 
 /**
  * Base64 加密 / 解密
- * ----------------------------------------------------------------------------
  *
  * 实现要点：
  * - 编码只是 `Convert.ToBase64String` + UTF-8 → Web 侧 `TextEncoder` + `btoa` 完全等价；
@@ -45,9 +50,7 @@ const imageDataUrl = computed(() => {
   return `data:${mime};base64,${raw}`
 })
 
-// ---------------------------------------------------------------------------
 // 编解码（UTF-8 安全）
-// ---------------------------------------------------------------------------
 // 直接 btoa(中文) 会抛 InvalidCharacterError —— 必须先经 TextEncoder 转字节，
 // 再逐字节转成二进制字符串。分块是为了避免超长文本触发参数数量上限。
 
@@ -111,9 +114,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-// ---------------------------------------------------------------------------
 // 命令
-// ---------------------------------------------------------------------------
 
 function doEncode(): void {
   if (!input.value) {

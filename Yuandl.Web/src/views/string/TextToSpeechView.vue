@@ -1,3 +1,10 @@
+<!--
+  工具：文本转语音（菜单：字符串与文本）
+  路由：/string/texttospeech
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.tts、hostApi.native、hostApi.file、@/api/messages、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { hostApi } from "@/api/host";
@@ -14,7 +21,6 @@ defineOptions({ name: "string-texttospeech" });
 
 /**
  * 文本转语音（Edge TTS 在线合成）
- * ----------------------------------------------------------------------------
  * 分工：合成（WebSocket + SSML）、音频播放（NAudio）、批量编排全在宿主
  * `Services/Speech/TextToSpeechSession`（音频设备与长任务都是进程级能力）；
  * 前端只做 性别→语言→人物 三级联动 + 发命令 + 收 `tts.state` 推送。
@@ -29,7 +35,7 @@ defineOptions({ name: "string-texttospeech" });
  *   离线可发声），并弹提示说明；「下载 / 批量」不降级（本机语音无法产出文件）。
  */
 
-/* ---- 数据 ---- */
+/* 数据 */
 const { t, locale } = useI18n();
 
 /** 示例文本：英文态给英文样例（否则朗读的是另一种语言） */
@@ -64,14 +70,14 @@ const progressText = computed(() =>
     : "",
 );
 
-/* ---- 本机语音兜底（仅「试听」；下载/批量不降级） ---- */
+/* 本机语音兜底（仅「试听」；下载/批量不降级） */
 const localSpeech = useLocalSpeech();
 const localSpeaking = ref(false);
 
 /** 播放按钮的「是否正在出声」：在线合成与本机兜底共用一个状态（用户不必知道走的是哪条路）。 */
 const playing = computed(() => state.value.playing || localSpeaking.value);
 
-/* ---- 三级联动（旧 Gender/Locale setter 的等价物） ---- */
+/* 三级联动（旧 Gender/Locale setter 的等价物） */
 /** 音色所在地的括号：中文用全角，英文用半角 */
 const countryParen = computed(() => (locale.value === "en-US" ? " (" : "（"));
 const countryParenEnd = computed(() => (locale.value === "en-US" ? ")" : "）"));
@@ -119,7 +125,7 @@ function onLocaleChange(): void {
   shortName.value = voiceOptions.value[0]?.value ?? "";
 }
 
-/* ---- 文件对话框过滤器（`|` 由页面拼，词条里不存竖线） ---- */
+/* 文件对话框过滤器（`|` 由页面拼，词条里不存竖线） */
 const openFileFilter = computed(() =>
   [
     t("pages.textToSpeech.pickFilterText"),
@@ -149,7 +155,7 @@ const saveAudioFilter = computed(() =>
 /** 🔴 标签列宽随语言变（英文标签更长） */
 const labelWidth = computed(() => (locale.value === "en-US" ? "96px" : "70px"));
 
-/* ---- 命令 ---- */
+/* 命令 */
 async function onPlay(): Promise<void> {
   if (playing.value) {
     // 在线与兜底共用同一个「停止」入口；用户按停止时两条路都打断（各自幂等）
@@ -307,7 +313,7 @@ function describeError(err: unknown): string {
   return formatHostError(err);
 }
 
-/* ---- 生命周期 ---- */
+/* 生命周期 */
 const disposers: Array<() => void> = [];
 
 const { pageLoading, markLoaded } = usePageLoading()

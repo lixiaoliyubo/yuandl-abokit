@@ -1,6 +1,5 @@
 /**
  * 速查数据：HTTP 状态码 / 常见 User-Agent / Content-Type
- * ----------------------------------------------------------------------------
  * 纯数据 + 纯函数，无副作用。放在 utils 而不是写死在视图里，
  * 是为了让「MIME 查询」页将来也能复用 CONTENT_TYPES（避免第三份表）。
  *
@@ -19,6 +18,7 @@
 
 /** HTTP 状态码条目 */
 export interface StatusCodeEntry {
+  /** 三位状态码数值，如 `404` */
   code: number
   /** 标准短语，如 `Not Found` */
   phrase: string
@@ -34,11 +34,13 @@ export interface StatusCodeEntry {
 
 /** 状态码分组 */
 export interface StatusCodeGroup {
+  /** 分组中文标题，如 `4xx 客户端错误`（含一句括号说明） */
   title: string
   /** 英文标题 */
   titleEn: string
   /** 分组主色（对应 Element Plus 的语义色名） */
   tone: 'success' | 'info' | 'warning' | 'danger' | 'primary'
+  /** 该分组下的状态码条目，按码值升序 */
   items: StatusCodeEntry[]
 }
 
@@ -117,10 +119,13 @@ export const STATUS_CODE_GROUPS: readonly StatusCodeGroup[] = [
 
 /** User-Agent 条目 */
 export interface UserAgentEntry {
+  /** 中文标签，如 `微信内置浏览器`；列表项的展示名 */
   label: string
   /** 英文标签（只有自造名如「微信内置浏览器」才需要） */
   labelEn: string
+  /** 完整 UA 字符串，可直接复制到请求头 `User-Agent` */
   ua: string
+  /** 中文说明：识别要点 / 适用场景 */
   note: string
   /** 英文说明 */
   noteEn: string
@@ -215,10 +220,13 @@ export const USER_AGENTS: readonly UserAgentEntry[] = [
 
 /** Content-Type 条目 */
 export interface ContentTypeEntry {
+  /** MIME 值本体，写进 `Content-Type` 头的那一段（不含 `; charset=`） */
   value: string
+  /** 中文用途：典型用在什么请求/响应上 */
   usage: string
   /** 英文用途 */
   usageEn: string
+  /** 中文说明：坑点 / 注意事项 */
   note: string
   /** 英文说明 */
   noteEn: string

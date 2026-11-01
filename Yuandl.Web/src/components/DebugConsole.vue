@@ -3,7 +3,6 @@ import type { DebugLogLevel } from '@/api/messages'
 
 /**
  * 调试控制台（Socket / MQTT 共用）
- * ----------------------------------------------------------------------------
  * 观感与行为：
  *   · 每行形如 `{HH:mm:ss} > {文本}`（时间戳由宿主给出）
  *   · 正文 `white-space: pre-wrap`（多行块保留换行）

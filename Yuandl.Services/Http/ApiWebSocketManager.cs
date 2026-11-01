@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Http/ApiWebSocketManager.cs
+// 【前端入口】经宿主桥接 NativeBridge.Http 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
@@ -73,7 +75,14 @@ internal sealed class ApiWebSocketState
 /// </remarks>
 internal sealed class ApiWebSocketManager
 {
+    /// <summary>
+    /// 会话表（键为会话 Id，线程安全）。
+    /// </summary>
     private readonly ConcurrentDictionary<string, Session> _sessions = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 事件回推通道（<c>apiclient.ws</c> 消息）。
+    /// </summary>
     private readonly IBridgeEventPublisher _eventHub;
 
     /// <summary>
@@ -84,26 +93,17 @@ internal sealed class ApiWebSocketManager
     /// 进程级资源，天然该共享；而会话是**某个窗口的页面**开的，多窗口下单例会
     /// 让两个窗口共用一份会话表。故由 <c>NativeBridge</c> 按窗口各持一份。
     /// </remarks>
-    /// <param name="eventHub">
-    /// 事件回推通道。
-    /// </param>
+    /// <param name="eventHub">事件回推通道。</param>
     internal ApiWebSocketManager(IBridgeEventPublisher eventHub) => _eventHub = eventHub;
 
     /// <summary>
     /// 打开一个会话；立即返回，接通与否看 <c>apiclient.ws</c> 消息。
     /// </summary>
-    /// <param name="url">
-    /// 目标地址（<c>ws://</c> / <c>wss://</c>）。
-    /// </param>
-    /// <param name="headers">
-    /// 握手请求头（多行 <c>名:值</c>，空行忽略）。
-    /// </param>
-    /// <param name="ignoreSslErrors">
-    /// 是否关闭证书校验。
-    /// </param>
-    /// <param name="proxyUrl">
-    /// 可选代理。
-    /// </param>
+    /// <param name="url">目标地址（<c>ws://</c> / <c>wss://</c>）。</param>
+    /// <param name="headers">握手请求头（多行 <c>名:值</c>，空行忽略）。</param>
+    /// <param name="ignoreSslErrors">是否关闭证书校验。</param>
+    /// <param name="proxyUrl">可选代理。</param>
+    /// <returns>刚建好的会话快照（<c>MessageKey</c> 为「连接中」，实际结果走 <c>apiclient.ws</c> 事件）。</returns>
     public ApiWebSocketState Open(string url, IEnumerable<string> headers, bool ignoreSslErrors, string? proxyUrl)
     {
         string sessionId = Guid.NewGuid().ToString("N");
@@ -116,15 +116,10 @@ internal sealed class ApiWebSocketManager
     /// <summary>
     /// 发一条消息。
     /// </summary>
-    /// <param name="sessionId">
-    /// 会话 Id。
-    /// </param>
-    /// <param name="payload">
-    /// 文本内容，或 Base64（<paramref name="isBinary"/> 为真时）。
-    /// </param>
-    /// <param name="isBinary">
-    /// 是否二进制帧。
-    /// </param>
+    /// <param name="sessionId">会话 Id。</param>
+    /// <param name="payload">文本内容，或 Base64（<paramref name="isBinary"/> 为真时）。</param>
+    /// <param name="isBinary">是否二进制帧。</param>
+    /// <returns>写入成功返回 <see langword="true"/>；会话不存在、未连接或发送异常返回 <see langword="false"/>。</returns>
     public async Task<bool> SendAsync(string sessionId, string payload, bool isBinary)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -138,9 +133,8 @@ internal sealed class ApiWebSocketManager
     /// <summary>
     /// 主动关闭会话。
     /// </summary>
-    /// <param name="sessionId">
-    /// 会话 Id。
-    /// </param>
+    /// <param name="sessionId">会话 Id。</param>
+    /// <returns>会话存在并已关闭返回 <see langword="true"/>；Id 不存在返回 <see langword="false"/>。</returns>
     public async Task<bool> CloseAsync(string sessionId)
     {
         if (!_sessions.TryRemove(sessionId, out Session? session))
@@ -155,9 +149,8 @@ internal sealed class ApiWebSocketManager
     /// <summary>
     /// 取会话快照；不存在时返回未连接的占位。
     /// </summary>
-    /// <param name="sessionId">
-    /// 会话 Id。
-    /// </param>
+    /// <param name="sessionId">会话 Id。</param>
+    /// <returns>会话快照；Id 不存在时返回 <c>Connected=false</c> 且 <c>MessageKey</c> 为「会话不存在」的占位。</returns>
     public ApiWebSocketState State(string sessionId) =>
         _sessions.TryGetValue(sessionId, out Session? session)
             ? session.Snapshot(session.Connected
@@ -188,15 +181,52 @@ internal sealed class ApiWebSocketManager
     /// </summary>
     private sealed class Session
     {
+        /// <summary>
+        /// 会话 Id（GUID，无连字符）。
+        /// </summary>
         private readonly string _id;
+
+        /// <summary>
+        /// 目标 WebSocket 地址。
+        /// </summary>
         private readonly string _url;
+
+        /// <summary>
+        /// 事件回推通道。
+        /// </summary>
         private readonly IBridgeEventPublisher _hub;
+
+        /// <summary>
+        /// 发送串行化信号量（<see cref="ClientWebSocket"/> 不允许并发发送）。
+        /// </summary>
         private readonly SemaphoreSlim _sendGate = new(1, 1);
+
+        /// <summary>
+        /// 底层 WebSocket；未建立或已关闭时为 <c>null</c>。
+        /// </summary>
         private ClientWebSocket? _socket;
+
+        /// <summary>
+        /// 已发送消息条数（原子读写）。
+        /// </summary>
         private int _sent;
+
+        /// <summary>
+        /// 已接收消息条数（原子读写）。
+        /// </summary>
         private int _received;
+
+        /// <summary>
+        /// 握手协商出的子协议；未协商时为 <c>null</c>。
+        /// </summary>
         private string? _subProtocol;
 
+        /// <summary>
+        /// 构造一个会话（此时尚未发起连接）。
+        /// </summary>
+        /// <param name="id">会话 Id。</param>
+        /// <param name="url">目标地址。</param>
+        /// <param name="hub">事件回推通道。</param>
         internal Session(string id, string url, IBridgeEventPublisher hub)
         {
             _id = id;
@@ -204,8 +234,17 @@ internal sealed class ApiWebSocketManager
             _hub = hub;
         }
 
+        /// <summary>
+        /// 底层连接是否处于打开状态。
+        /// </summary>
         internal bool Connected => _socket?.State == WebSocketState.Open;
 
+        /// <summary>
+        /// 建立连接并按帧接收消息；失败时回推 <c>error</c> 事件而不上抛。
+        /// </summary>
+        /// <param name="headers">握手请求头（每行 <c>名:值</c>）。</param>
+        /// <param name="ignoreSslErrors">是否跳过证书校验。</param>
+        /// <param name="proxyUrl">可选代理地址。</param>
         internal async Task RunAsync(IEnumerable<string> headers, bool ignoreSslErrors, string? proxyUrl)
         {
             try
@@ -266,6 +305,10 @@ internal sealed class ApiWebSocketManager
             }
         }
 
+        /// <summary>
+        /// 接收循环：按帧拼接（一个消息可能跨多帧），逐条回推 <c>message</c> / <c>close</c> 事件。
+        /// </summary>
+        /// <param name="socket">已连接的 WebSocket。</param>
         private async Task ReceiveLoopAsync(ClientWebSocket socket)
         {
             byte[] buffer = new byte[16 * 1024];
@@ -332,6 +375,12 @@ internal sealed class ApiWebSocketManager
             }
         }
 
+        /// <summary>
+        /// 发送一帧（单帧即整条消息）。
+        /// </summary>
+        /// <param name="payload">文本内容，或 Base64（<paramref name="isBinary"/> 为真时）。</param>
+        /// <param name="isBinary">是否二进制帧。</param>
+        /// <returns>发送成功返回 <see langword="true"/>；未连接或写入异常返回 <see langword="false"/>（异常同时回推 <c>error</c> 事件）。</returns>
         internal async Task<bool> SendAsync(string payload, bool isBinary)
         {
             ClientWebSocket? socket = _socket;
@@ -363,6 +412,9 @@ internal sealed class ApiWebSocketManager
             }
         }
 
+        /// <summary>
+        /// 关闭连接：先发 Close 帧（最多等 5 秒），随后无条件 Abort + Dispose 并回推 <c>close</c> 事件。
+        /// </summary>
         internal async Task CloseAsync()
         {
             ClientWebSocket? socket = _socket;
@@ -393,6 +445,11 @@ internal sealed class ApiWebSocketManager
             }
         }
 
+        /// <summary>
+        /// 取当前会话快照（供桥接方法直接回给前端）。
+        /// </summary>
+        /// <param name="messageKey">状态文案词条键，由调用方按上下文选择。</param>
+        /// <returns>含会话 Id、连接态、地址、收发计数与子协议的快照。</returns>
         internal ApiWebSocketState Snapshot(string messageKey) => new()
         {
             SessionId = _id,
@@ -407,21 +464,11 @@ internal sealed class ApiWebSocketManager
         /// <summary>
         /// 回推一条会话事件。
         /// </summary>
-        /// <param name="kind">
-        /// 事件类型（open / message / close / error）。
-        /// </param>
-        /// <param name="text">
-        /// 数据文本（消息正文 / 异常原文）；界面文案走 messageKey。
-        /// </param>
-        /// <param name="extra">
-        /// 附加数据。
-        /// </param>
-        /// <param name="messageKey">
-        /// 界面文案词条键（文案归前端）。
-        /// </param>
-        /// <param name="messageParams">
-        /// 词条命名参数。
-        /// </param>
+        /// <param name="kind">事件类型（open / message / close / error）。</param>
+        /// <param name="text">数据文本（消息正文 / 异常原文）；界面文案走 messageKey。</param>
+        /// <param name="extra">附加数据。</param>
+        /// <param name="messageKey">界面文案词条键（文案归前端）。</param>
+        /// <param name="messageParams">词条命名参数。</param>
         private void Publish(
             string kind,
             string? text,
@@ -440,6 +487,11 @@ internal sealed class ApiWebSocketManager
                 extra,
             });
 
+        /// <summary>
+        /// 取异常链最内层的消息文本（给前端做「原始错误」展示）。
+        /// </summary>
+        /// <param name="ex">原始异常。</param>
+        /// <returns>最内层异常的 <see cref="Exception.Message"/>。</returns>
         private static string Describe(Exception ex)
         {
             Exception cursor = ex;

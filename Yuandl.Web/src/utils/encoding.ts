@@ -1,6 +1,5 @@
 /**
  * 编码识别与乱码修复
- * ----------------------------------------------------------------------------
  * 场景：从旧系统 / 数据库 / Excel 导出拿到的文本，在 UTF-8 环境里显示成
  * `ä½ å¥½` 或 `浣犲ソ`。根因是**同一串字节被两种编码来回解释**：
  *
@@ -23,8 +22,11 @@
 
 /** 支持的编码（label 用于 TextDecoder，同时展示给用户） */
 export interface EncodingOption {
+  /** TextDecoder 的编码标签（如 `gbk`、`windows-1252`），也作为字典的键 */
   value: string
+  /** 展示名（如 `GBK / GB2312`），下拉项文字 */
   label: string
+  /** 一句话说明（代码页、典型用途），下拉项副标题 */
   hint: string
 }
 
@@ -41,8 +43,11 @@ export const ENCODINGS: readonly EncodingOption[] = [
 
 /** BOM 定义 */
 export interface BomInfo {
+  /** 展示名（如 `UTF-8`、`UTF-16 LE`） */
   name: string
+  /** BOM 的原始字节序列，用于按字节头比对识别 */
   bytes: number[]
+  /** 对应的 TextDecoder 编码标签（如 `utf-16le`） */
   encoding: string
   /** 该 BOM 对应的字符串前缀（用于识别当前文本是否含 BOM） */
   prefix: string
@@ -89,9 +94,7 @@ export function addBom(text: string): string {
   return `\uFEFF${stripBom(text)}`
 }
 
-/* -------------------------------------------------------------------------- */
 /* GBK 反查表（懒加载）                                                         */
-/* -------------------------------------------------------------------------- */
 
 let gbkReverseTable: Map<string, number[]> | null = null
 
@@ -138,9 +141,7 @@ function getGbkTable(): Map<string, number[]> {
   return gbkReverseTable
 }
 
-/* -------------------------------------------------------------------------- */
 /* 解码 / 还原字节                                                              */
-/* -------------------------------------------------------------------------- */
 
 /** 编码是否单字节（码点即字节） */
 function isSingleByte(encoding: string): boolean {
@@ -211,9 +212,7 @@ export function encodeText(text: string, encoding: string): { bytes: Uint8Array;
   return textToBytes(text, encoding)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 乱码诊断                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 单条评分依据。
@@ -221,7 +220,9 @@ export function encodeText(text: string, encoding: string): { bytes: Uint8Array;
  *    由页面用 `t('pages.encodingFix.reasons.' + reason.key, reason.params)` 取值。
  */
 export interface FixReason {
+  /** 词条键后缀（页面拼 `pages.encodingFix.reasons.<key>`） */
   key: string
+  /** 词条占位符参数（如 `{ count }`、`{ percent }`） */
   params?: Record<string, string | number>
 }
 
@@ -383,14 +384,15 @@ export function diagnose(text: string): FixCandidate[] {
   return Array.from(byText.values()).sort((a, b) => b.score - a.score)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 编码猜测                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /** 一次猜测结果 */
 export interface GuessResult {
+  /** TextDecoder 编码标签（如 `utf-8`） */
   encoding: string
+  /** 展示名（与 `ENCODINGS` 中同编码的 `label` 一致） */
   label: string
+  /** 可信度 0–1，越大越可能是真实编码 */
   score: number
   /** 是否出现了替换符 */
   lossy: boolean

@@ -1,3 +1,10 @@
+<!--
+  工具：EXIF 查看/清除（菜单：多媒体）
+  路由：/mediaing/exif
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file
+-->
+
 <script setup lang="ts">
 
 /**

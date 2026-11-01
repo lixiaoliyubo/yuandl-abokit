@@ -1,6 +1,5 @@
 /**
  * 选项规范化 —— 三个 emitter 的公共前置步骤。
- * ---------------------------------------------------------------------------
  * 表单是「人填的」：空白、多余逗号、没勾的任务、留空的产物目录都可能出现。
  * 这里统一收敛成干净结构：
  * - 任务按固定顺序排序、命令 trim；
@@ -39,8 +38,11 @@ export interface ResolvedPipeline {
   tasks: TaskId[]
   /** 各步命令（空串表示跳过） */
   install: string
+  /** 静态检查命令（ESLint / golangci-lint 等）；空串表示跳过 */
   lint: string
+  /** 构建命令；空串表示跳过 */
   build: string
+  /** 测试命令；空串表示跳过 */
   test: string
   /** 产物路径列表（相对工作目录） */
   artifacts: string[]

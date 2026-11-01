@@ -1,27 +1,38 @@
 /**
  * 书签管理 —— 数据模型 + 树构建 + 浏览器书签导入
- * ----------------------------------------------------------------------------
  * 书签数据模型 + 树构建 + 浏览器书签导入；持久化用 localStorage。
  */
 
 export interface BookmarkCategory {
+  /** 分类主键，由远程库自增分配 */
   id: number
+  /** 分类名称；导入时作为全局去重依据 */
   name: string
+  /** 同级排序号，从 1 起递增 */
   sort: number
+  /** 父分类 id；0 表示顶级分类 */
   parentId: number
+  /** 创建时间（`YYYY-MM-DD HH:mm:ss` 文本，由后端写入） */
   createTime: string
 }
 
 export interface BookmarkItem {
+  /** 书签主键，由远程库自增分配 */
   id: number
+  /** 书签标题（浏览器书签里的 `name`） */
   name: string
+  /** 目标地址；导入时作为去重依据 */
   url: string
+  /** 所属分类 id；0 表示未归入任何分类 */
   categoryId: number
+  /** 同分类内排序号，从 1 起递增 */
   sort: number
+  /** 备注文本，导入时为空串 */
   remark: string
 }
 
 export interface CategoryNode extends BookmarkCategory {
+  /** 子分类（已按 parentId 挂好，递归结构） */
   children: CategoryNode[]
 }
 
@@ -55,7 +66,9 @@ export function deleteCategoryRecursive(categories: BookmarkCategory[], id: numb
 }
 
 export interface ImportCounters {
+  /** 待新增的分类数量（去重后） */
   categoryCount: number
+  /** 待新增的书签数量（按 URL 去重后） */
   bookmarkCount: number
 }
 
@@ -65,7 +78,9 @@ export interface ImportCounters {
 export interface PlannedCategory {
   /** 临时标识（-1、-2…）；落库后由调用方建立 key → 真实自增 id 的映射 */
   key: number
+  /** 分类名称；导入时按名称全局去重 */
   name: string
+  /** 排序号，取「已有分类数 + 已计划分类数 + 1」 */
   sort: number
   /** 父分类：> 0 为已有分类 id，< 0 为另一个待新增分类的 key，0 为顶级 */
   parentRef: number
@@ -73,17 +88,24 @@ export interface PlannedCategory {
 
 /** 待新增的书签。 */
 export interface PlannedBookmark {
+  /** 书签标题（浏览器书签里的 `name`） */
   name: string
+  /** 目标地址；导入时按 URL 去重 */
   url: string
+  /** 排序号，取「已有书签数 + 已计划书签数 + 1」 */
   sort: number
+  /** 备注；导入产生的新行统一为空串 */
   remark: string
   /** 分类引用：> 0 为已有分类 id，< 0 为待新增分类的 key，0 表示未匹配到分类 */
   categoryRef: number
 }
 
 export interface ImportPlan {
+  /** 待新增的分类（`key` 为负数临时标识） */
   categories: PlannedCategory[]
+  /** 待新增的书签（`categoryRef` 指向分类引用） */
   bookmarks: PlannedBookmark[]
+  /** 本次新增的条目计数，供界面提示 */
   counters: ImportCounters
 }
 

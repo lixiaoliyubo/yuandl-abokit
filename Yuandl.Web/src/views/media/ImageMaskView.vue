@@ -1,3 +1,9 @@
+<!--
+  工具：图片打码（菜单：多媒体）
+  路由：/mediaing/image-mask
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**

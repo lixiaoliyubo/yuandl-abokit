@@ -2,7 +2,6 @@ import type { EditorView } from '@codemirror/view'
 
 /**
  * CodeMirror 视图登记表（`.cm-editor` DOM → EditorView）
- * ----------------------------------------------------------------------------
  * 为什么需要它：桌面化行为（右键菜单的剪切/粘贴、Ctrl+A 全选）只有拿到
  * `EditorView` 才能精准改文档；而 CodeMirror 是**按页懒加载**的（`CodeEditor.vue`
  * 只在打开代码类页面时才把 60KB 的 chunk 拉进来）。

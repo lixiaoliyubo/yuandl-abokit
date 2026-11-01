@@ -1,3 +1,9 @@
+<!--
+  工具：GZip 压缩/解压（菜单：编码与加密）
+  路由：/encoding/gzip
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -10,7 +16,6 @@ defineOptions({ name: "encoding-gzip" });
 
 /**
  * GZip 压缩 / 解压
- * ----------------------------------------------------------------------------
  *
  * 输入即转换；压缩结果是 **GZip 字节的 Base64**。
  * 实现用浏览器原生的 `CompressionStream` / `DecompressionStream`，零依赖。

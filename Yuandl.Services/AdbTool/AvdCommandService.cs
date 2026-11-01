@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/AdbTool/AvdCommandService.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -6,6 +8,9 @@ using Yuandl.Services.Helpers;
 
 namespace Yuandl.Services.AdbTool;
 
+/// <summary>
+/// AVD / SDK / ADB 命令行封装：把 Android 命令行工具的输出拉成结构化结果。
+/// </summary>
 public class AvdCommandService
 {
     /// <summary>
@@ -17,6 +22,7 @@ public class AvdCommandService
     /// <summary>
     /// 解析本次要用的 ADB 路径：优先覆盖值，其次动态查找。
     /// </summary>
+    /// <returns>可执行的 adb 路径（可能是裸命令名 <c>adb</c>，交给 PATH 解析）。</returns>
     private string ResolveAdbPath()
     {
         if (!string.IsNullOrWhiteSpace(AdbPathOverride) && File.Exists(AdbPathOverride))
@@ -30,12 +36,10 @@ public class AvdCommandService
     /// <summary>
     /// 执行SDK管理器命令
     /// </summary>
-    /// <param name="arguments">
-    /// 命令参数
-    /// </param>
-    /// <returns>
-    /// 返回执行结果和消息的元组
-    /// </returns>
+    /// <param name="arguments">命令参数</param>
+    /// <param name="action">逐行输出回调（stdout 原样、stderr 加 <c>[error]</c> 前缀），用于把进度推给界面。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛 <see cref="OperationCanceledException"/> 并返回失败。</param>
+    /// <returns>返回执行结果和消息的元组</returns>
     public async Task<(bool success, string message)> ExecuteSdkManagerCommand(string arguments, Action<string> action, CancellationToken cancellationToken = default)
     {
         try
@@ -120,12 +124,9 @@ public class AvdCommandService
     /// <summary>
     /// 执行AVD管理器命令
     /// </summary>
-    /// <param name="arguments">
-    /// 命令行参数
-    /// </param>
-    /// <returns>
-    /// 返回命令执行结果和输出消息的元组
-    /// </returns>
+    /// <param name="arguments">命令行参数</param>
+    /// <param name="cancellationToken">取消令牌，取消时返回失败并带取消原因。</param>
+    /// <returns>返回命令执行结果和输出消息的元组</returns>
     /// <remarks>
     /// 此方法会：
     /// 1. 验证AVD管理器路径
@@ -179,12 +180,8 @@ public class AvdCommandService
     /// <summary>
     /// 执行ADB命令
     /// </summary>
-    /// <param name="arguments">
-    /// 命令行参数
-    /// </param>
-    /// <returns>
-    /// 返回命令执行的输出结果
-    /// </returns>
+    /// <param name="arguments">命令行参数</param>
+    /// <returns>返回命令执行的输出结果</returns>
     /// <remarks>
     /// 此方法会：
     /// 1. 检查ADB工具是否可用
@@ -244,12 +241,8 @@ public class AvdCommandService
     /// <summary>
     /// 异步执行ADB命令
     /// </summary>
-    /// <param name="arguments">
-    /// 命令行参数
-    /// </param>
-    /// <returns>
-    /// 包含执行结果和错误信息的元组
-    /// </returns>
+    /// <param name="arguments">命令行参数</param>
+    /// <returns>包含执行结果和错误信息的元组</returns>
     public async Task<(bool success, string result)> ExecuteAdbCommandAsync(string arguments)
     {
         try
@@ -266,9 +259,7 @@ public class AvdCommandService
     /// <summary>
     /// 执行SDK管理器的--list_installed命令，获取已安装组件列表
     /// </summary>
-    /// <returns>
-    /// 返回已安装组件列表和执行结果的元组
-    /// </returns>
+    /// <returns>返回已安装组件列表和执行结果的元组</returns>
     public async Task<(bool success, List<string> installedComponents)> ExecuteSdkManagerListInstalledCommand()
     {
         try
@@ -313,12 +304,8 @@ public class AvdCommandService
     /// <summary>
     /// 解析SDK Manager --list_installed命令的输出，提取已安装组件列表
     /// </summary>
-    /// <param name="output">
-    /// 命令输出文本
-    /// </param>
-    /// <returns>
-    /// 已安装组件列表
-    /// </returns>
+    /// <param name="output">命令输出文本</param>
+    /// <returns>已安装组件列表</returns>
     private List<string> ParseInstalledComponents(string output)
     {
         var components = new List<string>();

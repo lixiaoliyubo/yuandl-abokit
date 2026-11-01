@@ -14,7 +14,7 @@
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // ---- 星期名（utils/dateRange.ts 的 WEEKDAY_LABEL_KEYS 指向这里）----
+  // 星期名（utils/dateRange.ts 的 WEEKDAY_LABEL_KEYS 指向这里）
   weekdays: {
     mon: "周一",
     tue: "周二",
@@ -25,7 +25,7 @@ const zh = {
     sun: "周日",
   },
 
-  // ---- 生肖（utils/dateRange.ts 的 ZODIAC_LABEL_KEYS 指向这里）----
+  // 生肖（utils/dateRange.ts 的 ZODIAC_LABEL_KEYS 指向这里）
   zodiac: {
     rat: "鼠",
     ox: "牛",
@@ -41,7 +41,7 @@ const zh = {
     pig: "猪",
   },
 
-  // ---- 星座（utils/dateRange.ts 的 CONSTELLATIONS 指向这里）----
+  // 星座（utils/dateRange.ts 的 CONSTELLATIONS 指向这里）
   constellation: {
     capricorn: "摩羯座",
     aquarius: "水瓶座",
@@ -57,7 +57,7 @@ const zh = {
     sagittarius: "射手座",
   },
 
-  // ---- 区间计算 ----
+  // 区间计算
   rangeTitle: "区间计算",
   startIsToday: "开始=今天",
   endIsToday: "结束=今天",
@@ -70,7 +70,7 @@ const zh = {
   invalidStart: "开始日期格式不对，应为 yyyy-MM-dd",
   invalidEnd: "结束日期格式不对，应为 yyyy-MM-dd",
 
-  // ---- 快捷区间 ----
+  // 快捷区间
   quickToday: "今天",
   quickYesterday: "昨天",
   quickThisWeek: "本周",
@@ -82,12 +82,12 @@ const zh = {
   quickLast7: "近 7 天",
   quickLast30: "近 30 天",
 
-  // ---- 日期描述（describeDate）----
+  // 日期描述（describeDate）
   dayOfYearLabel: "第 {days} 天",
   leapYear: "闰年",
   commonYear: "平年",
 
-  // ---- 区间结果卡 ----
+  // 区间结果卡
   cardCalendarDays: "日历天数",
   cardWorkdays: "工作日",
   cardWeekends: "周末",
@@ -106,7 +106,7 @@ const zh = {
   cardFullMonthsSub: "余 {days} 天",
   cardFullYearsSub: "{months} 个月 {days} 天",
 
-  // ---- 区间明细 ----
+  // 区间明细
   descRange: "区间",
   descOrder: "顺序",
   descOrderNormal: "正常（开始早于结束）",
@@ -120,12 +120,12 @@ const zh = {
   sameYear: "同一年",
   crossYear: "跨年",
 
-  // ---- 排除日期 ----
+  // 排除日期
   labelExclude: "排除",
   excludePlaceholder: "法定节假日，一行一个 yyyy-MM-dd（用于从工作日里扣掉）",
   workdaysHint: "「工作日」只跳过周六周日，不含法定节假日 —— 节假日要每年更新的数据表，中国还有调休补班，内置一份必然过期。把当年的节假日贴进上面的「排除」，算出来的才是真实工作日。",
 
-  // ---- 日期推算 ----
+  // 日期推算
   shiftTitle: "日期推算",
   copyDate: "复制日期",
   targetDateLabel: "目标日期",
@@ -136,7 +136,7 @@ const zh = {
   shiftDiffDays: "相差 {count} 个日历日",
   shiftHint: "加月 / 加年时，目标月天数不足会钳到月末（1 月 31 日 +1 月 = 2 月 28 或 29 日）。加工作日时起点落在周末不消耗额度，从下一个工作日开始数。",
 
-  // ---- 年龄 / 生日 ----
+  // 年龄 / 生日
   ageTitle: "年龄 / 生日",
   setToday: "设为今天",
   labelBirthDate: "出生日期",
@@ -152,7 +152,7 @@ const zh = {
   cardBirthWeekday: "出生星期",
   ageEmpty: "填一个 yyyy-MM-dd 出生日期",
 
-  // ---- 速查 ----
+  // 速查
   refTitle: "速查",
   refMonthDays: "本月天数",
   refThisYear: "本年",
@@ -164,12 +164,12 @@ const zh = {
   refWorkdays: "{count} 个工作日",
   refWorkdaysWithDays: "{count} 个工作日（{days} 个日历日）",
 
-  // ---- 提示消息 ----
+  // 提示消息
   contentLabel: "内容",
   copied: "{label}已复制",
   copyFailed: "复制失败：{msg}",
 
-  // ---- 复制摘要（summary）----
+  // 复制摘要（summary）
   summaryRange: "区间：{start} → {end}",
   summaryRangeSorted: "区间：{start} → {end}（已按先后排序）",
   summaryCalendarDays: "日历天数：{days} 天",

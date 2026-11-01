@@ -1,3 +1,9 @@
+<!--
+  工具：YAML 格式化（菜单：数据格式）
+  路由：/converters/yaml-format
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -20,7 +26,6 @@ defineOptions({ name: "converters-yaml-format" });
 
 /**
  * YAML 格式化与校验
- * ----------------------------------------------------------------------------
  * 与「JSON / YAML 互转」的区别：那个是**换格式**，本页是**修格式**。
  *
  * 关键设计：**默认保留注释**。
@@ -84,9 +89,7 @@ async function copyText(text: string, label: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 校验                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const check = computed(() => {
   if (!input.value.trim()) {
@@ -114,9 +117,7 @@ const rootKind = computed(() => {
   return t('pages.yamlFormat.rootScalar', { type: typeof value })
 })
 
-/* -------------------------------------------------------------------------- */
 /* 格式化                                                                      */
-/* -------------------------------------------------------------------------- */
 
 function runFormat(): void {
   formatError.value = ''
@@ -168,9 +169,7 @@ function applyOutput(): void {
   ElMessage.success(t('pages.yamlFormat.applied'))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 输入动作                                                                     */
-/* -------------------------------------------------------------------------- */
 
 function loadDemo(kind: 'ok' | 'broken'): void {
   input.value = kind === 'ok' ? YAML_DEMO : YAML_BROKEN_DEMO

@@ -8,12 +8,15 @@
  *    - 种类名（达梦 / 未知）→ `kindKey`；产品名（MySQL / Oracle …）不翻译。
  */
 
+/** 解析出的一行字段（固定字段或额外参数） */
 export interface ConnField {
+  /** 字段标识：固定字段用 `scheme` / `host` / `port` …，额外参数用原始参数名（小写） */
   key: string
   /** 字段名 —— 额外参数直接用原始参数名；固定字段用 `labelKey` */
   label?: string
   /** 字段名对应的词条 key（固定字段用，视图 `t(labelKey)` 取值） */
   labelKey?: string
+  /** 字段值（URL 式已做过 decodeURIComponent） */
   value: string
   /** 值的展示需要翻译时给词条 key（目前只有「类型」行） */
   valueKey?: string
@@ -22,11 +25,15 @@ export interface ConnField {
 }
 
 export interface ConnInfo {
+  /** 种类展示名（产品名如 `MySQL`，或稳定标识 `dm` / `unknown`） */
   kind: string
   /** 种类名需要翻译时的词条 key（产品名类不需要） */
   kindKey?: string
+  /** 固定字段：类型 / 主机 / 端口 / 用户 / 密码 / 库名，按固定顺序 */
   fields: ConnField[]
+  /** 未归入固定字段的额外参数（如 `SslMode`、`charset`） */
   extras: ConnField[]
+  /** 原始输入串，用于页面回显 */
   raw: string
 }
 

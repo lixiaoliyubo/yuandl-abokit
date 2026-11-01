@@ -1,6 +1,5 @@
 /**
  * 颜色命名与转换
- * ----------------------------------------------------------------------------
  *   ColorNameHelper.GetColorNameIdentifier      —— HSL 分桶 → TEXT_COLOR_XXX 标识符
  *   ColorRepresentationHelper.GetColorNameFromColorIdentifier —— TEXT_COLOR_XXX → 中文名
  *   ColorFormatHelper.ConvertToHSLColor         —— RGB → HSL（含 System.Drawing.Color.GetHue 的 float32 语义）
@@ -26,12 +25,11 @@ export interface DataColor {
   colorRgb: string
   /** TEXT_COLOR_XXX */
   identifier: string
+  /** 是否已收藏（对应「常用色」星标，由调用方传入，非颜色本身属性） */
   isFollow: boolean
 }
 
-/* -------------------------------------------------------------------------- */
 /* System.Drawing.Color.GetHue() 的 float32 逐运算对齐                         */
-/* -------------------------------------------------------------------------- */
 /**
  * `System.Drawing.Color.GetHue()` —— 全程 float32 舍入的单精度语义。
  *
@@ -86,9 +84,7 @@ export function convertToHSL(r: number, g: number, b: number): [number, number, 
   return [getHue(r, g, b), (max - min) / (2 - (max + min)), lightness]
 }
 
-/* -------------------------------------------------------------------------- */
 /* ColorNameHelper.GetColorNameIdentifier —— HSL 分桶                          */
-/* -------------------------------------------------------------------------- */
 
 const HUE_LIMITS_SAT_1 = [8, 0, 0, 44, 0, 0, 0, 63, 0, 0, 122, 0, 134, 0, 0, 0, 0, 166, 176, 241, 0, 256, 0]
 const HUE_LIMITS_SAT_2 = [0, 10, 0, 32, 46, 0, 0, 0, 61, 0, 106, 0, 136, 144, 0, 0, 0, 158, 166, 241, 0, 0, 256]
@@ -160,9 +156,7 @@ export function getColorNameIdentifier(r: number, g: number, b: number): string 
   return ''
 }
 
-/* -------------------------------------------------------------------------- */
 /* ColorNameHelper.getName —— WPF 颜色名 → 中文名（141 条）                    */
-/* -------------------------------------------------------------------------- */
 const COLOR_NAME_ZH: Record<string, string> = {
   AliceBlue: '爱丽丝蓝', PaleGoldenrod: '浅秋麒麟黄', Orchid: '兰花紫', OrangeRed: '橙红', Orange: '橙色',
   OliveDrab: '橄榄土褐', Olive: '橄榄色', OldLace: '古董花边', Navy: '海军蓝', NavajoWhite: '纳瓦荷白',
@@ -198,9 +192,7 @@ export function getName(colorName: string): string {
   return COLOR_NAME_ZH[colorName] ?? ''
 }
 
-/* -------------------------------------------------------------------------- */
 /* ColorRepresentationHelper.GetColorNameFromColorIdentifier —— TEXT_COLOR_XXX → 中文名 */
-/* -------------------------------------------------------------------------- */
 const COLOR_IDENTIFIER_ZH: Record<string, string> = {
   TEXT_COLOR_WHITE: '白色', TEXT_COLOR_BLACK: '黑色', TEXT_COLOR_LIGHTGRAY: '浅灰色', TEXT_COLOR_GRAY: '灰色',
   TEXT_COLOR_DARKGRAY: '深灰色', TEXT_COLOR_CORAL: '珊瑚色', TEXT_COLOR_ROSE: '玫瑰色', TEXT_COLOR_LIGHTORANGE: '浅橙色',
@@ -220,9 +212,7 @@ export function getColorNameFromIdentifier(identifier: string): string {
   return COLOR_IDENTIFIER_ZH[identifier] ?? '未知颜色'
 }
 
-/* -------------------------------------------------------------------------- */
 /* StringHelper.SentenceCase                                                   */
-/* -------------------------------------------------------------------------- */
 export function sentenceCase(str: string): string {
   const s = str.split('')
   let newSentence = true
@@ -255,14 +245,16 @@ function isLetterOrDigit(ch: string): boolean {
   return /^[\p{L}\p{N}]$/u.test(ch)
 }
 
-/* -------------------------------------------------------------------------- */
 /* hex 解析 / 格式化（对齐 WPF ColorConverter.ConvertFromString 与 Color.ToString） */
-/* -------------------------------------------------------------------------- */
 
 export interface Rgba {
+  /** 红通道，0–255 */
   r: number
+  /** 绿通道，0–255 */
   g: number
+  /** 蓝通道，0–255 */
   b: number
+  /** 不透明度，0–255（0 全透明，255 不透明；展示时换算成百分比） */
   a: number
 }
 
@@ -314,9 +306,7 @@ export function toArgbHex(a: number, r: number, g: number, b: number): string {
   return `#${toHex2(a)}${toHex2(r)}${toHex2(g)}${toHex2(b)}`
 }
 
-/* -------------------------------------------------------------------------- */
 /* DataColor.ToModel —— hex → DataColor                                        */
-/* -------------------------------------------------------------------------- */
 export function colorToModel(hex: string, name = '', isFollow = false): DataColor | null {
   const rgba = parseHexColor(hex)
   if (!rgba) return null

@@ -1,3 +1,10 @@
+<!--
+  工具：进程管理（菜单：系统管理）
+  路由：/management/process
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -17,7 +24,6 @@ const route = useRoute()
 
 /**
  * 进程管理
- * ----------------------------------------------------------------------------
  * 核心是进程列表 + 结束进程 → 走桥接（`native.ListProcesses` / `native.KillProcess`）。
  *
  * 进程列表为表格的**首列图标列**，图标像素由 `native.GetFileIcons` 批量取（见 `useFileIcons`）。

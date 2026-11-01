@@ -1,3 +1,9 @@
+<!--
+  工具：XML / JSON 互转（菜单：数据格式）
+  路由：/converters/xml-json
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -20,7 +26,6 @@ defineOptions({ name: "converters-xml-json" });
 
 /**
  * XML / JSON 互转
- * ----------------------------------------------------------------------------
  * 与「JSON 格式化」页里的「转 XML」分工：
  *   · 那个是单向附带功能（JSON → XML 一份固定格式）；
  *   · 本页是**双向**，且把互转中最容易出问题的三处策略暴露成选项
@@ -131,7 +136,7 @@ const directionModel = computed({
   set: (next: 'xml-to-json' | 'json-to-xml') => switchDirection(next),
 })
 
-/* ------------------------------ 剪贴板 / 文件 ------------------------------ */
+/* 剪贴板 / 文件 */
 
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {

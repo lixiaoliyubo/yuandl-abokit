@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/SecretScanService.cs
+// 【前端入口】经宿主桥接 NativeBridge.SecretScan 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -39,28 +41,42 @@ namespace Yuandl.Services.FileSystem;
 /// </remarks>
 public static class SecretScanService
 {
-    /// <summary>单文件扫描上限（默认 2 MB）；超过直接跳过，避免把整个 dist 拖进来。</summary>
+    /// <summary>
+    /// 单文件扫描上限（默认 2 MB）；超过直接跳过，避免把整个 dist 拖进来。
+    /// </summary>
     private const long DefaultMaxFileBytes = 2L * 1024 * 1024;
 
-    /// <summary>文件数上限（默认 20000）。</summary>
+    /// <summary>
+    /// 文件数上限（默认 20000）。
+    /// </summary>
     private const int DefaultMaxFiles = 20_000;
 
-    /// <summary>命中条数上限（默认 500）。</summary>
+    /// <summary>
+    /// 命中条数上限（默认 500）。
+    /// </summary>
     private const int DefaultMaxFindings = 500;
 
-    /// <summary>单行长度上限：超长行（压缩产物）跳过规则匹配，只记警告。</summary>
+    /// <summary>
+    /// 单行长度上限：超长行（压缩产物）跳过规则匹配，只记警告。
+    /// </summary>
     private const int MaxLineLength = 4000;
 
-    /// <summary>二进制探测读多少字节。</summary>
+    /// <summary>
+    /// 二进制探测读多少字节。
+    /// </summary>
     private const int BinaryProbeBytes = 8192;
 
-    /// <summary>熵检测的候选 token 正则（只认较长的连续随机串）。</summary>
+    /// <summary>
+    /// 熵检测的候选 token 正则（只认较长的连续随机串）。
+    /// </summary>
     private static readonly Regex EntropyCandidate = new(
         "[A-Za-z0-9+/=_\\-]{24,}",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(200));
 
-    /// <summary>默认忽略的目录名（构建产物、依赖、缓存）。</summary>
+    /// <summary>
+    /// 默认忽略的目录名（构建产物、依赖、缓存）。
+    /// </summary>
     private static readonly HashSet<string> DefaultIgnoreDirs = new(StringComparer.OrdinalIgnoreCase)
     {
         "node_modules", ".git", ".svn", ".hg", "dist", "build", "out", "bin", "obj",
@@ -69,7 +85,9 @@ public static class SecretScanService
         ".workbuddy", "TestResults", "Pods",
     };
 
-    /// <summary>默认扫描的扩展名（空 = 全部文本文件）；这里偏向「会写配置和代码」的类型。</summary>
+    /// <summary>
+    /// 默认扫描的扩展名（空 = 全部文本文件）；这里偏向「会写配置和代码」的类型。
+    /// </summary>
     private static readonly HashSet<string> DefaultExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".cs", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte",
@@ -80,32 +98,31 @@ public static class SecretScanService
         ".htaccess", ".npmrc", ".yarnrc", ".editorconfig", ".gitignore", ".csv",
     };
 
-    /// <summary>无扩展名但要看一眼的文件名。</summary>
+    /// <summary>
+    /// 无扩展名但要看一眼的文件名。
+    /// </summary>
     private static readonly HashSet<string> ExtensionlessNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "dockerfile", ".env", ".npmrc", ".yarnrc", ".gitignore", ".editorconfig",
         "makefile", "gemfile", "procfile", "hosts", ".htaccess", "config",
     };
 
-    /// <summary>熵检测跳过的文件（锁文件里的 integrity 哈希会刷屏）。</summary>
+    /// <summary>
+    /// 熵检测跳过的文件（锁文件里的 integrity 哈希会刷屏）。
+    /// </summary>
     private static readonly HashSet<string> EntropySkipNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "npm-shrinkwrap.json",
         "composer.lock", "packages.lock.json", "go.sum", "cargo.lock", "poetry.lock",
     };
 
-    /* ---------------------------------------------------------------------- */
     /* 对外入口                                                                */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 扫描目录（或单个文件）。
     /// </summary>
     /// <param name="request">扫描参数。</param>
-    /// <param name="cancellationToken">
-    /// 取消令牌（页面「停止」按钮）。取消时**不抛给前端**：返回
-    /// <see cref="SecretScanResult.Canceled"/> 为 <c>true</c> 的部分结果。
-    /// </param>
+    /// <param name="cancellationToken">取消令牌（页面「停止」按钮）。取消时**不抛给前端**：返回<see cref="SecretScanResult.Canceled"/> 为 <c>true</c> 的部分结果。</param>
     /// <returns>扫描结果（明文一律掩码）。</returns>
     /// <exception cref="HostMessageException">路径为空或不存在时抛出。</exception>
     public static SecretScanResult Scan(SecretScanRequest request, CancellationToken cancellationToken = default)
@@ -270,9 +287,7 @@ public static class SecretScanService
     public static IReadOnlyList<SecretRuleMeta> RuleCatalog() =>
         Rules.Select(rule => new SecretRuleMeta(rule.Id, rule.Severity)).ToList();
 
-    /* ---------------------------------------------------------------------- */
     /* 规则表                                                                  */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 一条检测规则。
@@ -282,11 +297,14 @@ public static class SecretScanService
     /// <param name="Pattern">正则。</param>
     /// <param name="ValueGroup">取值分组（0 = 整个匹配）。</param>
     /// <param name="MinLength">取值最小长度（过滤「password= 「」 这类占位）。</param>
+    /// <returns>构造后的规则对象；<paramref name="Pattern"/> 在构造时编译为 300ms 超时的只读正则。</returns>
     private sealed record SecretRule(string Id, string Severity, string Pattern, int ValueGroup = 0, int MinLength = 0)
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(300);
 
-        /// <summary>编译后的正则（构造时一次性编译）。</summary>
+        /// <summary>
+        /// 编译后的正则（构造时一次性编译）。
+        /// </summary>
         public Regex Regex { get; } = new(Pattern, RegexOptions.Compiled | RegexOptions.CultureInvariant, Timeout);
     }
 
@@ -295,7 +313,7 @@ public static class SecretScanService
     /// </summary>
     private static readonly SecretRule[] Rules =
     {
-        // ---------- 云厂商指纹（高置信） ----------
+        // 云厂商指纹（高置信）
         new("awsAccessKeyId", "high", @"\b(?:AKIA|ASIA|AGPA|AIDA|AROA|ANPA|ANVA|AIPA)[0-9A-Z]{16}\b", 0, 20),
         new("awsSecretKey", "high", @"(?i)aws[^\r\n]{0,30}?(?:secret|private)[^\r\n]{0,20}?[:=]\s*[""']?([A-Za-z0-9/+=]{40})[""']?", 1, 40),
         new("aliyunAccessKey", "high", @"\bLTAI[A-Za-z0-9]{12,20}\b", 0, 16),
@@ -312,7 +330,7 @@ public static class SecretScanService
         new("azureAccountKey", "high", @"(?i)AccountKey\s*=\s*([A-Za-z0-9+/=]{40,})", 1, 40),
         new("privateKeyBlock", "high", @"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----", 0, 0),
 
-        // ---------- 通用口令（中置信） ----------
+        // 通用口令（中置信）
         new("dbUrlPassword", "high", @"(?i)\b(?:mysql|postgres(?:ql)?|mongodb(?:\+srv)?|redis|amqp|amqps|sqlserver|clickhouse)://[^\s:/@]+:([^\s@/]{3,})@", 1, 3),
         new("connStringPassword", "high", @"(?i)\b(?:Password|Pwd)\s*=\s*([^;""'\s]{4,})", 1, 4),
         new("genericSecret", "medium", @"(?i)\b(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret)\b[""']?\s*[:=]\s*[""']([^""'\s]{8,})[""']", 1, 8),
@@ -321,9 +339,7 @@ public static class SecretScanService
         new("jwtToken", "medium", @"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b", 0, 30),
     };
 
-    /* ---------------------------------------------------------------------- */
     /* 扫描单个文件                                                            */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 扫一个文件（规则 + 可选熵检测）。
@@ -614,9 +630,7 @@ public static class SecretScanService
         return trimmed.Length <= 240 ? trimmed : trimmed[..240] + "…";
     }
 
-    /* ---------------------------------------------------------------------- */
     /* 文件遍历                                                                */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 遍历待扫文件（显式栈，便于按目录名剪枝）。
@@ -791,9 +805,7 @@ public static class SecretScanService
     }
 }
 
-/* -------------------------------------------------------------------------- */
 /* DTO                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /// <summary>
 /// 敏感信息扫描请求。
@@ -875,6 +887,7 @@ public sealed record SecretFinding(
 /// </summary>
 /// <param name="RuleId">规则 id。</param>
 /// <param name="Matches">命中数。</param>
+/// <returns>按规则汇总的命中统计项。</returns>
 public sealed record SecretRuleStat(string RuleId, int Matches);
 
 /// <summary>
@@ -882,4 +895,5 @@ public sealed record SecretRuleStat(string RuleId, int Matches);
 /// </summary>
 /// <param name="Id">规则 id。</param>
 /// <param name="Severity">严重级。</param>
+/// <returns>给前端规则清单展示用的元信息项。</returns>
 public sealed record SecretRuleMeta(string Id, string Severity);

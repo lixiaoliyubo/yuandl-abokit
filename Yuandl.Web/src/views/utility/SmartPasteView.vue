@@ -1,3 +1,9 @@
+<!--
+  工具：剪贴板智能识别（菜单：其他工具）
+  路由：/utility/smart-paste
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * 剪贴板智能识别 —— 识别逻辑在 `utils/clipboardDetect.ts`，本页只负责读剪贴板与跳转。

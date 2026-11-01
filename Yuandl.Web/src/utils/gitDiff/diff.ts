@@ -1,6 +1,5 @@
 /**
  * 行级 diff（LCS）—— 纯函数，可单测。
- * ----------------------------------------------------------------------------
  * 移植自 GitDiffReviewer app.js 的 renderDiffHtml：上下文行 / 删除行 / 新增行
  * 三类 op，供 diff 表格与 minimap 共用（minimap 只消费 op 类型）。
  *
@@ -11,6 +10,7 @@
 
 /** 单个 diff 操作：ctx=上下文行 / del=旧侧删除行 / add=新侧新增行 */
 export interface GitDiffOp {
+  /** 行类型：`ctx` 上下文行 / `del` 旧侧删除行 / `add` 新侧新增行 */
   t: 'ctx' | 'del' | 'add'
   /** del/ctx：旧侧行文本 */
   o?: string

@@ -1,3 +1,9 @@
+<!--
+  工具：Grid / Flex 布局生成（菜单：数据格式）
+  路由：/dataformat/css-layout
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * CSS Grid / Flexbox 可视化生成器 —— 纯前端：调容器与子项参数，实时预览，
@@ -39,7 +45,7 @@ const DEFAULT_ITEM: ItemSetting = { spanCol: 1, spanRow: 1, grow: 1, basis: 'aut
 const mode = ref<Mode>('flex')
 const count = ref(5)
 
-/* ---- Flex 容器 ---- */
+/* Flex 容器 */
 const direction = ref('row')
 const wrap = ref('nowrap')
 const justify = ref('flex-start')
@@ -47,7 +53,7 @@ const alignItems = ref('stretch')
 const alignContent = ref('stretch')
 const gap = ref(12)
 
-/* ---- Grid 容器 ---- */
+/* Grid 容器 */
 const columns = ref('repeat(3, 1fr)')
 const rows = ref('')
 const autoFlow = ref('row')
@@ -56,7 +62,7 @@ const gridAlignItems = ref('stretch')
 const gapRow = ref(12)
 const gapColumn = ref(12)
 
-/* ---- 子项 ---- */
+/* 子项 */
 const items = ref<ItemSetting[]>(Array.from({ length: count.value }, () => ({ ...DEFAULT_ITEM })))
 const selected = ref(0)
 

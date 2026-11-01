@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/DependencyRegistry.cs
+// 【前端入口】经宿主桥接 NativeBridge.Dependency 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -9,30 +11,14 @@ namespace Yuandl.Services.SystemInfo;
 /// <summary>
 /// 一项外部依赖的规格描述（探测什么、去哪找、怎么装）。
 /// </summary>
-/// <param name="Id">
-/// 稳定标识（<c>node</c> / <c>pnpm</c> / <c>git</c> …），桥接与前端按它引用，**不得改名**。
-/// </param>
-/// <param name="DisplayName">
-/// 展示名（弹窗标题用，如 <c>Node.js</c>）。
-/// </param>
-/// <param name="FileNames">
-/// 候选可执行文件名（按序尝试，如 <c>pnpm.cmd</c> / <c>pnpm.exe</c>）。
-/// </param>
-/// <param name="ExtraPaths">
-/// PATH 之外的兜底目录（支持 <c>%VAR%</c> 展开），如 <c>%APPDATA%\npm</c>。
-/// </param>
-/// <param name="VersionArgs">
-/// 取版本号的命令行参数（<c>-v</c> / <c>--version</c>；<c>java</c> 用 <c>-version</c>）。
-/// </param>
-/// <param name="MinVersion">
-/// 最低版本要求（<see langword="null"/> = 不检查版本，找到即可）。
-/// </param>
-/// <param name="DownloadUrl">
-/// 官网下载页（winget 不可用 / 用户选择「只给官网链接」时的兜底）。
-/// </param>
-/// <param name="WingetId">
-/// winget 包 id（<see langword="null"/> = 无 winget 包，如 npm 随 Node 一起装）。
-/// </param>
+/// <param name="Id">稳定标识（<c>node</c> / <c>pnpm</c> / <c>git</c> …），桥接与前端按它引用，**不得改名**。</param>
+/// <param name="DisplayName">展示名（弹窗标题用，如 <c>Node.js</c>）。</param>
+/// <param name="FileNames">候选可执行文件名（按序尝试，如 <c>pnpm.cmd</c> / <c>pnpm.exe</c>）。</param>
+/// <param name="ExtraPaths">PATH 之外的兜底目录（支持 <c>%VAR%</c> 展开），如 <c>%APPDATA%\npm</c>。</param>
+/// <param name="VersionArgs">取版本号的命令行参数（<c>-v</c> / <c>--version</c>；<c>java</c> 用 <c>-version</c>）。</param>
+/// <param name="MinVersion">最低版本要求（<see langword="null"/> = 不检查版本，找到即可）。</param>
+/// <param name="DownloadUrl">官网下载页（winget 不可用 / 用户选择「只给官网链接」时的兜底）。</param>
+/// <param name="WingetId">winget 包 id（<see langword="null"/> = 无 winget 包，如 npm 随 Node 一起装）。</param>
 public sealed record DependencySpec(
     string Id,
     string DisplayName,
@@ -92,13 +78,19 @@ public sealed record DependencyProbeResult(IReadOnlyList<DependencyStatus> Items
 /// </remarks>
 public static class DependencyRegistry
 {
-    /// <summary>版本命令等待上限（毫秒）。</summary>
+    /// <summary>
+    /// 版本命令等待上限（毫秒）。
+    /// </summary>
     private const int VersionTimeoutMs = 8000;
 
-    /// <summary>winget 安装等待上限（毫秒）——安装可能下载几十 MB，放宽到 20 分钟。</summary>
+    /// <summary>
+    /// winget 安装等待上限（毫秒）——安装可能下载几十 MB，放宽到 20 分钟。
+    /// </summary>
     private const int InstallTimeoutMs = 20 * 60 * 1000;
 
-    /// <summary>安装互斥：同一时间只允许一个安装任务（winget 本身也有全局锁）。</summary>
+    /// <summary>
+    /// 安装互斥：同一时间只允许一个安装任务（winget 本身也有全局锁）。
+    /// </summary>
     private static readonly SemaphoreSlim InstallGate = new(1, 1);
 
     /// <summary>
@@ -195,9 +187,7 @@ public static class DependencyRegistry
     /// 用 winget 安装一项依赖（**必须由用户在前端明确确认后才调用**）。
     /// </summary>
     /// <param name="id">依赖标识。</param>
-    /// <param name="onLog">
-    /// 日志回调（行文本、级别 <c>info</c>/<c>error</c>/<c>done</c>）；后台线程触发，调用方自行封送。
-    /// </param>
+    /// <param name="onLog">日志回调（行文本、级别 <c>info</c>/<c>error</c>/<c>done</c>）；后台线程触发，调用方自行封送。</param>
     /// <param name="token">取消令牌（取消会杀进程树）。</param>
     /// <returns>最终是否安装成功（退出码 0 且重新探测通过）。</returns>
     /// <remarks>

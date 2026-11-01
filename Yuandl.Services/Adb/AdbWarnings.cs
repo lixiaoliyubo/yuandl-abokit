@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Adb/AdbWarnings.cs
+// 【前端入口】经宿主桥接 NativeBridge.Adb 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Services.Adb;
 
 /// <summary>

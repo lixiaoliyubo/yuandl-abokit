@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
  * 取色工具的调色板编辑器
- * ----------------------------------------------------------------------------
  * 布局是一条 **50px 宽的竖条**，从上到下：相近色 ×2、当前色（点开细节浮层）、相近色 ×2。
  * 细节浮层里有 H/S/V 三条渐变滑块 + RGB 三个数字框 + HEX 输入框 + "选择"按钮；
  * 关闭浮层（不点"选择"）回滚到打开前的颜色。
@@ -17,7 +16,6 @@
  * 3. Flyout（Placement=Top）→ `el-popover`（placement=right-start）：宿主窗口左缘
  *    放不下向上弹的 340px 浮层，属容器适配。
  */
-
 
 import {
   HEX_INPUT_PATTERN,
@@ -46,9 +44,7 @@ const SLIDER_MAX = 289
 const props = defineProps<{ color: Rgb }>()
 const emit = defineEmits<{ (e: 'confirm', color: Rgb): void }>()
 
-/* -------------------------------------------------------------------------- */
 /* 状态字段                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** 当前 HSV 状态（初值 360/1/1） */
 const currH = ref(360)
@@ -87,9 +83,7 @@ const variations = ref<[Rgb, Rgb, Rgb, Rgb]>([
   { a: 255, r: 0, g: 0, b: 0 },
 ])
 
-/* -------------------------------------------------------------------------- */
 /* 渐变（CSS 化的旧 LinearGradientBrush）                                       */
-/* -------------------------------------------------------------------------- */
 
 /** 色相彩虹：`UpdateHueGradient` 的 7 个色标，位置 `i * 0.16`（末档 96%，余下由末色延伸） */
 const hueRainbowCss = computed(() => {
@@ -113,9 +107,7 @@ const valGradientCss = computed(() => {
   return `linear-gradient(to right, rgb(${start.join(',')}), rgb(${stop.join(',')}))`
 })
 
-/* -------------------------------------------------------------------------- */
 /* 旧私有方法的转录                                                            */
-/* -------------------------------------------------------------------------- */
 
 /** `UpdateHueColorGradient(posX)`：只写色相状态与另外两条滑块的渐变色（不刷新彩虹） */
 function updateHueColorGradient(posX: number): void {
@@ -167,9 +159,7 @@ function setColorFromTextBoxes(color: Rgb): void {
   updateTextBoxesAndCurrentColor({ a: 255, r: color.r, g: color.g, b: color.b })
 }
 
-/* -------------------------------------------------------------------------- */
 /* 滑块 / 文本框事件                                                            */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 滑块拖动（旧 `*_ValueChanged`）。
@@ -240,9 +230,7 @@ function onHexFocus(event: FocusEvent): void {
   ;(event.target as HTMLInputElement | null)?.select()
 }
 
-/* -------------------------------------------------------------------------- */
 /* 浮层与相近色                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /** 旧 `ShowDetails`：打开浮层并禁用当前色按钮 */
 function openDetails(): void {
@@ -269,9 +257,7 @@ function pickVariation(color: Rgb): void {
   emit('confirm', { ...color })
 }
 
-/* -------------------------------------------------------------------------- */
 /* 外部颜色 → 内部同步（旧 `SelectedColorPropertyChanged`）                     */
-/* -------------------------------------------------------------------------- */
 
 watch(
   () => props.color,

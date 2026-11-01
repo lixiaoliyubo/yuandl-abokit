@@ -10,15 +10,20 @@ import { onHostEvent } from '@/api/bridge'
  *    才能随界面语言切换（否则 en-US 下拉里仍是中文）。
  */
 export interface UnitDef {
+  /** 单位标识（如 `km` / `kg`），同域内唯一，也是换算时 from / to 的取值 */
   id: string
+  /** 单位名对应的 i18n 词条 key（`pages.unitConvert.unit.<域>.<id>`） */
   labelKey: string
   /** 相对基准单位的系数：值 = 数量 × 系数（基准单位系数为 1） */
   factor: number
 }
 
 export interface UnitDomain {
+  /** 域标识（`length` / `weight` / `temp` …），同表内唯一；`temp` 走特殊换算分支 */
   id: string
+  /** 域名对应的 i18n 词条 key（`pages.unitConvert.domain.<id>`） */
   labelKey: string
+  /** 该域下的单位列表，第一个是默认的「从」单位 */
   units: UnitDef[]
 }
 
@@ -195,9 +200,7 @@ export function convert(value: number, domainId: string, from: string, to: strin
   return (value * f.factor) / t.factor
 }
 
-// ---------------------------------------------------------------------------
 // 人民币大写
-// ---------------------------------------------------------------------------
 
 export function rmbUppercase(amount: number): string {
   if (!Number.isFinite(amount)) return ''
@@ -262,9 +265,7 @@ function fenOnlyPart(d: number): string {
   return '零壹贰叁肆伍陆柒捌玖'[d]
 }
 
-// ---------------------------------------------------------------------------
 // 人民币金额的英文写法（英文支票 / 合同惯用格式）
-// ---------------------------------------------------------------------------
 
 /**
  * 英文金额写法 —— `rmbUppercase` 的英文对照。
@@ -335,10 +336,9 @@ function intToEnglishWords(n: number): string {
   return out.join(' ')
 }
 
-// ---------------------------------------------------------------------------
 // 大小写转换
-// ---------------------------------------------------------------------------
 
+/** 大小写 / 命名风格的目标形态（`snake` → `snake_case`，`constant` → UPPER_SNAKE） */
 export type CaseMode = 'upper' | 'lower' | 'capitalize' | 'camel' | 'pascal' | 'snake' | 'kebab' | 'constant'
 
 /** 英文大小写/命名风格转换 */
@@ -380,9 +380,7 @@ export const CASE_MODES: { id: CaseMode; labelKey: string }[] = [
   { id: 'constant', labelKey: 'pages.unitConvert.case.constant' },
 ]
 
-// ---------------------------------------------------------------------------
 // 汇率换算
-// ---------------------------------------------------------------------------
 
 /** 汇率换算：frankfurter.app 免费无密钥、允许 CORS */
 export interface RateResult { rate: number; date: string }
@@ -480,6 +478,5 @@ export async function fetchRate(from: string, to: string): Promise<RateResult> {
 
   throw lastError
 }
-
 
 export const CURRENCIES = ['CNY', 'USD', 'EUR', 'JPY', 'GBP', 'HKD', 'KRW', 'SGD', 'AUD', 'CAD', 'CHF', 'THB']

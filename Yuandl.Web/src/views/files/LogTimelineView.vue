@@ -1,3 +1,10 @@
+<!--
+  工具：日志时间线（菜单：系统管理）
+  路由：/management/log-timeline
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * 日志时间线对齐（#55）。

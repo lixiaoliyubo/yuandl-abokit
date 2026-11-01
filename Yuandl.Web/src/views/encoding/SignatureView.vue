@@ -1,3 +1,9 @@
+<!--
+  工具：签名验证（菜单：编码与加密）
+  路由：/encoding/signature
+  前后端链路：@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * RSA / ECDSA 签名验证（#36）。
@@ -16,7 +22,7 @@ defineOptions({ name: 'encoding-signature' })
 
 const { t } = useI18n()
 
-/* ---- 密钥生成 ---- */
+/* 密钥生成 */
 const algo = ref<'rsa' | 'ec'>('rsa')
 const rsaKeySize = ref(2048)
 const ecCurve = ref('P-256')
@@ -39,7 +45,7 @@ async function generate(): Promise<void> {
   }
 }
 
-/* ---- 签名 / 验签 ---- */
+/* 签名 / 验签 */
 const privateKeyInput = ref('')
 const publicKeyInput = ref('')
 const dataText = ref('')
@@ -49,15 +55,22 @@ const signing = ref(false)
 const verifying = ref(false)
 
 interface SignOutcome {
+  /** 签名字节的 Base64（ECDSA 为 DER 编码，与宿主一致） */
   signatureBase64: string
+  /** 同一份签名的十六进制串，便于比对 */
   signatureHex: string
+  /** 密钥描述，形如 `RSA-2048` / `ECDSA-256` */
   keyInfo: string
+  /** 实际使用的方案：`pss` / `pkcs1` / `asn1` */
   padding: string
 }
 
 interface VerifyOutcome {
+  /** 是否验签通过 */
   valid: boolean
+  /** 命中的方案（如 `rsa-pss`、`ecdsa-asn1`）；未通过时为空串 */
   matched: string
+  /** 依次尝试过的方案列表，供用户判断失败原因 */
   tried: string[]
 }
 

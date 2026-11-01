@@ -1,4 +1,7 @@
-﻿using System.Text.Json;
+﻿// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.MouseKey.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
 using Yuandl.Services.Desktop.MouseKey;
@@ -32,6 +35,9 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
+    /// <summary>
+    /// 键鼠会话实例；<c>null</c> 表示尚未建立（首次使用时由 <see cref="MouseKey"/> 懒建）。
+    /// </summary>
     private MouseKeySession? _mouseKeySession;
 
     /// <summary>
@@ -40,22 +46,15 @@ public sealed partial class NativeBridge
     private MouseKeySession MouseKey =>
         _mouseKeySession ??= new MouseKeySession(_dispatcher, _eventHub);
 
-    // ---------------------------------------------------------------------
     // 录制
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 开始录制。
     /// </summary>
-    /// <param name="recordKeyboard">
-    /// <c>"true"</c> / <c>"false"</c>（桥接参数只收字符串）。
-    /// </param>
-    /// <param name="recordMouse">
-    /// 同上。
-    /// </param>
-    /// <param name="hideWindow">
-    /// 同上；为真时把宿主窗口最小化，避免录到自己的界面。
-    /// </param>
+    /// <param name="recordKeyboard"><c>"true"</c> / <c>"false"</c>（桥接参数只收字符串）。</param>
+    /// <param name="recordMouse">同上。</param>
+    /// <param name="hideWindow">同上；为真时把宿主窗口最小化，避免录到自己的界面。</param>
+    /// <returns><c>{ recording = true }</c> 的 JSON；钩子安装失败时为 <c>MouseKeyHookUnavailable</c> 失败 JSON。</returns>
     /// <remarks>
     /// 失败（装不上钩子，通常被安全软件拦截）时回 <c>ok:false</c>，由页面提示。
     /// 此时**不会**置"录制中"状态，页面据此把按钮复原。
@@ -88,9 +87,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 停止录制并把累积的脚本文本回给前端。
     /// </summary>
-    /// <param name="restoreWindow">
-    /// 是否把窗口从最小化恢复（与开始时的"隐藏当前窗口"配对）。
-    /// </param>
+    /// <param name="restoreWindow">是否把窗口从最小化恢复（与开始时的"隐藏当前窗口"配对）。</param>
+    /// <returns><c>{ recording = false, script, wasRecording }</c> 的 JSON，<c>script</c> 为录制出的脚本文本（未录制时为空串）。</returns>
     /// <remarks>
     /// 幂等：未在录制时回空串，不报错 —— 页面卸载 / 关窗等清理路径不该产生错误分支。
     /// </remarks>
@@ -108,22 +106,15 @@ public sealed partial class NativeBridge
             return BridgeResult.OkJson(new { recording = false, script, wasRecording });
         }).Task;
 
-    // ---------------------------------------------------------------------
     // 回放
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 回放脚本。
     /// </summary>
-    /// <param name="script">
-    /// 脚本文本（逐行，格式见 <see cref="MockScriptFormat"/>）。
-    /// </param>
-    /// <param name="count">
-    /// 循环次数（<c>&lt;1</c> 视为 1）。
-    /// </param>
-    /// <param name="startSeconds">
-    /// 开始前倒计时秒数（<c>&lt;0</c> 视为 0）。
-    /// </param>
+    /// <param name="script">脚本文本（逐行，格式见 <see cref="MockScriptFormat"/>）。</param>
+    /// <param name="count">循环次数（<c>&lt;1</c> 视为 1）。</param>
+    /// <param name="startSeconds">开始前倒计时秒数（<c>&lt;0</c> 视为 0）。</param>
+    /// <returns><c>{ playing = true }</c> 的 JSON；脚本为空 / 已有回放在跑时为失败 JSON。</returns>
     /// <remarks>
     /// 🔴 回放体整段丢到**后台线程**：<see cref="MouseKeySession.PlayAsync"/> 里是同步节流
     /// （每条 200ms + 每次按键 100ms），放 UI 线程会把界面冻住。
@@ -160,6 +151,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取消正在进行的回放（幂等）。
     /// </summary>
+    /// <returns><c>{ canceled = true }</c> 的 JSON；无论当时是否真在回放都回成功。</returns>
     /// <remarks>
     /// 取消**不会**回 <c>mousekey.done</c>（<c>OperationCanceledException</c> 被当作常态路径吞掉），
     /// 页面自己把"执行中"状态收掉即可。
@@ -174,6 +166,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取当前会话快照（页面挂载时对齐界面用）。
     /// </summary>
+    /// <returns><c>{ recording, playing }</c> 的 JSON，表示当前是否正在录制 / 回放。</returns>
     /// <remarks>
     /// 页面切走再回来时组件是**重建**的，而会话是应用级单例 —— 不查一次的话，
     /// 界面会显示"空闲"而实际上录制/回放仍在跑。
@@ -186,13 +179,12 @@ public sealed partial class NativeBridge
                 playing = MouseKey.IsPlaying,
             })).Task;
 
-    // ---------------------------------------------------------------------
     // 收尾
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 页面卸载时的兜底：停录制、取消回放、恢复窗口。
     /// </summary>
+    /// <returns><c>{ recording = false }</c> 的 JSON，恒为成功。</returns>
     /// <remarks>
     /// 🔴 与 GIF 录制不同，这里**必须**收干净：低层钩子若在用户离开页面后还挂着，
     /// 会持续记录用户的一切键盘输入（隐私）且窗口留在最小化态（用户找不回界面）。
@@ -249,17 +241,20 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 把桥接传来的字符串参数解析成布尔（只认 <c>"true"</c>，其余按缺省值）。</summary>
+    /// 把桥接传来的字符串参数解析成布尔（只认 <c>"true"</c>，其余按缺省值）。
+    /// </summary>
+    /// <param name="value">桥接传来的字符串，可为 <c>null</c> 或空白。</param>
+    /// <param name="fallback">无法解析时采用的缺省值。</param>
+    /// <returns>解析出的布尔值；空白串或非布尔文本时返回 <paramref name="fallback"/>。</returns>
     private static bool ParseBool(string? value, bool fallback) =>
         string.IsNullOrWhiteSpace(value) ? fallback : bool.TryParse(value, out bool parsed) && parsed;
 
-    // ---------------------------------------------------------------------
     // 快捷键（全局热键）—— 旧 `KeyboardMonitor` + `Hook_KeyboardPressed`
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 重建「开始/停止录制」的全局热键注册（保存快捷键后由前端调用）。
     /// </summary>
+    /// <returns>成功为 <c>{ summaryKey, summaryParams }</c> 的诊断摘要 JSON；服务缺失或刷新异常时为失败 JSON。</returns>
     /// <remarks>
     /// <para>
     /// 快捷键注册用宿主应用级的

@@ -1,3 +1,9 @@
+<!--
+  工具：JSONPath 查询（菜单：数据格式）
+  路由：/dataformat/json-path
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -18,7 +24,6 @@ defineOptions({ name: "dataformat-json-path" });
 
 /**
  * JSONPath 查询
- * ----------------------------------------------------------------------------
  * 左：JSON（CodeEditor，高亮 + 行号），右上：表达式 + 常用表达式速查，
  * 下：命中结果列表（值 + 出处路径，逐条可复制）。
  *
@@ -101,7 +106,7 @@ function resultJson(): string {
   return JSON.stringify(values.length === 1 ? values[0] : values, null, 2)
 }
 
-/* ------------------------------ 剪贴板 / 文件 ------------------------------ */
+/* 剪贴板 / 文件 */
 
 async function copyText(text: string, label: string): Promise<void> {
   if (!text) {

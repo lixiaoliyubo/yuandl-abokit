@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/common/WebMessages.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— （方法名与前端词条未能自动配对，人工核对）
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 namespace Yuandl.DevTools.Bridge;
 
 

@@ -1,3 +1,10 @@
+<!--
+  工具：响应式图片 srcset（菜单：多媒体）
+  路由：/mediaing/srcset
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * 响应式图片 srcset 生成器 —— 纯前端 Canvas 缩放，图片不出本机。
@@ -32,10 +39,15 @@ type OutputFormat = 'webp' | 'jpeg' | 'png' | 'original'
 
 /** 源图信息 */
 interface SourceImage {
+  /** 原始 File 对象（读取 MIME 与字节数用） */
   file: File
+  /** 由 File 创建的 objectURL，供预览与 canvas 解码；换图/卸载时必须 revoke */
   url: string
+  /** 原始像素宽度（`naturalWidth`），同时是档位过滤与「不放大」的上限 */
   width: number
+  /** 原始像素高度（`naturalHeight`），缩放时按它算等比高度 */
   height: number
+  /** 原始文件字节数，仅用于展示 */
   size: number
   /** 不含扩展名的文件名（输出文件名以它开头） */
   baseName: string
@@ -43,11 +55,17 @@ interface SourceImage {
 
 /** 一档生成结果 */
 interface SrcsetItem {
+  /** 该档实际输出宽度（已钳制到不超过原图宽度），对应 srcset 描述符里的 `Nw` */
   width: number
+  /** 按原图比例算出的输出高度，至少 1 像素 */
   height: number
+  /** 编码后的字节数，用于展示与对比体积 */
   bytes: number
+  /** 输出 Blob 的 objectURL，预览用；替换结果或卸载时 revoke */
   url: string
+  /** 编码后的图片数据，保存到磁盘时转 Base64 写入 */
   blob: Blob
+  /** 落盘文件名，形如 `photo-768.webp`；srcset 里的 URL 必须与之完全一致 */
   fileName: string
 }
 

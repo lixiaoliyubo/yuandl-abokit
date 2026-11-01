@@ -1,6 +1,5 @@
 /**
  * 最小 ZIP 打包（store 模式，不压缩）
- * ----------------------------------------------------------------------------
  * 为什么自己写而不用 jszip：
  *   1. 只需要"把几张图打进一个 zip"，jszip 的流式/加密/读 zip 全用不上；
  *   2. 引入一个 ~100KB 的依赖只为了拼几个本地头，不划算；
@@ -48,6 +47,7 @@ function dosDateTime(date: Date): { time: number; date: number } {
 export interface ZipEntry {
   /** 包内路径（可用 `/` 分目录） */
   name: string
+  /** 文件内容（已解码的字节，不再二次压缩） */
   data: Uint8Array
 }
 
@@ -70,7 +70,7 @@ export function createZip(entries: ZipEntry[]): Blob {
     const crc = crc32(entry.data)
     const size = entry.data.length
 
-    // ---- 本地文件头（30 字节 + 文件名）----
+    // 本地文件头（30 字节 + 文件名）
     const local = new Uint8Array(30 + nameBytes.length)
     const localView = new DataView(local.buffer)
     localView.setUint32(0, 0x04034b50, true) // PK\x03\x04
@@ -88,7 +88,7 @@ export function createZip(entries: ZipEntry[]): Blob {
 
     chunks.push(local, entry.data)
 
-    // ---- 中央目录项（46 字节 + 文件名）----
+    // 中央目录项（46 字节 + 文件名）
     const central = new Uint8Array(46 + nameBytes.length)
     const centralView = new DataView(central.buffer)
     centralView.setUint32(0, 0x02014b50, true) // PK\x01\x02
@@ -116,7 +116,7 @@ export function createZip(entries: ZipEntry[]): Blob {
 
   const centralSize = centralRecords.reduce((sum, record) => sum + record.length, 0)
 
-  // ---- 中央目录结束记录（22 字节）----
+  // 中央目录结束记录（22 字节）
   const end = new Uint8Array(22)
   const endView = new DataView(end.buffer)
   endView.setUint32(0, 0x06054b50, true) // PK\x05\x06

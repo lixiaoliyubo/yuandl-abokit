@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.Services.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -30,9 +33,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 列出全部 Windows 服务（名称/显示名/状态/启动类型）。
     /// </summary>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ services: [...] }</c>，按显示名排序
-    /// </returns>
+    /// <returns>BridgeResult JSON：<c>{ services: [...] }</c>，按显示名排序</returns>
     public Task<string> ServiceList()
     {
         return Task.Run(() =>
@@ -75,15 +76,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 对指定服务执行控制操作（仅系统允许的，未授权时由系统报错）。
     /// </summary>
-    /// <param name="name">
-    /// 服务名（ServiceName，非显示名）
-    /// </param>
-    /// <param name="action">
-    /// start / stop / restart
-    /// </param>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ ok, status }</c>
-    /// </returns>
+    /// <param name="name">服务名（ServiceName，非显示名）</param>
+    /// <param name="action">start / stop / restart</param>
+    /// <returns>BridgeResult JSON：<c>{ ok, status }</c></returns>
     public async Task<string> ServiceAction(string name, string action)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -133,15 +128,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 修改服务的启动类型（自动 / 延迟自动 / 手动 / 禁用）。
     /// </summary>
-    /// <param name="name">
-    /// 服务名（ServiceName，非显示名）。
-    /// </param>
-    /// <param name="mode">
-    /// 启动类型：<c>auto</c>（自动）/ <c>delayed-auto</c>（延迟自动）/ <c>manual</c>（手动）/ <c>disabled</c>（禁用）。
-    /// </param>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ ok, startType }</c>。
-    /// </returns>
+    /// <param name="name">服务名（ServiceName，非显示名）。</param>
+    /// <param name="mode">启动类型：<c>auto</c>（自动）/ <c>delayed-auto</c>（延迟自动）/ <c>manual</c>（手动）/ <c>disabled</c>（禁用）。</param>
+    /// <returns>BridgeResult JSON：<c>{ ok, startType }</c>。</returns>
     public Task<string> ServiceSetStartMode(string name, string mode)
     {
         if (!IsValidServiceName(name))
@@ -218,14 +207,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 修改服务的显示名、描述与启动类型（编辑弹窗用）。
     /// </summary>
-    /// <param name="optionsJson">
-    /// JSON：<c>{ name, displayName, description, startMode }</c>。
-    /// 只有显式给出的字段才会被改动 —— <c>description</c> 传空串表示清空描述，
-    /// 字段缺失（<c>null</c>）表示保持原值。
-    /// </param>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ ok, startType }</c>。
-    /// </returns>
+    /// <param name="optionsJson">JSON：<c>{ name, displayName, description, startMode }</c>。只有显式给出的字段才会被改动 —— <c>description</c> 传空串表示清空描述，字段缺失（<c>null</c>）表示保持原值。</param>
+    /// <returns>BridgeResult JSON：<c>{ ok, startType }</c>。</returns>
     public Task<string> ServiceUpdate(string optionsJson)
     {
         ServiceUpdateOptions? options;
@@ -337,14 +320,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 创建一个新的 Windows 服务。
     /// </summary>
-    /// <param name="optionsJson">
-    /// JSON：<c>{ name, displayName, binPath, startMode, description }</c>。
-    /// <c>name</c> 必填；<c>binPath</c> 必须是已存在的 <c>.exe</c> 绝对路径；
-    /// <c>startMode</c> 缺省为 <c>manual</c>；<c>description</c> 可空。
-    /// </param>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ ok, name }</c>。
-    /// </returns>
+    /// <param name="optionsJson">JSON：<c>{ name, displayName, binPath, startMode, description }</c>。<c>name</c> 必填；<c>binPath</c> 必须是已存在的 <c>.exe</c> 绝对路径；<c>startMode</c> 缺省为 <c>manual</c>；<c>description</c> 可空。</param>
+    /// <returns>BridgeResult JSON：<c>{ ok, name }</c>。</returns>
     public Task<string> ServiceCreate(string optionsJson)
     {
         ServiceCreateOptions? options;
@@ -451,12 +428,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 删除一个 Windows 服务（服务正在运行时会被标记为待删除，重启后彻底移除）。
     /// </summary>
-    /// <param name="name">
-    /// 服务名（ServiceName，非显示名）。
-    /// </param>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ ok }</c>。
-    /// </returns>
+    /// <param name="name">服务名（ServiceName，非显示名）。</param>
+    /// <returns>BridgeResult JSON：<c>{ ok }</c>。</returns>
     public Task<string> ServiceDelete(string name)
     {
         if (!IsValidServiceName(name))
@@ -518,9 +491,7 @@ public sealed partial class NativeBridge
     ///    与语言、编码、列序完全无关，也不会有重复行。
     ///    只有在 COM 枚举失败或返回空时才回退到 schtasks 文本解析（兜底，不再是主路径）。
     /// </remarks>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ tasks: [{ name, location, nextRun, triggers, status }] }</c>
-    /// </returns>
+    /// <returns>BridgeResult JSON：<c>{ tasks: [{ name, location, nextRun, triggers, status }] }</c></returns>
     public async Task<string> TaskList()
     {
         try
@@ -572,24 +543,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 计划任务条目（宿主内部 DTO）。
     /// </summary>
-    /// <param name="Name">
-    /// 任务名（叶子名，不含文件夹）。
-    /// </param>
-    /// <param name="Location">
-    /// 任务所在文件夹，根为 <c>\</c>。
-    /// </param>
-    /// <param name="NextRun">
-    /// 下次触发时间；从不运行时为空串。
-    /// </param>
-    /// <param name="Triggers">
-    /// 触发器类型稳定标识（逗号分隔），如 <c>Daily,Logon</c>；未知时为空串。
-    /// </param>
-    /// <param name="Status">
-    /// 状态稳定标识（Ready/Running/Disabled/Queued/Unknown）。
-    /// </param>
-    /// <param name="Description">
-    /// 任务描述（任务属性里「描述」栏的原文，可能为空）；界面悬停提示用。
-    /// </param>
+    /// <param name="Name">任务名（叶子名，不含文件夹）。</param>
+    /// <param name="Location">任务所在文件夹，根为 <c>\</c>。</param>
+    /// <param name="NextRun">下次触发时间；从不运行时为空串。</param>
+    /// <param name="Triggers">触发器类型稳定标识（逗号分隔），如 <c>Daily,Logon</c>；未知时为空串。</param>
+    /// <param name="Status">状态稳定标识（Ready/Running/Disabled/Queued/Unknown）。</param>
+    /// <param name="Description">任务描述（任务属性里「描述」栏的原文，可能为空）；界面悬停提示用。</param>
     private sealed record TaskEntry(
         string Name,
         string Location,
@@ -601,9 +560,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 通过 Task Scheduler COM 递归枚举所有文件夹下的计划任务。
     /// </summary>
-    /// <returns>
-    /// <see cref="TaskEntry"/> 列表。
-    /// </returns>
+    /// <returns><see cref="TaskEntry"/> 列表。</returns>
     /// <remarks>
     /// 用 <see langword="dynamic"/> 直连 COM，避免为 ITaskService 一整套双接口
     /// （ITaskService / ITaskFolder / IRegisteredTask / 两个集合）写上百行
@@ -628,12 +585,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 递归收集一个任务文件夹（及其子文件夹）下的全部任务。
     /// </summary>
-    /// <param name="folder">
-    /// COM 的 <c>ITaskFolder</c>。
-    /// </param>
-    /// <param name="sink">
-    /// 结果收集器。
-    /// </param>
+    /// <param name="folder">COM 的 <c>ITaskFolder</c>。</param>
+    /// <param name="sink">结果收集器。</param>
     private static void CollectTasksFromFolder(dynamic folder, List<TaskEntry> sink)
     {
         // GetTasks(1) —— 1 = TASK_ENUM_HIDDEN，隐藏任务也要（用户点了「显示隐藏」才过滤）
@@ -668,12 +621,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把任务全路径拆成「位置（所在文件夹）」与「任务名」。
     /// </summary>
-    /// <param name="fullPath">
-    /// 去掉首反斜杠的任务全路径，如 <c>Microsoft\Windows\Foo\Bar</c>。
-    /// </param>
-    /// <returns>
-    /// （位置、任务名）；根目录任务的位置为 <c>\</c>。
-    /// </returns>
+    /// <param name="fullPath">去掉首反斜杠的任务全路径，如 <c>Microsoft\Windows\Foo\Bar</c>。</param>
+    /// <returns>（位置、任务名）；根目录任务的位置为 <c>\</c>。</returns>
     /// <remarks>
     /// 界面要分两列显示「任务名」和「位置」，所以这里先拆开，
     /// 免得前端再按反斜杠切一次（同一份逻辑放两端必然漂移）。
@@ -692,12 +641,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取任务自带的描述（任务属性里的「描述」栏）。
     /// </summary>
-    /// <param name="task">
-    /// COM 的 <c>IRegisteredTask</c>。
-    /// </param>
-    /// <returns>
-    /// 单行化后的描述文本，最长 300 字；没有描述或读取失败时为空串。
-    /// </returns>
+    /// <param name="task">COM 的 <c>IRegisteredTask</c>。</param>
+    /// <returns>单行化后的描述文本，最长 300 字；没有描述或读取失败时为空串。</returns>
     /// <remarks>
     /// 界面上「任务名」只显示叶子名（如 <c>DouyinGuard</c>），用户看不出这条任务是干什么的；
     /// 悬停提示需要任务作者自己写的描述。描述里可能带换行，统一压成空格，
@@ -726,12 +671,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 汇总一个任务的触发器类型，供界面「触发器」列显示。
     /// </summary>
-    /// <param name="task">
-    /// COM 的 <c>IRegisteredTask</c>。
-    /// </param>
-    /// <returns>
-    /// 逗号分隔的稳定标识（如 <c>Daily,Logon</c>）；读不到定义时返回空串。
-    /// </returns>
+    /// <param name="task">COM 的 <c>IRegisteredTask</c>。</param>
+    /// <returns>逗号分隔的稳定标识（如 <c>Daily,Logon</c>）；读不到定义时返回空串。</returns>
     /// <remarks>
     /// 🔴 <b>只回稳定英文标识，不回本地化文案</b>（与状态列、错误码同一治理方向）：
     /// 界面用 <c>pages.winServices.taskTrigger.*</c> 词条渲染，宿主不产生中文。
@@ -763,14 +704,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把 COM 的触发器类型枚举值翻成稳定英文标识。
     /// </summary>
-    /// <param name="type">
-    /// <c>TASK_TRIGGER_TYPE2</c> 值。
-    /// </param>
-    /// <returns>
-    /// <c>Event</c> / <c>Once</c> / <c>Daily</c> / <c>Weekly</c> / <c>Monthly</c> /
-    /// <c>MonthlyDow</c> / <c>Idle</c> / <c>Registration</c> / <c>Boot</c> / <c>Logon</c> /
-    /// <c>SessionStateChange</c> / <c>Custom</c>。
-    /// </returns>
+    /// <param name="type"><c>TASK_TRIGGER_TYPE2</c> 值。</param>
+    /// <returns><c>Event</c> / <c>Once</c> / <c>Daily</c> / <c>Weekly</c> / <c>Monthly</c> / <c>MonthlyDow</c> / <c>Idle</c> / <c>Registration</c> / <c>Boot</c> / <c>Logon</c> / <c>SessionStateChange</c> / <c>Custom</c>。</returns>
     private static string TriggerTypeText(int type) => type switch
     {
         0 => "Event",
@@ -790,12 +725,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把 COM 的任务状态枚举值翻成稳定英文标识。
     /// </summary>
-    /// <param name="state">
-    /// <c>TASK_STATE</c> 值：0 未知 / 1 禁用 / 2 排队 / 3 就绪 / 4 运行中。
-    /// </param>
-    /// <returns>
-    /// <c>Disabled</c> / <c>Queued</c> / <c>Ready</c> / <c>Running</c> / <c>Unknown</c>。
-    /// </returns>
+    /// <param name="state"><c>TASK_STATE</c> 值：0 未知 / 1 禁用 / 2 排队 / 3 就绪 / 4 运行中。</param>
+    /// <returns><c>Disabled</c> / <c>Queued</c> / <c>Ready</c> / <c>Running</c> / <c>Unknown</c>。</returns>
     /// <remarks>
     /// 🔴 <b>回稳定英文标识而不是本地化文案</b>：界面文案归 i18n 词条渲染，
     /// 宿主只提供可判定的枚举名（与快捷键、错误码同一治理方向）。
@@ -812,9 +743,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 回退路径：解析 <c>schtasks /query /fo csv</c> 的文本输出。
     /// </summary>
-    /// <returns>
-    /// （任务全路径名、下次运行时间、状态）列表。
-    /// </returns>
+    /// <returns>（任务全路径名、下次运行时间、状态）列表。</returns>
     /// <remarks>
     /// 只在 COM 不可用时使用。按内容定位列（任务名一定以 <c>\</c> 开头），
     /// 不假设列数；一行都识别不出来时退化为「首列=任务名」，宁可字段错位也不给空列表。
@@ -881,12 +810,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 从一行 CSV 里解析出（任务名、下次运行时间、状态）；不是任务行时返回 <see langword="null"/>。
     /// </summary>
-    /// <param name="row">
-    /// 一行 CSV 的字段集合。
-    /// </param>
-    /// <returns>
-    /// 解析结果；表头 / 提示行 / 结构不符时返回 <see langword="null"/>。
-    /// </returns>
+    /// <param name="row">一行 CSV 的字段集合。</param>
+    /// <returns>解析结果；表头 / 提示行 / 结构不符时返回 <see langword="null"/>。</returns>
     private static (string Name, string NextRun, string Status)? TryParseTaskRow(List<string> row)
     {
         for (int i = 0; i + 2 < row.Count; i++)
@@ -905,15 +830,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 截断过长的诊断文本，避免日志被单行撑爆。
     /// </summary>
-    /// <param name="text">
-    /// 原始文本。
-    /// </param>
-    /// <param name="max">
-    /// 最大保留字符数。
-    /// </param>
-    /// <returns>
-    /// 截断后的文本。
-    /// </returns>
+    /// <param name="text">原始文本。</param>
+    /// <param name="max">最大保留字符数。</param>
+    /// <returns>截断后的文本。</returns>
     private static string Truncate(string? text, int max)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;
@@ -923,9 +842,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 同步追加写诊断日志（<c>logs/bridge-diag.log</c>）。
     /// </summary>
-    /// <param name="message">
-    /// 日志正文。
-    /// </param>
+    /// <param name="message">日志正文。</param>
     /// <remarks>
     /// 🔴 <b>为什么不用 NLog 写这种日志</b>：<c>nlog.config</c> 的 target 是
     /// <c>async="true"</c>（异步批量刷盘），进程被原生访问违例直接杀掉时
@@ -956,9 +873,7 @@ public sealed partial class NativeBridge
     /// 「计划任务枚举」与「服务配置改动」这两条最危险的路径，把结果写进
     /// <c>logs/selftest.log</c>。
     /// </summary>
-    /// <returns>
-    /// 自检报告文本。
-    /// </returns>
+    /// <returns>自检报告文本。</returns>
     /// <remarks>
     /// 🔴 <b>为什么需要它</b>：这两条路径的故障形态是「进程被原生访问违例直接杀掉」——
     ///    没有托管异常、没有 NLog（异步 target 丢缓冲）、Windows 事件日志也常常没有记录。
@@ -987,17 +902,17 @@ public sealed partial class NativeBridge
         Emit($"=== Yuandl.DevTools selftest {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
         Emit($"[env] x64={Environment.Is64BitProcess} elevated={ElevationHelper.IsElevated()}");
 
-        // ---- 0) 开发证书链路：创建 CA → 签发 → 回读私钥 → 导出 → 清理 ----
+        // 0) 开发证书链路：创建 CA → 签发 → 回读私钥 → 导出 → 清理
         // 这几步的错误形态都是静默失败（私钥不落盘 / 导出缺私钥），只有自检能提前发现。
         Emit(SelfTestDevCertificate().TrimEnd());
 
-        // ---- 0.5) 程序集解析：托管身份 / 引用 / 类型 / 目标框架 + 非托管降级 ----
+        // 0.5) 程序集解析：托管身份 / 引用 / 类型 / 目标框架 + 非托管降级
         Emit(SelfTestAssemblyInspect().TrimEnd());
 
-        // ---- 0.6) 防火墙（B-14）：读总览 + 建临时规则 → 启停 → 删除（无管理员时只做读验证）----
+        // 0.6) 防火墙（B-14）：读总览 + 建临时规则 → 启停 → 删除（无管理员时只做读验证）
         Emit(SelfTestFirewall().TrimEnd());
 
-        // ---- 0.7) IIS（B-10）：安装检测 + 站点/应用池总览（本机未装是合法降级）----
+        // 0.7) IIS（B-10）：安装检测 + 站点/应用池总览（本机未装是合法降级）
         Emit(SelfTestIis().TrimEnd());
 
         // 关闭行为：点关闭是「最小化到托盘」还是「真正退出」——宿主读到的真实值。
@@ -1005,7 +920,7 @@ public sealed partial class NativeBridge
         Emit($"[exit] minimizeToTrayOnClose={Yuandl.DevTools.MainWindow.MinimizeToTrayOnClose()}"
             + $"（false=点关闭即退出进程，true=最小化到托盘常驻）");
 
-        // ---- 1) 计划任务：COM 枚举 ----
+        // 1) 计划任务：COM 枚举
         try
         {
             List<TaskEntry> tasks = EnumerateTasksViaCom();
@@ -1021,7 +936,7 @@ public sealed partial class NativeBridge
             Emit($"[tasks/COM] 失败：{ex.GetType().Name}: {ex.Message}");
         }
 
-        // ---- 2) 服务配置：真打 SCM（全部 NoChange / 写回原显示名，不改任何配置）----
+        // 2) 服务配置：真打 SCM（全部 NoChange / 写回原显示名，不改任何配置）
         IntPtr scm = IntPtr.Zero;
         IntPtr svc = IntPtr.Zero;
         try
@@ -1078,7 +993,7 @@ public sealed partial class NativeBridge
             if (scm != IntPtr.Zero) ServiceInterop.CloseServiceHandle(scm);
         }
 
-        // ---- 3) 服务列表 ----
+        // 3) 服务列表
         try
         {
             int count = ServiceController.GetServices().Length;
@@ -1089,7 +1004,7 @@ public sealed partial class NativeBridge
             Emit($"[svc/list] 失败：{ex.GetType().Name}: {ex.Message}");
         }
 
-        // ---- 4) hosts 方案表：只读探测（表在不在 / 能取几行）----
+        // 4) hosts 方案表：只读探测（表在不在 / 能取几行）
         // 方案存的是 data 域的 HostsProfile_Info（清单 ⑧.69）：这里**不做写入**，
         // 自检只确认「表能解析、能取回」——建表语句见 docs/sql/2026-10-29-hosts-profile.sql。
         try
@@ -1109,7 +1024,7 @@ public sealed partial class NativeBridge
             Emit($"[hosts/profile] 失败：{ex.GetType().Name}: {ex.Message}");
         }
 
-        // ---- 5) 证书巡检：只读扫「当前用户\个人」存储 ----
+        // 5) 证书巡检：只读扫「当前用户\个人」存储
         // 清单 ⑧.71 的两条腿里，远程握手要联网（自检不联网），本机扫描纯本地可验。
         try
         {
@@ -1131,9 +1046,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 从证书扫描结果里数出条目数（自检只做形状校验，不解析业务字段）。
     /// </summary>
-    /// <param name="scanJson">
-    /// <c>CertificateScanStores</c> 返回的 JSON。
-    /// </param>
+    /// <param name="scanJson"><c>CertificateScanStores</c> 返回的 JSON。</param>
+    /// <returns>条目数；结构不符或解析失败返回 <c>-1</c>。</returns>
     private static int CountCertificates(string scanJson)
     {
         try
@@ -1157,9 +1071,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 从证书扫描结果里数出「范围字符串不合法、被跳过」的条数。
     /// </summary>
-    /// <param name="scanJson">
-    /// <c>CertificateScanStores</c> 返回的 JSON。
-    /// </param>
+    /// <param name="scanJson"><c>CertificateScanStores</c> 返回的 JSON。</param>
+    /// <returns>被跳过范围的条数；结构不符或解析失败返回 <c>-1</c>。</returns>
     private static int CountSkippedScopes(string scanJson)
     {
         try
@@ -1183,15 +1096,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 对指定计划任务执行控制操作。
     /// </summary>
-    /// <param name="name">
-    /// 任务路径名（含文件夹前缀，如 <c>\MyTasks\Backup</c>）
-    /// </param>
-    /// <param name="action">
-    /// run / end / enable / disable / delete
-    /// </param>
-    /// <returns>
-    /// BridgeResult JSON：<c>{ ok, output }</c>
-    /// </returns>
+    /// <param name="name">任务路径名（含文件夹前缀，如 <c>\MyTasks\Backup</c>）</param>
+    /// <param name="action">run / end / enable / disable / delete</param>
+    /// <returns>BridgeResult JSON：<c>{ ok, output }</c></returns>
     public async Task<string> TaskAction(string name, string action)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -1232,8 +1139,9 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 跑一条 schtasks 命令，回 (退出码, 标准输出, 标准错误)。
+    /// 解析 schtasks.exe 的真实路径，避开 WOW64 文件系统重定向。
     /// </summary>
+    /// <returns>可执行文件完整路径；两个候选都不存在时回退为 <c>schtasks.exe</c> 交给 PATH 搜索。</returns>
     /// <remarks>
     /// 🔴 <b>为什么不能直接写 "schtasks.exe"</b>：本应用以 x86（Prefer32Bit）运行在
     /// 64 位 Windows 上时，`CreateProcess` 的 PATH 搜索会被 WOW64 文件系统重定向
@@ -1265,6 +1173,11 @@ public sealed partial class NativeBridge
         return File.Exists(fallback) ? fallback : "schtasks.exe";
     }
 
+    /// <summary>
+    /// 异步执行 schtasks 子进程并收集输出（按 GBK 936 解码）。
+    /// </summary>
+    /// <param name="arguments">传给 schtasks 的参数串。</param>
+    /// <returns>（退出码、标准输出、标准错误）。</returns>
     private static async Task<(int Code, string Stdout, string Stderr)> RunSchtasks(string arguments)
     {
         var psi = new ProcessStartInfo
@@ -1290,6 +1203,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把 CSV 文本切成行（处理引号内逗号 / 双写引号转义）；第一行为表头时由调用方自行跳过。
     /// </summary>
+    /// <param name="text">schtasks 的标准输出全文。</param>
+    /// <returns>逐行的字段集合，空行已丢弃。</returns>
     private static List<List<string>> ParseCsvLines(string text)
     {
         var result = new List<List<string>>();
@@ -1321,9 +1236,7 @@ public sealed partial class NativeBridge
         return result;
     }
 
-    // ------------------------------------------------------------------
     // 服务创建 / 修改 / 删除 —— 私有辅助
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 服务名的合法字符集（与服务控制管理器一致：仅允许字母数字与 <c>_ . -</c>）。
@@ -1337,12 +1250,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 校验服务名是否合法。
     /// </summary>
-    /// <param name="name">
-    /// 待校验的服务名。
-    /// </param>
-    /// <returns>
-    /// 是否合法。
-    /// </returns>
+    /// <param name="name">待校验的服务名。</param>
+    /// <returns>是否合法。</returns>
     private static bool IsValidServiceName(string? name)
     {
         return !string.IsNullOrWhiteSpace(name) && ServiceNameRegex.IsMatch(name.Trim());
@@ -1351,18 +1260,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把界面上的启动类型映射成 SCM 的启动类型常量。
     /// </summary>
-    /// <param name="mode">
-    /// <c>auto</c> / <c>delayed-auto</c> / <c>manual</c> / <c>disabled</c>；空值按 <c>manual</c> 处理。
-    /// </param>
-    /// <param name="startType">
-    /// 输出：SCM 启动类型常量。
-    /// </param>
-    /// <param name="delayed">
-    /// 输出：是否需要额外设置「延迟自动」标志。
-    /// </param>
-    /// <returns>
-    /// 模式是否可识别。
-    /// </returns>
+    /// <param name="mode"><c>auto</c> / <c>delayed-auto</c> / <c>manual</c> / <c>disabled</c>；空值按 <c>manual</c> 处理。</param>
+    /// <param name="startType">输出：SCM 启动类型常量。</param>
+    /// <param name="delayed">输出：是否需要额外设置「延迟自动」标志。</param>
+    /// <returns>模式是否可识别。</returns>
     private static bool TryMapStartMode(string? mode, out uint startType, out bool delayed)
     {
         string normalized = (mode ?? string.Empty).Trim().ToLowerInvariant();
@@ -1395,15 +1296,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 设置服务的「延迟自动启动」标志。
     /// </summary>
-    /// <param name="service">
-    /// 服务句柄。
-    /// </param>
-    /// <param name="enabled">
-    /// 是否延迟。
-    /// </param>
-    /// <returns>
-    /// 是否成功。
-    /// </returns>
+    /// <param name="service">服务句柄。</param>
+    /// <param name="enabled">是否延迟。</param>
+    /// <returns>是否成功。</returns>
     private static bool SetDelayedAutoStart(IntPtr service, bool enabled)
     {
         var info = new ServiceInterop.ServiceDelayedAutoStartInfo { DelayedAutostart = enabled };
@@ -1424,15 +1319,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 设置服务显示名（失败不抛 —— 显示名是次要信息，不该让整次修改失败）。
     /// </summary>
-    /// <param name="service">
-    /// 服务句柄。
-    /// </param>
-    /// <param name="displayName">
-    /// 显示名。
-    /// </param>
-    /// <returns>
-    /// 是否成功。
-    /// </returns>
+    /// <param name="service">服务句柄。</param>
+    /// <param name="displayName">显示名。</param>
+    /// <returns>是否成功。</returns>
     /// <remarks>
     /// 🔴 <b>显示名只能走 <c>ChangeServiceConfig</c> 的 <c>lpDisplayName</c>（最后一个参数）</b>。
     ///    这里曾错误地用 <c>ChangeServiceConfig2(2, …)</c> —— 2 号其实是
@@ -1462,12 +1351,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 设置服务描述（失败不抛 —— 描述是次要信息，不该让整次创建失败）。
     /// </summary>
-    /// <param name="service">
-    /// 服务句柄。
-    /// </param>
-    /// <param name="description">
-    /// 描述文本。
-    /// </param>
+    /// <param name="service">服务句柄。</param>
+    /// <param name="description">描述文本。</param>
     private static void TrySetServiceDescription(IntPtr service, string description)
     {
         IntPtr text = IntPtr.Zero;
@@ -1501,9 +1386,7 @@ public sealed partial class NativeBridge
     /// 界面上就分不出这两种自启动方式，用户改回去时会把延迟特性丢掉。
     /// 注册表 <c>Start</c>（DWORD）+ <c>DelayedAutostart</c>（DWORD）才是完整信息。
     /// </remarks>
-    /// <returns>
-    /// 服务名 → 启动模式（<c>auto</c> / <c>delayed-auto</c> / <c>manual</c> / <c>disabled</c>）。
-    /// </returns>
+    /// <returns>服务名 → 启动模式（<c>auto</c> / <c>delayed-auto</c> / <c>manual</c> / <c>disabled</c>）。</returns>
     private static Dictionary<string, string> ReadServiceStartModes()
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -1544,18 +1427,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把 Win32 错误码映射成稳定的失败码 + 词条键。
     /// </summary>
-    /// <param name="errorCode">
-    /// Win32 错误码。
-    /// </param>
-    /// <param name="fallbackCode">
-    /// 无法识别时的兜底错误码。
-    /// </param>
-    /// <param name="operation">
-    /// 出错的 Win32 调用名（用于诊断）。
-    /// </param>
-    /// <returns>
-    /// BridgeResult 失败 JSON。
-    /// </returns>
+    /// <param name="errorCode">Win32 错误码。</param>
+    /// <param name="fallbackCode">无法识别时的兜底错误码。</param>
+    /// <param name="operation">出错的 Win32 调用名（用于诊断）。</param>
+    /// <returns>BridgeResult 失败 JSON。</returns>
     private static string MapWin32Error(int errorCode, string fallbackCode, string operation)
     {
         string detail = $"{operation} failed (Win32 {errorCode})";
@@ -1578,15 +1453,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 生成"某个 Win32 调用刚失败"的失败 JSON。
     /// </summary>
-    /// <param name="fallbackCode">
-    /// 兜底错误码。
-    /// </param>
-    /// <param name="operation">
-    /// 出错的 Win32 调用名。
-    /// </param>
-    /// <returns>
-    /// BridgeResult 失败 JSON。
-    /// </returns>
+    /// <param name="fallbackCode">兜底错误码。</param>
+    /// <param name="operation">出错的 Win32 调用名。</param>
+    /// <returns>BridgeResult 失败 JSON。</returns>
     private static string LastErrorFailJson(string fallbackCode, string operation)
     {
         return MapWin32Error(Marshal.GetLastWin32Error(), fallbackCode, operation);

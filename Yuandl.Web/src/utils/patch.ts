@@ -1,6 +1,5 @@
 /**
  * 标准 unified diff（补丁）的生成与解析、应用
- * ----------------------------------------------------------------------------
  * `utils/textDiff.ts` 里已经有一个 `toUnifiedDiff`，但它是给「界面展示」用的：
  * 修改行用 `±` 前缀（一行代表左右两条），这对人眼友好，对 `git apply` / `patch`
  * 完全不合法。本文件只做**标准格式**，能被 git / patch / GNU diff 直接吃下：
@@ -55,11 +54,15 @@ export interface PatchHunkLine {
 export interface PatchHunk {
   /** 原文起始行（1 基）；0 表示插在文件开头 */
   oldStart: number
+  /** 原文涉及的行数（上下文 + 删除行）；0 表示纯插入 */
   oldCount: number
+  /** 新文件起始行（1 基） */
   newStart: number
+  /** 新文件涉及的行数（上下文 + 新增行）；0 表示纯删除 */
   newCount: number
   /** @@ 行尾的附加说明（`@@ -1,3 +1,4 @@ function foo()` 里的函数名） */
   section: string
+  /** hunk 内的逐行内容（含上下文行，`noNewline*` 标记已归属到对应行） */
   lines: PatchHunkLine[]
 }
 
@@ -67,15 +70,18 @@ export interface PatchHunk {
 export interface FilePatch {
   /** 旧文件名（`--- a/x.txt` 的 `a/x.txt`，去掉前缀后的原样） */
   oldPath: string
+  /** 新文件名（`+++ b/x.txt` 的 `b/x.txt`；与 `oldPath` 不同则说明是改名/新建） */
   newPath: string
   /** `diff --git a/x b/x` 行存在时记录原始行 */
   gitHeader: string | null
   /** 头部扩展行（`index abc..def 100644`、`new file mode` 等） */
   headers: string[]
+  /** 该文件下的全部 hunk，按补丁中出现顺序排列 */
   hunks: PatchHunk[]
 }
 
 export interface ParsePatchResult {
+  /** 解析出的文件补丁列表（多文件补丁按出现顺序） */
   files: FilePatch[]
   /** 解析中遇到的问题（不影响已有结果的可用性） */
   problems: PatchProblem[]
@@ -83,14 +89,14 @@ export interface ParsePatchResult {
   stats: { files: number; hunks: number; additions: number; deletions: number }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生成                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export interface CreatePatchOptions {
   /** 上下文行数，默认 3（git 默认值） */
   context?: number
+  /** `---` 行显示的文件名，默认 `a.txt`（含路径前缀，如 `a/src/x.ts`） */
   oldPath?: string
+  /** `+++` 行显示的文件名，默认 `b.txt`（与 `oldPath` 不同即表示改名） */
   newPath?: string
   /** 是否输出 `diff --git` 头（默认 false，纯 unified 格式更通用） */
   gitHeader?: boolean
@@ -99,6 +105,7 @@ export interface CreatePatchOptions {
    * 差分后若末行无换行，会补 `\ No newline at end of file`。
    */
   leftNoFinalNewline?: boolean
+  /** 目标文件末尾是否无换行（决定是否给 `+` 行补 `\ No newline at end of file`） */
   rightNoFinalNewline?: boolean
 }
 
@@ -250,9 +257,7 @@ export function createPatch(leftText: string, rightText: string, options: Create
   return out.join('\n')
 }
 
-/* -------------------------------------------------------------------------- */
 /* 解析                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@\s*(.*)$/
 
@@ -409,9 +414,7 @@ export function parsePatch(text: string): ParsePatchResult {
   return { files, problems, stats }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 应用                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export interface ApplyOptions {
   /** 上下文匹配时是否忽略行尾空白（默认 true，CRLF 混用时不至于全崩） */
@@ -424,11 +427,13 @@ export interface ApplyOptions {
 }
 
 export interface ApplyResult {
+  /** 是否全部 hunk 都成功应用（任一失败即整体失败，不产出半成品） */
   ok: boolean
   /** 应用结果（ok 时有效） */
   output: string
   /** 已应用的 hunk 数 / 总 hunk 数 */
   applied: number
+  /** 补丁里的 hunk 总数（含失败后未处理到的） */
   total: number
   /** 每个 hunk 的实际落点（用于展示"偏移了几行"） */
   placements: Array<{ hunk: number; expectedLine: number; actualLine: number; offset: number }>
@@ -626,9 +631,7 @@ function findSourceCursor(source: string[], text: string, from: number, options:
   return -1
 }
 
-/* -------------------------------------------------------------------------- */
 /* 工具                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 粗略统计补丁文本本身的信息，用于"还没应用就先给个摘要" */
 export function summarizePatch(text: string): { additions: number; deletions: number; hunks: number; files: number } {

@@ -1,6 +1,5 @@
 /**
  * 文本编码批量探测
- * ----------------------------------------------------------------------------
  * 与「编码识别与修复」页的分工：
  *   · 编码识别与修复 = 手工选「当前编码 / 目标编码」，看字节、试修复，**单条**深化；
  *   · 本文件 = 自动打分，一次判**一批**文本，告诉用户「每段最可能是 UTF-8 还是 GBK」。
@@ -23,9 +22,7 @@
 
 import { decodeBytes, textToBytes } from './encoding'
 
-/* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 单条评分依据。
@@ -34,14 +31,19 @@ import { decodeBytes, textToBytes } from './encoding'
  *    由页面用 `t(reason.key, reason.params)` 取值。
  */
 export interface DetectReason {
+  /** 判据词条键（如 `pages.encodingDetect.reason.cjkRatio`），由页面 `t()` 渲染 */
   key: string
+  /** 词条占位符参数（如占比数值），值为已格式化好的字符串或数字 */
   params?: Record<string, string | number>
 }
 
 /** 单个候选编码的得分 */
 export interface EncodingScore {
+  /** 编码标识（与 `decodeBytes` 的编码名一致，如 `utf-8` / `gbk`） */
   encoding: string
+  /** 给人看的编码名（如 `GBK / GB2312`），用于下拉与结果列表 */
   label: string
+  /** 综合得分 0-1，越大越可能；按降序排列候选 */
   score: number
   /** 解码后的文本（供「按此编码还原」使用） */
   decoded: string
@@ -61,7 +63,9 @@ export interface EncodingScore {
  * 🔴 同样只存 **key + 参数**，文案在词条表里。
  */
 export interface DetectVerdict {
+  /** 结论词条键（如 `pages.encodingDetect.verdict.likelyUtf8`） */
   key: string
+  /** 词条占位符参数（通常是概率或编码名） */
   params?: Record<string, string | number>
 }
 
@@ -81,20 +85,23 @@ export interface DetectResult {
 
 /** 乱码链诊断：当前文本「被误解成 from」，真正的编码是 to */
 export interface MojibakeChain {
+  /** 被误用的编码标识：当前文本是「把原字节按 from 解码」的产物 */
   from: string
+  /** 还原时应当使用的编码标识（真正能解出原文的那个） */
   to: string
+  /** `from` 的展示名（如 `UTF-8`） */
   fromLabel: string
+  /** `to` 的展示名（如 `GBK / GB2312`） */
   toLabel: string
   /** 还原后的文本 */
   fixed: string
   /** 还原前后的「可读性」对比，用于说明为什么建议这样还原 */
   beforeScore: number
+  /** 还原后的可读性得分（0-1，越高越像正常文本） */
   afterScore: number
 }
 
-/* -------------------------------------------------------------------------- */
 /* 常量                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 参与打分的候选编码（顺序即同分时的优先序） */
 const CANDIDATES = [
@@ -127,9 +134,7 @@ function gbkMojibakeHits(text: string): number {
   return (text.match(GBK_MOJIBAKE) ?? []).length
 }
 
-/* -------------------------------------------------------------------------- */
 /* 指标                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 不可打印字符占比（C0 + C1 + 替换符，不含普通空白） */
 export function controlRatioOf(text: string): number {
@@ -164,9 +169,7 @@ export function readability(text: string): number {
   return Math.max(0, Math.min(1, score))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 单段探测                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 探测一段**已显示文本**最可能的原始编码。
@@ -280,9 +283,7 @@ export function detectTextEncoding(text: string): DetectResult {
   return { text, candidates, verdict, confidence, chain }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 乱码链诊断                                                                  */
-/* -------------------------------------------------------------------------- */
 
 /** 尝试的「错误路径」组合：把文本按 A 编回字节、再按 B 解 */
 const CHAIN_PAIRS: Array<[from: string, to: string, fromLabel: string, toLabel: string]> = [
@@ -335,9 +336,7 @@ export function detectMojibakeChain(text: string): MojibakeChain | null {
   return best
 }
 
-/* -------------------------------------------------------------------------- */
 /* 批量                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 批量探测的分隔约定：空行分段，或每行一段（由页面选择） */
 export function splitBatch(text: string, separator: 'blank' | 'line' | 'comma'): string[] {
@@ -362,6 +361,7 @@ export function splitBatch(text: string, separator: 'blank' | 'line' | 'comma'):
 
 /** 批量探测结果汇总 */
 export interface BatchSummary {
+  /** 参与统计的条目总数（按空行切块后的段数） */
   total: number
   /** 各编码命中的条数（按条数降序） */
   byEncoding: Array<{ label: string; encoding: string; count: number }>
@@ -392,9 +392,7 @@ export function summarizeBatch(results: DetectResult[]): BatchSummary {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 示例                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export const DEMO_BATCH = `正常中文：源动力开发者工具箱
 

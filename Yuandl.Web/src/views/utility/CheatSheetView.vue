@@ -1,3 +1,9 @@
+<!--
+  工具：开发者速查（菜单：其他工具）
+  路由：/utility/cheat-sheet
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -14,7 +20,6 @@ defineOptions({ name: "utility-cheat-sheet" });
 
 /**
  * 开发者速查（HTTP 状态码 / User-Agent / Content-Type / MIME）
- * ----------------------------------------------------------------------------
  * 四个 Tab 共用顶部一个搜索框：
  *   · 状态码：按码值 / 英文短语 / 中文含义 / 场景说明 全文匹配；
  *   · UA：按浏览器名与 UA 串匹配；
@@ -38,7 +43,6 @@ const route = useRoute()
 if (route.query.tab === 'mime') {
   activeTab.value = 'mime'
 }
-
 
 /** 英文态（英文文案普遍比中文长，行内栅格要另给一套列宽） */
 const isEn = computed(() => locale.value === 'en-US')

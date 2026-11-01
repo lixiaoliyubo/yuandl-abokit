@@ -2,7 +2,6 @@ import type { Extension } from '@codemirror/state'
 
 /**
  * 代码编辑器语言 → CodeMirror 语言包（动态加载）
- * ----------------------------------------------------------------------------
  * 每个语言包单独成 chunk：只打开某一页时仅加载该语言，不会把十来套语法一起拉进首屏。
  * JS 与 TS 共用 `@codemirror/lang-javascript`（Vite 会去重成同一个 chunk）。
  *

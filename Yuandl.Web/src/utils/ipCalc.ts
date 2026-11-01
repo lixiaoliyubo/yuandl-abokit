@@ -3,26 +3,42 @@
  */
 
 export interface SubnetInfo {
+  /** 用户原始输入串（未做归一化，用于结果回显） */
   input: string
+  /** 成功标志，恒为 true；失败走 `SubnetError` */
   valid: true
+  /** 前缀长度（0~32） */
   cidr: number
+  /** 网络地址（主机位全 0），点分十进制 */
   network: string
+  /** 广播地址（主机位全 1），点分十进制 */
   broadcast: string
+  /** 子网掩码，点分十进制 */
   netmask: string
+  /** 反掩码（掩码取反，通配符地址） */
   wildcard: string
+  /** 第一个可用主机地址；/31、/32 时退化为网络地址本身 */
   firstHost: string
+  /** 最后一个可用主机地址；/31、/32 时退化为广播地址本身 */
   lastHost: string
+  /** 地址总数 = 2^(32-cidr)，含网络与广播地址 */
   totalHosts: number
+  /** 可用主机数 = totalHosts-2；/31、/32 不扣减，等于 totalHosts */
   usableHosts: number
+  /** 是否私有地址（10/8、172.16/12、192.168/16） */
   isPrivate: boolean
+  /** 是否回环地址（127/8） */
   isLoopback: boolean
+  /** 是否链路本地地址（169.254/16） */
   isLinkLocal: boolean
+  /** 网络地址的无符号 32 位整数形式，供后续位运算 */
   networkInt: number
   /** 二进制形式的网络地址（按 8 位分组便于阅读） */
   networkBinary: string
 }
 
 export interface SubnetError {
+  /** 失败标志，恒为 false；用于与 `SubnetInfo` 做区分式联合 */
   valid: false
   /**
    * 🔴 错误文案用**词条 key** 而非中文原文 —— 该文案由视图直接显示在

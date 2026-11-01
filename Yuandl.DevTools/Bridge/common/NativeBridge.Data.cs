@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/common/NativeBridge.Data.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Common.Helper;
 using Yuandl.Services.Data;
 
@@ -33,9 +36,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取某张表的全部行。
     /// </summary>
-    /// <param name="table">
-    /// 表名（须在白名单内）。
-    /// </param>
+    /// <param name="table">表名（须在白名单内）。</param>
+    /// <returns>返回 <c>{ rows }</c>；表名未登记回 <c>UnknownTable</c> 等白名单错误码，查询异常回 <c>DataError</c>。</returns>
     public Task<string> DataList(string table)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -50,12 +52,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 向某张表插入一行，返回自增主键。
     /// </summary>
-    /// <param name="table">
-    /// 表名（须在白名单内）。
-    /// </param>
-    /// <param name="json">
-    /// 实体 JSON。
-    /// </param>
+    /// <param name="table">表名（须在白名单内）。</param>
+    /// <param name="json">实体 JSON。</param>
+    /// <returns>返回 <c>{ id }</c>（自增主键）；插入失败回 <c>InsertFailed</c>，表名未登记回白名单错误码。</returns>
     public Task<string> DataInsert(string table, string json)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -76,12 +75,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 向某张表批量插入（导入场景），返回受影响行数。
     /// </summary>
-    /// <param name="table">
-    /// 表名（须在白名单内）。
-    /// </param>
-    /// <param name="jsonArray">
-    /// 实体 JSON 数组。
-    /// </param>
+    /// <param name="table">表名（须在白名单内）。</param>
+    /// <param name="jsonArray">实体 JSON 数组。</param>
+    /// <returns>返回 <c>{ inserted }</c>（受影响行数）；JSON 非法或表名未登记时返回对应错误码。</returns>
     public Task<string> DataInsertMany(string table, string jsonArray)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -96,12 +92,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 更新一行（主键取自 JSON 里的 <c>id</c>）。
     /// </summary>
-    /// <param name="table">
-    /// 表名（须在白名单内）。
-    /// </param>
-    /// <param name="json">
-    /// 实体 JSON。
-    /// </param>
+    /// <param name="table">表名（须在白名单内）。</param>
+    /// <param name="json">实体 JSON。</param>
+    /// <returns>返回 <c>{ affected }</c>（受影响行数，主键不存在时为 0）；JSON 非法或表名未登记时返回对应错误码。</returns>
     public Task<string> DataUpdate(string table, string json)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -116,12 +109,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 按主键删除一行。
     /// </summary>
-    /// <param name="table">
-    /// 表名（须在白名单内）。
-    /// </param>
-    /// <param name="id">
-    /// 主键（字符串形态，桥接参数只支持字符串）。
-    /// </param>
+    /// <param name="table">表名（须在白名单内）。</param>
+    /// <param name="id">主键（字符串形态，桥接参数只支持字符串）。</param>
+    /// <returns>返回 <c>{ removed }</c>（影响行数）；主键非整数回 <c>InvalidId</c>，表名未登记回白名单错误码。</returns>
     public Task<string> DataDelete(string table, string id)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -141,12 +131,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 按主键批量删除（多选删除场景）。
     /// </summary>
-    /// <param name="table">
-    /// 表名（须在白名单内）。
-    /// </param>
-    /// <param name="idList">
-    /// 逗号分隔的主键列表。
-    /// </param>
+    /// <param name="table">表名（须在白名单内）。</param>
+    /// <param name="idList">逗号分隔的主键列表。</param>
+    /// <returns>返回 <c>{ removed }</c>（影响行数）；列表为空 / 含非整数回 <c>InvalidId</c>，表名未登记回白名单错误码。</returns>
     public Task<string> DataDeleteMany(string table, string idList)
     {
         AppTableLookup lookup = AppTableRegistry.Resolve(table);
@@ -166,9 +153,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 批量 DES 加密（字符串数组进、字符串数组出；一次往返处理一整列）。
     /// </summary>
-    /// <param name="jsonArray">
-    /// 明文 JSON 数组，如 <c>["a","b"]</c>。
-    /// </param>
+    /// <param name="jsonArray">明文 JSON 数组，如 <c>["a","b"]</c>。</param>
+    /// <returns>返回 <c>{ values }</c>（与入参等长的密文数组）；JSON 非法回 <c>InvalidPayload</c>。</returns>
     /// <remarks>
     /// 远程桌面连接的 <c>Host</c> / <c>UserName</c> / <c>PassWord</c> 三列在库里是
     /// <c>EncodeHelper.DESEncrypt</c> 的密文（旧 <c>RemoteDesktopPageViewModel</c> 写入前加密、
@@ -181,21 +167,17 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 批量 DES 解密（对应 <see cref="DesEncryptMany"/>）。
     /// </summary>
-    /// <param name="jsonArray">
-    /// 密文 JSON 数组。
-    /// </param>
+    /// <param name="jsonArray">密文 JSON 数组。</param>
+    /// <returns>返回 <c>{ values }</c>（与入参等长的明文数组）；JSON 非法回 <c>InvalidPayload</c>。</returns>
     public Task<string> DesDecryptMany(string jsonArray) =>
         Guard(() => TransformCipher(jsonArray, EncodeHelper.DESDecrypt));
 
     /// <summary>
     /// 把批量加/解密映射到统一的桥接返回结构。
     /// </summary>
-    /// <param name="jsonArray">
-    /// 输入字符串数组的 JSON。
-    /// </param>
-    /// <param name="transform">
-    /// 单值转换（加或解）。
-    /// </param>
+    /// <param name="jsonArray">输入字符串数组的 JSON。</param>
+    /// <param name="transform">单值转换（加或解）。</param>
+    /// <returns>序列化后的 <c>{ values }</c> 成功结果；入参反序列化不出数组时返回 <c>InvalidPayload</c>。</returns>
     private static string TransformCipher(string jsonArray, Func<string, string> transform)
     {
         List<string>? values = BridgeJson.Deserialize<List<string>>(jsonArray);
@@ -210,9 +192,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把数据访问异常收敛成统一失败结果（与其它桥接方法同一约定）。
     /// </summary>
-    /// <param name="action">
-    /// 实际动作。
-    /// </param>
+    /// <param name="action">实际动作。</param>
+    /// <returns>动作返回的 JSON；动作抛异常时返回 <c>DataError</c> 失败结果。</returns>
     private static Task<string> Guard(Func<string> action)
     {
         try
@@ -229,9 +210,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把数据访问异常收敛成统一失败 JSON（<see cref="Guard"/> 与「表缺失特判」共用一份映射）。
     /// </summary>
-    /// <param name="ex">
-    /// 捕获到的异常。
-    /// </param>
+    /// <param name="ex">捕获到的异常。</param>
+    /// <returns>错误码 <c>DataError</c> + 异常原文作为 <c>detail</c> 的失败 JSON。</returns>
     private static string DataFail(Exception ex)
     {
         return BridgeResult.FailJson("DataError", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
@@ -240,12 +220,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 解析逗号分隔的主键列表。
     /// </summary>
-    /// <param name="value">
-    /// 形如 <c>1,2,3</c> 的字符串。
-    /// </param>
-    /// <param name="ids">
-    /// 解析结果。
-    /// </param>
+    /// <param name="value">形如 <c>1,2,3</c> 的字符串。</param>
+    /// <param name="ids">解析结果；失败时为空数组。</param>
+    /// <returns>全部片段都是整数且至少有一个时返回 <c>true</c>。</returns>
     private static bool TryParseIdList(string value, out int[] ids)
     {
         ids = [];

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.DiskUsage.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Services.FileSystem;
 
 namespace Yuandl.DevTools.Bridge;
@@ -36,7 +39,7 @@ public sealed partial class NativeBridge
     /// 必须能**从另一个线程**打断它 —— CTS 正是为此设计的。
     /// </para>
     /// <para>
-    /// 🔴 为什么用 <see cref="Interlocked.Exchange(ref _diskUsageScanCts, ...)"/>：
+    /// 🔴 为什么用 <c>Interlocked.Exchange</c> 换入新 CTS：
     /// 「开始扫描」与「停止扫描」可能并发（用户连点），必须保证
     /// 换入新 CTS 与取消旧 CTS 之间没有窗口 —— 交换是原子的。
     /// </para>
@@ -46,12 +49,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 扫描一个目录的占用（递归统计体积，返回其直接子项）。
     /// </summary>
-    /// <param name="path">
-    /// 目录绝对路径；传空串则返回驱动器清单
-    /// </param>
-    /// <param name="maxChildren">
-    /// 本层最多返回多少子项（超出合并为"其它"），钳制在 10–2000
-    /// </param>
+    /// <param name="path">目录绝对路径；传空串则返回驱动器清单</param>
+    /// <param name="maxChildren">本层最多返回多少子项（超出合并为"其它"），钳制在 10–2000</param>
+    /// <returns>成功时为该层子项与体积的 JSON（扫描过程另经事件通道推送进度）；失败或取消时为 <c>ok=false</c>，取消的错误码是 <c>ScanCancelled</c>。</returns>
     public async Task<string> DiskUsageScan(string path, string maxChildren)
     {
         _ = int.TryParse(maxChildren, out int max);
@@ -123,6 +123,7 @@ public sealed partial class NativeBridge
     /// <remarks>
     /// 没有正在进行的扫描时也返回成功 —— 用户点停止不该看到报错。
     /// </remarks>
+    /// <returns>形如 <c>{ cancelled: true|false }</c> 的 JSON；无扫描在跑时 <c>cancelled=false</c>。</returns>
     public string DiskUsageCancel()
     {
         CancellationTokenSource? cts = Interlocked.Exchange(ref _diskUsageScanCts, null);
@@ -149,6 +150,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 列举驱动器容量（顶部条形图；不递归，很快）。
     /// </summary>
+    /// <returns>形如 <c>{ drives: [...] }</c> 的 JSON，每项含盘符、总容量与剩余容量（字节）；异常时为 <c>ok=false</c>（错误码 <c>ListDrivesFailed</c>）。</returns>
     public string DiskUsageDrives()
     {
         try

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.FileLock.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using Yuandl.Common.Bridge;
 using Yuandl.Services.FileSystem;
@@ -9,8 +12,11 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 public sealed partial class NativeBridge
 {
-    /// <summary>查询占用文件的进程列表。</summary>
+    /// <summary>
+    /// 查询占用文件的进程列表。
+    /// </summary>
     /// <param name="requestJson"><c>{ "filePath": "D:\\a.log" }</c></param>
+    /// <returns>返回占用者列表（进程名 / PID / 是否可结束）；路径为空或非法回 <c>InvalidPath</c>，查询异常回 <c>FileLockFindFailed</c>。</returns>
     public async Task<string> FileLockFind(string requestJson)
     {
         try
@@ -42,8 +48,11 @@ public sealed partial class NativeBridge
         }
     }
 
-    /// <summary>结束占用进程（提权场景由前端确认后调用）。</summary>
+    /// <summary>
+    /// 结束占用进程（提权场景由前端确认后调用）。
+    /// </summary>
     /// <param name="requestJson"><c>{ "filePath": "...", "pids": [123, 456] }</c></param>
+    /// <returns>返回逐个 PID 的结束结果；PID 列表为空或含非正值回 <c>InvalidParams</c>，执行异常回 <c>FileLockKillFailed</c>。</returns>
     public async Task<string> FileLockKill(string requestJson)
     {
         try
@@ -66,6 +75,8 @@ public sealed partial class NativeBridge
     }
 }
 
-/// <summary>查询入参（与 <see cref="FileLockKillRequest"/> 区分开，只带路径）。</summary>
+/// <summary>
+/// 查询入参（与 <see cref="FileLockKillRequest"/> 区分开，只带路径）。
+/// </summary>
 /// <param name="FilePath">文件绝对路径。</param>
 public sealed record FileLockKillRequestLike(string FilePath);

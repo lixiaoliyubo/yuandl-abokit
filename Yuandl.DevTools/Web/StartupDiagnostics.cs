@@ -1,3 +1,5 @@
+// 【模块】Yuandl.DevTools/Web/StartupDiagnostics.cs
+// 【前端入口】经宿主桥接 HostEventHub、NativeBridge.Home、NativeBridge.Settings、NativeBridge.Gif 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using Yuandl.Common.Logging;
 
@@ -28,9 +30,7 @@ internal static class StartupDiagnostics
     /// <summary>
     /// 开始新一轮启动记录（覆盖上一次）。
     /// </summary>
-    /// <param name="header">
-    /// 本轮启动的标题行。
-    /// </param>
+    /// <param name="header">本轮启动的标题行。</param>
     public static void Start(string header)
     {
         AppLog.Info(header);
@@ -48,9 +48,7 @@ internal static class StartupDiagnostics
     /// <summary>
     /// 追加一行记录（同时写 NLog 与启动快照文件）。
     /// </summary>
-    /// <param name="message">
-    /// 诊断正文。
-    /// </param>
+    /// <param name="message">诊断正文。</param>
     public static void Write(string message)
     {
         AppLog.Info(message);

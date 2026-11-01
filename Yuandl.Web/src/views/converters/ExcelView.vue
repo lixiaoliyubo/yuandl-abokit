@@ -1,3 +1,9 @@
+<!--
+  工具：Excel ↔ JSON / CSV（菜单：转换器）
+  路由：/converters/excel
+  前后端链路：@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * Excel ↔ JSON / CSV —— 纯前端：xlsx（SheetJS）按需动态 import，不进首屏 chunk。
@@ -21,19 +27,19 @@ const { t } = useI18n()
 /** 文件 IO 是否可用：宿主、File System Access（WebView2 / Chromium）任一即可 */
 const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 
-/* ---- 已加载的工作簿 ---- */
+/* 已加载的工作簿 */
 const fileName = ref('')
 const workbook = ref<XlsxNamespace.WorkBook | null>(null)
 const sheetNames = ref<string[]>([])
 const activeSheet = ref('')
 const loadedSheets = ref(0)
 
-/* ---- 选项 ---- */
+/* 选项 */
 const headerRow = ref(1)
 const typeInference = ref(true)
 const outputFormat = ref<'json' | 'csv'>('json')
 
-/* ---- 输出 ---- */
+/* 输出 */
 const converting = ref(false)
 const output = ref('')
 const hasResult = ref(false)

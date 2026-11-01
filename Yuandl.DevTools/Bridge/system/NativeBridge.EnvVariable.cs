@@ -1,4 +1,7 @@
-﻿using Yuandl.Services;
+﻿// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.EnvVariable.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
+using Yuandl.Services;
 
 namespace Yuandl.DevTools.Bridge;
 
@@ -18,11 +21,15 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
+    /// <summary>
+    /// 无状态服务实例，三层变量的读 / 写 / 清理都经它完成。
+    /// </summary>
     private static readonly EnvironmentVariableService EnvVariableServiceInstance = new();
 
     /// <summary>
     /// 收集三层环境变量 + PATH 体检结果（通常 &lt; 1s）。
     /// </summary>
+    /// <returns>返回三层变量的完整快照与 PATH 问题明细；采集异常时返回 <c>CollectFailed</c>。</returns>
     public async Task<string> EnvCollect()
     {
         try
@@ -41,6 +48,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 写入一个用户/系统层变量（value 空串 = 删除）。进程层不接受写入。
     /// </summary>
+    /// <param name="scope">作用域：<c>user</c> / <c>system</c>（<c>process</c> 会被拒绝）。</param>
+    /// <param name="name">变量名。</param>
+    /// <param name="value">变量值；空串表示删除该变量。</param>
+    /// <returns>写入结果（含是否成功与失败原因）；异常时返回 <c>SetFailed</c>。</returns>
     public async Task<string> EnvSetValue(string scope, string name, string value)
     {
         try
@@ -59,11 +70,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 删除一个用户/系统层变量。
     /// </summary>
+    /// <param name="scope">作用域：<c>user</c> / <c>system</c>。</param>
+    /// <param name="name">变量名。</param>
+    /// <returns>同 <see cref="EnvSetValue"/>：写入结果；异常时返回 <c>SetFailed</c>。</returns>
     public Task<string> EnvDeleteValue(string scope, string name) => EnvSetValue(scope, name, "");
 
     /// <summary>
     /// 一键清理用户层 PATH（删掉不存在/空/重复条目），返回删除明细。
     /// </summary>
+    /// <returns>清理结果（删除条目数与明细）；异常时返回 <c>CleanFailed</c>。</returns>
     public async Task<string> EnvCleanPath()
     {
         try
@@ -82,6 +97,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取用户层 PATH 的原始值（未展开 %VAR%），供前端做单条目删除。
     /// </summary>
+    /// <returns>原始 PATH 字符串；读取异常时返回 <c>GetUserPathFailed</c>。</returns>
     public async Task<string> EnvGetUserPath()
     {
         try
@@ -97,6 +113,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 整体写回用户层 PATH（REG_EXPAND_SZ，保留 %VAR% 引用）。
     /// </summary>
+    /// <param name="raw">完整 PATH 原文（分号分隔，可含未展开的 <c>%VAR%</c>）。</param>
+    /// <returns>写入结果；异常时返回 <c>SetUserPathFailed</c>。</returns>
     public async Task<string> EnvSetUserPath(string raw)
     {
         try

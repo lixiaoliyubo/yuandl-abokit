@@ -1,6 +1,5 @@
 /**
  * WebSocket 调试（WsDebugView）—— 页面文案
- * ---------------------------------------------------------------------------
  * 命名空间：`wsDebug`
  *
  * 🔴 **数据 vs 文案**：收发的报文内容（`m.text`）是**数据**（用户自己发的/服务器回的），
@@ -10,7 +9,7 @@
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // ---- 连接栏 ----
+  // 连接栏
   urlLabel: "地址",
   connect: "连接",
   disconnect: "断开",
@@ -18,11 +17,11 @@ const zh = {
   stateConnecting: "连接中",
   stateDisconnected: "未连接",
 
-  // ---- 心跳 ----
+  // 心跳
   heartbeat: "心跳",
   heartbeatPayload: "秒一次，内容：",
 
-  // ---- 消息时间轴 ----
+  // 消息时间轴
   timeline: "消息时间轴（{count}）",
   hexView: "二进制 HEX",
   autoScroll: "自动滚动",
@@ -36,17 +35,17 @@ const zh = {
   /** HEX 预览被截断时的尾部说明 */
   hexTruncated: "…（共 {count} 字节）",
 
-  // ---- 发送区 ----
+  // 发送区
   sendPlaceholder: "要发送的文本 / JSON；连接后 Ctrl+Enter 发送",
   send: "发送",
   prettyJson: "格式化 JSON",
   sendFile: "发送文本文件",
   ctrlEnterTip: "Ctrl+Enter 发送",
 
-  // ---- 最近地址 ----
+  // 最近地址
   recentUrls: "最近地址：",
 
-  // ---- 时间轴里的系统消息 ----
+  // 时间轴里的系统消息
   sysConnecting: "连接 {target} …",
   sysCreateFailed: "创建连接失败：{msg}",
   sysError: "发生错误（详见断线原因）",
@@ -56,7 +55,7 @@ const zh = {
   sysDisconnectReason: "，原因：{reason}",
   sysManualClose: "（手动关闭）",
 
-  // ---- 提示消息 ----
+  // 提示消息
   urlInvalid: "地址需以 ws:// 或 wss:// 开头",
   sendEmpty: "发送内容为空",
   notJson: "不是合法 JSON，保持原样",

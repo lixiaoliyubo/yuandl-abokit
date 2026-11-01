@@ -1,8 +1,13 @@
+<!--
+  工具：Base 家族编解码（菜单：编码与加密）
+  路由：/encoding/base-family
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
  * Base32 / Base58 / Base62 / Base85 编解码
- * ----------------------------------------------------------------------------
  * 与 Base64 页互为补充：这一页管 Base64 **之外**的 Base 家族（都带 Unicode 兜底）。
  * 全部纯前端手写编解码，零依赖：
  *  - Base32（RFC 4648，标准字母表 A-Z2-7，'=' 填充，大小写不敏感、容错忽略空白）
@@ -47,7 +52,7 @@ const stats = computed(() => {
   return t('pages.baseFamily.stats', { src, n, ratio })
 })
 
-/* ------------------------------ 字节级编解码 ------------------------------ */
+/* 字节级编解码 */
 const A32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 const A58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 const A62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
@@ -259,7 +264,7 @@ function decodeBase85(s: string): Uint8Array {
   return new Uint8Array(bytes)
 }
 
-/* ------------------------------ 派发 ------------------------------ */
+/* 派发 */
 const ENCODERS: Record<Fam, (b: Uint8Array) => string> = {
   base32: encodeBase32,
   base58: encodeBase58,

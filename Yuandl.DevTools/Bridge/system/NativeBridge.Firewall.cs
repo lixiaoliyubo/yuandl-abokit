@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.Firewall.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Services;
 using Yuandl.Services.SystemTools;
 
@@ -45,9 +48,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 按条件列出防火墙规则（服务端过滤，默认上限 500 条）。
     /// </summary>
-    /// <param name="json">
-    /// 入参 JSON：<c>{ keyword, direction, action, protocol, enabledOnly, maxCount }</c>，全部可选。
-    /// </param>
+    /// <param name="json">入参 JSON：<c>{ keyword, direction, action, protocol, enabledOnly, maxCount }</c>，全部可选。</param>
     /// <returns>统一桥接结果 JSON，<c>data</c> 为 <c>{ items, total, truncated }</c>。</returns>
     public Task<string> FwListRules(string? json) => Task.Run(() =>
     {
@@ -105,9 +106,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 新建端口规则（需要管理员）。同名规则已存在时拒绝。
     /// </summary>
-    /// <param name="json">
-    /// 入参 JSON：<c>{ name, description, protocol, localPorts, direction, action, profiles }</c>。
-    /// </param>
+    /// <param name="json">入参 JSON：<c>{ name, description, protocol, localPorts, direction, action, profiles }</c>。</param>
     /// <returns>统一桥接结果 JSON，<c>data.key</c> 为新规则身份键。</returns>
     public Task<string> FwCreatePortRule(string? json) => Task.Run(() =>
     {

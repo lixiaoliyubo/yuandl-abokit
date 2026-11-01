@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/FileTimeService.cs
+// 【前端入口】经宿主桥接 NativeBridge.FileTime 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -25,16 +27,24 @@ namespace Yuandl.Services.FileSystem;
 /// </remarks>
 public static partial class FileTimeService
 {
-    /// <summary>单次批量处理的文件数上限。</summary>
+    /// <summary>
+    /// 单次批量处理的文件数上限。
+    /// </summary>
     public const int MaxFiles = 5000;
 
-    /// <summary>结果里最多回传的明细条数（其余只计入统计）。</summary>
+    /// <summary>
+    /// 结果里最多回传的明细条数（其余只计入统计）。
+    /// </summary>
     public const int MaxSamples = 200;
 
-    /// <summary>允许写入的时间范围下限（早于它的值多半是算错了）。</summary>
+    /// <summary>
+    /// 允许写入的时间范围下限（早于它的值多半是算错了）。
+    /// </summary>
     private static readonly DateTime MinAllowedUtc = new(1980, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    /// <summary>允许写入的时间范围上限。</summary>
+    /// <summary>
+    /// 允许写入的时间范围上限。
+    /// </summary>
     private static readonly DateTime MaxAllowedUtc = new(2100, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     /// <summary>
@@ -356,6 +366,7 @@ public static partial class FileTimeService
     /// <see cref="DateTime"/>（UTC）转 <see cref="DateTimeOffset"/>，保留未指定值时区。
     /// </summary>
     /// <param name="value">UTC 时间。</param>
+    /// <returns>时区为零偏移的 <see cref="DateTimeOffset"/>，其 UTC 值与入参一致。</returns>
     private static DateTimeOffset ToOffset(DateTime value) =>
         new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

@@ -45,19 +45,26 @@ export function hexToBytes(s: string): Uint8Array {
 /** 输出编码 */
 export type OutFormat = 'base64' | 'hex'
 
-// ---------------------------------------------------------------------------
 // AES（口令 → PBKDF2 → AES-GCM/CBC）
 
+/** AES 分组模式：GCM 自带完整性校验（IV 12 字节），CBC 无校验（IV 16 字节） */
 export type AesMode = 'AES-GCM' | 'AES-CBC'
+/** AES 密钥长度（位），由 PBKDF2 派生出对应长度的键 */
 export type AesKeyBits = 128 | 192 | 256
 export type Kdf = 'PBKDF2'
+/** WebCrypto 支持的摘要算法名，既用于哈希也用作 PBKDF2 / RSA-OAEP 的 hash 参数 */
 export type HashAlg = 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512'
 
 export interface AesParams {
+  /** 分组模式，决定 IV 长度与是否附带认证标签 */
   mode: AesMode
+  /** 派生出的 AES 密钥长度（位） */
   keyBits: AesKeyBits
+  /** 口令明文；空串直接抛错（不做空口令派生） */
   password: string
+  /** PBKDF2 使用的摘要算法 */
   hash: HashAlg
+  /** PBKDF2 迭代次数，越大越慢越抗暴力破解（界面通常给 10 万级） */
   iterations: number
   /** base64 盐；不传则随机生成（加密时） */
   saltB64?: string
@@ -66,9 +73,13 @@ export interface AesParams {
 }
 
 export interface AesResult {
+  /** 密文（含 GCM 认证标签）的 Base64 形式 */
   cipherB64: string
+  /** 同一份密文的十六进制形式，供只能吃 hex 的场景使用 */
   cipherHex: string
+  /** 实际使用的盐（Base64）；用户未指定时是本次随机生成的，解密必须同值 */
   saltB64: string
+  /** 实际使用的 IV（Base64）；用户未指定时是本次随机生成的，解密必须同值 */
   ivB64: string
 }
 
@@ -110,13 +121,14 @@ export async function aesDecrypt(cipherText: string, p: AesParams): Promise<stri
   return dec.decode(plain)
 }
 
-// ---------------------------------------------------------------------------
 // RSA-OAEP
 
 export type RsaBits = 1024 | 2048 | 3072 | 4096
 
 export interface RsaKeyPairText {
+  /** 公钥，SPKI(DER) 导出后的文本；编码由调用方的 `format` 决定（Base64 或 hex） */
   publicKeySpki: string
+  /** 私钥，PKCS#8(DER) 导出后的文本；未加密，注意保存方式 */
   privateKeyPkcs8: string
 }
 
@@ -153,7 +165,6 @@ export async function rsaDecrypt(privateKeyText: string, cipherB64: string, hash
   return dec.decode(out)
 }
 
-// ---------------------------------------------------------------------------
 // 纯哈希
 
 export async function hashText(text: string, hash: HashAlg): Promise<string> {

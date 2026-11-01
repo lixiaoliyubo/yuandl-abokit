@@ -1,3 +1,10 @@
+<!--
+  工具：前端环境部署（菜单：网络与调试）
+  路由：/debugging/front-env
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.frontEnvDev、@/api/messages、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
@@ -16,7 +23,6 @@ defineOptions({ name: "debugging-front-env" });
 
 /**
  * 前端环境部署
- * ----------------------------------------------------------------------------
  *
  * 🔴 **链路分工**：建目录 / 装 pnpm / 配 npm-pnpm 源 / 写机器级环境变量与系统 Path
  * **全部在宿主**（Services/FrontEnvDev）—— 都是系统边界操作，且写环境变量需要管理员。
@@ -182,9 +188,7 @@ function describeError(cause: unknown): string {
   return formatHostError(cause);
 }
 
-// ----------------------------------------------------------------------------
 // 日志
-// ----------------------------------------------------------------------------
 
 /** 宿主回推的 text 已含换行与 emoji 前缀，这里只做按行切分（保留视觉一致） */
 function appendLog(text: string): void {
@@ -202,9 +206,7 @@ async function scrollLogToBottom(): Promise<void> {
   if (box) box.scrollTop = box.scrollHeight;
 }
 
-// ----------------------------------------------------------------------------
 // 开始 / 取消
-// ----------------------------------------------------------------------------
 
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
@@ -273,9 +275,7 @@ async function onCancel(): Promise<void> {
   }
 }
 
-// ----------------------------------------------------------------------------
 // 消息回推
-// ----------------------------------------------------------------------------
 
 /** 把宿主回推的一行日志渲染成可显示文本。 */
 function renderLog(payload: FrontEnvDevLogPayload): string {
@@ -347,9 +347,7 @@ function onDone(payload: FrontEnvDevDonePayload): void {
   ElMessage.success(t("pages.frontEnvDev.doneSuccess"));
 }
 
-// ----------------------------------------------------------------------------
 // 生命周期
-// ----------------------------------------------------------------------------
 
 const disposers: Array<() => void> = [];
 

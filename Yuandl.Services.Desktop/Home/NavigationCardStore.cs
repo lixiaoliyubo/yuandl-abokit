@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Home/NavigationCardStore.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.IO;
 using SqlSugar;
 using Yuandl.Services.Data;
@@ -62,10 +64,7 @@ internal sealed class NavigationCardStore : IDisposable
     /// 把 SqlSugar 那句与病因毫不相干的"属性需要 get set"糊到用户脸上
     /// （真因通常是 <c>Database:Provider</c> 与连接串不匹配）。
     /// </remarks>
-    /// <returns>
-    /// 成功时 <c>Store</c> 非空；失败（数据库未配置 / 连不上 / 建表失败）时返回
-    /// <see langword="null"/> 与原因，由调用方回 <c>{ok:false, code:"DbNotConfigured"}</c>。
-    /// </returns>
+    /// <returns>成功时 <c>Store</c> 非空；失败（数据库未配置 / 连不上 / 建表失败）时返回<see langword="null"/> 与原因，由调用方回 <c>{ok:false, code:"DbNotConfigured"}</c>。</returns>
     public static (NavigationCardStore? Store, string? Error) Create()
     {
         try
@@ -127,6 +126,7 @@ internal sealed class NavigationCardStore : IDisposable
     /// <remarks>
     /// 即 <c>Where(x =&gt; x.Status)</c>，按主键序返回。
     /// </remarks>
+    /// <returns>启用中的卡片列表，按 <c>Id</c> 升序；无数据时为空列表（非 <c>null</c>）。</returns>
     public List<NavigationCard> QueryEnabled()
     {
         lock (_gate)
@@ -138,9 +138,8 @@ internal sealed class NavigationCardStore : IDisposable
     /// <summary>
     /// 按快捷键文本反查卡片。
     /// </summary>
-    /// <param name="keyboardValue">
-    /// 如 <c>Ctrl + D</c>。
-    /// </param>
+    /// <param name="keyboardValue">如 <c>Ctrl + D</c>，需与库中 <c>KeyboardValue</c> 完全一致。</param>
+    /// <returns>命中的第一张卡片；无匹配时返回 <see langword="null"/>（不抛异常）。</returns>
     public NavigationCard? FindByKeyboardValue(string keyboardValue)
     {
         lock (_gate)
@@ -155,8 +154,11 @@ internal sealed class NavigationCardStore : IDisposable
     /// 该快捷键文本是否已被**别的**卡片占用。
     /// </summary>
     /// <remarks>
-    /// 以 <see cref="HotkeyCode.ToString"/> 的文本为唯一键、排除自身 <c>Id</c>。
+    /// 以 <c>HotkeyCode.ToString()</c> 的文本为唯一键、排除自身 <c>Id</c>。
     /// </remarks>
+    /// <param name="keyboardValue">拟占用的快捷键文本，如 <c>Ctrl + Shift + G</c>。</param>
+    /// <param name="excludeId">要排除的卡片主键（编辑场景传自身 <c>Id</c>；新增场景传 <c>0</c>）。</param>
+    /// <returns>已被其他卡片占用时返回 <c>true</c>；否则 <c>false</c>。</returns>
     public bool IsKeyboardValueTaken(string keyboardValue, int excludeId)
     {
         lock (_gate)
@@ -174,6 +176,8 @@ internal sealed class NavigationCardStore : IDisposable
     /// 用 <c>First()</c> 而非 <c>Single()</c>：库中同名若重复（历史脏数据）不应抛异常，
     /// 取第一条即可。
     /// </remarks>
+    /// <param name="name">旧页面类名（<c>NavigationCard.Name</c>），允许前后空白；空值直接短路。</param>
+    /// <returns>命中的卡片；未收藏或 <paramref name="name"/> 为空时返回 <see langword="null"/>。</returns>
     public NavigationCard? FindByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -199,6 +203,8 @@ internal sealed class NavigationCardStore : IDisposable
     /// 库里那 16 行存量卡片全部是收藏出来的（<c>ToolType</c> 非 <c>Node</c> 的都算收藏项），
     /// 而 <c>IsFollow</c> 列从未被读取过，只作为写入时置位。
     /// </remarks>
+    /// <param name="name">旧页面类名（<c>NavigationCard.Name</c>），允许前后空白。</param>
+    /// <returns>库中存在同名卡片即返回 <c>true</c>；<paramref name="name"/> 为空或无该行返回 <c>false</c>。</returns>
     public bool ExistsByName(string? name) => FindByName(name) is not null;
 
     /// <summary>
@@ -218,24 +224,13 @@ internal sealed class NavigationCardStore : IDisposable
     /// 收藏是"确保它为 true"，而不是"只插新行"。
     /// </para>
     /// </remarks>
-    /// <param name="name">
-    /// 页面类名（<c>NavigationCard.Name</c>，也是收藏键）。
-    /// </param>
-    /// <param name="title">
-    /// 卡片标题（当前页导航项标题）。
-    /// </param>
-    /// <param name="description">
-    /// 卡片描述；无该字段时传空串。
-    /// </param>
-    /// <param name="icon">
-    /// Fluent 图标名（如 <c>Bug24</c>）；未知传空串走兜底字形。
-    /// </param>
-    /// <param name="toolType">
-    /// 该页所属工具组。
-    /// </param>
-    /// <param name="isSystem">
-    /// 是否为系统（Node 组）页 —— Node 组页不显示收藏按钮，但接口仍照收。
-    /// </param>
+    /// <param name="name">页面类名（<c>NavigationCard.Name</c>，也是收藏键）。</param>
+    /// <param name="title">卡片标题（当前页导航项标题）。</param>
+    /// <param name="description">卡片描述；无该字段时传空串。</param>
+    /// <param name="icon">Fluent 图标名（如 <c>Bug24</c>）；未知传空串走兜底字形。</param>
+    /// <param name="toolType">该页所属工具组。</param>
+    /// <param name="isSystem">是否为系统（Node 组）页 —— Node 组页不显示收藏按钮，但接口仍照收。</param>
+    /// <returns>该卡片的真实主键（新建行走 <c>ExecuteReturnIdentity</c> 回读；已存在行返回既有 <c>Id</c>）。</returns>
     public int AddFavorite(
         string name,
         string title,
@@ -293,6 +288,8 @@ internal sealed class NavigationCardStore : IDisposable
     /// 对应旧 <c>MainWindowViewModel.OnFollowButton</c> 的删除分支：
     /// <c>Deleteable&lt;NavigationCard&gt;().Where(a =&gt; a.Name == SelectedItem.Name).ExecuteCommand()</c>。
     /// </remarks>
+    /// <param name="name">旧页面类名（<c>NavigationCard.Name</c>），允许前后空白；空值直接返回 <c>false</c>。</param>
+    /// <returns>实际删除的行数大于 0 时为 <c>true</c>；该卡片本不存在或 <paramref name="name"/> 为空时为 <c>false</c>。</returns>
     public bool RemoveFavorite(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -316,8 +313,12 @@ internal sealed class NavigationCardStore : IDisposable
     /// 🔴 <b>必须显式列列名</b>，不能用 <c>Updateable(entity)</c> 一把梭：
     /// 那会把未提交的列以 CLR 默认值落库（README §6.47 已在该坑上栽过）。
     /// 本方法只提交 <see cref="NavigationCard.Shortcut"/> / <see cref="NavigationCard.KeyboardValue"/> /
-    /// <see cref="DateEntityTkey{ Tkey }.ModifyTime"/> 三列，其余列原样不动。
+    /// <c>DateEntityTkey&lt;Tkey&gt;.ModifyTime</c> 三列，其余列原样不动。
     /// </remarks>
+    /// <param name="id">目标卡片主键。</param>
+    /// <param name="shortcutJson">快捷键配置 JSON（无快捷键时传 <c>"{}"</c>）。</param>
+    /// <param name="keyboardValue">全局热键文本；为 <see langword="null"/> 表示清除热键。</param>
+    /// <returns>受影响行数大于 0 时为 <c>true</c>；主键不存在时为 <c>false</c>。</returns>
     public bool UpdateShortcut(int id, string shortcutJson, string? keyboardValue)
     {
         lock (_gate)

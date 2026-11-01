@@ -1,3 +1,9 @@
+<!--
+  工具：代码截图（菜单：多媒体）
+  路由：/mediaing/code-shot
+  前后端链路：@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -16,7 +22,6 @@ const { t } = useI18n()
 
 /**
  * 代码截图生成（CodeShot）
- * ----------------------------------------------------------------------------
  * 贴代码 → 选语言/主题/标题 → macOS 风格窗口卡实时预览 → html2canvas 导出 PNG
  * （下载 + 复制到剪贴板）。卡片是固定深色「物件」配色（与 Markdown 预览的
  * code-block-card 同源），刻意不随应用主题切换。

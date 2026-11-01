@@ -1,5 +1,10 @@
-<script setup lang="ts">
+<!--
+  工具：剪贴板历史（菜单：其他工具）
+  路由：/utility/clipboard
+  前后端链路：@/api/appData、@/api/web、@/api/bridge、@/api/web/fs
+-->
 
+<script setup lang="ts">
 
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import { copyText, dataStore, pickSave, readClipboardImage, readClipboardText, writeBase64, writeClipboardImage } from '@/api/web'
@@ -36,7 +41,6 @@ function dataError(cause: unknown, messageKey: string): string {
 
 /**
  * 剪贴板历史
- * ----------------------------------------------------------------------------
  * 核心是剪贴板历史（文本/图片）+ 搜索 + 复制回剪贴板。
  * 简化：文本自动轮询（500ms）；图片用「手动捕获」按钮（避免高频轮询截图的代价）。
  *

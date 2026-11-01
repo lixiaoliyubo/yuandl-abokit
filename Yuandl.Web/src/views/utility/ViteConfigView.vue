@@ -1,3 +1,9 @@
+<!--
+  工具：Vite 配置生成（菜单：其他工具）
+  路由：/utility/vite-config
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * Vite 配置生成器（#61）—— 纯前端，生成逻辑全在 `utils/viteConfigTemplate.ts`。

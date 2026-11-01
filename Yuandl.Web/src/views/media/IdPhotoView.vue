@@ -1,3 +1,9 @@
+<!--
+  工具：证件照制作（菜单：多媒体）
+  路由：/mediaing/id-photo
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -257,7 +263,7 @@ function resetPos() {
   offsetY.value = 0
 }
 
-// ---------- 渲染核心 ----------
+// 渲染核心
 function drawPhoto(ctx: CanvasRenderingContext2D, outW: number, outH: number) {
   // 计算照片在输出画布上的绘制区域：
   // 显示坐标 → 输出坐标的换算系数：DISPLAY_W 像素宽显示对应（视 spec 宽高比在显示区呈现的宽度）

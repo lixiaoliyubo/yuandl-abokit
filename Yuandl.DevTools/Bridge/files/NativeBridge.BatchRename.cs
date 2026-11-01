@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.BatchRename.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using System.Text.Json;
 using Yuandl.Common.Bridge;
@@ -32,25 +35,22 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 干跑预览：返回逐条 <c>原名 → 新名</c> 判定（不落盘）。
     /// </summary>
-    /// <param name="optionsJson">
-    /// 规则链选项 JSON（<see cref="BatchRenameService.RenameOptions"/>，camelCase）。
-    /// </param>
+    /// <param name="optionsJson">规则链选项 JSON（<see cref="BatchRenameService.RenameOptions"/>，camelCase）。</param>
+    /// <returns>桥接 JSON：含 <c>total</c> / <c>changed</c> / <c>entries</c> 等预览字段；目录不存在时为失败结构。</returns>
     public Task<string> BatchRenamePreview(string optionsJson) => BatchRenameCore(optionsJson, execute: false);
 
     /// <summary>
     /// 执行改名（两阶段），返回执行结果与撤销清单路径。
     /// </summary>
-    /// <param name="optionsJson">
-    /// 规则链选项 JSON，同 <see cref="BatchRenamePreview"/>。
-    /// </param>
+    /// <param name="optionsJson">规则链选项 JSON，同 <see cref="BatchRenamePreview"/>。</param>
+    /// <returns>桥接 JSON：含实际改名条数与 <c>undoFile</c> 撤销清单路径；目录不存在时为失败结构。</returns>
     public Task<string> BatchRenameExecute(string optionsJson) => BatchRenameCore(optionsJson, execute: true);
 
     /// <summary>
     /// 撤销上一次执行（按撤销清单逆序恢复）。
     /// </summary>
-    /// <param name="undoFileJson">
-    /// 形如 <c>{"undoFile":"C:\\...\\rename-undo-xxx.json"}</c> 的 JSON。
-    /// </param>
+    /// <param name="undoFileJson">形如 <c>{"undoFile":"C:\\...\\rename-undo-xxx.json"}</c> 的 JSON。</param>
+    /// <returns>桥接 JSON：含恢复条数 <c>restored</c> 与逐条错误 <c>errors</c>；清单缺失或解析失败时为失败结构。</returns>
     public Task<string> BatchRenameUndo(string undoFileJson)
     {
         try
@@ -86,6 +86,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="optionsJson">规则链选项 JSON。</param>
     /// <param name="execute">false 干跑；true 落盘改名。</param>
+    /// <returns>桥接 JSON：成功含 <c>folder</c> / <c>total</c> / <c>changed</c> / <c>entries</c> / <c>undoFile</c>；异常时统一失败结构。</returns>
     private static Task<string> BatchRenameCore(string optionsJson, bool execute)
     {
         try

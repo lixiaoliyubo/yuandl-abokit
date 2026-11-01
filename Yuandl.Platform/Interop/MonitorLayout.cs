@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/MonitorLayout.cs
+// 【前端入口】经宿主桥接 NativeBridge.Duplicate 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -8,15 +10,28 @@ namespace Yuandl.Platform.Interop;
 /// <summary>
 /// 显示器矩形（**物理**像素，多屏拼成的虚拟桌面坐标系）。
 /// </summary>
+/// <param name="Left">左边界 X（物理像素，可为负，副屏在主屏左侧时为负）。</param>
+/// <param name="Top">上边界 Y（物理像素，可为负）。</param>
+/// <param name="Right">右边界 X（物理像素，不含在矩形内）。</param>
+/// <param name="Bottom">下边界 Y（物理像素，不含在矩形内）。</param>
 internal readonly record struct ScreenRect(int Left, int Top, int Right, int Bottom)
 {
+    /// <summary>
+    /// 显示器宽度（物理像素）。
+    /// </summary>
     public int Width => Right - Left;
 
+    /// <summary>
+    /// 显示器高度（物理像素）。
+    /// </summary>
     public int Height => Bottom - Top;
 
     /// <summary>
     /// 点是否落在本显示器内（右下开区间，与 <c>MonitorFromPoint</c> 左闭右开一致）。
     /// </summary>
+    /// <param name="x">物理像素横坐标。</param>
+    /// <param name="y">物理像素纵坐标。</param>
+    /// <returns>落在本显示器内返回 <see langword="true"/>。</returns>
     public bool Contains(int x, int y) => x >= Left && x < Right && y >= Top && y < Bottom;
 }
 
@@ -55,8 +70,14 @@ internal static class MonitorLayout
     /// </summary>
     private sealed class MonitorCache
     {
+        /// <summary>
+        /// 各显示器的整屏矩形（物理像素，顺序由枚举决定）。
+        /// </summary>
         public required ScreenRect[] Monitors { get; init; }
 
+        /// <summary>
+        /// 各显示器的工作区矩形，索引与 <see cref="Monitors"/> 一一对应。
+        /// </summary>
         public required ScreenRect[] WorkAreas { get; init; }
     }
 
@@ -66,6 +87,7 @@ internal static class MonitorLayout
     /// <summary>
     /// 枚举全部显示器整屏矩形（物理像素）。枚举失败时返回空列表，调用方需容忍。
     /// </summary>
+    /// <returns>各显示器的整屏矩形；取缓存，最多滞后 <see cref="CacheTtlMs"/> 毫秒。</returns>
     public static IReadOnlyList<ScreenRect> GetAll()
     {
         lock (Gate)
@@ -77,6 +99,7 @@ internal static class MonitorLayout
     /// <summary>
     /// 丢掉缓存并立刻重枚举（命不中任何显示器时用）。
     /// </summary>
+    /// <returns>重枚举后的新缓存（缓存时间戳已刷新）。</returns>
     private static MonitorCache Refresh()
     {
         lock (Gate)
@@ -87,6 +110,10 @@ internal static class MonitorLayout
         }
     }
 
+    /// <summary>
+    /// 在已持有 <see cref="Gate"/> 的前提下取缓存，超过 <see cref="CacheTtlMs"/> 则重枚举。
+    /// </summary>
+    /// <returns>当前有效的显示器缓存，永不为 <c>null</c>。</returns>
     private static MonitorCache GetCacheLocked()
     {
         long now = Environment.TickCount64;
@@ -99,6 +126,10 @@ internal static class MonitorLayout
         return _cached;
     }
 
+    /// <summary>
+    /// 调用 <c>EnumDisplayMonitors</c> 实际枚举一次，收集整屏矩形与工作区矩形。
+    /// </summary>
+    /// <returns>新建的缓存对象；一个显示器都没枚举到时两个数组均为空。</returns>
     private static MonitorCache Enumerate()
     {
         List<ScreenRect> monitors = [];
@@ -134,6 +165,9 @@ internal static class MonitorLayout
     /// <summary>
     /// 找出包含指定点的显示器；都命中不到时回退到（0,0,1920,1080）这样一个"最小可用"矩形。
     /// </summary>
+    /// <param name="x">物理像素横坐标（虚拟桌面坐标系）。</param>
+    /// <param name="y">物理像素纵坐标（虚拟桌面坐标系）。</param>
+    /// <returns>命中的显示器整屏矩形；全部落空时为回退矩形。</returns>
     /// <remarks>
     /// 找不到时回退到主屏尺寸而不是 <c>new Rect(0,0,0,0)</c>：
     /// 后者会让避让判断里 <c>左边界 + 285 &gt; 0</c> 恒成立、浮窗被推到光标左侧，
@@ -157,6 +191,14 @@ internal static class MonitorLayout
         return result;
     }
 
+    /// <summary>
+    /// 在给定矩形集合里查包含该点的第一个显示器。
+    /// </summary>
+    /// <param name="x">物理像素横坐标。</param>
+    /// <param name="y">物理像素纵坐标。</param>
+    /// <param name="monitors">待匹配的显示器矩形集合。</param>
+    /// <param name="result">命中时写回该显示器矩形，否则写回 <c>default</c>。</param>
+    /// <returns>命中返回 <see langword="true"/>；全部不含该点时返回 <see langword="false"/>。</returns>
     private static bool TryFind(int x, int y, IReadOnlyList<ScreenRect> monitors, out ScreenRect result)
     {
         foreach (ScreenRect monitor in monitors)
@@ -181,6 +223,9 @@ internal static class MonitorLayout
     /// 找出包含指定物理像素点的显示器<b>工作区</b>（<c>rcWork</c>，排除任务栏等停靠区域）。
     /// 命中不到时回退到整屏矩形（与 <see cref="FindContaining"/> 的回退一致）。
     /// </summary>
+    /// <param name="x">物理像素横坐标（虚拟桌面坐标系）。</param>
+    /// <param name="y">物理像素纵坐标（虚拟桌面坐标系）。</param>
+    /// <returns>该显示器的工作区矩形；全部落空时为回退矩形。</returns>
     /// <remarks>
     /// 钉图窗（§6.61）"最大化"用：最大化应贴工作区而不是整屏，否则盖住任务栏。
     /// </remarks>
@@ -201,6 +246,13 @@ internal static class MonitorLayout
         }
     }
 
+    /// <summary>
+    /// 在矩形集合里查包含该点的显示器下标。
+    /// </summary>
+    /// <param name="monitors">待匹配的显示器矩形集合。</param>
+    /// <param name="x">物理像素横坐标。</param>
+    /// <param name="y">物理像素纵坐标。</param>
+    /// <returns>命中项的下标（从 0 起）；全部不含该点时返回 <c>-1</c>。</returns>
     private static int IndexOfContaining(IReadOnlyList<ScreenRect> monitors, int x, int y)
     {
         for (int i = 0; i < monitors.Count; i++)
@@ -217,6 +269,8 @@ internal static class MonitorLayout
     /// <summary>
     /// 取某个窗口当前的 DPI 缩放比例（取不到时按 1.0 处理）。
     /// </summary>
+    /// <param name="visual">窗口的可视元素；为 <c>null</c> 时直接返回 1.0。</param>
+    /// <returns>横向 DPI 缩放比例（1.0 = 96 DPI，1.5 = 150%）。</returns>
     public static double GetDpiScale(Visual? visual)
     {
         if (visual is null)
@@ -238,5 +292,9 @@ internal static class MonitorLayout
     /// <summary>
     /// 把物理像素坐标换算成窗口所用的 DIP 坐标。
     /// </summary>
+    /// <param name="x">物理像素横坐标。</param>
+    /// <param name="y">物理像素纵坐标。</param>
+    /// <param name="dpiScale">目标窗口的缩放比例（由 <see cref="GetDpiScale"/> 取得，须大于 0）。</param>
+    /// <returns>设备无关像素坐标。</returns>
     public static Point ToDips(int x, int y, double dpiScale) => new(x / dpiScale, y / dpiScale);
 }

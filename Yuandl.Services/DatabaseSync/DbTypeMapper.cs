@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/DbTypeMapper.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using SqlSugar;
 using Yuandl.Common.Helper;
 using Yuandl.Entity.Enums.DatabaseSync;
@@ -19,12 +21,8 @@ public static class DbTypeMapper
     /// <summary>
     /// 注册指定数据库类型的映射字典（各 Provider 静态构造调用）
     /// </summary>
-    /// <param name="dbType">
-    /// 数据库类型
-    /// </param>
-    /// <param name="map">
-    /// 该数据库类型 → C# 类型映射字典
-    /// </param>
+    /// <param name="dbType">数据库类型</param>
+    /// <param name="map">该数据库类型 → C# 类型映射字典</param>
     public static void Register(DatabaseTypeEnum dbType, Dictionary<string, Func<string, Type>> map)
     {
         DbTypeMaps[dbType] = map;
@@ -33,15 +31,9 @@ public static class DbTypeMapper
     /// <summary>
     /// 根据数据库类型和数据类型获取对应的 C# 类型（全局静态 API）
     /// </summary>
-    /// <param name="dbType">
-    /// SqlSugar 数据库类型
-    /// </param>
-    /// <param name="dbDataType">
-    /// 数据库数据类型名（可能带精度，如 varchar(255)）
-    /// </param>
-    /// <returns>
-    /// 对应的 C# 类型，未注册时返回 object
-    /// </returns>
+    /// <param name="dbType">SqlSugar 数据库类型</param>
+    /// <param name="dbDataType">数据库数据类型名（可能带精度，如 varchar(255)）</param>
+    /// <returns>对应的 C# 类型，未注册时返回 object</returns>
     public static Type GetCSharpType(DbType dbType, string dbDataType)
     {
         if (dbDataType.IsNullOrEmpty())
@@ -68,6 +60,8 @@ public static class DbTypeMapper
     /// <summary>
     /// 将 SqlSugar DbType 显式映射为自定义 DatabaseTypeEnum（Access 对应 DbType.Custom）
     /// </summary>
+    /// <param name="dbType">SqlSugar 数据库类型</param>
+    /// <returns>对应的 <see cref="DatabaseTypeEnum"/>；不支持的类型返回 <see langword="null"/>。</returns>
     private static DatabaseTypeEnum? ToDatabaseTypeEnum(DbType dbType)
     {
         return dbType switch
@@ -85,6 +79,10 @@ public static class DbTypeMapper
     /// <summary>
     /// 从映射字典中按基础类型名查找 C# 类型（精确匹配优先，其次包含关系匹配）
     /// </summary>
+    /// <param name="map">该数据库类型的映射字典</param>
+    /// <param name="baseType">去掉精度后的类型名（小写）</param>
+    /// <param name="originalType">原始类型文本（可能带精度），传给映射函数</param>
+    /// <returns>匹配到的 C# 类型；无匹配时返回 <see cref="object"/>。</returns>
     private static Type GetTypeFromMap(
         Dictionary<string, Func<string, Type>> map,
         string baseType,

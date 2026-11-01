@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/network/NativeBridge.MockServer.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -26,34 +29,88 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
+    /// <summary>
+    /// 保护 <c>_mock</c> 的启停与读取的锁对象。
+    /// </summary>
     private static readonly object MockGate = new();
+
+    /// <summary>
+    /// 当前运行的 Mock 实例；null 表示未启动。
+    /// </summary>
     private static MockState? _mock;
 
+    /// <summary>
+    /// 一次 Mock 运行期内的全部状态（监听器、规则、日志）。
+    /// </summary>
     private sealed class MockState
     {
+        /// <summary>
+        /// 实际绑定的回环端口（取 0 启动时为系统分配的端口）。
+        /// </summary>
         public required int Port { get; init; }
+
+        /// <summary>
+        /// 启动时下发的匹配规则集。
+        /// </summary>
         public required MockRule[] Rules { get; init; }
+
+        /// <summary>
+        /// 已启动的 TCP 监听器。
+        /// </summary>
         public required TcpListener Listener { get; init; }
+
+        /// <summary>
+        /// 用于停止接收循环的取消源。
+        /// </summary>
         public CancellationTokenSource Cts { get; } = new();
+
+        /// <summary>
+        /// 最近的请求日志（环形保留 200 条，索引 0 为最新）。
+        /// </summary>
         public required List<string> Logs { get; init; }
     }
 
+    /// <summary>
+    /// 单条 Mock 匹配规则。
+    /// </summary>
     private sealed class MockRule
     {
+        /// <summary>
+        /// HTTP 方法，大小写不敏感。
+        /// </summary>
         public string Method { get; init; } = "GET";
+
+        /// <summary>
+        /// 路径前缀（最长前缀优先匹配）。
+        /// </summary>
         public string Path { get; init; } = "/";
+
+        /// <summary>
+        /// 命中后返回的 HTTP 状态码。
+        /// </summary>
         public int StatusCode { get; init; } = 200;
+
+        /// <summary>
+        /// 响应前的人为延迟，单位毫秒（上层钳制在 60000 以内）。
+        /// </summary>
         public int DelayMs { get; init; }
+
+        /// <summary>
+        /// 响应体文本，按 UTF-8 原样回写。
+        /// </summary>
         public string Body { get; init; } = "{}";
+
+        /// <summary>
+        /// 额外响应头，键为头名。
+        /// </summary>
         public Dictionary<string, string> Headers { get; init; } = new();
     }
 
     /// <summary>
     /// 启动 Mock 服务（已在运行则先停旧的，单实例替换语义）。
     /// </summary>
-    /// <param name="rulesJson">
-    /// [{ method, path, statusCode, delayMs, body, headers:{} }]
-    /// </param>
+    /// <param name="rulesJson">[{ method, path, statusCode, delayMs, body, headers:{} }]</param>
+    /// <returns>桥接 JSON：成功为 <c>{ running, port, ruleCount }</c>，解析失败为 <c>InvalidParams</c>，端口占用为 <c>PortInUse</c>。</returns>
     public Task<string> MockServerStart(string rulesJson)
     {
         MockRule[] rules;
@@ -129,6 +186,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 带端口号的启动（供前端指定固定端口）。
     /// </summary>
+    /// <param name="rulesJson">规则数组 JSON，格式同 <see cref="MockServerStart"/>。</param>
+    /// <param name="port">期望端口（字符串），1~65535；非法或为 <c>0</c> 时随机分配。</param>
+    /// <returns>同 <see cref="MockServerStart"/> 的桥接 JSON。</returns>
     public Task<string> MockServerStart2(string rulesJson, string port)
     {
         _mockPortHint = port ?? "0";
@@ -138,6 +198,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 停止 Mock 服务。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ running: false, wasRunning }</c>，<c>wasRunning</c> 表示停止前是否在运行。</returns>
     public Task<string> MockServerStop()
     {
         lock (MockGate)
@@ -148,6 +209,9 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 在已持有 <see cref="MockGate"/> 的前提下停止监听并清空当前实例。
+    /// </summary>
     private static void StopLocked()
     {
         if (_mock is null) return;
@@ -166,6 +230,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 查询状态（前端进入页面时恢复用）。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ running, port, ruleCount }</c>；未运行时 <c>port</c> 为 0。</returns>
     public Task<string> MockServerStatus()
     {
         lock (MockGate)
@@ -182,6 +247,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 拉取最近日志（前端轮询）。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ logs }</c>，最多 200 条、索引 0 为最新。</returns>
     public Task<string> MockServerLogs()
     {
         lock (MockGate)
@@ -195,6 +261,10 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 接收循环：每来一个连接就丢给 <see cref="HandleClient"/> 并发处理，直到监听器被停。
+    /// </summary>
+    /// <param name="state">本次运行的 Mock 状态。</param>
     private static async Task AcceptLoop(MockState state)
     {
         while (!state.Cts.IsCancellationRequested)
@@ -212,6 +282,11 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 处理单个连接：读请求行，按规则匹配后回写响应（不消费请求体）。
+    /// </summary>
+    /// <param name="state">本次运行的 Mock 状态。</param>
+    /// <param name="client">已接受的客户端连接，方法结束时会释放。</param>
     private static async Task HandleClient(MockState state, TcpClient client)
     {
         try
@@ -273,6 +348,15 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 按最小 HTTP/1.1 格式回写一个响应（<c>Connection: close</c>，写完即关闭）。
+    /// </summary>
+    /// <param name="stream">客户端网络流。</param>
+    /// <param name="statusCode">HTTP 状态码。</param>
+    /// <param name="contentType">Content-Type 头的值。</param>
+    /// <param name="body">响应体文本，按 UTF-8 编码。</param>
+    /// <param name="extraHeaders">额外响应头，键为头名。</param>
+    /// <param name="delayMs">仅回写到 <c>X-Mock-Delay-Ms</c> 头用于诊断，不影响实际延迟。</param>
     private static async Task WriteResponse(
         NetworkStream stream, int statusCode, string contentType, string body,
         Dictionary<string, string> extraHeaders, int delayMs)
@@ -302,6 +386,11 @@ public sealed partial class NativeBridge
         await stream.FlushAsync();
     }
 
+    /// <summary>
+    /// 逐字节读到换行为止，得到一行请求行或头文本。
+    /// </summary>
+    /// <param name="stream">客户端网络流。</param>
+    /// <returns>去掉首尾 <c>\r\n</c> 的一行文本；空行或超 8192 字符时返回已读内容。</returns>
     private static async Task<string> ReadLineAsync(NetworkStream stream)
     {
         var sb = new StringBuilder();

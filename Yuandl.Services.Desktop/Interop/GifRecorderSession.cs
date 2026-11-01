@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿// 【模块】Yuandl.Services.Desktop/Interop/GifRecorderSession.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Yuandl.Services.Gif;
@@ -11,24 +13,12 @@ namespace Yuandl.Platform.Interop;
 /// <summary>
 /// 会话快照（推给前端 / 供页面挂载时对齐）。
 /// </summary>
-/// <param name="Active">
-/// 会话是否还没收尾（选区内 / 录制中 / 暂停中）。
-/// </param>
-/// <param name="Phase">
-/// 阶段名（<see cref="GifRecorderPhase"/> 的字符串形态）。
-/// </param>
-/// <param name="FrameCount">
-/// 已写入帧数。
-/// </param>
-/// <param name="ElapsedSeconds">
-/// 会话已进行时长（含暂停）。
-/// </param>
-/// <param name="RegionWidth">
-/// 录制区域宽度（物理像素）。
-/// </param>
-/// <param name="RegionHeight">
-/// 录制区域高度（物理像素）。
-/// </param>
+/// <param name="Active">会话是否还没收尾（选区内 / 录制中 / 暂停中）。</param>
+/// <param name="Phase">阶段名（<see cref="GifRecorderPhase"/> 的字符串形态）。</param>
+/// <param name="FrameCount">已写入帧数。</param>
+/// <param name="ElapsedSeconds">会话已进行时长（含暂停）。</param>
+/// <param name="RegionWidth">录制区域宽度（物理像素）。</param>
+/// <param name="RegionHeight">录制区域高度（物理像素）。</param>
 internal readonly record struct GifRecorderSnapshot(
     bool Active,
     string Phase,
@@ -106,6 +96,7 @@ internal sealed class GifRecorderSession : IDisposable
     /// <summary>
     /// 当前快照。
     /// </summary>
+    /// <returns>当前会话状态快照；空闲时 <c>Active=false</c>、阶段为 <c>Idle</c>、各项计数为 0。</returns>
     public GifRecorderSnapshot Snapshot()
     {
         if (_service is { } service)
@@ -134,27 +125,17 @@ internal sealed class GifRecorderSession : IDisposable
         return new GifRecorderSnapshot(false, GifRecorderPhase.Idle.ToString(), 0, 0, 0, 0);
     }
 
-    // ------------------------------------------------------------------
     // 启动
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 开始一次会话：最小化宿主窗口 → 弹出全屏选区覆盖层，等用户框选。
     /// 返回的 Task 在整个会话收尾后完成。
     /// </summary>
-    /// <param name="includeCursor">
-    /// 是否录制鼠标指针。
-    /// </param>
-    /// <param name="fps">
-    /// 目标帧率。
-    /// </param>
-    /// <param name="outputDirectory">
-    /// 输出目录；为空取桌面。
-    /// </param>
-    /// <param name="setHostWindowMinimized">
-    /// 最小化 / 还原发起本次会话的宿主窗口。会话是应用级的（同一时刻只允许一个），
-    /// 而"该最小化哪个窗口"取决于谁发起的，所以这个动作由调用方传进来。
-    /// </param>
+    /// <param name="includeCursor">是否录制鼠标指针。</param>
+    /// <param name="fps">目标帧率。</param>
+    /// <param name="outputDirectory">输出目录；为空取桌面。</param>
+    /// <param name="setHostWindowMinimized">最小化 / 还原发起本次会话的宿主窗口。会话是应用级的（同一时刻只允许一个），而"该最小化哪个窗口"取决于谁发起的，所以这个动作由调用方传进来。</param>
+    /// <returns>会话收尾（完成 / 取消 / 失败）后以最终结果完成的任务。</returns>
     public async Task<GifRecorderResult> BeginAsync(
         bool includeCursor,
         int fps,
@@ -187,6 +168,11 @@ internal sealed class GifRecorderSession : IDisposable
         return await _completion.Task.ConfigureAwait(true);
     }
 
+    /// <summary>
+    /// 校验并归一化输出目录（不存在或为空时退回桌面目录）。
+    /// </summary>
+    /// <param name="directory">调用方指定的输出目录；允许为 <c>null</c>/空白。</param>
+    /// <returns>实际可用的绝对目录路径：入参存在时原样返回，否则返回当前用户桌面目录。</returns>
     private static string ResolveOutputDirectory(string? directory)
     {
         if (!string.IsNullOrWhiteSpace(directory) && Directory.Exists(directory))
@@ -258,6 +244,7 @@ internal sealed class GifRecorderSession : IDisposable
     /// 必须先用 <c>AttachThreadInput</c> 把两个线程的输入队列接起来。
     /// 不这么做覆盖层收不到 Esc，用户只能靠右键取消。
     /// </remarks>
+    /// <param name="window">要提前并激活的窗口，必须是当前线程创建的 WPF 窗口。</param>
     private static void BringToFront(Window window)
     {
         IntPtr handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
@@ -281,10 +268,12 @@ internal sealed class GifRecorderSession : IDisposable
         window.Focus();
     }
 
-    // ------------------------------------------------------------------
     // 交互回调
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 选区变化回调：跟随移动控制条，首次出现选区时显示控制条。
+    /// </summary>
+    /// <param name="physical">新选区（物理像素，屏幕坐标）；<see cref="Rect.Empty"/> 表示选区被清空、需隐藏控制条。</param>
     private void OnRegionChanged(Rect physical)
     {
         // 建控制条只在首次有选区时发生（其余只是跟随移动）
@@ -321,6 +310,7 @@ internal sealed class GifRecorderSession : IDisposable
     /// <summary>
     /// 把控制条摆到选区右下方（放不下就贴着选区内侧底部）。
     /// </summary>
+    /// <param name="physical">当前选区（物理像素，屏幕坐标），用于换算控制条位置。</param>
     private void PositionToolbar(Rect physical)
     {
         if (_toolbar is null || _overlay is null)
@@ -415,6 +405,8 @@ internal sealed class GifRecorderSession : IDisposable
     /// <summary>
     /// 等待服务收尾，然后切回 UI 线程走统一的收尾流程。
     /// </summary>
+    /// <param name="completion">服务返回的收尾任务，其结果可能在线程池线程上完成。</param>
+    /// <returns>收尾流程在 UI 线程上执行完毕的任务。</returns>
     private async Task ObserveCompletion(Task<GifRecorderResult> completion)
     {
         GifRecorderResult result = await completion.ConfigureAwait(false);
@@ -455,6 +447,11 @@ internal sealed class GifRecorderSession : IDisposable
         FinishSession(GifRecorderResult.CanceledResult());
     }
 
+    /// <summary>
+    /// 覆盖层窗口被关闭（含 Alt+F4 / 外力关闭）时兜底收尾。
+    /// </summary>
+    /// <param name="sender">事件源（覆盖层窗口）。</param>
+    /// <param name="e">空事件参数。</param>
     private void OnOverlayClosed(object? sender, EventArgs e)
     {
         // 用户 Alt+F4 / 或窗口被外力关掉 —— 不能把会话留在半途
@@ -464,6 +461,11 @@ internal sealed class GifRecorderSession : IDisposable
         }
     }
 
+    /// <summary>
+    /// 控制条窗口被关闭时兜底收尾。
+    /// </summary>
+    /// <param name="sender">事件源（控制条窗口）。</param>
+    /// <param name="e">空事件参数。</param>
     private void OnToolbarClosed(object? sender, EventArgs e)
     {
         if (!_finished)
@@ -472,12 +474,15 @@ internal sealed class GifRecorderSession : IDisposable
         }
     }
 
-    // ------------------------------------------------------------------
     // 计时与刷新
-    // ------------------------------------------------------------------
 
     private void StartTicker() => _ticker?.Start();
 
+    /// <summary>
+    /// 计时器回调（每 500 毫秒一次）：刷新控制条文案并推送快照。
+    /// </summary>
+    /// <param name="sender">事件源（<see cref="DispatcherTimer"/>）。</param>
+    /// <param name="e">空事件参数。</param>
     private void OnTick(object? sender, EventArgs e)
     {
         RefreshToolbar();
@@ -504,10 +509,12 @@ internal sealed class GifRecorderSession : IDisposable
         _toolbar.UpdateState(_service.Phase, timer, info);
     }
 
-    // ------------------------------------------------------------------
     // 收尾
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 统一收尾：关窗、停计时、释放服务、还原宿主窗口，并把结果回填给 <c>BeginAsync</c>。
+    /// </summary>
+    /// <param name="result">本次会话的最终结果（完成 / 取消 / 失败），原样回传给调用方。</param>
     private void FinishSession(GifRecorderResult result)
     {
         if (_finished)

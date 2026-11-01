@@ -1,3 +1,9 @@
+<!--
+  工具：JWT 工具（菜单：编码与加密）
+  路由：/encoding/jwt
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -22,7 +28,6 @@ defineOptions({ name: "encoding-jwt" });
 
 /**
  * JWT 工具（验签 + 签发，原「JWT 解密/加密」与「JWT 验签」两页合并）
- * ----------------------------------------------------------------------------
  * 两页原先各有一份 token 输入框和头部/载荷展示，来回切很别扭：
  * 签发完想看对不对得复制粘贴到另一个页面，验签时看到过期又想去改 payload 重签。
  * 合并后共用同一个 token，两个 Tab 只是「动作」不同：
@@ -47,10 +52,15 @@ const overrideAlg = ref('')
 
 /** 验签结果（对称或非对称，统一成这个形状展示） */
 interface VerifyOutcome {
+  /** 验签路径：`hmac` 走 WebCrypto HMAC / `asymmetric` 走 RS·PS·ES */
   mode: 'hmac' | 'asymmetric'
+  /** 是否验签通过 */
   valid: boolean
+  /** 未通过时的原因（已按当前语言渲染）；通过时为空串 */
   reason: string
+  /** 从 JWT 头读出的算法名（如 `HS256`、`RS256`） */
   algorithm: string
+  /** 密钥来源说明（手输 / JWKS 命中项等），供界面展示 */
   keySource: string
 }
 
@@ -181,9 +191,7 @@ function claimStatusLabel(status: ClaimCheck['status']): string {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 彩色分段预览（原 JwtCheckView 保留）                                          */
-/* -------------------------------------------------------------------------- */
 
 const SEGMENT_COLORS = ['var(--ydl-jwt-segment-1)', 'var(--ydl-jwt-segment-2)', 'var(--ydl-jwt-segment-3)']
 const tokenSegments = computed(() => {
@@ -192,9 +200,7 @@ const tokenSegments = computed(() => {
 })
 const tokenParts = computed(() => tokenSegments.value.length)
 
-/* -------------------------------------------------------------------------- */
 /* 验签                                                                        */
-/* -------------------------------------------------------------------------- */
 
 async function runVerify(): Promise<void> {
   const raw = token.value.trim().replace(/^Bearer\s+/i, '')
@@ -245,9 +251,7 @@ watch([token, keyText, overrideAlg], () => {
   outcome.value = null
 })
 
-/* -------------------------------------------------------------------------- */
 /* 签发（原 JwtCheckView「创建Token」）                                          */
-/* -------------------------------------------------------------------------- */
 
 /** 签发用的负载，默认取当前 token 解出来的（切 Tab 时同步） */
 const payloadDraft = ref('')
@@ -300,9 +304,7 @@ watch(activeTab, (tab) => {
   }
 })
 
-/* -------------------------------------------------------------------------- */
 /* 辅助动作                                                                     */
-/* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
   return formatHostError(cause)
@@ -374,9 +376,7 @@ async function buildDemo(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 展示                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const ALG_HINT = computed(() => {
   const list = JWT_ALGORITHMS.filter(

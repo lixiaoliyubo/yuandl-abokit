@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/Enums/DeviceType.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 namespace Yuandl.Entity.Enums;
 /// <summary>
 /// 设备类型枚举

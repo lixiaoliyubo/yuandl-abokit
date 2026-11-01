@@ -1,3 +1,10 @@
+<!--
+  工具：文件占用解锁（菜单：文件工具）
+  路由：/management/file-lock
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native
+-->
+
 <script setup lang="ts">
 /**
  * 文件占用解锁（#38）。

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Gif/GrayscaleQuantizer.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 
 using System.Collections;
 using System.Drawing;
@@ -52,12 +54,8 @@ public class GrayscaleQuantizer : PaletteQuantizer
     /// <summary>
     ///     Override this to process the pixel in the second pass of the algorithm
     /// </summary>
-    /// <param name="pixel">
-    /// The pixel to quantize
-    /// </param>
-    /// <returns>
-    /// The quantized value
-    /// </returns>
+    /// <param name="pixel">The pixel to quantize</param>
+    /// <returns>The quantized value</returns>
     protected override byte QuantizePixel(Color32 pixel)
     {
         double luminance = pixel.Red * 0.299 + pixel.Green * 0.587 + pixel.Blue * 0.114;

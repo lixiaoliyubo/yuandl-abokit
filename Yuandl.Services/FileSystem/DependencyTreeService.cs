@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/DependencyTreeService.cs
+// 【前端入口】经宿主桥接 NativeBridge.DepTree 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -50,19 +52,29 @@ namespace Yuandl.Services.FileSystem;
 /// </remarks>
 public static class DependencyTreeService
 {
-    /// <summary>节点数上限（防超大 monorepo 把内存吃穿）。</summary>
+    /// <summary>
+    /// 节点数上限（防超大 monorepo 把内存吃穿）。
+    /// </summary>
     private const int MaxNodes = 200_000;
 
-    /// <summary>单个锁文件读取上限（字节）。</summary>
+    /// <summary>
+    /// 单个锁文件读取上限（字节）。
+    /// </summary>
     private const long MaxLockBytes = 128L * 1024 * 1024;
 
-    /// <summary>引入链最大深度。</summary>
+    /// <summary>
+    /// 引入链最大深度。
+    /// </summary>
     private const int MaxChainDepth = 32;
 
-    /// <summary>默认重复包展示条数。</summary>
+    /// <summary>
+    /// 默认重复包展示条数。
+    /// </summary>
     private const int DefaultMaxDuplicates = 60;
 
-    /// <summary>锁文件识别顺序：npm 的 shrinkwrap 优先级最高，其次 package-lock，再次 pnpm / yarn。</summary>
+    /// <summary>
+    /// 锁文件识别顺序：npm 的 shrinkwrap 优先级最高，其次 package-lock，再次 pnpm / yarn。
+    /// </summary>
     private static readonly string[] LockFileNames =
     {
         "npm-shrinkwrap.json",
@@ -71,21 +83,27 @@ public static class DependencyTreeService
         "yarn.lock",
     };
 
-    /// <summary>Synthetic root 的节点键（三种锁文件都挂到它下面）。</summary>
+    /// <summary>
+    /// Synthetic root 的节点键（三种锁文件都挂到它下面）。
+    /// </summary>
     private const string RootKey = "#root";
 
-    /// <summary>单条解析缓存（同一目录连续两次调用不必重解析）。</summary>
+    /// <summary>
+    /// 单条解析缓存（同一目录连续两次调用不必重解析）。
+    /// </summary>
     private static readonly object CacheLock = new();
 
-    /// <summary>缓存键（目录 + 锁文件 + 时间戳 + 长度）。</summary>
+    /// <summary>
+    /// 缓存键（目录 + 锁文件 + 时间戳 + 长度）。
+    /// </summary>
     private static string _cacheKey = string.Empty;
 
-    /// <summary>缓存的图模型。</summary>
+    /// <summary>
+    /// 缓存的图模型。
+    /// </summary>
     private static DependencyGraph? _cacheGraph;
 
-    /* ---------------------------------------------------------------------- */
     /* 对外入口                                                                */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 审计一个前端工程（或 monorepo 的某个包）的锁文件。
@@ -237,9 +255,7 @@ public static class DependencyTreeService
         return new DependencyExplainResult(name, hits.Count, distinct.Count, distinct);
     }
 
-    /* ---------------------------------------------------------------------- */
     /* 图模型                                                                  */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 一个已安装条目。
@@ -290,46 +306,74 @@ public static class DependencyTreeService
     /// </summary>
     private sealed class DependencyGraph
     {
-        /// <summary>项目目录。</summary>
+        /// <summary>
+        /// 项目目录。
+        /// </summary>
         public string ProjectDir { get; init; } = string.Empty;
 
-        /// <summary>项目名。</summary>
+        /// <summary>
+        /// 项目名。
+        /// </summary>
         public string ProjectName { get; init; } = string.Empty;
 
-        /// <summary>项目版本。</summary>
+        /// <summary>
+        /// 项目版本。
+        /// </summary>
         public string ProjectVersion { get; init; } = string.Empty;
 
-        /// <summary>锁文件完整路径。</summary>
+        /// <summary>
+        /// 锁文件完整路径。
+        /// </summary>
         public string LockName { get; init; } = string.Empty;
 
-        /// <summary>锁文件类型（npm / pnpm / yarn）。</summary>
+        /// <summary>
+        /// 锁文件类型（npm / pnpm / yarn）。
+        /// </summary>
         public string LockKind { get; init; } = string.Empty;
 
-        /// <summary>锁文件版本（lockfileVersion / format）。</summary>
+        /// <summary>
+        /// 锁文件版本（lockfileVersion / format）。
+        /// </summary>
         public string LockVersion { get; set; } = string.Empty;
 
-        /// <summary>节点表。</summary>
+        /// <summary>
+        /// 节点表。
+        /// </summary>
         public Dictionary<string, DependencyNode> Nodes { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>规格 → 节点键（pnpm / yarn 用精确命中，npm 用作兜底索引）。</summary>
+        /// <summary>
+        /// 规格 → 节点键（pnpm / yarn 用精确命中，npm 用作兜底索引）。
+        /// </summary>
         public Dictionary<string, string> BySpec { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>直接依赖。</summary>
+        /// <summary>
+        /// 直接依赖。
+        /// </summary>
         public List<DirectSpec> Directs { get; } = new();
 
-        /// <summary>反向边（被依赖方键 → 边）。</summary>
+        /// <summary>
+        /// 反向边（被依赖方键 → 边）。
+        /// </summary>
         public Dictionary<string, List<DependencyEdge>> ReverseEdges { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>警告。</summary>
+        /// <summary>
+        /// 警告。
+        /// </summary>
         public List<string> Warnings { get; } = new();
 
-        /// <summary>解析不到的依赖条数。</summary>
+        /// <summary>
+        /// 解析不到的依赖条数。
+        /// </summary>
         public int UnresolvedCount { get; set; }
 
-        /// <summary>被跳过的 link 条目数（workspace 软链没有 version）。</summary>
+        /// <summary>
+        /// 被跳过的 link 条目数（workspace 软链没有 version）。
+        /// </summary>
         public int LinkSkipped { get; set; }
 
-        /// <summary>边数（含根发出的边）。</summary>
+        /// <summary>
+        /// 边数（含根发出的边）。
+        /// </summary>
         public int EdgeCount => ReverseEdges.Values.Sum(list => list.Count);
 
         /// <summary>
@@ -432,7 +476,9 @@ public static class DependencyTreeService
             return seen;
         }
 
-        /// <summary>正向边（依赖方 → 边）。</summary>
+        /// <summary>
+        /// 正向边（依赖方 → 边）。
+        /// </summary>
         public Dictionary<string, List<DependencyEdge>> Forward { get; } = new(StringComparer.Ordinal);
 
         /// <summary>
@@ -559,9 +605,7 @@ public static class DependencyTreeService
         }
     }
 
-    /* ---------------------------------------------------------------------- */
     /* 载入：定位锁文件 + 缓存                                                  */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 载入图模型（带单条缓存）。
@@ -688,7 +732,9 @@ public static class DependencyTreeService
         }
     }
 
-    /// <summary>JSON 解析选项（允许注释与尾逗号：真实工程里这两种都出现过）。</summary>
+    /// <summary>
+    /// JSON 解析选项（允许注释与尾逗号：真实工程里这两种都出现过）。
+    /// </summary>
     private static readonly JsonDocumentOptions JsonOptions = new()
     {
         AllowTrailingCommas = true,
@@ -736,9 +782,7 @@ public static class DependencyTreeService
         return result;
     }
 
-    /* ---------------------------------------------------------------------- */
     /* npm lock（v1 / v2 / v3）                                                */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 解析 <c>package-lock.json</c> / <c>npm-shrinkwrap.json</c>。
@@ -950,9 +994,7 @@ public static class DependencyTreeService
             ? value.GetString() ?? string.Empty
             : string.Empty;
 
-    /* ---------------------------------------------------------------------- */
     /* pnpm lock                                                               */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 解析 <c>pnpm-lock.yaml</c>（行式解析，不引 YAML 库）。
@@ -1154,9 +1196,7 @@ public static class DependencyTreeService
         return (name, value);
     }
 
-    /* ---------------------------------------------------------------------- */
     /* yarn lock（v1 / berry）                                                 */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 解析 <c>yarn.lock</c>（v1 与 berry 两种写法）。
@@ -1355,9 +1395,7 @@ public static class DependencyTreeService
     }
 }
 
-/* -------------------------------------------------------------------------- */
 /* DTO                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /// <summary>
 /// 依赖审计结果。

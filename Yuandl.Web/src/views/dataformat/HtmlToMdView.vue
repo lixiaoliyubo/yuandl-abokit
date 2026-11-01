@@ -1,3 +1,9 @@
+<!--
+  工具：HTML 转 Markdown（菜单：数据格式）
+  路由：/dataformat/html-to-md
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * HTML → Markdown —— 纯前端：turndown + GFM 插件（按需动态 import，不进首屏 chunk）。
@@ -17,14 +23,14 @@ defineOptions({ name: 'dataformat-html-to-md' })
 const { t } = useI18n()
 const router = useRouter()
 
-/* ---- 输入 ---- */
+/* 输入 */
 const source = ref('')
 const dropActive = ref(false)
 const converting = ref(false)
 const output = ref('')
 const hasResult = ref(false)
 
-/* ---- 选项 ---- */
+/* 选项 */
 const useGfm = ref(true)
 const headingStyle = ref<'setext' | 'atx'>('atx')
 const codeBlockStyle = ref<'fenced' | 'indented'>('fenced')
@@ -66,7 +72,7 @@ async function convert(): Promise<void> {
   }
 }
 
-/* ---- 拖入 .html ---- */
+/* 拖入 .html */
 async function onDrop(event: DragEvent): Promise<void> {
   dropActive.value = false
   const file = event.dataTransfer?.files?.[0]

@@ -11,7 +11,6 @@ import { Check, Download, Plus, Upload } from '@element-plus/icons-vue'
 
 /**
  * 变量 / 环境 / Cookie 管理面板（清单 ③）
- * ----------------------------------------------------------------------------
  * 三段职责，按作用域归属分：
  *
  * | 区段   | 数据落在哪                               | 作用范围                     |
@@ -104,9 +103,7 @@ function nextEnvName(): string {
   return t('pages.apiClientVariable.envNameTemplate', { n: index })
 }
 
-// ---------------------------------------------------------------------------
 // 变量增删
-// ---------------------------------------------------------------------------
 function addVar(list: ApiVariableModel[]): void {
   list.push({ name: '', value: '', type: 'string', enabled: true })
   emit('dirty')
@@ -132,9 +129,7 @@ const globalVars = computed<ApiVariableModel[]>(() => {
 /** 当前节点变量列表的可写引用 */
 const nodeVars = computed<ApiVariableModel[]>(() => props.ownerNode?.vars ?? [])
 
-// ---------------------------------------------------------------------------
 // 环境增删
-// ---------------------------------------------------------------------------
 async function addEnvironment(): Promise<void> {
   if (!props.ownerNode) return
   const name = nextEnvName()
@@ -209,9 +204,7 @@ function inheritOptions(env: ApiEnvironmentModel): string[] {
   return environments.value.filter((item) => item !== env).map((item) => item.name)
 }
 
-// ---------------------------------------------------------------------------
 // 环境批量导入 / 导出（清单 三.7）
-// ---------------------------------------------------------------------------
 const ioVisible = ref(false)
 const ioText = ref('')
 /** 导入模式：合并（同名覆盖）或替换 */
@@ -310,9 +303,7 @@ function confirmIo(): void {
   )
 }
 
-// ---------------------------------------------------------------------------
 // Cookie 增删
-// ---------------------------------------------------------------------------
 /** 节点级 Cookie */
 const cookies = computed(() => props.ownerNode?.cookies ?? [])
 

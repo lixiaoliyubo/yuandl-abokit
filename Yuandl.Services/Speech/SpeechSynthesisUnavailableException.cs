@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Speech/SpeechSynthesisUnavailableException.cs
+// 【前端入口】经宿主桥接 NativeBridge.Tts 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Services.Speech;
 
 /// <summary>
@@ -29,15 +31,9 @@ public sealed class SpeechSynthesisUnavailableException : Exception
     /// <summary>
     /// 构造。
     /// </summary>
-    /// <param name="messageKey">
-    /// 失败原因的**前端词条键**（界面文案由前端渲染）。
-    /// </param>
-    /// <param name="messageParams">
-    /// 词条占位符参数。
-    /// </param>
-    /// <param name="detail">
-    /// 诊断原文。
-    /// </param>
+    /// <param name="messageKey">失败原因的**前端词条键**（界面文案由前端渲染）。</param>
+    /// <param name="messageParams">词条占位符参数。</param>
+    /// <param name="detail">诊断原文。</param>
     public SpeechSynthesisUnavailableException(
         string messageKey,
         Dictionary<string, string>? messageParams = null,

@@ -8,7 +8,7 @@ import type { PageMessages } from '../../catalog-types/types'
 const zh = {
   hostUnavailable: '宿主不可用，无法管理本机防火墙',
 
-  // ---- 状态卡 ----
+  // 状态卡
   statusCard: '配置文件状态',
   profileDomain: '域网络',
   profilePrivate: '专用网络',
@@ -23,7 +23,7 @@ const zh = {
   activeNow: '当前活动',
   ruleCountLabel: '规则总数',
 
-  // ---- 列表 ----
+  // 列表
   listCard: '规则列表',
   searchPlaceholder: '按名称 / 程序 / 端口 / 组名筛选',
   directionAll: '全部方向',
@@ -49,7 +49,7 @@ const zh = {
   empty: '没有匹配的规则',
   loadFailed: '加载失败',
 
-  // ---- 行操作 ----
+  // 行操作
   toggleEnable: '启用规则',
   toggleDisable: '停用规则',
   delete: '删除',
@@ -58,7 +58,7 @@ const zh = {
   confirmDeleteSameName: '（含同名规则共 {count} 条，将一并删除）',
   confirmed: '确认',
 
-  // ---- 新建弹窗 ----
+  // 新建弹窗
   createTitle: '新建端口规则',
   fieldName: '规则名称',
   fieldNamePlaceholder: '如：我的开发端口放行',
@@ -72,7 +72,7 @@ const zh = {
   createCancel: '取消',
   created: '规则已创建',
 
-  // ---- 通用 ----
+  // 通用
   enabled: '已启用',
   disabled: '已停用',
   toggledOn: '规则已启用',

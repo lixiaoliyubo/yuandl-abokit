@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Common/Bridge/BridgeJson.cs
+// 【性质】通用工具库（宿主与 Services 共用，无前端直连）
 using System.Text.Json;
 using System.Text.Json.Serialization;
 

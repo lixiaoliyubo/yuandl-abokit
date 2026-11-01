@@ -1,4 +1,7 @@
-﻿using System.Collections.Concurrent;
+﻿// 【宿主桥接】Yuandl.DevTools/Bridge/common/NativeBridge.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -25,12 +28,24 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 internal interface IShellWindowActions
 {
+    /// <summary>
+    /// 当前窗口是否处于最大化状态。
+    /// </summary>
     bool IsMaximized { get; }
 
+    /// <summary>
+    /// 最小化窗口到任务栏。
+    /// </summary>
     void Minimize();
 
+    /// <summary>
+    /// 在最大化与还原之间切换。
+    /// </summary>
     void ToggleMaximize();
 
+    /// <summary>
+    /// 关闭窗口。
+    /// </summary>
     void Close();
 
     /// <summary>
@@ -56,6 +71,7 @@ internal interface IShellWindowActions
     /// 所以调用方需要的是"设成某状态"这一个语义。
     /// GIF 录制期间宿主窗口若盖住录制区域会被一起录进去，靠它让开。
     /// </remarks>
+    /// <param name="minimized"><c>true</c> 最小化，<c>false</c> 还原（内部会先过 <c>Normal</c> 再跳目标状态）。</param>
     void SetMinimized(bool minimized);
 }
 
@@ -81,9 +97,24 @@ internal interface IShellWindowActions
 [ClassInterface(ClassInterfaceType.AutoDual)]
 public sealed partial class NativeBridge
 {
+    /// <summary>
+    /// 当前窗口的动作实现（最小化 / 最大化 / 关闭 / 拖窗）。
+    /// </summary>
     private readonly IShellWindowActions _window;
+
+    /// <summary>
+    /// 宿主 UI 线程调度器，剪贴板与窗口操作必须经它切回 UI 线程。
+    /// </summary>
     private readonly Dispatcher _dispatcher;
+
+    /// <summary>
+    /// 全局热键服务；启动早期未注册时为 <c>null</c>。
+    /// </summary>
     private readonly GlobalHotkeyService? _hotkeys;
+
+    /// <summary>
+    /// 宿主 → 前端的事件推送通道（长任务的中间结果与结束通知）。
+    /// </summary>
     private readonly HostEventHub _eventHub;
 
     /// <summary>
@@ -96,6 +127,14 @@ public sealed partial class NativeBridge
     /// </remarks>
     private static readonly Yuandl.Services.Common.CancelableJobRegistry CancelableJobs = new();
 
+    /// <summary>
+    /// 由宿主启动流程构造：注入窗口动作、UI 调度器与事件通道。
+    /// </summary>
+    /// <param name="window">窗口动作实现。</param>
+    /// <param name="dispatcher">宿主 UI 线程调度器。</param>
+    /// <param name="eventHub">宿主 → 前端的事件推送通道。</param>
+    /// <param name="hotkeys">全局热键服务；未启用时传 <c>null</c>。</param>
+    /// <param name="navCardHotkeys">导航卡片的切换热键；未启用时传 <c>null</c>。</param>
     internal NativeBridge(
         IShellWindowActions window,
         Dispatcher dispatcher,
@@ -113,6 +152,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 数据库未配置时的统一失败结果（错误码 <see cref="AppDatabase.NotConfiguredCode"/>）。
     /// </summary>
+    /// <param name="problem">诊断信息，写入 <c>message</c> 供排查；无信息时传 <c>null</c>。</param>
+    /// <returns>序列化后的失败 JSON。</returns>
     /// <remarks>
     /// 各数据页面共用：配置缺失**不应让应用启动失败**，只在真正用到数据时回 <c>ok:false</c>。
     /// 🔴 文案归前端（<c>pages.host.errors.DbNotConfigured</c>）；<paramref name="problem"/>
@@ -127,9 +168,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 用系统默认浏览器打开外部链接（仅限 http/https）。
     /// </summary>
-    /// <param name="url">
-    /// 绝对 URL。
-    /// </param>
+    /// <param name="url">绝对 URL。</param>
+    /// <returns>成功返回 <c>{ url }</c>；非绝对地址、非 http/https 或启动失败时返回对应错误码。</returns>
     public Task<string> OpenExternal(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
@@ -158,6 +198,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 手动检查更新（设置页「检查更新」按钮）：现查 Gitee 最新 Release，不走过期缓存。
     /// </summary>
+    /// <returns>成功返回 <c>{ hasUpdate, currentVersion, latestVersion, releaseUrl, notes, downloadUrl }</c>；网络或解析失败时返回错误码。</returns>
     /// <remarks>
     /// 与启动时的自动检查（见 <c>App.ScheduleUpdateCheck</c>）共用 <c>UpdateChecker</c>，
     /// 但**不做 24 小时节流** —— 用户点了就必须给一个明确结果（含"已是最新"）。
@@ -193,6 +234,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 用系统默认程序打开本地文件或目录（如文本替换结果的"打开文件"）。
     /// </summary>
+    /// <param name="path">文件或目录路径；可为相对路径，内部会转成绝对路径。</param>
+    /// <returns>成功返回 <c>{ path }</c>（绝对路径）；路径为空 / 非法 / 不存在或启动失败时返回错误码。</returns>
     public Task<string> OpenPath(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -230,6 +273,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 在资源管理器中**选中并显示**指定文件（<c>explorer /select,"path"</c>）。
     /// </summary>
+    /// <param name="path">要在资源管理器中选中的文件路径（不存在时由底层报错）。</param>
+    /// <returns>统一响应 JSON。</returns>
     /// <remarks>
     /// 与 <see cref="OpenPath"/> 的区别：本方法打开的是文件**所在目录**并高亮该文件，
     /// 而不是用默认程序打开文件本身。实现体复用端口管理页那套（同一个动作，
@@ -251,6 +296,11 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 执行 ping 测试（进程调用系统 ping，输出经消息通道 <c>ping.output</c> / <c>ping.done</c> 回推）。
     /// </summary>
+    /// <param name="host">目标主机名或 IP 地址。</param>
+    /// <param name="packetSize">单包字节数（对应 ping <c>-l</c>，需为整数）。</param>
+    /// <param name="timeout">单次等待回复的超时毫秒数（对应 <c>-w</c>，需为整数）。</param>
+    /// <param name="tryTimes">发送次数（对应 <c>-n</c>，需为整数）。</param>
+    /// <returns>受理成功返回 <c>{ taskId }</c>，结果经事件通道回推；参数非法时返回错误码。</returns>
     public Task<string> Ping(string host, string packetSize, string timeout, string tryTimes)
     {
         if (string.IsNullOrWhiteSpace(host))
@@ -274,6 +324,7 @@ public sealed partial class NativeBridge
     /// 立即中断一次正在跑的 ping（杀掉 ping.exe，不必等它自己超时退出）。
     /// </summary>
     /// <param name="taskId"><see cref="Ping"/> 返回的任务标识。</param>
+    /// <returns>返回 <c>{ cancelled }</c>：成功取消为 <c>true</c>，任务不存在或已结束时为 <c>false</c>。</returns>
     /// <remarks>
     /// 幂等：任务已结束 / taskId 不存在都返回 <c>cancelled=false</c> 而不是错误 ——
     /// 关闭页面时会静默调用它，报错只会制造无意义的告警。
@@ -384,6 +435,11 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 读取进程退出码，读取失败时回 <c>-1</c>。
+    /// </summary>
+    /// <param name="proc">目标进程。</param>
+    /// <returns>进程退出码；进程未退出或读取异常时为 <c>-1</c>。</returns>
     private static int SafeExitCode(Process proc)
     {
         try
@@ -400,6 +456,10 @@ public sealed partial class NativeBridge
     /// 以 Shell 方式启动外部程序（UseShellExecute=true 异步运行）。
     /// 供「系统工具」等快捷启动页面使用。
     /// </summary>
+    /// <param name="filename">可执行文件或文档的路径 / 命令名。</param>
+    /// <param name="arguments">命令行参数；传 <c>null</c> 视作空串。</param>
+    /// <param name="workingDirectory">工作目录；<c>@system32</c> 表示系统目录，空串表示不指定。</param>
+    /// <returns>成功返回 <c>{ launched: true }</c>；文件名为空或启动异常时返回错误码。</returns>
     public Task<string> ShellRun(string filename, string arguments, string workingDirectory = "")
     {
         if (string.IsNullOrWhiteSpace(filename))
@@ -435,9 +495,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 启动项管理（注册表核心）
-    // ---------------------------------------------------------------------
 
     private const string StartupRunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string StartupPoliciesRunKey = @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run";
@@ -453,6 +511,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 列出启动项。
     /// </summary>
+    /// <returns>启动项数组，元素字段见 <see cref="StartupItemDto"/>。</returns>
     /// <remarks>
     /// 覆盖范围共 <b>5 组</b>
     /// （64 位视图的 <c>Run</c> 与 <c>Policies\Explorer\Run</c> 各挂 HKCU/HKLM，
@@ -476,6 +535,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 添加启动项（Run 键写字符串，name → commandLine）。
     /// </summary>
+    /// <param name="name">启动项名称（即注册表值名）。</param>
+    /// <param name="command">完整命令行。</param>
+    /// <param name="allUsers">是否写入 HKLM（<c>"true"</c>）；否则写 HKCU。</param>
+    /// <returns>成功返回 <c>{ added: true }</c>；名称或命令为空、写注册表失败时返回错误码。</returns>
     public Task<string> AddStartupItem(string name, string command, string allUsers)
     {
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(command))
@@ -498,30 +561,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 修改启动项（删旧值 + 写新值 + 沿用启用状态）。
     /// </summary>
-    /// <param name="oldName">
-    /// 原名称（定位要删的注册表值）。
-    /// </param>
-    /// <param name="oldAllUsers">
-    /// 原范围（决定去哪个配置单元删）。
-    /// </param>
-    /// <param name="oldRegistryPath">
-    /// 原注册表路径（可能来自 Policies\Explorer\Run 或 WOW6432Node）。
-    /// </param>
-    /// <param name="enabled">
-    /// 原有启用状态（转录：修改后沿用原状态）。
-    /// </param>
-    /// <param name="newName">
-    /// 新名称。
-    /// </param>
-    /// <param name="newPath">
-    /// 新程序路径（必须真实存在）。
-    /// </param>
-    /// <param name="newArguments">
-    /// 新启动参数（可为空）。
-    /// </param>
-    /// <param name="newAllUsers">
-    /// 新范围。
-    /// </param>
+    /// <param name="oldName">原名称（定位要删的注册表值）。</param>
+    /// <param name="oldAllUsers">原范围（决定去哪个配置单元删）。</param>
+    /// <param name="oldRegistryPath">原注册表路径（可能来自 Policies\Explorer\Run 或 WOW6432Node）。</param>
+    /// <param name="enabled">原有启用状态（转录：修改后沿用原状态）。</param>
+    /// <param name="newName">新名称。</param>
+    /// <param name="newPath">新程序路径（必须真实存在）。</param>
+    /// <param name="newArguments">新启动参数（可为空）。</param>
+    /// <param name="newAllUsers">新范围。</param>
+    /// <returns>成功返回 <c>{ modified: true }</c>；参数缺失、目标文件不存在或写注册表失败时返回错误码。</returns>
     /// <remarks>
     /// 🔴 修改逻辑里的两处要点（避免写坏数据）：
     /// <list type="number">
@@ -605,6 +653,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 拼启动项命令行：路径含空格才加引号，有参数则空格分隔。
     /// </summary>
+    /// <param name="path">可执行文件路径。</param>
+    /// <param name="arguments">启动参数；空串表示无参数。</param>
+    /// <returns>可直接写入注册表的命令行字符串。</returns>
     private static string BuildStartupCommandLine(string path, string arguments)
     {
         string quoted = path.Contains(' ') ? $"\"{path}\"" : path;
@@ -618,10 +669,8 @@ public sealed partial class NativeBridge
     /// 手法是老的 regedit 约定：把 <c>HKCU\...\Applets\Regedit\LastKey</c> 写成目标键的完整名，
     /// 再启动 regedit —— 它启动时会读这个值并自动展开到该位置。
     /// </remarks>
-    /// <param name="address">
-    /// 完整注册表地址，如 <c>HKEY_CURRENT_USER\Software\...\Run</c>。
-    /// 也接受 <c>HKCU</c>/<c>HKLM</c>/<c>HKCR</c>/<c>HKU</c> 缩写（扫描结果与启动项页各自习惯不同）。
-    /// </param>
+    /// <param name="address">完整注册表地址，如 <c>HKEY_CURRENT_USER\Software\...\Run</c>。也接受 <c>HKCU</c>/<c>HKLM</c>/<c>HKCR</c>/<c>HKU</c> 缩写（扫描结果与启动项页各自习惯不同）。</param>
+    /// <returns>成功返回 <c>{ opened: true }</c>；地址为空、根键不认识或写注册表 / 启动 regedit 失败时返回错误码。</returns>
     public Task<string> OpenRegistryLocation(string address)
     {
         if (string.IsNullOrWhiteSpace(address))
@@ -653,9 +702,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把 <c>HKCU</c> 之类的缩写补成 regedit 认识的 <c>HKEY_*</c> 全名。
     /// </summary>
-    /// <returns>
-    /// 规范化后的地址；根键不认识时返回空串。
-    /// </returns>
+    /// <param name="address">待规范化的注册表地址（根键可写缩写）。</param>
+    /// <returns>规范化后的地址；根键不认识时返回空串。</returns>
     private static string NormalizeRegistryAddress(string address)
     {
         int index = address.IndexOf('\\');
@@ -678,6 +726,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 打开文件的系统「属性」对话框。
     /// </summary>
+    /// <param name="path">要打开属性的文件绝对路径；不存在时返回错误。</param>
+    /// <returns>成功返回 <c>{ opened, dialogOpen }</c>（<c>fallback</c>/<c>reason</c> 表示走了降级路径）；失败时返回错误码。</returns>
     /// <remarks>
     /// 主路径走 <c>Shell.Application</c> COM 的 <c>ParseName(...).InvokeVerb("Properties")</c>，
     /// COM 失败则降级为 <c>explorer /select</c>。
@@ -748,6 +798,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取文件的详细信息（名称、大小、时间戳等）。
     /// </summary>
+    /// <param name="path">要读取的文件路径。</param>
+    /// <returns>文件详情对象（字段见 <see cref="FileDetailsDto"/>）；路径为空或读取异常时返回错误码。</returns>
     public Task<string> GetFileDetails(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -786,6 +838,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取文件类型的**受控标识**（exe/dll/lnk/bat/扩展名/unknown）——文案由前端词条渲染。
     /// </summary>
+    /// <param name="filePath">文件路径（仅用其扩展名）。</param>
+    /// <returns>受控标识：<c>exe</c>/<c>dll</c>/<c>lnk</c>/<c>bat</c>/去点扩展名/<c>unknown</c>。</returns>
     private static string GetFileTypeCode(string filePath)
     {
         string extension = Path.GetExtension(filePath).ToLowerInvariant();
@@ -802,6 +856,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 删除启动项（Run 键删值）。
     /// </summary>
+    /// <param name="name">启动项名称（注册表值名）。</param>
+    /// <param name="allUsers">是否操作 HKLM（<c>"true"</c>）；否则 HKCU。</param>
+    /// <returns>返回 <c>{ deleted }</c>：删到为 <c>true</c>，键或值不存在为 <c>false</c>；写注册表失败返回错误码。</returns>
     public Task<string> DeleteStartupItem(string name, string allUsers)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -828,6 +885,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 启用/禁用启动项（StartupApproved 键写 binary，首字节 2=启用 3=禁用）。
     /// </summary>
+    /// <param name="name">启动项名称（注册表值名）。</param>
+    /// <param name="allUsers">是否操作 HKLM（<c>"true"</c>）；否则 HKCU。</param>
+    /// <param name="enabled"><c>"true"</c> 表示启用，其余表示禁用。</param>
+    /// <returns>成功返回 <c>{ updated: true }</c>；名称为空或写注册表失败时返回错误码。</returns>
     public Task<string> SetStartupEnabled(string name, string allUsers, string enabled)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -849,9 +910,22 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 把前端传入的开关字符串解析成布尔值（无法解析按 <c>false</c> 处理）。
+    /// </summary>
+    /// <param name="enabled">布尔字面量字符串，如 <c>"true"</c> / <c>"false"</c>。</param>
+    /// <returns>仅当能解析为 <c>true</c> 时返回 <c>true</c>。</returns>
     private static bool ParseEnabled(string enabled) =>
         bool.TryParse(enabled, out bool value) && value;
 
+    /// <summary>
+    /// 读取一条 Run 键下的全部启动项，并合并 StartupApproved 的启用状态。
+    /// </summary>
+    /// <param name="hive">配置单元（HKCU 或 HKLM）。</param>
+    /// <param name="runKeyPath">Run 键相对路径。</param>
+    /// <param name="approvedKeyPath">对应的 StartupApproved 键相对路径。</param>
+    /// <param name="allUsers">该键是否属于「所有用户」范围。</param>
+    /// <returns>解析出可执行文件路径的启动项列表；键不存在时返回空列表。</returns>
     private static List<StartupItemDto> ReadRunKey(RegistryKey hive, string runKeyPath, string approvedKeyPath, bool allUsers)
     {
         var items = new List<StartupItemDto>();
@@ -890,6 +964,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读 StartupApproved 键，返回「名称 → 是否禁用」映射（转录 CheckIfDisabled：首字节 3 = 禁用）。
     /// </summary>
+    /// <param name="hive">配置单元（HKCU 或 HKLM）。</param>
+    /// <param name="approvedKeyPath">StartupApproved 键的相对路径。</param>
+    /// <returns>值名 → 是否禁用的映射（键不存在时为空字典）。</returns>
     private static Dictionary<string, bool> ReadDisabledMap(RegistryKey hive, string approvedKeyPath)
     {
         var result = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
@@ -910,6 +987,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 转录旧 <c>StartupRegistryService.ExtractPath</c>：从命令行里挑出可执行文件路径。
     /// </summary>
+    /// <param name="commandLine">注册表里的原始命令行。</param>
+    /// <returns>可执行文件路径；解析不出或文件不存在时返回空串。</returns>
     /// <remarks>
     /// 规则（逐条照抄，含怪癖）：先 trim 前导空格；以引号开头则**逐段**用双引号切开依次尝试
     /// （因为命令行可能形如 <c>"a b.exe" -x "c.exe"</c>）；否则先试 <c>" -"</c> 之前的片段、
@@ -964,6 +1043,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 转录旧 <c>GetFilePath</c>：直接存在就用；否则查 PATH；再不然试着补可执行扩展名。
     /// </summary>
+    /// <param name="source">待解析的路径片段（可为裸命令名）。</param>
+    /// <returns>真实存在的文件绝对路径；都找不到时返回 <c>null</c>。</returns>
     private static string? ResolveExistingFile(string source)
     {
         if (string.IsNullOrWhiteSpace(source))
@@ -1022,12 +1103,15 @@ public sealed partial class NativeBridge
         return null;
     }
 
+    /// <summary>
+    /// 把「是否所有用户」的字符串解析成布尔值（无法解析按 <c>false</c> 处理，即当前用户）。
+    /// </summary>
+    /// <param name="allUsers">布尔字面量字符串，如 <c>"true"</c> / <c>"false"</c>。</param>
+    /// <returns>仅当能解析为 <c>true</c> 时返回 <c>true</c>。</returns>
     private static bool ParseAllUsers(string allUsers) =>
         bool.TryParse(allUsers, out bool value) && value;
 
-    // ---------------------------------------------------------------------
     // 注册表扫描（纯 Microsoft.Win32.Registry BCL）
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 当前正在进行的注册表扫描的取消源（「停止」按钮 / 关闭页面时用）。
@@ -1050,6 +1134,9 @@ public sealed partial class NativeBridge
     /// 异步扫描注册表，按关键字匹配值名/值数据。结果经 <c>registryscan.result</c> / <c>registryscan.done</c> 回推。
     /// rootsJson 形如 <c>["HKCU","HKLM","HKCR","HKU"]</c>。
     /// </summary>
+    /// <param name="keyword">匹配关键字（对值名与值数据做「包含」匹配，忽略大小写）。</param>
+    /// <param name="rootsJson">要扫描的根键 JSON 数组，支持 <c>HKCU</c>/<c>HKLM</c>/<c>HKCR</c>/<c>HKU</c>。</param>
+    /// <returns>受理成功返回 <c>{ taskId }</c>；关键字为空、根键全不认识或 JSON 非法时返回错误码。</returns>
     public Task<string> ScanRegistryStart(string keyword, string rootsJson)
     {
         if (string.IsNullOrWhiteSpace(keyword))
@@ -1111,6 +1198,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取消正在进行的注册表扫描（前端「停止」/ 关闭页面时调用）。
     /// </summary>
+    /// <returns>返回 <c>{ cancelled }</c>：取消到进行中的扫描为 <c>true</c>，无任务在跑为 <c>false</c>。</returns>
     /// <remarks>
     /// 幂等：没有任务在跑时返回 <c>cancelled=false</c>，调用方无需报错。
     /// 取消后宿主仍会回推一次 <c>registryscan.done</c>（带 <c>cancelled=true</c>），
@@ -1241,6 +1329,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 删除一个注册表值（address 形如 HKEY_CURRENT_USER\...\Key）。
     /// </summary>
+    /// <param name="address">注册表键的完整路径，如 <c>HKEY_CURRENT_USER\Software\...\Run</c>（须为全名，不接受缩写）。</param>
+    /// <param name="valueName">要删除的值名。</param>
+    /// <returns>返回 <c>{ deleted }</c>：删到为 <c>true</c>，键或值不存在为 <c>false</c>；参数非法或写注册表失败时返回错误码。</returns>
     public Task<string> DeleteRegistryValue(string address, string valueName)
     {
         if (string.IsNullOrWhiteSpace(address) || string.IsNullOrWhiteSpace(valueName))
@@ -1282,13 +1373,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 进程管理（简化：Process.GetProcesses 而非 WMI）
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 列出系统进程（id / 名称 / 路径 / 内存字节 / 命令行）。
     /// </summary>
+    /// <returns>进程数组（按内存降序），元素字段见 <see cref="ProcessInfoDto"/>；枚举整体失败时返回错误码。</returns>
     /// <remarks>
     /// 🔴 走 <c>Task.Run</c>：本条要做 370+ 次 <c>MainModule</c> 与 PEB 读取
     /// （命令行见 <see cref="ProcessCommandLine"/>），实测几百毫秒。COM 宿主对象的方法体
@@ -1354,6 +1444,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 结束指定进程。
     /// </summary>
+    /// <param name="pid">目标进程 ID（十进制字符串）。</param>
+    /// <returns>成功返回 <c>{ killed: true }</c>；PID 非法、进程不存在或结束失败时返回错误码。</returns>
     public Task<string> KillProcess(string pid)
     {
         if (!int.TryParse(pid, out int processId))
@@ -1376,13 +1468,15 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 远程桌面连接
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 用 cmdkey 保存凭据 + mstsc 连接远程桌面。
     /// </summary>
+    /// <param name="host">远程主机名或 IP。</param>
+    /// <param name="username">登录用户名（原样传给 cmdkey）。</param>
+    /// <param name="password">登录密码（原样传给 cmdkey，会短暂出现在命令行上）。</param>
+    /// <returns>成功返回 <c>{ connected: true }</c>；主机为空、凭据保存失败或启动 mstsc 失败时返回错误码。</returns>
     public Task<string> ConnectRdp(string host, string username, string password)
     {
         if (string.IsNullOrWhiteSpace(host))
@@ -1433,12 +1527,10 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 软件管理（保留「列装 + 卸载」核心：纯 Microsoft.Win32.Registry BCL + Process）；
     // 图标来源（DisplayIcon / MSI ProductIcon）已补回 —— 见 ResolveAppIconSource，
     // 像素提取走 native.GetFileIcons。
     // 仍简化：目录体积递归扫描（EstimatedSize 足够）、残留扫描（IResidualScanner）。
-    // ---------------------------------------------------------------------
 
     private const string UninstallSubKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
     private const string UninstallWowSubKey = @"SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
@@ -1446,6 +1538,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 列出已安装软件（HKLM/HKCU × Uninstall/Wow6432Node，去重后按名称排序）。
     /// </summary>
+    /// <returns>已安装软件数组（按名称排序、按 Id 去重），元素字段见 <see cref="InstalledAppDto"/>。</returns>
     public Task<string> ListInstalledApps()
     {
         var items = new List<InstalledAppDto>();
@@ -1467,6 +1560,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 启动卸载程序（cmd /c 运行注册表 UninstallString，异步不等待）。
     /// </summary>
+    /// <param name="uninstallString">注册表 <c>UninstallString</c> 原文。</param>
+    /// <returns>成功返回 <c>{ launched: true }</c>（不等待卸载完成）；命令为空或启动失败时返回错误码。</returns>
     public Task<string> UninstallApp(string uninstallString)
     {
         if (string.IsNullOrWhiteSpace(uninstallString))
@@ -1491,6 +1586,12 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 遍历 Uninstall 键下的每个子键，把有效条目追加到 <paramref name="items"/>。
+    /// </summary>
+    /// <param name="hive">配置单元（HKCU 或 HKLM）。</param>
+    /// <param name="subKeyPath">Uninstall 键相对路径（64 位视图或 Wow6432Node 视图）。</param>
+    /// <param name="items">结果收集列表，按引用追加，不做去重。</param>
     private static void ScanUninstallRoot(RegistryKey hive, string subKeyPath, List<InstalledAppDto> items)
     {
         using RegistryKey? root = hive.OpenSubKey(subKeyPath);
@@ -1580,6 +1681,10 @@ public sealed partial class NativeBridge
     /// 取软件的图标来源路径（转录旧 <c>PeekAppListService.GetIconPath</c>）：
     /// 优先注册表 <c>DisplayIcon</c>，为空且是 MSI 包时回退 MSI 的 <c>ProductIcon</c>。
     /// </summary>
+    /// <param name="subKey">该软件的 Uninstall 子键。</param>
+    /// <param name="subKeyName">子键名（MSI 场景下即产品码）。</param>
+    /// <param name="uninstallString">卸载命令行（用于判断是否为 MSI 安装）。</param>
+    /// <returns>图标来源路径（已去引号与索引、已展开环境变量）；解析不到时为空串。</returns>
     /// <remarks>
     /// 这里<b>只解析来源、不提取像素</b> —— 真正取图交给 <c>native.GetFileIcons</c>。
     /// 列表接口不该为上百个软件各做一次 GDI+ 提取（那是"刷新软件列表要等好几秒"的根源）。
@@ -1600,6 +1705,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取 MSI 安装包的 <c>ProductIcon</c>（<c>DisplayIcon</c> 缺失时的回退）。
     /// </summary>
+    /// <param name="productCode">MSI 产品码（Uninstall 子键名）。</param>
+    /// <returns><c>ProductIcon</c> 原值；读取失败或 msi.dll 不可用时为空串。</returns>
     private static string ReadMsiProductIcon(string productCode)
     {
         const uint ErrorSuccess = 0;
@@ -1625,6 +1732,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 转录 PeekAppListService.GenerateId：SHA256(installLocation.ToUpper + displayName.ToUpper)。
     /// </summary>
+    /// <param name="installation">安装目录。</param>
+    /// <param name="displayName">软件显示名。</param>
+    /// <returns>64 位小写十六进制的 SHA256 摘要，作为软件唯一 Id。</returns>
     private static string GenerateAppId(string installation, string displayName)
     {
         installation = installation.ToUpperInvariant();
@@ -1653,6 +1763,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 转录 FileHelper.FormatSize：{len:0.##} + B/KB/MB/GB。
     /// </summary>
+    /// <param name="bytes">字节数；负数按原值参与换算。</param>
+    /// <returns>形如 <c>1.23 MB</c> 的可读字符串（保留两位小数）。</returns>
     private static string FormatSize(long bytes)
     {
         string[] sizes = { "B", "KB", "MB", "GB" };
@@ -1666,15 +1778,14 @@ public sealed partial class NativeBridge
         return $"{len:0.##} {sizes[order]}";
     }
 
-    // ---------------------------------------------------------------------
     // 时间戳工具
     // 时区数据库是系统数据（Windows 时区 ID + DST 规则）→ 全部留在 C# 侧走桥接，
     // 前端只做表单展示，每次变更把「当前时间戳 + 时区 + 变更字段」发回来重算。
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 列出系统时区（displayName + Windows ID），含本地/UTC 显示名。
     /// </summary>
+    /// <returns>返回 <c>{ timezones, localDisplayName, utcDisplayName }</c>，<c>timezones</c> 元素为 <c>{ displayName, id }</c>。</returns>
     public Task<string> ListTimeZones()
     {
         var timezones = new List<object>();
@@ -1695,6 +1806,8 @@ public sealed partial class NativeBridge
     /// 入参 JSON：<c>{ timestamp, timezoneId, changeField?, changeValue? }</c>。
     /// changeField 为空 → 纯时间戳转日期；否则按字段差更新（year/month/day/hour/minute/second）。
     /// </summary>
+    /// <param name="inputJson">入参 JSON，字段见 <see cref="TimestampConvertInput"/>。</param>
+    /// <returns>返回换算后的年月日时分秒、DST 状态与时间戳合法区间；JSON 非法或时区不存在时返回错误码。</returns>
     public Task<string> ConvertTimestamp(string inputJson)
     {
         TimestampConvertInput? input;
@@ -1818,6 +1931,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 转录 TimestampToolHelper.TimeZone.SafeMinValue。
     /// </summary>
+    /// <param name="timezone">目标时区；为 <c>null</c> 时按 UTC 处理。</param>
+    /// <returns>该时区可安全表示的最小时间点。</returns>
     private static DateTimeOffset SafeMinValue(TimeZoneInfo timezone)
     {
         if (timezone is null)
@@ -1837,6 +1952,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 转录 TimestampToolHelper.TimeZone.SafeMaxValue。
     /// </summary>
+    /// <param name="timezone">目标时区；为 <c>null</c> 时按 UTC 处理。</param>
+    /// <returns>该时区可安全表示的最大时间点。</returns>
     private static DateTimeOffset SafeMaxValue(TimeZoneInfo timezone)
     {
         if (timezone is null)
@@ -1856,12 +1973,25 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 转录 VM 的 IsValidTimestamp。
     /// </summary>
+    /// <param name="value">待校验的 Unix 秒时间戳。</param>
+    /// <param name="minTs">该时区允许的最小秒值（含）。</param>
+    /// <param name="maxTs">该时区允许的最大秒值（含）。</param>
+    /// <returns>落在 <paramref name="minTs"/>~<paramref name="maxTs"/> 区间内返回 <c>true</c>。</returns>
     private static bool IsValidTimestamp(double value, long minTs, long maxTs) =>
         value >= minTs && value <= maxTs;
 
     /// <summary>
     /// 转录 VM 的 IsValidDateTime（1970 锚定的偏移校验）。
     /// </summary>
+    /// <param name="tz">目标时区。</param>
+    /// <param name="zone">当前时区下的时间点。</param>
+    /// <param name="Year">待校验的年（1~9999）。</param>
+    /// <param name="Month">待校验的月（1~12）。</param>
+    /// <param name="Day">待校验的日（1~31）。</param>
+    /// <param name="Hour">待校验的时（0~23）。</param>
+    /// <param name="Minute">待校验的分（0~59）。</param>
+    /// <param name="Second">待校验的秒（0~59）。</param>
+    /// <returns>该时刻在该时区真实存在（未溢出、未落在 DST 空洞）返回 <c>true</c>。</returns>
     private static bool IsValidDateTime(TimeZoneInfo tz, DateTimeOffset zone, int Year, int Month, int Day, int Hour, int Minute, int Second)
     {
         if (Year is < 1 or > 9999)
@@ -1914,15 +2044,17 @@ public sealed partial class NativeBridge
         return true;
     }
 
-    // ---------------------------------------------------------------------
     // 文件搜索（单线程递归 + 消息回推 + 取消）
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 按 taskId 索引的在跑文件搜索任务，用于精确定位并取消某一次搜索。
+    /// </summary>
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _fileSearchTasks = new();
 
     /// <summary>
     /// 列出可用驱动器（DriveInfo.GetDrives 的已就绪盘符）。
     /// </summary>
+    /// <returns>已就绪驱动器的盘符数组，如 <c>["C:\\","D:\\"]</c>；枚举失败时返回错误码。</returns>
     public Task<string> ListDrives()
     {
         try
@@ -1942,6 +2074,11 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 异步递归搜索文件/目录名，结果经 <c>filesearch.result</c>/<c>filesearch.done</c> 回推。
     /// </summary>
+    /// <param name="pattern">文件名匹配串。</param>
+    /// <param name="pathsJson">起始路径 JSON 数组（文件或目录均可）。</param>
+    /// <param name="filterDirsJson">目录过滤串 JSON 数组，路径包含任一项即跳过该目录。</param>
+    /// <param name="isExact"><c>"true"</c> 表示全名精确匹配，否则为包含匹配。</param>
+    /// <returns>受理成功返回 <c>{ taskId }</c>；匹配串为空、路径为空或 JSON 非法时返回错误码。</returns>
     public Task<string> SearchFilesStart(string pattern, string pathsJson, string filterDirsJson, string isExact)
     {
         if (string.IsNullOrWhiteSpace(pattern))
@@ -1976,6 +2113,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取消正在进行的文件搜索。
     /// </summary>
+    /// <param name="taskId"><see cref="SearchFilesStart"/> 返回的任务标识。</param>
+    /// <returns>取消成功返回 <c>{ canceled: true }</c>；任务不存在返回 <c>NotFound</c> 错误码。</returns>
     public Task<string> SearchFilesCancel(string taskId)
     {
         if (_fileSearchTasks.TryRemove(taskId, out CancellationTokenSource? cts))
@@ -1992,6 +2131,15 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.taskNotFound"));
     }
 
+    /// <summary>
+    /// 逐个起始路径执行搜索，收尾时移除任务并回推 <c>filesearch.done</c>。
+    /// </summary>
+    /// <param name="taskId">任务标识（回推结果时带上）。</param>
+    /// <param name="pattern">文件名匹配串。</param>
+    /// <param name="paths">起始路径集合。</param>
+    /// <param name="filterDirs">目录过滤串集合。</param>
+    /// <param name="exact">是否全名精确匹配。</param>
+    /// <param name="token">取消令牌。</param>
     private void SearchFilesCore(string taskId, string pattern, string[] paths, string[] filterDirs, bool exact, CancellationToken token)
     {
         int count = 0;
@@ -2023,6 +2171,16 @@ public sealed partial class NativeBridge
         _eventHub.Publish(HostMessageNames.FileSearchDone, new { taskId, count });
     }
 
+    /// <summary>
+    /// 递归搜索一个目录：命中自身名称、子目录与文件时逐条回推结果。
+    /// </summary>
+    /// <param name="dir">当前目录绝对路径。</param>
+    /// <param name="pattern">文件名匹配串。</param>
+    /// <param name="filterDirs">目录过滤串集合，命中则整棵子树跳过。</param>
+    /// <param name="exact">是否全名精确匹配。</param>
+    /// <param name="taskId">任务标识。</param>
+    /// <param name="token">取消令牌。</param>
+    /// <param name="count">命中计数器（引用传递，递归共用）。</param>
     private void SearchFilesDir(string dir, string pattern, string[] filterDirs, bool exact, string taskId, CancellationToken token, ref int count)
     {
         if (token.IsCancellationRequested)
@@ -2086,11 +2244,27 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 判断文件名是否命中搜索条件（忽略大小写）。
+    /// </summary>
+    /// <param name="fileName">文件名（不含目录）。</param>
+    /// <param name="pattern">匹配串。</param>
+    /// <param name="exact"><c>true</c> 为全名相等，<c>false</c> 为包含。</param>
+    /// <returns>命中返回 <c>true</c>。</returns>
     private static bool MatchesFile(string fileName, string pattern, bool exact) =>
         exact
             ? fileName.Equals(pattern, StringComparison.OrdinalIgnoreCase)
             : fileName.Contains(pattern, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// 回推一条文件搜索结果（<c>filesearch.result</c> 事件）。
+    /// </summary>
+    /// <param name="taskId">任务标识。</param>
+    /// <param name="isDirectory">该条是否为目录。</param>
+    /// <param name="fileName">名称（不含目录）。</param>
+    /// <param name="filePath">完整路径。</param>
+    /// <param name="fileSize">已格式化的大小；目录为空串。</param>
+    /// <param name="lastModified">最后修改时间，格式 <c>yyyy-MM-dd HH:mm:ss</c>。</param>
     private void PublishFileSearchResult(string taskId, bool isDirectory, string fileName, string filePath, string fileSize, string lastModified)
     {
         _eventHub.Publish(HostMessageNames.FileSearchResult, new
@@ -2107,9 +2281,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 写入系统剪贴板。
     /// </summary>
-    /// <param name="text">
-    /// 要写入的文本；空串表示清空剪贴板。
-    /// </param>
+    /// <param name="text">要写入的文本；空串表示清空剪贴板。</param>
+    /// <returns>成功返回 <c>{ length }</c>（<c>degraded: true</c> 表示走了 Win32 兜底）；两条路径都失败时返回 <c>ClipboardFailed</c>。</returns>
     /// <remarks>
     /// <b>为什么不是"上来就重试 WPF"</b>（<c>tools/oracle-clipboard</c> 的实测结论）：
     /// <list type="bullet">
@@ -2171,12 +2344,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// WPF 写入剪贴板，**只试一次**（它的失败路径要 ~1 秒，重试代价极高）。
     /// </summary>
-    /// <param name="write">
-    /// 实际写入动作（须在 UI 线程执行）。
-    /// </param>
-    /// <returns>
-    /// 是否成功。
-    /// </returns>
+    /// <param name="write">实际写入动作（须在 UI 线程执行）。</param>
+    /// <returns>是否成功。</returns>
     /// <remarks>
     /// 只吞 <see cref="ExternalException"/>（COM 层"被占用"）：参数非法之类的错误重试无意义，
     /// 应当直接冒泡给调用方。
@@ -2197,6 +2366,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 裸 Win32 写文本 + 短重试（每次尝试都是 0ms 级，失败即返回）。
     /// </summary>
+    /// <param name="value">要写入的文本，须非空。</param>
+    /// <returns>任一次尝试成功返回 <c>true</c>；全部失败返回 <c>false</c>。</returns>
     private async Task<bool> TrySetClipboardTextWin32WithRetry(string value)
     {
         for (int attempt = 1; attempt <= ClipboardWriteAttempts; attempt++)
@@ -2218,6 +2389,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 裸 Win32 清空剪贴板 + 短重试。
     /// </summary>
+    /// <returns>任一次尝试成功返回 <c>true</c>；全部失败返回 <c>false</c>。</returns>
     private async Task<bool> TryClearClipboardWin32WithRetry()
     {
         for (int attempt = 1; attempt <= ClipboardWriteAttempts; attempt++)
@@ -2239,6 +2411,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读回校验：剪贴板里的文本是否等于 <paramref name="expected"/>。
     /// </summary>
+    /// <param name="expected">期望读到的文本。</param>
+    /// <returns>读回的文本与 <paramref name="expected"/> 完全相等返回 <c>true</c>。</returns>
     /// <remarks>
     /// WPF 读与裸 Win32 读各试一次 —— 两者在"被占用"时表现不同。
     /// </remarks>
@@ -2273,6 +2447,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取系统剪贴板中的文本。
     /// </summary>
+    /// <returns>成功返回 <c>{ text }</c>（<c>degraded: true</c> 表示走了 Win32 兜底）；都被占用时返回 <c>ClipboardFailed</c>。</returns>
     public async Task<string> ReadClipboardText()
     {
         try
@@ -2303,6 +2478,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取系统剪贴板中的图片（Base64 PNG；无图片时返回空串）。
     /// </summary>
+    /// <returns>成功返回 <c>{ base64 }</c>（PNG；无图片时为空串）；读取失败返回 <c>ClipboardFailed</c>。</returns>
     public async Task<string> ReadClipboardImage()
     {
         try
@@ -2336,6 +2512,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把 Base64 图片写入系统剪贴板。
     /// </summary>
+    /// <param name="base64">PNG/JPEG 等可解码图片的 Base64 文本。</param>
+    /// <returns>成功返回 <c>{ written: true }</c>；内容为空、剪贴板被占用或解码失败时返回错误码。</returns>
     public async Task<string> WriteClipboardImage(string base64)
     {
         if (string.IsNullOrWhiteSpace(base64))
@@ -2378,18 +2556,21 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // Android Keytool（keytool 进程调用）
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 查找 keytool.exe 路径（JAVA_HOME → Path → 默认安装目录）。
     /// </summary>
+    /// <returns>返回 <c>{ path }</c>；全部途径都没找到时回退为裸命令名 <c>keytool</c>。</returns>
     public Task<string> FindKeytoolPath()
     {
         return Task.FromResult(BridgeResult.OkJson(new { path = FindKeytoolPathCore() }));
     }
 
+    /// <summary>
+    /// 按 JAVA_HOME → Path → 常见安装目录的顺序查找 keytool.exe。
+    /// </summary>
+    /// <returns>keytool.exe 的绝对路径；都没找到时返回裸命令名 <c>keytool</c>，交由 PATH 解析。</returns>
     private static string FindKeytoolPathCore()
     {
         // 1. JAVA_HOME
@@ -2439,6 +2620,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 用 keytool 生成 Android keystore（转录 OnGenerateCertificate，同步捕获输出）。
     /// </summary>
+    /// <param name="inputJson">入参 JSON，字段见 <see cref="KeytoolInput"/>。</param>
+    /// <returns>返回 <c>{ exitCode, output, error }</c>（进程原始输出）；JSON 非法、必填项缺失或启动失败时返回错误码。</returns>
     public Task<string> GenerateKeystore(string inputJson)
     {
         KeytoolInput? input;
@@ -2514,9 +2697,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 控制宿主窗口。
     /// </summary>
-    /// <param name="action">
-    /// <c>minimize</c> / <c>toggleMaximize</c> / <c>close</c>（大小写不敏感）。
-    /// </param>
+    /// <param name="action"><c>minimize</c> / <c>toggleMaximize</c> / <c>close</c>（大小写不敏感）。</param>
+    /// <returns>成功返回 <c>{ action, isMaximized }</c>；动作不认识时返回 <c>UnknownAction</c>。</returns>
     public async Task<string> WindowAction(string action)
     {
         string normalized = (action ?? string.Empty).Trim().ToLowerInvariant();
@@ -2580,9 +2762,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取宿主窗口当前状态。
     /// </summary>
-    /// <returns>
-    /// 统一响应；<c>data</c> 为 <c>{ isMaximized }</c>。
-    /// </returns>
+    /// <returns>统一响应；<c>data</c> 为 <c>{ isMaximized }</c>。</returns>
     /// <remarks>
     /// 🔴 前端标题栏挂载时用它对齐「最大化 / 还原」字形 —— 事件只在变化时推送，
     /// 首次挂载（如热重载、页面刷新）没有事件可等，必须主动读一次。
@@ -2607,6 +2787,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取已注册的全局热键（供前端展示与排查）。
     /// </summary>
+    /// <returns>返回 <c>{ hotkeys }</c>，元素为 <c>{ name, display, key, modifiers }</c>；热键服务未启用时为空数组。</returns>
     /// <remarks>
     /// 热键由宿主在启动时注册，前端只能读取、不能注册 —— 全局热键是系统级资源，
     /// 允许页面随意注册会与其它程序冲突且难以撤回。
@@ -2634,9 +2815,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 打开一个新窗口（多窗口）。
     /// </summary>
-    /// <param name="optionsJson">
-    /// 可选 JSON：<c>{ route }</c> —— 新窗口的初始路由。
-    /// </param>
+    /// <param name="optionsJson">可选 JSON：<c>{ route }</c> —— 新窗口的初始路由。</param>
+    /// <returns>成功返回 <c>{ route, windowCount }</c>；应用级窗口管理器不可用时返回 <c>Unavailable</c>。</returns>
     /// <remarks>
     /// 窗口创建必须回到 UI 线程；且窗口归**应用级**的 <see cref="WindowManager"/> 管，
     /// 不属于某个具体窗口的能力 —— 这是它与 <see cref="IShellWindowActions"/> 的分界。
@@ -2665,6 +2845,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 解析可选的 JSON 选项；格式非法时返回 <see langword="null"/>（按"未提供"处理）。
     /// </summary>
+    /// <param name="optionsJson">待解析的 JSON；空白串按「未提供」处理。</param>
+    /// <returns>反序列化结果；内容为空或格式非法时返回 <c>null</c>。</returns>
     private static T? ParseOptions<T>(string? optionsJson)
         where T : class
     {
@@ -2720,8 +2902,14 @@ internal sealed class StartupItemDto
     /// </summary>
     public string RegistryPath { get; init; } = "";
 
+    /// <summary>
+    /// 是否属于「所有用户」范围（HKLM 写入的所有用户条目为 <c>true</c>）。
+    /// </summary>
     public bool AllUsers { get; init; }
 
+    /// <summary>
+    /// 是否启用；依据 StartupApproved 首字节判定（3 为禁用）。
+    /// </summary>
     public bool Enabled { get; init; }
 }
 
@@ -2735,18 +2923,39 @@ internal sealed class FileDetailsDto
     /// </summary>
     public string FileType { get; init; } = "";
 
+    /// <summary>
+    /// 文件版本号；无版本资源时为空串。
+    /// </summary>
     public string FileVersion { get; init; } = "";
 
+    /// <summary>
+    /// 产品名称；无版本资源时为空串。
+    /// </summary>
     public string ProductName { get; init; } = "";
 
+    /// <summary>
+    /// 产品版本号；无版本资源时为空串。
+    /// </summary>
     public string ProductVersion { get; init; } = "";
 
+    /// <summary>
+    /// 版权声明；无版本资源时为空串。
+    /// </summary>
     public string LegalCopyright { get; init; } = "";
 
+    /// <summary>
+    /// 语言标识（如「中文(简体，中国)」）；无版本资源时为空串。
+    /// </summary>
     public string Language { get; init; } = "";
 
+    /// <summary>
+    /// 原始文件名（编译时记录的名字，通常与当前文件名不同）。
+    /// </summary>
     public string OriginalFilename { get; init; } = "";
 
+    /// <summary>
+    /// 文件说明（版本资源里的 FileDescription）。
+    /// </summary>
     public string Description { get; init; } = "";
 
     /// <summary>
@@ -2759,12 +2968,24 @@ internal sealed class FileDetailsDto
     /// </summary>
     public string Size { get; init; } = "";
 
+    /// <summary>
+    /// 创建时间，格式 <c>yyyy-MM-dd HH:mm:ss</c>。
+    /// </summary>
     public string CreationTime { get; init; } = "";
 
+    /// <summary>
+    /// 最后修改时间，格式 <c>yyyy-MM-dd HH:mm:ss</c>。
+    /// </summary>
     public string LastWriteTime { get; init; } = "";
 
+    /// <summary>
+    /// 最后访问时间，格式 <c>yyyy-MM-dd HH:mm:ss</c>。
+    /// </summary>
     public string LastAccessTime { get; init; } = "";
 
+    /// <summary>
+    /// 是否为只读文件。
+    /// </summary>
     public bool IsReadOnly { get; init; }
 }
 
@@ -2773,12 +2994,24 @@ internal sealed class FileDetailsDto
 /// </summary>
 internal sealed class ProcessInfoDto
 {
+    /// <summary>
+    /// 进程 ID。
+    /// </summary>
     public int Id { get; init; }
 
+    /// <summary>
+    /// 进程名（不含 .exe）。
+    /// </summary>
     public string Name { get; init; } = "";
 
+    /// <summary>
+    /// 可执行文件完整路径；权限不足时为空串。
+    /// </summary>
     public string Path { get; init; } = "";
 
+    /// <summary>
+    /// 工作集内存占用（字节）。
+    /// </summary>
     public long Memory { get; init; }
 
     /// <summary>
@@ -2808,12 +3041,24 @@ internal sealed class ProcessInfoDto
 /// </summary>
 internal sealed class TimestampConvertInput
 {
+    /// <summary>
+    /// 当前 Unix 秒时间戳；可为小数，<c>NaN</c> 按 0 处理。
+    /// </summary>
     public double Timestamp { get; set; }
 
+    /// <summary>
+    /// Windows 时区 ID，如 <c>China Standard Time</c>。
+    /// </summary>
     public string TimezoneId { get; set; } = "";
 
+    /// <summary>
+    /// 要修改的字段名（<c>year</c>/<c>month</c>/<c>day</c>/<c>hour</c>/<c>minute</c>/<c>second</c>）；为空表示只做时间戳换算。
+    /// </summary>
     public string? ChangeField { get; set; }
 
+    /// <summary>
+    /// 修改后的字段值；小于字段下界的「哨兵值」表示不修改。
+    /// </summary>
     public int ChangeValue { get; set; }
 }
 
@@ -2822,28 +3067,64 @@ internal sealed class TimestampConvertInput
 /// </summary>
 internal sealed class KeytoolInput
 {
+    /// <summary>
+    /// 密钥别名（必填）。
+    /// </summary>
     public string Alias { get; set; } = "";
 
+    /// <summary>
+    /// 密钥口令（必填；会以明文出现在 keytool 命令行上）。
+    /// </summary>
     public string KeyPassword { get; set; } = "";
 
+    /// <summary>
+    /// keystore 口令（必填；会以明文出现在 keytool 命令行上）。
+    /// </summary>
     public string StorePassword { get; set; } = "";
 
+    /// <summary>
+    /// 有效期天数，默认 365。
+    /// </summary>
     public string ValidityYears { get; set; } = "365";
 
+    /// <summary>
+    /// 证书 CN（通用名，通常填域名或姓名）。
+    /// </summary>
     public string CommonName { get; set; } = "";
 
+    /// <summary>
+    /// 证书 OU（组织单位）。
+    /// </summary>
     public string OrganizationalUnit { get; set; } = "";
 
+    /// <summary>
+    /// 证书 O（组织名称）。
+    /// </summary>
     public string Organization { get; set; } = "";
 
+    /// <summary>
+    /// 证书 L（城市）。
+    /// </summary>
     public string City { get; set; } = "";
 
+    /// <summary>
+    /// 证书 ST（省 / 州）。
+    /// </summary>
     public string State { get; set; } = "";
 
+    /// <summary>
+    /// 证书 C（两位国家码，如 <c>CN</c>）。
+    /// </summary>
     public string Country { get; set; } = "";
 
+    /// <summary>
+    /// keystore 输出路径（必填；已存在会被覆盖）。
+    /// </summary>
     public string OutputPath { get; set; } = "";
 
+    /// <summary>
+    /// keytool.exe 路径；留空则按 PATH 解析裸命令名 <c>keytool</c>。
+    /// </summary>
     public string KeytoolPath { get; set; } = "";
 }
 
@@ -2852,24 +3133,54 @@ internal sealed class KeytoolInput
 /// </summary>
 internal sealed class InstalledAppDto
 {
+    /// <summary>
+    /// 稳定标识：SHA256(安装目录 + 显示名，均转大写)，用于去重。
+    /// </summary>
     public string Id { get; init; } = "";
 
+    /// <summary>
+    /// 软件显示名。
+    /// </summary>
     public string DisplayName { get; init; } = "";
 
+    /// <summary>
+    /// 显示版本号；注册表未记录时为空串。
+    /// </summary>
     public string DisplayVersion { get; init; } = "";
 
+    /// <summary>
+    /// 发布者；注册表未记录时为空串。
+    /// </summary>
     public string Publisher { get; init; } = "";
 
+    /// <summary>
+    /// 安装目录；注册表未记录时由卸载命令所在目录推断。
+    /// </summary>
     public string InstallLocation { get; init; } = "";
 
+    /// <summary>
+    /// 安装日期，格式 <c>yyyy-MM-dd</c>；未记录或格式非法时为空串。
+    /// </summary>
     public string InstallDate { get; init; } = "";
 
+    /// <summary>
+    /// 占用空间（字节，由 <c>EstimatedSize</c>(KB) 换算）；未记录时为 0。
+    /// </summary>
     public long SizeBytes { get; init; }
 
+    /// <summary>
+    /// 已格式化的大小（如「128 MB」）。
+    /// </summary>
     public string Size { get; init; } = "";
 
+    /// <summary>
+    /// 是否为系统组件（<c>SystemComponent = 1</c>）。
+    /// </summary>
     public bool IsSystem { get; init; }
 
+    /// <summary>
+    /// 注册表 <c>UninstallString</c> 原文。
+    /// </summary>
     public string UninstallString { get; init; } = "";
 
     /// <summary>

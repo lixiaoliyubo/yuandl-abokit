@@ -1,6 +1,5 @@
 /**
  * 流水线生成器的统一数据模型 —— 纯类型与常量，零运行时依赖。
- * ---------------------------------------------------------------------------
  * 三个**正交维度**，这是本模型的核心：
  *
  * | 维度 | 取值 | 决定什么 |
@@ -88,13 +87,13 @@ export interface PipelineOptions {
   /** 运行时版本（逗号分隔） */
   runtimeVersions: string
 
-  // ---- 构建矩阵 ----
+  // 构建矩阵
   /** 目标操作系统（多选，与架构做笛卡尔积） */
   oses: BuildOs[]
   /** 目标架构（多选） */
   arches: BuildArch[]
 
-  // ---- 构建阶段任务 ----
+  // 构建阶段任务
   /** 勾选的任务（顺序由 TASK_ORDER 决定，与勾选先后无关） */
   tasks: TaskId[]
   /** 依赖安装命令（留空则跳过该任务） */
@@ -112,7 +111,7 @@ export interface PipelineOptions {
   /** 启用依赖缓存 */
   cache: boolean
 
-  // ---- .NET 专用 ----
+  // .NET 专用
   /** 发布项目 csproj（.NET） */
   project: string
   /** 解决方案路径（.NET） */
@@ -120,7 +119,7 @@ export interface PipelineOptions {
   /** 自包含发布（.NET） */
   selfContained: boolean
 
-  // ---- 发布渠道（可多选，全部在产物聚合后并行执行） ----
+  // 发布渠道（可多选，全部在产物聚合后并行执行）
   /** 发布到代码托管平台的 Release */
   publishRelease: boolean
   /** Release 发到哪些平台（可跨平台：GitHub 仓库也能发 Gitee Release） */
@@ -164,7 +163,7 @@ export interface PipelineOptions {
   /** Release 标记为预发布 */
   prerelease: boolean
 
-  // ---- 构建环境防坑（Gitee Go 的 2GiB 容器实测教训，其它平台也可用） ----
+  // 构建环境防坑（Gitee Go 的 2GiB 容器实测教训，其它平台也可用）
   /** Node 走国内镜像下载 */
   useMirror: boolean
   /** Node 堆上限 MB（0 = 不设） */
@@ -177,6 +176,7 @@ export interface PipelineOptions {
 
 /** 平台的静态元信息（表单选项与落盘路径提示用） */
 export interface PlatformMeta {
+  /** 平台标识，与 `PipelineOptions.platform` 同域 */
   id: PipelinePlatform
   /** 品牌名（不翻译） */
   label: string
@@ -230,6 +230,7 @@ export function platformMeta(platform: PipelinePlatform): PlatformMeta {
 
 /** 发布渠道元信息（表单选项与说明用） */
 export interface PublishTargetMeta {
+  /** 渠道标识，对应 `PipelineOptions.publishXxx` 那组开关 */
   id: PublishTargetId
   /** 渠道标识（不翻译：Release / Docker / npm …） */
   label: string
@@ -251,6 +252,7 @@ export const PUBLISH_TARGETS: readonly PublishTargetMeta[] = [
 
 /** 技术栈的默认值集合（表单切换技术栈时整体带入，之后用户可随意改） */
 export interface StackPreset {
+  /** 技术栈标识，对应 `PipelineOptions.stack` */
   id: StackId
   /** 显示名（技术名不翻译） */
   label: string
@@ -280,6 +282,7 @@ export interface StackPreset {
 
 /** 场景的默认值集合（切换场景时整组带入） */
 export interface ScenarioMeta {
+  /** 场景标识，对应 `PipelineOptions.scenario` */
   id: ScenarioId
   /** 场景名词条 key（`scenarioDesktop` …） */
   labelKey: 'scenarioDesktop' | 'scenarioWeb' | 'scenarioService' | 'scenarioLibrary' | 'scenarioCi'
@@ -289,6 +292,7 @@ export interface ScenarioMeta {
   stack: StackId
   /** 默认构建矩阵 */
   oses: readonly BuildOs[]
+  /** 默认目标架构（与 oses 做笛卡尔积） */
   arches: readonly BuildArch[]
   /** 默认任务 */
   tasks: readonly TaskId[]

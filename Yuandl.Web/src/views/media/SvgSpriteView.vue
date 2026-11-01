@@ -1,3 +1,9 @@
+<!--
+  工具：SVG 精灵图（菜单：多媒体）
+  路由：/mediaing/svg-sprite
+  前后端链路：@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * SVG 精灵图生成（#59）—— 解析与合成全在 `utils/svgSprite.ts`，本页只管导入与展示。
@@ -41,13 +47,21 @@ const output = computed(() => (format.value === 'html' ? result.value.html : res
 type RowKind = 'ok' | 'duplicate' | 'error'
 
 interface Row {
+  /** 行主键：`ok:<id>` / `dup:<下标>:<文件名>` / `err:<下标>:<文件名>`，保证三类混排也不撞 key */
   key: string
+  /** 源文件名（排序与展示用） */
   name: string
+  /** 生成的 symbol id（`error` 行没有 id，为空串） */
   id: string
+  /** 原图 viewBox（`error` 行为空串） */
   viewBox: string
+  /** 原始字节数（`error` 行为 0） */
   size: number
+  /** 处理结果类型：成功 / 重复（同内容已被前一个占用）/ 失败 */
   kind: RowKind
+  /** 失败原因码（仅 `kind === 'error'`，页面据此查词条） */
   reason?: SvgIconError['reason']
+  /** 与之内容重复的前一个 symbol id（仅 `kind === 'duplicate'`） */
   duplicateOf?: string
 }
 

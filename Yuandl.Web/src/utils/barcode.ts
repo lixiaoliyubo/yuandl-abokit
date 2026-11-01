@@ -1,6 +1,5 @@
 /**
  * QRCodePage（二维码 / 条形码）的**纯逻辑**移植（§6.54）。
- * ----------------------------------------------------------------------------
  * 判据（「是否触碰系统边界」）：生成 / 识别 / 落盘 / 查库要碰 GDI+、ZXing 原生位图、
  * 文件系统与数据库，故归宿主；**本文件只管"不碰边界"的那一层** ——
  * 模型与默认值、格式与纠错级别、颜色串规范化、两个转换器的往返、输入校验与提示文案。
@@ -15,9 +14,7 @@ import { parseHexColor, toArgbHex } from '@/utils/color'
 import { NAMED_COLORS } from '@/utils/colorData'
 import type { AuditDto, BarcodeInfoDto } from '@/types/host'
 
-/* -------------------------------------------------------------------------- */
 /* 类型与常量                                                                   */
-/* -------------------------------------------------------------------------- */
 
 /**
  * `CodeTypeEnum` 的数值 —— 🔴 **顺序不可改**，库里 `CodeType` 是 `int`，落的就是序号。
@@ -87,12 +84,15 @@ export const BARCODE_SAVE_TITLE_KEY = 'pages.qrCode.dialog.saveTitle'
 export const BARCODE_MESSAGE_KEYS = {
   /** `Notification` 的统一标题 */
   tipTitle: 'pages.qrCode.msg.tipTitle',
+  /** 出错通知的标题 */
   errorTitle: 'pages.qrCode.msg.errorTitle',
   /** `NumberValidationRule` 的校验失败文案（也是 `numberTextBox` 的 ToolTip） */
   numericOnly: 'pages.qrCode.msg.numericOnly',
   /** 生成条形码的长度校验（注意结尾是**英文句点**） */
   need12: 'pages.qrCode.msg.need12',
+  /** 生成 EAN-8 的长度校验（要求 7 位） */
   need7: 'pages.qrCode.msg.need7',
+  /** 生成 UPC-A 的长度校验（要求 11 位） */
   need11: 'pages.qrCode.msg.need11',
   /** 🔴 旧原文**开头有一个空格** */
   upcENeed7: 'pages.qrCode.msg.upcENeed7',
@@ -112,6 +112,7 @@ export const BARCODE_MESSAGE_KEYS = {
   noCameraSelected: 'pages.qrCode.msg.noCameraSelected',
   /** 摄像头打不开 */
   cameraOpenFailedTitle: 'pages.qrCode.msg.cameraOpenFailedTitle',
+  /** 摄像头打不开的具体原因（拼在标题之后展示） */
   cameraOpenFailed: 'pages.qrCode.msg.cameraOpenFailed',
 } as const
 
@@ -127,9 +128,7 @@ const ENCODE_LENGTH_RULES: Record<string, { length: number; messageKey: string }
   UPC_E: { length: 7, messageKey: BARCODE_MESSAGE_KEYS.upcENeed7 },
 }
 
-/* -------------------------------------------------------------------------- */
 /* 模型与默认值                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 页面上的条码配置模型（对应旧 `BarCodeModel`）。
@@ -140,18 +139,25 @@ const ENCODE_LENGTH_RULES: Record<string, { length: number; messageKey: string }
  * `ConvertFromString`），保持这一点能避免"界面上是这个色、库里是那个色"。
  */
 export interface BarcodeModel {
+  /** 记录主键（库内自增）；新建时为 0 */
   id: number
+  /** 待生成 / 已识别的正文内容 */
   content: string
   /** 待识别图片的绝对路径 */
   picUrl: string
+  /** 记录类型：0 未定 / 1 条形码 / 2 二维码 */
   codeType: BarcodeCodeType
+  /** 生成图宽度（像素），默认 300 */
   width: number
+  /** 生成图高度（像素），条形码默认 100、二维码默认 300 */
   height: number
+  /** 静区边距（模块数），默认 2 */
   margin: number
   /** `#AARRGGBB` */
   foreground: string
   /** `#AARRGGBB` */
   background: string
+  /** ZXing 纠错级别；条形码 / 识别结果没有级别时为 `null` */
   errorLevel: BarcodeErrorLevel | null
   /** Logo 图片路径；`null` / 空表示不带 Logo */
   logoSource: string | null
@@ -210,9 +216,7 @@ export function createBarcodeModel(tab: BarcodeTab = 'az'): BarcodeModel {
   return { ...base, height: 300 }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 颜色串（对齐 WPF ColorConverter.ConvertFromString）                          */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 把库里的颜色串规范化为 `#AARRGGBB`（大写）；无法识别返回 `null`。
@@ -239,9 +243,7 @@ export function normalizeColorString(text: string | null | undefined): string | 
   return named ? named.hex : null
 }
 
-/* -------------------------------------------------------------------------- */
 /* 纠错级别                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 级别名 → 枚举（转录旧 `BarCodeModelConverter.FromString`）。
@@ -264,9 +266,7 @@ export function levelForStorage(level: BarcodeErrorLevel | null | undefined): Ba
   return level ?? 'H'
 }
 
-/* -------------------------------------------------------------------------- */
 /* 两个转换器（转录 BarCodeModelConverter，改"抛异常"为"结果对象"）              */
-/* -------------------------------------------------------------------------- */
 
 /** 转换结果（成功带模型，失败带**词条 key**与参数） */
 export type BarcodeConvertResult =
@@ -352,9 +352,7 @@ export function toBarcodeInsertPayload(model: BarcodeModel): BarcodeInsertPayloa
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 校验                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /**
  * `NumberValidationRule` 的等价实现（转录 `Yuandl.ToolsApp/Validation/NumberValidationRule.cs`）。
@@ -403,9 +401,7 @@ export function encodeContentError(
   return content.length === rule.length ? null : rule.messageKey
 }
 
-/* -------------------------------------------------------------------------- */
 /* 发给宿主的请求体                                                            */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 组装生成请求。

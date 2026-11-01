@@ -1,6 +1,11 @@
+<!--
+  工具：截图工具（菜单：多媒体）
+  路由：/mediaing/screencut
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.screenCut、hostApi.file、@/api/messages、@/api/bridge
+-->
+
 <script setup lang="ts">
-
-
 
 import { HostCallError, hostApi, isDomainAvailable } from '@/api/host'
 import { HostMessageNames, type ScreenCutDonePayload } from '@/api/messages'
@@ -10,7 +15,6 @@ defineOptions({ name: "mediaing-screencut" });
 
 /**
  * 截图工具
- * ----------------------------------------------------------------------------
  *
  * 🔴 **链路分工**：全屏覆盖层、冻结快照、按选区抓屏、剪贴板**全部在宿主**
  * （Services/ScreenCut）；本页只做 —— 发起截图、显示成品、选文件 / 存文件。
@@ -51,9 +55,7 @@ function describeError(cause: unknown): string {
   return formatHostError(cause)
 }
 
-// ----------------------------------------------------------------------------
 // 截图（宿主覆盖层）
-// ----------------------------------------------------------------------------
 
 async function onStartScreenCut(): Promise<void> {
   if (!nativeBridgeAvailable) {
@@ -104,9 +106,7 @@ function setImage(url: string, width?: number, height?: number): void {
   imageSize.value = width && height ? { width, height } : null
 }
 
-// ----------------------------------------------------------------------------
 // 图片：选择文件 / 保存文件 / 拖拽平移
-// ----------------------------------------------------------------------------
 
 /**
  * 原生文件对话框的过滤器。
@@ -198,9 +198,7 @@ function onImageMouseUp(): void {
   window.removeEventListener('mouseup', onImageMouseUp)
 }
 
-// ----------------------------------------------------------------------------
 // 生命周期
-// ----------------------------------------------------------------------------
 
 const disposers: Array<() => void> = []
 

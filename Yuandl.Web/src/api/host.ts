@@ -245,7 +245,6 @@ import { invokeDomain, isDomainAvailable, NO_TIMEOUT } from "@/api/bridge";
 
 /**
  * 宿主能力客户端（按域分组，与 C# 侧一一对应，方案 §5.1）
- * ----------------------------------------------------------------------------
  * - 每个方法都返回**业务数据**（已拆解 BridgeResult），失败抛 `HostCallError`；
  * - 链路不可用抛 `HostUnavailableError`；超时抛 `HostTimeoutError`；
  * - 需要"原始字符串"或自定义错误策略时，改用 `@/api/bridge` 的 `callDomain`。
@@ -4191,7 +4190,6 @@ export const hostApi = {
 
   /**
    * 「概览」页导航卡片（依旧走 `native` 域，README §6.60）
-   * --------------------------------------------------------------------------
    * 卡片数据在远程 TiDB、组合键换算与全局热键注册在宿主，页面只负责画。
    */
   home: {
@@ -4275,7 +4273,6 @@ export const hostApi = {
 
   /**
    * 截图标注（旧 ScreenCut 页，README §6.61）
-   * --------------------------------------------------------------------------
    * 全屏覆盖层 / 冻结快照 / 按选区抓屏 / 剪贴板全在宿主；页面只负责发起与收结果。
    * 过程（框选 + 标注）耗时不可控 → 与 GIF 录制同一形态：发起立即返回，终态走
    * `screencut.done` 消息回推。
@@ -4304,7 +4301,6 @@ export const hostApi = {
 
   /**
    * 媒体格式转换（旧 FFConverter 页）
-   * --------------------------------------------------------------------------
    * 转码是「起 ffmpeg.exe 子进程 + 解析进度流 + 写本地文件 + 进程级并行」，
    * 全在宿主。一批文件可能转几分钟 → 同 GIF/截图：发起立即返回，逐行进度与终态
    * 走 `ffconverter.progress` / `ffconverter.done` 消息回推。
@@ -4345,7 +4341,6 @@ export const hostApi = {
 
   /**
    * 一键前端开发环境部署（旧 FrontEnvDev 页）
-   * --------------------------------------------------------------------------
    * 建目录 / 装 pnpm / 配源 / 写机器级环境变量与系统 Path，全在宿主（都要管理员）。
    * 步骤耗时长且要逐行展示输出 → 发起立即返回，日志/进度/终态走
    * `frontenvdev.log` / `frontenvdev.progress` / `frontenvdev.done`。
@@ -4771,7 +4766,6 @@ export const ssh = {
   },
 };
 
-
 /* ============ Vite 项目一键搭建（NativeBridge.ViteScaffold.cs，P8 #60） ============ */
 
 export const viteScaffold = {
@@ -4834,7 +4828,6 @@ export const dependency = {
   },
 };
 
-
 /* ============ Git 代码审查（NativeBridge.GitReview.cs，B4 #10） ============ */
 
 export const gitReview = {
@@ -4893,7 +4886,6 @@ export const gitReview = {
     return invokeDomain("native", "GitReviewDeleteFile", [path], 15_000);
   },
 };
-
 
 /* ============ 视频直链解析（NativeBridge.Video.cs，B5 #8 方案 C） ============ */
 

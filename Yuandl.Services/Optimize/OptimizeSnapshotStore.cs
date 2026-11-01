@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Optimize/OptimizeSnapshotStore.cs
+// 【前端入口】经宿主桥接 NativeBridge.Optimize、NativeBridge.Duplicate 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
@@ -35,24 +37,12 @@ internal static class OptimizeSnapshotStore
     /// <summary>
     /// 快照里记录的一个注册表值。
     /// </summary>
-    /// <param name="Hive">
-    /// 根键名（<c>HKEY_CURRENT_USER</c> / <c>HKEY_LOCAL_MACHINE</c>）。
-    /// </param>
-    /// <param name="Path">
-    /// 键路径。
-    /// </param>
-    /// <param name="Name">
-    /// 值名（空串表示默认值）。
-    /// </param>
-    /// <param name="Existed">
-    /// 写入前该值是否已存在。
-    /// </param>
-    /// <param name="Kind">
-    /// 值类型（<see cref="RegistryTypeKind"/>）。
-    /// </param>
-    /// <param name="Value">
-    /// 原值的序列化文本（<paramref name="Existed"/> 为 false 时为空）。
-    /// </param>
+    /// <param name="Hive">根键名（<c>HKEY_CURRENT_USER</c> / <c>HKEY_LOCAL_MACHINE</c>）。</param>
+    /// <param name="Path">键路径。</param>
+    /// <param name="Name">值名（空串表示默认值）。</param>
+    /// <param name="Existed">写入前该值是否已存在。</param>
+    /// <param name="Kind">值类型（<see cref="RegistryTypeKind"/>）。</param>
+    /// <param name="Value">原值的序列化文本（<paramref name="Existed"/> 为 false 时为空）。</param>
     internal sealed record SnapshotValue(
         [property: JsonPropertyName("hive")] string Hive,
         [property: JsonPropertyName("path")] string Path,
@@ -94,6 +84,9 @@ internal static class OptimizeSnapshotStore
         [property: JsonPropertyName("createdAt")] DateTimeOffset CreatedAt,
         [property: JsonPropertyName("values")] List<SnapshotValue> Values);
 
+    /// <summary>
+    /// 快照 JSON 的序列化选项：缩进 + 不转义中文（用户可能直接打开文件看）。
+    /// </summary>
     private static readonly JsonSerializerOptions s_json = new()
     {
         WriteIndented = true,
@@ -114,23 +107,18 @@ internal static class OptimizeSnapshotStore
         }
     }
 
+    /// <summary>
+    /// 快照文件的读写锁（跨线程串行化读改写）。
+    /// </summary>
     private static readonly object s_gate = new();
 
     /// <summary>
     /// 记录一个值"写入前的状态"。同一 (hive, path, name) 已存在记录时**不覆盖**（保留最早的那份）。
     /// </summary>
-    /// <param name="root">
-    /// 根键。
-    /// </param>
-    /// <param name="path">
-    /// 键路径。
-    /// </param>
-    /// <param name="name">
-    /// 值名（空串为默认值）。
-    /// </param>
-    /// <returns>
-    /// 记录成功返回 <see langword="true"/>。
-    /// </returns>
+    /// <param name="root">根键。</param>
+    /// <param name="path">键路径。</param>
+    /// <param name="name">值名（空串为默认值）。</param>
+    /// <returns>记录成功返回 <see langword="true"/>。</returns>
     /// <remarks>
     /// 🔴 <b>失败不能阻断主流程</b>：快照是"附加保障"，写不进快照文件不应该导致用户改设置失败。
     /// 但失败要在 <see cref="Debug"/> 留痕，便于排查。
@@ -168,6 +156,7 @@ internal static class OptimizeSnapshotStore
     /// <summary>
     /// 是否已有可用快照。
     /// </summary>
+    /// <returns>快照文件存在且至少含一条记录时返回 <see langword="true"/>；文件缺失或损坏返回 <see langword="false"/>。</returns>
     public static bool HasSnapshot()
     {
         try
@@ -186,6 +175,7 @@ internal static class OptimizeSnapshotStore
     /// <summary>
     /// 快照创建时间（无快照返回 <see langword="null"/>）。
     /// </summary>
+    /// <returns>快照文件记录的本地时间；无记录或读取失败时为 <see langword="null"/>。</returns>
     public static DateTimeOffset? SnapshotCreatedAt()
     {
         try
@@ -205,9 +195,7 @@ internal static class OptimizeSnapshotStore
     /// <summary>
     /// 用快照还原注册表，然后清空快照。
     /// </summary>
-    /// <returns>
-    /// 结构化结果（成功 / 失败条数、是否无记录、异常原文）；摘要文案由前端渲染。
-    /// </returns>
+    /// <returns>结构化结果（成功 / 失败条数、是否无记录、异常原文）；摘要文案由前端渲染。</returns>
     /// <remarks>
     /// 🔴 <b>逐条独立还原</b>：一条失败（例如该键已被系统策略接管、无写权限）不影响其余条目。
     /// 结果里同时给出成功与失败数，让用户知道"还原了几项、还有几项没还原"。
@@ -257,18 +245,10 @@ internal static class OptimizeSnapshotStore
     /// <summary>
     /// 快照还原结果（🔴 只给结构化数据，文案归前端）。
     /// </summary>
-    /// <param name="Restored">
-    /// 成功还原的条目数。
-    /// </param>
-    /// <param name="Failed">
-    /// 还原失败的条目数。
-    /// </param>
-    /// <param name="NoRecord">
-    /// 快照里没有可还原记录。
-    /// </param>
-    /// <param name="ErrorDetail">
-    /// 还原过程异常原文（无异常时为 null，属数据不翻译）。
-    /// </param>
+    /// <param name="Restored">成功还原的条目数。</param>
+    /// <param name="Failed">还原失败的条目数。</param>
+    /// <param name="NoRecord">快照里没有可还原记录。</param>
+    /// <param name="ErrorDetail">还原过程异常原文（无异常时为 null，属数据不翻译）。</param>
     public readonly record struct SnapshotRestoreResult(
         int Restored,
         int Failed,
@@ -299,10 +279,15 @@ internal static class OptimizeSnapshotStore
         }
     }
 
-    // ---------------------------------------------------------------------
     // 内部实现
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 读某个注册表值当前的状态（值不存在或读取失败时记为"原本不存在"）。
+    /// </summary>
+    /// <param name="root">根键（用于推出 hive 名）。</param>
+    /// <param name="path">键路径。</param>
+    /// <param name="name">值名（空串表示默认值）。</param>
+    /// <returns>可直接落盘的单条快照记录。</returns>
     private static SnapshotValue ReadCurrent(IRegistryKey root, string path, string name)
     {
         string hive = ResolveHiveName(root);
@@ -332,6 +317,11 @@ internal static class OptimizeSnapshotStore
         }
     }
 
+    /// <summary>
+    /// 还原单条记录：原本存在则写回原值，原本不存在则删除该值。
+    /// </summary>
+    /// <param name="entry">快照里的一条记录。</param>
+    /// <returns>还原成功返回 <see langword="true"/>；无权限或值被策略接管时返回 <see langword="false"/>。</returns>
     private static bool RestoreOne(SnapshotValue entry)
     {
         try
@@ -362,6 +352,11 @@ internal static class OptimizeSnapshotStore
         }
     }
 
+    /// <summary>
+    /// 把根键对象名归一成快照里使用的 hive 名。
+    /// </summary>
+    /// <param name="root">根键对象。</param>
+    /// <returns><c>HKEY_LOCAL_MACHINE</c> 或 <c>HKEY_CURRENT_USER</c>（无法判定时按后者）。</returns>
     private static string ResolveHiveName(IRegistryKey root)
     {
         string name = root.Name ?? string.Empty;
@@ -374,6 +369,10 @@ internal static class OptimizeSnapshotStore
         return "HKEY_CURRENT_USER";
     }
 
+    /// <summary>
+    /// 读快照文件（调用方须持 <see cref="s_gate"/>）。
+    /// </summary>
+    /// <returns>快照内容；文件不存在或 JSON 损坏时返回空快照（时间戳为当前时刻）。</returns>
     private static SnapshotFile LoadUnsafe()
     {
         string path = SnapshotPath;
@@ -396,6 +395,10 @@ internal static class OptimizeSnapshotStore
         }
     }
 
+    /// <summary>
+    /// 写快照文件（调用方须持 <see cref="s_gate"/>）：先写临时文件再原子替换。
+    /// </summary>
+    /// <param name="file">要落盘的完整快照内容。</param>
     private static void SaveUnsafe(SnapshotFile file)
     {
         string path = SnapshotPath;

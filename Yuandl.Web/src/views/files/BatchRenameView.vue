@@ -1,3 +1,10 @@
+<!--
+  工具：批量重命名（菜单：文件工具）
+  路由：/management/batch-rename
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native
+-->
+
 <script setup lang="ts">
 /**
  * 文件批量重命名 —— 规则链 → 干跑预览 → 两阶段执行 → 撤销上一次（§2.1）。
@@ -20,12 +27,12 @@ const { t } = useI18n()
 
 const nativeAvailable = isDomainAvailable('native')
 
-/* ---- 目标 ---- */
+/* 目标 */
 const folder = ref('')
 const includeSubfolders = ref(false)
 const searchPattern = ref('')
 
-/* ---- 规则链 ---- */
+/* 规则链 */
 const find = ref('')
 const useRegex = ref(false)
 const replace = ref('')
@@ -39,7 +46,7 @@ const exifEnable = ref(false)
 const caseMode = ref<'none' | 'upper' | 'lower'>('none')
 const sanitizeIllegal = ref(true)
 
-/* ---- 结果 ---- */
+/* 结果 */
 const busy = ref(false)
 const entries = ref<BatchRenameEntry[]>([])
 const hasResult = ref(false)

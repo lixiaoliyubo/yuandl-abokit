@@ -1,3 +1,9 @@
+<!--
+  工具：实体类生成（菜单：数据格式）
+  路由：/converters/json-to-code
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -20,7 +26,6 @@ defineOptions({ name: "converters-json-to-code" });
 
 /**
  * 实体类生成（两 Tab）
- * ----------------------------------------------------------------------------
  * Tab 1 JSON 转代码：支持 **7 种目标语言**（C# / Java / C++ / Go / PHP / TypeScript / XML）。
  * Tab 2 SQL 转实体：粘贴 CREATE TABLE 生成 C#(SqlSugar) / Java / TS / Go / Python，见 SqlToEntityPanel。
  * 生成逻辑在前端（`utils/jsonToCode.ts` + `utils/jsonParser.ts` / `utils/sqlToEntity.ts`）。

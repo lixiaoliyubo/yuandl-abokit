@@ -8,7 +8,6 @@ import { Download, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 
 /**
  * 持续网络监控面板（Ping 页 Tab 2）
- * ----------------------------------------------------------------------------
  * 复用宿主 `native.Ping`（count=1 循环调用），逐次解析延迟并绘制实时折线，
  * 丢包标红；统计 min/avg/max/丢包率；支持导出 CSV 与中途停止。
  */
@@ -22,7 +21,9 @@ const intervalSec = ref(1)
 const isRunning = ref(false)
 
 interface Sample {
+  /** 第几次探测（从 1 起递增，CSV 导出时作为第一列） */
   index: number
+  /** 探测时刻，`HH:mm:ss` 本地时间串 */
   time: string
   /** 延迟 ms；null = 丢包 */
   latency: number | null
@@ -45,7 +46,7 @@ const stats = computed(() => {
   }
 })
 
-/* ------------------------- 折线图（SVG 手绘，零依赖） ------------------------- */
+/* 折线图（SVG 手绘，零依赖） */
 
 const CHART_W = 860
 const CHART_H = 200
@@ -85,7 +86,7 @@ const lossMarks = computed(() => {
     .map(({ x }) => ({ x, y: CHART_H / 2 }))
 })
 
-/* ------------------------- 监控循环 ------------------------- */
+/* 监控循环 */
 
 let stopFlag = false
 let currentTaskId: string | null = null
@@ -212,7 +213,7 @@ usePageTask({
   stop: stopMonitor,
 })
 
-/* ------------------------- 导出 CSV ------------------------- */
+/* 导出 CSV */
 
 async function exportCsv(): Promise<void> {
   if (!samples.value.length) return

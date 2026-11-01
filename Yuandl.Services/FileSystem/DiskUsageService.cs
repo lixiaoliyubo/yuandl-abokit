@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/DiskUsageService.cs
+// 【前端入口】经宿主桥接 NativeBridge.DiskUsage 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 
 namespace Yuandl.Services.FileSystem;
@@ -41,7 +43,14 @@ public sealed class DiskUsageService
     /// </summary>
     public sealed class UsageNode
     {
+        /// <summary>
+        /// 条目名（不含路径）。
+        /// </summary>
         public required string Name { get; init; }
+
+        /// <summary>
+        /// 条目完整路径。
+        /// </summary>
         public required string Path { get; init; }
         /// <summary>
         /// 是否目录
@@ -70,22 +79,49 @@ public sealed class DiskUsageService
         /// 失败信息（词条键 + 参数）；为 null 表示扫描成功
         /// </summary>
         public OutcomeFailure? Failure { get; init; }
+        /// <summary>
+        /// 被扫描的目录绝对路径；空串表示"列出驱动器"模式
+        /// </summary>
         public string Path { get; init; } = "";
+        /// <summary>
+        /// 目录名（不含路径）；根节点为空串，由前端词条渲染
+        /// </summary>
         public string Name { get; init; } = "";
+        /// <summary>
+        /// 该目录的递归总字节数
+        /// </summary>
         public long TotalSize { get; init; }
+        /// <summary>
+        /// 递归统计到的文件总数
+        /// </summary>
         public int TotalFiles { get; init; }
+        /// <summary>
+        /// 递归统计到的目录总数（不含起始目录自身）
+        /// </summary>
         public int TotalDirectories { get; init; }
+        /// <summary>
+        /// 扫描耗时（毫秒）
+        /// </summary>
         public long ElapsedMs { get; init; }
         /// <summary>
         /// 是否因条目上限而提前收手（此时 TotalSize 是"至少这么大"）
         /// </summary>
         public bool Truncated { get; init; }
+        /// <summary>
+        /// 本层子项列表，按占用大小降序
+        /// </summary>
         public List<UsageNode> Children { get; init; } = [];
         /// <summary>
         /// 被合并进"其它"的项数与它们的总字节
         /// </summary>
         public int OthersCount { get; init; }
+        /// <summary>
+        /// 被合并进"其它"的项的总字节数
+        /// </summary>
         public long OthersSize { get; init; }
+        /// <summary>
+        /// 读取失败的文件/目录说明（含异常原文），不影响整体统计
+        /// </summary>
         public List<string> Warnings { get; init; } = [];
         /// <summary>
         /// 各级驱动器容量（点根节点时给出，供顶部条形图）
@@ -98,8 +134,17 @@ public sealed class DiskUsageService
     /// </summary>
     public sealed class DriveUsage
     {
+        /// <summary>
+        /// 驱动器名（如 <c>D:</c>，末尾反斜杠已去掉）
+        /// </summary>
         public required string Name { get; init; }
+        /// <summary>
+        /// 卷总容量（字节）
+        /// </summary>
         public long TotalBytes { get; init; }
+        /// <summary>
+        /// 当前可用空间（字节）
+        /// </summary>
         public long FreeBytes { get; init; }
         /// <summary>
         /// 卷标（可能为空）
@@ -140,27 +185,20 @@ public sealed class DiskUsageService
         /// 进度百分比 0–100（按条目预算推算，永不到 100 直到完成）
         /// </summary>
         public int Percent { get; init; }
+        /// <summary>
+        /// 本次扫描已耗时（毫秒）
+        /// </summary>
         public long ElapsedMs { get; init; }
     }
 
     /// <summary>
     /// 扫描一个目录（递归）。返回它的直接子项与总体积。
     /// </summary>
-    /// <param name="path">
-    /// 根目录；空串则取全部驱动器
-    /// </param>
-    /// <param name="maxChildren">
-    /// 本层最多返回多少个子项
-    /// </param>
-    /// <param name="onProgress">
-    /// 实时进度回调（可选）。内部按「每 400 次文件操作或 120ms」节流，
-    /// 避免大目录扫描时把事件总线刷爆 —— 一条消息要序列化 + 过一次 WebView 桥，
-    /// 逐文件推等于自杀。回调异常一律吞掉，不能让用户的目录因为 UI 挂了而扫不完。
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌（可选）。用户点「停止」时置位，扫描在下一个检查点抛出
-    /// <see cref="OperationCanceledException"/>，由调用方转成「已取消」的结果。
-    /// </param>
+    /// <param name="path">根目录；空串则取全部驱动器</param>
+    /// <param name="maxChildren">本层最多返回多少个子项</param>
+    /// <param name="onProgress">实时进度回调（可选）。内部按「每 400 次文件操作或 120ms」节流，避免大目录扫描时把事件总线刷爆 —— 一条消息要序列化 + 过一次 WebView 桥，逐文件推等于自杀。回调异常一律吞掉，不能让用户的目录因为 UI 挂了而扫不完。</param>
+    /// <param name="cancellationToken">取消令牌（可选）。用户点「停止」时置位，扫描在下一个检查点抛出<see cref="OperationCanceledException"/>，由调用方转成「已取消」的结果。</param>
+    /// <returns>该目录的直接子项、总体积与驱动器列表；路径不可访问或读取失败时 <c>Failure</c> 非空。</returns>
     public Task<UsageOutcome> ScanAsync(
         string path,
         int maxChildren,
@@ -173,6 +211,7 @@ public sealed class DiskUsageService
     /// <summary>
     /// 列出全部驱动器容量（顶部条形图）。
     /// </summary>
+    /// <returns>就绪驱动器的容量列表；未就绪（光驱 / 断开的网络盘）的盘会被跳过。</returns>
     public static List<DriveUsage> ListDrives()
     {
         var list = new List<DriveUsage>();
@@ -200,6 +239,14 @@ public sealed class DiskUsageService
         return list;
     }
 
+    /// <summary>
+    /// 同步执行扫描（在 <see cref="ScanAsync"/> 的后台线程内调用）。
+    /// </summary>
+    /// <param name="path">根目录；空串则只列驱动器。</param>
+    /// <param name="maxChildren">本层最多返回的子项数，会被夹到 10–2000。</param>
+    /// <param name="onProgress">进度回调，按每 120ms 或 400 次文件操作节流；为 <c>null</c> 时不回报。</param>
+    /// <param name="cancellationToken">取消令牌，触发时抛出 <see cref="OperationCanceledException"/>。</param>
+    /// <returns>扫描结果，含子项、总计与告警。</returns>
     private static UsageOutcome Scan(
         string path,
         int maxChildren,
@@ -210,7 +257,7 @@ public sealed class DiskUsageService
         maxChildren = Math.Clamp(maxChildren <= 0 ? MaxChildrenPerLevel : maxChildren, 10, 2000);
         var warnings = new List<string>();
 
-        // ---- 进度节流 ----
+        // 进度节流
         // 「每 120ms 最多推一次」：一条事件要序列化 + 过 WebView 桥，逐文件推等于自杀。
         // 状态放局部变量、通过闭包共享，Scan 与 Measure 都能读到最新值。
         long lastReportTicks = 0;
@@ -434,22 +481,12 @@ public sealed class DiskUsageService
     /// <summary>
     /// 递归统计一个目录的体积与文件数（不跟随符号链接/联接点）。
     /// </summary>
-    /// <param name="dir">
-    /// 待统计目录
-    /// </param>
-    /// <param name="budget">
-    /// 剩余条目预算（引用传递，跨调用共享）
-    /// </param>
-    /// <param name="warnings">
-    /// 告警收集
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌：在每个目录与每个文件处检查
-    /// </param>
-    /// <param name="onTick">
-    /// 每处理一个文件回调一次（已累计字节 / 文件数 / 目录数 / 当前目录）。
-    /// 由调用方决定要不要节流上报 —— Measure 自己不做任何频率控制。
-    /// </param>
+    /// <param name="dir">待统计目录</param>
+    /// <param name="budget">剩余条目预算（引用传递，跨调用共享）</param>
+    /// <param name="warnings">告警收集</param>
+    /// <param name="cancellationToken">取消令牌：在每个目录与每个文件处检查</param>
+    /// <param name="onTick">每处理一个文件回调一次（已累计字节 / 文件数 / 目录数 / 当前目录）。由调用方决定要不要节流上报 —— Measure 自己不做任何频率控制。</param>
+    /// <returns>该子树的累计字节、文件数与目录数；预算耗尽时返回已统计到的部分。</returns>
     private static (long Size, int FileCount, int DirCount) Measure(
         string dir,
         ref int budget,
@@ -521,6 +558,11 @@ public sealed class DiskUsageService
         return (size, files, dirs);
     }
 
+    /// <summary>
+    /// 判断目录是否为符号链接 / 联接点。
+    /// </summary>
+    /// <param name="dir">待检查的目录路径。</param>
+    /// <returns>是重解析点（或属性读取失败）返回 <c>true</c>。</returns>
     private static bool IsReparsePoint(string dir)
     {
         try

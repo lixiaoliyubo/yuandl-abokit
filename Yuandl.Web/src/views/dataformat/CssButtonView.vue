@@ -1,3 +1,9 @@
+<!--
+  工具：CSS 按钮生成器（菜单：数据格式）
+  路由：/dataformat/css-button
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * CSS 按钮生成器 —— 纯前端。
@@ -114,7 +120,9 @@ const cssBlock = computed(() => {
  * key 即词条后缀（pages.cssButton.<key>），数据不翻译。
  */
 interface CssButtonPreset {
+  /** 词条后缀，同时用作列表 key 与显示名（`pages.cssButton.<key>`） */
   key: string
+  /** 应用该预设：直接改写本页所有样式 `ref` / `reactive` 的当前值 */
   apply: () => void
 }
 

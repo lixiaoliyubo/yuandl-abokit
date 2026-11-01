@@ -1,3 +1,9 @@
+<!--
+  工具：IP 子网计算器（菜单：网络与调试）
+  路由：/debugging/ip-calc
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**

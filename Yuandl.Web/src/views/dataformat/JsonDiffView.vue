@@ -1,3 +1,9 @@
+<!--
+  工具：JSON 差异对比（菜单：数据格式）
+  路由：/dataformat/json-diff
+  前后端链路：@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -9,7 +15,6 @@ defineOptions({ name: "dataformat-json-diff" });
 
 /**
  * JSON 结构化差异对比
- * ----------------------------------------------------------------------------
  * 两栏粘贴 → 按键路径深比较（对象按键、数组按索引），差异树形展示：
  * 新增(绿) / 删除(红) / 修改(橙) / 类型变化(紫)。逻辑在 utils/jsonDiff.ts。
  *

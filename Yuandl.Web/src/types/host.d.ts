@@ -1,6 +1,5 @@
 /**
  * 宿主桥接契约（C# ←→ TS）
- * ----------------------------------------------------------------------------
  * C# 侧实现见 `Yuandl.DevTools/Bridge/`（按域注册的宿主对象）：
  *   - `shell`  → ShellBridge.cs   宿主基础能力
  *   - `file`   → FileBridge.cs    本地文件 + 原生文件对话框
@@ -75,9 +74,7 @@ export interface HostMessageEnvelope<P = unknown> {
   timestamp?: number;
 }
 
-// ---------------------------------------------------------------------------
 // shell 域
-// ---------------------------------------------------------------------------
 
 /** `shell.Ping` 的结果 */
 export interface PingResult {
@@ -105,9 +102,7 @@ export interface RawShellApi {
   GetHostInfo(): Promise<string>;
 }
 
-// ---------------------------------------------------------------------------
 // file 域
-// ---------------------------------------------------------------------------
 
 /** 目录项 / 文件信息（对应 C# `FileEntryDto`） */
 export interface FileEntry {
@@ -999,9 +994,7 @@ export interface RawFileApi {
   ParseCertificateFile(path: string): Promise<string>;
 }
 
-// ---------------------------------------------------------------------------
 // native 域
-// ---------------------------------------------------------------------------
 
 /** `native.OpenExternal` 的结果 */
 export interface OpenExternalResult {
@@ -1501,9 +1494,7 @@ export type OptimizeSystemTool = "devmgmt" | "services" | "control";
 /** 网络配置模式：`static` 自定义 IP / `dhcp` 自动获取 */
 export type NetworkMode = "static" | "dhcp";
 
-// ---------------------------------------------------------------------------
 // 网络调试（TCP Socket / MQTT）
-// ---------------------------------------------------------------------------
 
 /** Socket 服务端状态（`native.SocketServerStart` / `SocketServerState` 的结果） */
 export interface SocketServerStateResult {
@@ -1585,9 +1576,7 @@ export interface SerialConvertTextResult {
   text: string;
 }
 
-// ---------------------------------------------------------------------------
 // 数据库同步（§6.45）
-// ---------------------------------------------------------------------------
 
 /**
  * 数据库类型。
@@ -1783,9 +1772,7 @@ export interface DbSyncStopSyncResult {
   ok: boolean;
 }
 
-// ---------------------------------------------------------------------------
 // 端口管理（PortManager 页）
-// ---------------------------------------------------------------------------
 
 /**
  * 一个活动端口（对应 C# `PortInfo` / 旧 `PortInfoItem`）。
@@ -1914,9 +1901,7 @@ export interface PortManagerKillResult {
   killed: boolean;
 }
 
-// ---------------------------------------------------------------------------
 // 端口转发（PortProxy 页）
-// ---------------------------------------------------------------------------
 
 /** 一条转发规则（对应 C# `PortProxyEntity` + 运行态） */
 export interface PortProxyRuleDto {
@@ -2132,7 +2117,7 @@ export interface RawNativeApi {
     dns: string,
   ): Promise<string>;
 
-  // ----- TCP Socket 调试（日志经 socket.log 回推） -----
+  // TCP Socket 调试（日志经 socket.log 回推）
 
   /**
    * 开启 TCP 监听。
@@ -2175,7 +2160,7 @@ export interface RawNativeApi {
   /** 释放 Socket 会话（页面卸载时调用） */
   SocketReset(): Promise<string>;
 
-  // ----- MQTT 调试（日志经 mqtt.log 回推） -----
+  // MQTT 调试（日志经 mqtt.log 回推）
 
   /** 启动内置 MQTT broker（`persistentSessions` 非 `'false'` 即为持久会话） */
   MqttServerStart(
@@ -2216,8 +2201,7 @@ export interface RawNativeApi {
   /** 释放 MQTT 会话（页面卸载时调用） */
   MqttReset(): Promise<string>;
 
-  // --- 串口调试（§6.44）---
-
+  // 串口调试（§6.44）
   /** 取串口状态（页面挂载时对齐；首次调用会惰性创建服务实例） */
   SerialGetState(): Promise<string>;
   /** 取下拉候选（串口列表 + 波特率 / 校验位 / 数据位 / 停止位） */
@@ -2253,8 +2237,7 @@ export interface RawNativeApi {
   /** 释放串口会话（页面卸载时调用） */
   SerialReset(): Promise<string>;
 
-  // --- 数据库同步（§6.45）---
-
+  // 数据库同步（§6.45）
   /** 取全部同步任务（按创建时间升序，连接配置已解密） */
   DbSyncListTasks(): Promise<string>;
   /** 新建默认任务并落库（返回新建的配置与主键） */
@@ -2280,8 +2263,7 @@ export interface RawNativeApi {
   /** 释放数据库同步会话（页面卸载时调用） */
   DbSyncReset(): Promise<string>;
 
-  // --- 端口管理（§6.46）---
-
+  // 端口管理（§6.46）
   /** 枚举全部活动端口（含占用进程画像） */
   PortManagerListPorts(): Promise<string>;
   /** 停止指定进程（对应"停止"菜单项） */
@@ -2297,8 +2279,7 @@ export interface RawNativeApi {
   /** 在资源管理器中选中并显示指定文件（对应"查看位置"菜单项） */
   PortManagerRevealInExplorer(path: string): Promise<string>;
 
-  // --- 端口转发（§6.46）---
-
+  // 端口转发（§6.46）
   /** 取全部转发规则（含宿主侧真实运行态 `running`） */
   PortProxyList(): Promise<string>;
   /** 取正在转发的规则 ID */
@@ -2330,9 +2311,7 @@ export interface RawNativeApi {
   PortProxyReset(): Promise<string>;
 }
 
-// ---------------------------------------------------------------------------
 // 汇总
-// ---------------------------------------------------------------------------
 
 /**
  * 宿主对象总入口。
@@ -2354,7 +2333,6 @@ export interface WebView2ChromeWebView {
   postMessage(message: unknown): void;
   /**
    * 向宿主发送消息，并**附带 DOM 对象**（侧信道）。
-   * ----------------------------------------------------------------------------
    * 目前唯一支持的附加类型是 `File`，宿主侧对应 `CoreWebView2File`，
    * `Path` 即拖入文件的绝对路径 —— 这是 WebView2 中**唯一**能拿到拖拽文件
    * 真实路径的官方通道（`DataTransferItem.getAsFileSystemHandle()` /
@@ -2394,9 +2372,7 @@ declare global {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 通用表数据（D2 决策：5 个页面从 localStorage 回归远程库，README §6.47）
-// ---------------------------------------------------------------------------
 // 宿主侧 `native.DataList/Insert/InsertMany/Update/Delete/DeleteMany` 按**表名白名单**分发，
 // 这里给出各表实体的 DTO。字段名与 C# 实体一致（camelCase）；可空字段在宿主
 // `IgnoreNullCondition` 下**可能整个缺失**，故一律标可选。
@@ -2552,9 +2528,7 @@ export interface ChatMessageDto extends AuditDto {
   sort: number;
 }
 
-// ---------------------------------------------------------------------------
 // API 客户端（ApiClientView）—— 与 hostApi.apiClient 一一对应
-// ---------------------------------------------------------------------------
 
 /**
  * 键值参数行（`Request_info.Headers/Params/FormData/XFormData` 的 JSON 元素）。
@@ -2781,9 +2755,7 @@ export interface ApiWebSocketState {
   subProtocol?: string | null;
 }
 
-// ---------------------------------------------------------------------------
 // 二维码 / 条形码（QRCodeView）—— 与 hostApi.barcode 一一对应
-// ---------------------------------------------------------------------------
 
 /**
  * 条码/二维码记录（`BarCode_Info`）。
@@ -2879,9 +2851,7 @@ export interface BarcodeDecodeResultDto {
   height: number;
 }
 
-// ---------------------------------------------------------------------------
 // AI 助手（ChatView）—— 与 hostApi.chat 一一对应
-// ---------------------------------------------------------------------------
 
 /**
  * 发起一次流式对话的入参（宿主 `ChatSendInput`）。
@@ -3010,9 +2980,7 @@ export interface RecorderStartOptions {
   outputVolume?: number;
 }
 
-// ---------------------------------------------------------------------------
 // 「概览」页导航卡片（native 域的 home.* 方法，README §6.60）
-// ---------------------------------------------------------------------------
 
 /**
  * 快捷键对话框里一次按键的**原始**上报。
@@ -3924,7 +3892,6 @@ export interface DbQueryResult {
   affectedRows?: number;
   elapsedMs: number;
 }
-
 
 /* ============================ P6：文件时间戳（#46） ============================ */
 

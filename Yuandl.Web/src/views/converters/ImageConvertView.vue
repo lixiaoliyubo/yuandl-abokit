@@ -1,8 +1,14 @@
+<!--
+  工具：图片格式转换（菜单：转换器）
+  路由：/mediaing/image-convert
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file
+-->
+
 <script setup lang="ts">
 
 /**
  * 图片格式转换 —— 等尺寸、不缩放、质量优先的纯转格式，支持批量
- * ----------------------------------------------------------------------------
  * 复用 `utils/imageCompress.ts` 的 Canvas 链路（EXIF 方向修正、透明底处理都在里面），
  * 但把"缩放 / 水印 / 降质"全部关掉，定位与「图片压缩」页互补：
  * 这页只回答"换成另一种格式"，不回答"换小一点"。
@@ -16,12 +22,17 @@ defineOptions({ name: "mediaing-image-convert" });
 
 const { t } = useI18n()
 
+/** 输出格式：仅这三种浏览器 canvas 能直接编码（gif / avif 编码器不通用，故不支持） */
 type TargetFormat = 'png' | 'jpeg' | 'webp'
 
 interface FormatMeta {
+  /** 目标格式标识，也是 `canvas.toBlob` 时选择的编码分支 */
   value: TargetFormat
+  /** 下拉 / 卡片上显示的格式名（产品名，不翻译） */
   label: string
+  /** 输出 MIME 类型，写进下载用的 Blob 类型 */
   mime: string
+  /** 输出文件扩展名（不含点），用于拼下载文件名 */
   ext: string
   /** 是否支持透明 */
   alpha: boolean

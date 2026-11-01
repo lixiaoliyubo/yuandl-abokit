@@ -1,4 +1,7 @@
-﻿using System.IO;
+﻿// 【宿主桥接】Yuandl.DevTools/Bridge/encoding/NativeBridge.Barcode.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
+using System.IO;
 using Yuandl.Services.Barcode;
 using Yuandl.Services.Desktop.Barcode;
 
@@ -27,9 +30,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把生成/识别出的图落进本地图片仓库，返回**入库用的相对路径**。
     /// </summary>
-    /// <param name="imageBase64">
-    /// PNG 的 Base64。
-    /// </param>
+    /// <param name="imageBase64">PNG 的 Base64。</param>
+    /// <returns>桥接 JSON：成功含 <c>path</c>（入库相对路径）；Base64 为空时为失败结构。</returns>
     /// <remarks>
     /// 需要两处都写：<c>BarCode_Info.ImgSource</c> 列存这个相对路径（<c>BarCode\xxx.png</c>），
     /// 历史行的缩略图再由 <see cref="BarcodeReadImage"/> 按路径读回。
@@ -47,9 +49,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 按入库的相对路径读回 PNG 的 Base64（历史行缩略图用）。
     /// </summary>
-    /// <param name="storedPath">
-    /// 入库值（<c>BarCode\xxx.png</c>）。
-    /// </param>
+    /// <param name="storedPath">入库值（<c>BarCode\xxx.png</c>）。</param>
+    /// <returns>桥接 JSON：含 <c>base64</c> 与 <c>found</c>；文件缺失时 <c>base64</c> 为空串、<c>found</c> 为 <c>false</c>。</returns>
     /// <remarks>
     /// 文件不存在**不是**错误：库里是共享的，别台机器写的行在本机就没有文件。
     /// 此时回 <c>ok:true</c> + 空 Base64，由前端回退到"按参数重新生成缩略图"。
@@ -71,9 +72,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 删除本地图片仓库里的一张图（历史行被删时顺手清理）。
     /// </summary>
-    /// <param name="storedPath">
-    /// 入库值（<c>BarCode\xxx.png</c>）。
-    /// </param>
+    /// <param name="storedPath">入库值（<c>BarCode\xxx.png</c>）。</param>
+    /// <returns>桥接 JSON：<c>removed</c> 表示是否真的删掉了文件；路径为空时直接返回 <c>false</c>。</returns>
     public Task<string> BarcodeDeleteImage(string storedPath)
     {
         if (string.IsNullOrWhiteSpace(storedPath))
@@ -87,12 +87,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把 Base64 图另存到用户选定的路径。
     /// </summary>
-    /// <param name="imageBase64">
-    /// PNG 的 Base64。
-    /// </param>
-    /// <param name="filePath">
-    /// 目标路径（来自 <c>file.PickSave</c>）。
-    /// </param>
+    /// <param name="imageBase64">PNG 的 Base64。</param>
+    /// <param name="filePath">目标路径（来自 <c>file.PickSave</c>）。</param>
+    /// <returns>桥接 JSON：成功含绝对路径 <c>path</c>；Base64 或路径为空时为失败结构。</returns>
     /// <remarks>
     /// 🔴 <b>编码器怪癖</b>：只有 <c>.png</c> 落成 PNG，其余扩展名（含对话框默认的
     /// <c>.bmp</c>）都会落成 <b>JPEG</b> 字节。保持既有行为而非修正 —— 详见
@@ -117,16 +114,13 @@ public sealed partial class NativeBridge
         });
     }
 
-    // ---------------------------------------------------------------------
     // 内部辅助
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 在线程池上执行文件 IO 作业，并把意外异常收敛成统一失败结果。
     /// </summary>
-    /// <param name="job">
-    /// 作业（内部已把可预期的失败表达成 <c>ok:false</c>）。
-    /// </param>
+    /// <param name="job">作业（内部已把可预期的失败表达成 <c>ok:false</c>）。</param>
+    /// <returns>作业产出的桥接 JSON；作业抛异常时返回统一的 <c>BarcodeError</c> 失败结构。</returns>
     /// <remarks>
     /// 这里只兜"意外"（磁盘满的 <c>IOException</c>、损坏图片的 <c>ArgumentException</c> 等）：
     /// 跨 COM 边界抛异常会被包成无法辨识的 HRESULT，前端拿不到可读原因。

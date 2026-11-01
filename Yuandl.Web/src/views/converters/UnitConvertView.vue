@@ -1,3 +1,10 @@
+<!--
+  工具：单位换算大全（菜单：转换器）
+  路由：/converters/unit-convert
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -18,7 +25,7 @@ const { t, locale } = useI18n()
 
 const activeTab = ref('unit')
 
-// ---------- 单位换算 ----------
+// 单位换算
 const domain = ref(UNIT_DOMAINS[0]!)
 const fromUnit = ref(UNIT_DOMAINS[0]!.units[0]!.id)
 const toUnit = ref(UNIT_DOMAINS[0]!.units[2]!.id)
@@ -59,7 +66,7 @@ async function copyResult(row: { label: string; value: string }) {
   }
 }
 
-// ---------- 人民币大写 ----------
+// 人民币大写
 const rmbInput = ref('1234.56')
 const rmbUpper = computed(() => {
   const n = Number(rmbInput.value)
@@ -79,7 +86,7 @@ async function copyRmb() {
   }
 }
 
-// ---------- 大小写 ----------
+// 大小写
 const caseInput = ref('helloWorld Foo bar_baz')
 const caseMode = ref<CaseMode>('snake')
 const caseOut = computed(() => convertCase(caseInput.value, caseMode.value))
@@ -93,7 +100,7 @@ async function copyCase() {
   }
 }
 
-// ---------- 汇率 ----------
+// 汇率
 const rateFrom = ref('CNY')
 const rateTo = ref('USD')
 const rateAmount = ref(1000)
@@ -109,10 +116,15 @@ const RATE_CACHE_TTL_MS = 12 * 60 * 60 * 1000
 
 /** 缓存结构：带抓取时间，判断新鲜度用 */
 interface RateCache {
+  /** 源币种代码（ISO 4217，如 `CNY`） */
   from: string
+  /** 目标币种代码，与 `from` 组成唯一匹配键 */
   to: string
+  /** 1 单位 `from` 折合多少 `to` */
   rate: number
+  /** 汇率数据日期（宿主返回的 `yyyy-MM-dd`，用于展示「更新于」） */
   date: string
+  /** 抓取时刻的时间戳（毫秒），与 `RATE_CACHE_TTL_MS` 比对判断是否过期 */
   fetchedAt: number
 }
 

@@ -1,3 +1,9 @@
+<!--
+  工具：HTTP 报文解析（菜单：网络与调试）
+  路由：/debugging/http-message
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -18,7 +24,6 @@ defineOptions({ name: "debugging-http-message" });
 
 /**
  * HTTP 报文解析
- * ----------------------------------------------------------------------------
  * 粘贴原始报文（请求或响应），拆成结构化结果：
  *   · 首行判定方向（请求行 / 状态行）；
  *   · 头部表格（含折行拼接、chunked 解码）；

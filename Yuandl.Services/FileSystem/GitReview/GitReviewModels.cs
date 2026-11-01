@@ -1,6 +1,10 @@
+// 【模块】Yuandl.Services/FileSystem/GitReview/GitReviewModels.cs
+// 【前端入口】经宿主桥接 NativeBridge.GitReview 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Services.FileSystem.GitReview;
 
-/// <summary>变更状态（移植自 GitDiffReviewer ChangeStatus）。</summary>
+/// <summary>
+/// 变更状态（移植自 GitDiffReviewer ChangeStatus）。
+/// </summary>
 public enum GitReviewChangeStatus
 {
     Added,
@@ -13,7 +17,9 @@ public enum GitReviewChangeStatus
     Unknown,
 }
 
-/// <summary>单个文件的变更记录。</summary>
+/// <summary>
+/// 单个文件的变更记录。
+/// </summary>
 /// <param name="Path">新路径，相对仓库根，正斜杠。</param>
 /// <param name="OldPath">重命名/复制的旧路径。</param>
 /// <param name="Status">变更状态。</param>
@@ -30,7 +36,9 @@ public sealed record GitReviewChangeEntry(
     int Deletions,
     bool Binary);
 
-/// <summary>一次「基线 → 目标」的变更集。</summary>
+/// <summary>
+/// 一次「基线 → 目标」的变更集。
+/// </summary>
 /// <param name="RepoRoot">仓库根绝对路径。</param>
 /// <param name="BaseSha">基线 SHA（工作区模式 = HEAD）。</param>
 /// <param name="TargetSha">目标 SHA（工作区模式为 WORKTREE 标识）。</param>
@@ -53,7 +61,9 @@ public sealed record GitReviewChangeSet(
     int TotalInsertions,
     int TotalDeletions);
 
-/// <summary>取文件两侧内容的结果（给前端 diff / 编辑）。</summary>
+/// <summary>
+/// 取文件两侧内容的结果（给前端 diff / 编辑）。
+/// </summary>
 /// <param name="OldText">旧侧文本（Added 为空）。</param>
 /// <param name="NewText">新侧文本（Deleted 为空）。</param>
 /// <param name="OldPath">旧路径。</param>
@@ -72,25 +82,39 @@ public sealed record GitReviewFileContent(
     string Language,
     string EncodingName);
 
-/// <summary>已登记仓库条目（settings.json 的 repos[]）。</summary>
+/// <summary>
+/// 已登记仓库条目（settings.json 的 repos[]）。
+/// </summary>
 public sealed class GitReviewRepoInfo
 {
-    /// <summary>仓库根绝对路径。</summary>
+    /// <summary>
+    /// 仓库根绝对路径。
+    /// </summary>
     public string Path { get; set; } = string.Empty;
 
-    /// <summary>显示名（目录名）。</summary>
+    /// <summary>
+    /// 显示名（目录名）。
+    /// </summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>添加时间（ISO8601）。</summary>
+    /// <summary>
+    /// 添加时间（ISO8601）。
+    /// </summary>
     public string AddedAt { get; set; } = string.Empty;
 }
 
-/// <summary>gitreview 域的持久化设置（%LOCALAPPDATA%\Yuandl.DevTools\gitreview\settings.json）。</summary>
+/// <summary>
+/// gitreview 域的持久化设置（%LOCALAPPDATA%\Yuandl.DevTools\gitreview\settings.json）。
+/// </summary>
 public sealed class GitReviewSettings
 {
-    /// <summary>已登记仓库列表。</summary>
+    /// <summary>
+    /// 已登记仓库列表。
+    /// </summary>
     public List<GitReviewRepoInfo> Repos { get; set; } = new();
 
-    /// <summary>活动仓库路径。</summary>
+    /// <summary>
+    /// 活动仓库路径。
+    /// </summary>
     public string ActiveRepo { get; set; } = string.Empty;
 }

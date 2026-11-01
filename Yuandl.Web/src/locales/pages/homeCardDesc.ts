@@ -1,6 +1,5 @@
 /**
  * 首页卡片墙 —— 卡片描述词条（中文 / English 成对）。
- * ---------------------------------------------------------------------------
  * 命名空间：`pages.homeCardDesc`
  *
  * 🔴 键与 `routeTitles` **完全同构**（同一路由名派生的 key）——
@@ -16,7 +15,7 @@
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
-  // ---- Encoding（8）----
+  // Encoding（8）
   encodingBase64: "将数据编码为 Base64 格式，便于在文本环境中传输和存储，支持解码操作",
   encodingUnicodeConvert: "文本与 Unicode 转义串双向互转，支持 JS、C#、HTML 实体、URL、UTF-8/UTF-16 字节等口径",
   encodingUrl: "对 URL 中的特殊字符进行编码，以确保 URL 的有效性，支持解码操作以还原原始字符串",
@@ -28,14 +27,14 @@ const zh = {
   encodingDevCert: "自签本地根证书并签发多域名开发证书，装信任、导出 PFX，打通本地 HTTPS",
   encodingQrcode: "生成和解析二维码，便于信息的快速分享和读取",
 
-  // ---- String（5）----
+  // String（5）
   stringUtilities: "提供多种字符串处理功能，如大写转换、排序、查找和替换等",
   stringRegex: "提供正则表达式的测试和验证工具，便于字符串匹配和处理",
   stringTextReplace: "在文本中进行批量查找和替换，提升文本处理效率",
   stringEscape: "对文本进行转义和反转义，便于在不同开发环境中使用",
   stringTexttospeech: "将文本转换为语音，支持导出音频，便于信息的语音输出",
 
-  // ---- DataFormat（4）----
+  // DataFormat（4）
   dataformatJson: "将 JSON 数据进行格式化，便于阅读和调试，支持压缩和美化操作",
   dataformatXml: "将 XML 数据进行格式化，便于阅读和调试，支持压缩和美化操作",
   dataformatSql: "对 SQL 查询语句进行格式化，提升可读性，便于调试和优化",
@@ -47,14 +46,14 @@ const zh = {
   dataformatPalette: "从主色派生明度色阶与和谐配色，复制为 CSS 变量、SCSS、Tailwind 或 JSON",
   dataformatCssButton: "可视化调按钮外观与悬停效果，实时预览后直接复制 CSS",
 
-  // ---- Converters（5）----
+  // Converters（5）
   convertersNumberBase: "在不同进制（如二进制、十进制、十六进制）之间进行转换，便于数值处理",
   convertersJsonToCode: "将 JSON 文本生成对应语言的实体类代码",
   convertersJsonYaml: "在 JSON 和 YAML 格式之间进行转换，便于不同格式的数据处理和存储",
   convertersIco: "将图像文件转换为 ICO 格式，便于创建图标文件，支持多种图像格式的输入",
   convertersFfmpeg: "支持多种音频和视频格式之间的转换，便于媒体文件的使用和播放",
 
-  // ---- Utility（9）----
+  // Utility（9）
   utilityUuid: "通用唯一识别码（UUID）生成工具",
   utilityPassword: "生成随机密码，支持自定义长度和复杂度，增强账户安全性",
   utilityHash: "生成数据的哈希值，支持多种哈希算法（如 MD5、SHA-1、SHA-256），用于数据完整性验证",
@@ -65,7 +64,7 @@ const zh = {
   utilityAdb: "通过 adb 命令调试与管理 Android 设备",
   utilityDotnetInstall: ".NET 版本管理器，在计算机上安装指定的 .NET 工具",
 
-  // ---- Debugging（11）----
+  // Debugging（11）
   debuggingApiClient: "HTTP POST/GET 模拟请求工具",
   debuggingPing: "检测本地计算机与目标主机之间的连通性和网络通信质量",
   debuggingColor: "提供常用颜色的选择和显示，便于设计和开发使用",
@@ -78,7 +77,7 @@ const zh = {
   debuggingPortProxy: "将本机端口转发到其他主机或端口",
   debuggingFrontEnv: "一键配置 Node.js 开发环境，包括 pnpm、TypeScript 等工具",
 
-  // ---- Management（13）----
+  // Management（13）
   managementSystemTool: "Windows 系统工具",
   managementChat: "AI 聊天助手",
   managementWinStartup: "管理开机启动项，控制系统启动时加载的程序",
@@ -96,20 +95,20 @@ const zh = {
   managementFirewall: "查看与启停 Windows 防火墙规则：按程序、端口、方向、动作筛选，支持新建端口规则（写操作需管理员）",
   managementIis: "管理本机 IIS 站点与应用池：查看绑定与状态、启停站点、回收应用池（未安装 IIS 时显示安装引导）",
 
-  // ---- Mediaing（5）----
+  // Mediaing（5）
   mediaingGif: "录制屏幕活动并保存为 GIF 动画，便于分享和展示",
   mediaingMusic: "播放本地音频文件，支持多种音频格式，提供基本的播放控制功能",
   mediaingScreencut: "快速捕捉屏幕内容，支持全屏、窗口和区域截图，并可进行简单的编辑和标注",
   mediaingRecorder: "录制屏幕活动，支持音频录制，便于制作教程和演示",
   mediaingVideoCrop: "裁剪与剪辑视频片段",
 
-  // ---- Node（2）----
+  // Node（2）
   home: "快捷页面",
   settings: "应用设置",
 } as const
 
 const en: PageMessages<typeof zh> = {
-  // ---- Encoding ----
+  // Encoding
   encodingBase64:
     "Encode data to Base64 for transport and storage in text environments, with decoding back to the original data",
   encodingUnicodeConvert:
@@ -131,7 +130,7 @@ const en: PageMessages<typeof zh> = {
   encodingQrcode:
     "Generate and parse QR codes for quick information sharing and scanning",
 
-  // ---- String ----
+  // String
   stringUtilities:
     "Multiple string utilities such as case conversion, sorting, search and replace",
   stringRegex:
@@ -142,7 +141,7 @@ const en: PageMessages<typeof zh> = {
   stringTexttospeech:
     "Convert text to speech and export the audio for spoken output",
 
-  // ---- DataFormat ----
+  // DataFormat
   dataformatJson:
     "Format JSON for easier reading and debugging, with minify and beautify options",
   dataformatXml:
@@ -158,7 +157,7 @@ const en: PageMessages<typeof zh> = {
   dataformatPalette: "Derive shades and harmony colors from one base color, copy as CSS vars, SCSS, Tailwind or JSON",
   dataformatCssButton: "Style buttons and hover effects visually, then copy the CSS out",
 
-  // ---- Converters ----
+  // Converters
   convertersNumberBase:
     "Convert between number bases such as binary, decimal and hexadecimal",
   convertersJsonToCode: "Generate entity class code in the target language from JSON",
@@ -169,7 +168,7 @@ const en: PageMessages<typeof zh> = {
   convertersFfmpeg:
     "Convert between audio and video formats for easier playback and reuse",
 
-  // ---- Utility ----
+  // Utility
   utilityUuid: "Generate universally unique identifiers (UUID)",
   utilityPassword:
     "Generate random passwords with custom length and complexity for stronger account security",
@@ -185,7 +184,7 @@ const en: PageMessages<typeof zh> = {
   utilityDotnetInstall:
     ".NET Version Manager — install specific .NET tools on this computer",
 
-  // ---- Debugging ----
+  // Debugging
   debuggingApiClient: "Send simulated HTTP GET and POST requests",
   debuggingPing:
     "Check connectivity and network quality between this computer and a target host",
@@ -202,7 +201,7 @@ const en: PageMessages<typeof zh> = {
   debuggingFrontEnv:
     "One-click Node.js development setup, including pnpm and TypeScript",
 
-  // ---- Management ----
+  // Management
   managementSystemTool: "Windows system tools",
   managementChat: "AI chat assistant",
   managementWinStartup: "Manage startup entries that launch when Windows starts",
@@ -227,7 +226,7 @@ const en: PageMessages<typeof zh> = {
   managementIis:
     "Manage local IIS sites and app pools: inspect bindings and state, start / stop sites, recycle pools (shows install guidance when IIS is absent)",
 
-  // ---- Mediaing ----
+  // Mediaing
   mediaingGif: "Record screen activity as GIF animations for sharing",
   mediaingMusic:
     "Play local audio files in several formats with basic playback controls",
@@ -236,7 +235,7 @@ const en: PageMessages<typeof zh> = {
   mediaingRecorder: "Record the screen with audio for tutorials and demos",
   mediaingVideoCrop: "Trim and edit video clips",
 
-  // ---- Node ----
+  // Node
   home: "Quick access to all tools",
   settings: "Application settings",
 }

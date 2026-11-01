@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Shell/ShellThemePalette.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows;
 using System.Windows.Media;
 
@@ -37,39 +39,17 @@ internal static class ShellThemePalette
     /// <summary>
     /// 一套主题的完整画笔色值。键与 <c>App.xaml</c> 的 <c>x:Key</c> 一一对应。
     /// </summary>
-    /// <param name="ShellBackground">
-    /// 窗口底 / 标题栏底（<c>ShellBackgroundBrush</c>）
-    /// </param>
-    /// <param name="SidebarBackground">
-    /// 侧边栏底（<c>SidebarBackgroundBrush</c>）
-    /// </param>
-    /// <param name="PanelBackground">
-    /// 内容区兜底底（<c>PanelBackgroundBrush</c>）
-    /// </param>
-    /// <param name="BorderSoft">
-    /// 容器级分隔线（<c>BorderSoftBrush</c>）
-    /// </param>
-    /// <param name="Accent">
-    /// 强调色（<c>AccentBrush</c>）
-    /// </param>
-    /// <param name="TextPrimary">
-    /// 主文本（<c>TextPrimaryBrush</c>）
-    /// </param>
-    /// <param name="TextRegular">
-    /// 常规文本（<c>TextRegularBrush</c>）
-    /// </param>
-    /// <param name="TextSecondary">
-    /// 次要文本（<c>TextSecondaryBrush</c>）
-    /// </param>
-    /// <param name="SkeletonBlock">
-    /// 骨架屏色块（<c>SkeletonBlockBrush</c>）
-    /// </param>
-    /// <param name="CaptionHover">
-    /// 标题栏窗口按钮悬停底（<c>CaptionHoverBrush</c>）
-    /// </param>
-    /// <param name="CaptionPressed">
-    /// 标题栏窗口按钮按下底（<c>CaptionPressedBrush</c>）
-    /// </param>
+    /// <param name="ShellBackground">窗口底 / 标题栏底（<c>ShellBackgroundBrush</c>）</param>
+    /// <param name="SidebarBackground">侧边栏底（<c>SidebarBackgroundBrush</c>）</param>
+    /// <param name="PanelBackground">内容区兜底底（<c>PanelBackgroundBrush</c>）</param>
+    /// <param name="BorderSoft">容器级分隔线（<c>BorderSoftBrush</c>）</param>
+    /// <param name="Accent">强调色（<c>AccentBrush</c>）</param>
+    /// <param name="TextPrimary">主文本（<c>TextPrimaryBrush</c>）</param>
+    /// <param name="TextRegular">常规文本（<c>TextRegularBrush</c>）</param>
+    /// <param name="TextSecondary">次要文本（<c>TextSecondaryBrush</c>）</param>
+    /// <param name="SkeletonBlock">骨架屏色块（<c>SkeletonBlockBrush</c>）</param>
+    /// <param name="CaptionHover">标题栏窗口按钮悬停底（<c>CaptionHoverBrush</c>）</param>
+    /// <param name="CaptionPressed">标题栏窗口按钮按下底（<c>CaptionPressedBrush</c>）</param>
     private sealed record Palette(
         string ShellBackground,
         string SidebarBackground,
@@ -163,7 +143,7 @@ internal static class ShellThemePalette
     /// 当前已套用的主题名（未套用时是 <see cref="ShellThemePreference.DefaultTheme"/>）。
     /// </summary>
     /// <remarks>
-    /// <see cref="App.OnStartup"/> 会在**窗口创建之前**从 appsettings 恢复并 <see cref="Apply"/>，
+    /// <c>App.OnStartup</c> 会在**窗口创建之前**从 appsettings 恢复并 <see cref="Apply"/>，
     /// 因此 MainWindow 构造时读它拿到的就是"用户上次离开时的主题"——
     /// 骨架屏、<c>WebView2.DefaultBackgroundColor</c>、DWM 边框明暗都在第一帧就画对。
     /// </remarks>
@@ -172,12 +152,8 @@ internal static class ShellThemePalette
     /// <summary>
     /// 按主题名应用配色。未知主题名回退到暗色（与前端默认值一致）。
     /// </summary>
-    /// <param name="theme">
-    /// 主题名：<c>light</c> / <c>dark</c> / <c>custom</c> / <c>jinqiu</c>。
-    /// </param>
-    /// <returns>
-    /// 是否识别了主题名（<see langword="false"/> 表示走了回退分支）。
-    /// </returns>
+    /// <param name="theme">主题名：<c>light</c> / <c>dark</c> / <c>custom</c> / <c>jinqiu</c>。</param>
+    /// <returns>是否识别了主题名（<see langword="false"/> 表示走了回退分支）。</returns>
     /// <remarks>
     /// 🔴 必须在 UI 线程调用（改 <see cref="Application.Resources"/> 是 UI 线程占有的）。
     /// </remarks>
@@ -230,6 +206,8 @@ internal static class ShellThemePalette
     /// 冻结有两个好处：① 跨线程只读安全；② WPF 可跳过变更通知的开销。
     /// 这些画笔一旦替换就不再改动（换主题是整体换新实例），故冻结是安全的。
     /// </remarks>
+    /// <param name="hex">颜色文本，形如 <c>#RRGGBB</c> 或 <c>#AARRGGBB</c>。</param>
+    /// <returns>解析 <paramref name="hex"/> 得到并已冻结的纯色画笔。</returns>
     private static SolidColorBrush Frozen(string hex)
     {
         SolidColorBrush brush = new((Color)ColorConverter.ConvertFromString(hex)!);

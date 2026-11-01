@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Http/ApiClientModels.cs
+// 【前端入口】经宿主桥接 NativeBridge.Http 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Services.Http;
 
 /// <summary>

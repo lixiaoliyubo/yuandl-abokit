@@ -1,3 +1,9 @@
+<!--
+  工具：JWT 签发器（菜单：编码与加密）
+  路由：/encoding/jwt-issue
+  前后端链路：@/api/web、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * JWT 签发器（#40）。
@@ -34,9 +40,7 @@ const router = useRouter()
 /** 验签页读取的一次性交接键（与 `JwtVerifyView` 保持一致） */
 const HANDOFF_KEY = 'yuandl-jwt-issue-handoff'
 
-/* -------------------------------------------------------------------------- */
 /* 算法                                                                        */
-/* -------------------------------------------------------------------------- */
 
 interface AlgorithmGroup {
   readonly labelKey: string
@@ -59,9 +63,7 @@ const DEFAULT_PAYLOAD = '{\n  "sub": "user-123",\n  "role": "admin"\n}'
 const headerText = ref(DEFAULT_HEADER)
 const payloadText = ref(DEFAULT_PAYLOAD)
 
-/* -------------------------------------------------------------------------- */
 /* 快捷 claims                                                                 */
-/* -------------------------------------------------------------------------- */
 
 const claimIssuer = ref('')
 const claimSubject = ref('')
@@ -85,9 +87,7 @@ function expirySeconds(): number {
   return Math.round(amount * unitFactor[expiryUnit.value])
 }
 
-/* -------------------------------------------------------------------------- */
 /* 密钥                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const secret = ref('')
 const privateKey = ref('')
@@ -131,9 +131,7 @@ async function generateKeyPair(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 签名                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const signing = ref(false)
 const token = ref('')
@@ -252,9 +250,7 @@ async function sign(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 结果展示与交接                                                               */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 解码预览。

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/ScreenCut/CutTool.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 namespace Yuandl.Services.Desktop.ScreenCut;
 
 /// <summary>

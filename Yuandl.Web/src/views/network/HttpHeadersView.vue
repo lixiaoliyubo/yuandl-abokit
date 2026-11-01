@@ -1,3 +1,9 @@
+<!--
+  工具：HTTP 头诊断（菜单：网络与调试）
+  路由：/dataformat/http-headers
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -17,7 +23,6 @@ defineOptions({ name: "dataformat-http-headers" });
 
 /**
  * HTTP 头 / CORS 诊断
- * ----------------------------------------------------------------------------
  * 粘贴 curl -I 或浏览器 Network 里复制出来的响应头，直接给结论：
  *   CORS 为什么不通 · 缓存为什么没生效 · 安全头缺哪条 · 有哪些头泄露了技术栈。
  *

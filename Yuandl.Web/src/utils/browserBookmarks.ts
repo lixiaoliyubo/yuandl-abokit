@@ -1,6 +1,5 @@
 /**
  * 浏览器书签读取（多浏览器统一层）
- * ----------------------------------------------------------------------------
  * 支持 6 类基于 Chromium 内核的浏览器（Edge / Chrome / Brave / Vivaldi / Opera /
  * 360 极速 / QQ 浏览器），它们的 `Bookmarks` 文件格式完全一致（同一份 JSON 结构），
  * 差别只在**安装目录**与**配置文件目录名**。
@@ -19,7 +18,9 @@ import { formatDateTimeFull } from '@/utils/dateTime'
 
 /** 一种浏览器 */
 export interface BrowserProfile {
+  /** 浏览器代号（`edge` / `chrome` …），与 {@link browserLabel} 的入参一致 */
   id: string
+  /** 界面上展示的浏览器名称 */
   label: string
   /**
    * `%LOCALAPPDATA%` 下的相对路径候选（有的浏览器可能装在 Roaming，
@@ -73,10 +74,15 @@ export const BROWSER_PROFILES: BrowserProfile[] = [
 
 /** 原始书签文件节点（Chromium 格式） */
 export interface RawBookmarkNode {
+  /** 节点类型：书签项或文件夹 */
   type: 'url' | 'folder'
+  /** 书签名或文件夹名（原样保留浏览器里的显示文本） */
   name: string
+  /** 书签地址；`type` 为 `folder` 时不存在 */
   url?: string
+  /** 添加时间（Chrome 微秒时间戳，自 1601-01-01 起） */
   date_added?: string
+  /** 子节点；`type` 为 `url` 时不存在 */
   children?: RawBookmarkNode[]
 }
 
@@ -84,7 +90,9 @@ export interface RawBookmarkNode {
 export interface FlatBookmark {
   /** 完整路径（`/书签栏/前端/Vue`） */
   path: string
+  /** 书签标题 */
   name: string
+  /** 书签地址 */
   url: string
   /** 添加时间（已格式化；解析不出为空串） */
   added: string
@@ -94,15 +102,19 @@ export interface FlatBookmark {
 
 /** Chromium 书签树（`roots` 下的三个根） */
 export interface BookmarkFile {
+  /** 根节点集合，键为 `bookmark_bar` / `other` / `synced`，缺键表示该根为空 */
   roots?: Record<string, RawBookmarkNode>
 }
 
 /** 读取结果 */
 export interface BrowserBookmarkResult {
+  /** 浏览器显示名，用于页面标题 */
   browserLabel: string
+  /** 读取的配置目录名（Opera 这类为「默认」） */
   profile: string
   /** 实际读到的文件路径（便于用户核对） */
   filePath: string
+  /** 展开后的全部书签 */
   items: FlatBookmark[]
   /** 按根分组的树（书签栏 / 其它 / 移动端） */
   tree: BrowserTree[]
@@ -110,9 +122,13 @@ export interface BrowserBookmarkResult {
 
 /** 书签树节点（视图用） */
 export interface BrowserTree {
+  /** 节点显示名（根节点为「书签栏」等，其余为文件夹名） */
   label: string
+  /** 从根开始的完整路径，作为树节点的唯一键 */
   path: string
+  /** 子节点；书签项无此字段 */
   children?: BrowserTree[]
+  /** 直接子节点数量，仅文件夹有 */
   count?: number
 }/** Chrome 时间戳：微秒（自 1601-01-01 起） */
 export function chromeTimeToLocal(value?: string): string {

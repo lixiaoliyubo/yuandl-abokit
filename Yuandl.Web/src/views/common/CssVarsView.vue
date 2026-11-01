@@ -1,8 +1,13 @@
+<!--
+  工具：CSS 变量管理（菜单：未入菜单（隐藏页））
+  路由：/utility/css-vars
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
  * CSS 变量管理（主题变量透视）
- * ----------------------------------------------------------------------------
  * 读取当前页面（本应用自身）生效的全部 CSS 自定义属性：
  *  - 按 --el-*（Element Plus）与 --ydl-*（本应用设计令牌）分组
  *  - 实时显示**当前主题**下解析后的值（dark/light 切换后回页面即刷新）
@@ -22,9 +27,13 @@ defineOptions({ name: "utility-css-vars" });
 const { t } = useI18n()
 
 interface VarItem {
+  /** CSS 自定义属性名（如 `--yd-color-primary`，不翻译） */
   name: string
+  /** 计算后的取值原样文本（如 `#3b82f6`、`14px`） */
   value: string
+  /** 是否颜色类变量（决定是否渲染色块预览） */
   isColor: boolean
+  /** 若取值为像素值，则给出数值部分（如 `14px` → `14`），用于等比预览 */
   px?: string
 }
 

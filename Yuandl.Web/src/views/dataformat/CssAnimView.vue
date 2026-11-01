@@ -1,3 +1,9 @@
+<!--
+  工具：CSS 动画生成器（菜单：数据格式）
+  路由：/dataformat/css-anim
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -10,22 +16,35 @@ defineOptions({ name: "dataformat-css-anim" });
 
 const { t, locale } = useI18n()
 
+/** 预设动画的标识（与 `PRESETS` 里的 `key` 一一对应） */
 type PresetKey =
+  /** 淡入 */
   | 'fadeIn'
+  /** 从左滑入 */
   | 'slideInLeft'
+  /** 从下向上滑入 */
   | 'slideInUp'
+  /** 放大进入 */
   | 'zoomIn'
+  /** 旋转进入 */
   | 'rotateIn'
+  /** 上下弹跳 */
   | 'bounce'
+  /** 左右抖动 */
   | 'shake'
+  /** 循环脉动放大 */
   | 'pulse'
+  /** 绕 X 轴翻转 */
   | 'flipX'
+  /** 从模糊到清晰 */
   | 'blurIn'
 
 interface Preset {
   /** 预设名的词条 key —— 文案在 `locales/pages/cssAnim.ts` */
   nameKey: string
+  /** 预设标识，切换预设、记忆选中项时作为键 */
   key: PresetKey
+  /** `@keyframes` 的帧体源码（不含 `@keyframes 名字 { }` 包裹），原样输出到代码区 */
   keyframes: string
 }
 

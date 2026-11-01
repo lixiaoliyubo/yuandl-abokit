@@ -1,3 +1,9 @@
+<!--
+  工具：调色板生成器（菜单：数据格式）
+  路由：/dataformat/palette
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * 调色板生成器 —— 纯前端。
@@ -35,7 +41,7 @@ const scheme = ref<Scheme>('complement')
 /** 输出格式 */
 const outputFormat = ref<'css' | 'scss' | 'tailwind' | 'json'>('css')
 
-/* ------------------------------- 颜色换算 ------------------------------- */
+/* 颜色换算 */
 
 interface Hsl {
   /** 色相 0-360 */
@@ -103,7 +109,7 @@ function hslToHex({ h, s, l }: Hsl): string {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`
 }
 
-/* ------------------------------- 派生颜色 ------------------------------- */
+/* 派生颜色 */
 
 /** 基准 HSL */
 const baseHsl = computed(() => hexToHsl(mainColor.value))
@@ -161,7 +167,7 @@ function normalizeHex(value: string): string {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1).toLowerCase()}`
 }
 
-/* ------------------------------- 产物输出 ------------------------------- */
+/* 产物输出 */
 
 /** 产物代码块 */
 const outputCode = computed(() => {

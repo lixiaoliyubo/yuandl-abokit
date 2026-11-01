@@ -1,3 +1,9 @@
+<!--
+  工具：页面不存在（菜单：未入菜单（隐藏页））
+  路由：/:pathMatch(.*)*
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 defineOptions({ name: "not-found" });

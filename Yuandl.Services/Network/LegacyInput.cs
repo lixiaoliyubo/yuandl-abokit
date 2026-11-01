@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/LegacyInput.cs
+// 【前端入口】经宿主桥接 NativeBridge.Mqtt、NativeBridge.Socket 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Globalization;
 
 namespace Yuandl.Services.Network;
@@ -16,6 +18,8 @@ internal static class LegacyInput
     /// 判空：<c>null</c> / 空串 / <c>"undefined"</c> / <c>"null"</c> / <c>"{}"</c> / 纯空白
     /// **全部**视为空。
     /// </summary>
+    /// <param name="value">待判定文本。</param>
+    /// <returns>命中任一空值形态返回 <c>true</c>。</returns>
     public static bool IsNullOrEmpty(string? value)
     {
         if (value is null)
@@ -33,12 +37,9 @@ internal static class LegacyInput
     /// <summary>
     /// 转整数：空值或无法解析时返回默认值 <paramref name="fallback"/>。
     /// </summary>
-    /// <param name="text">
-    /// 待转换文本。
-    /// </param>
-    /// <param name="fallback">
-    /// 解析失败时的回落值（默认 0）。
-    /// </param>
+    /// <param name="text">待转换文本。</param>
+    /// <param name="fallback">解析失败时的回落值（默认 0）。</param>
+    /// <returns>解析出的整数；空值或格式非法时返回 <paramref name="fallback"/>。</returns>
     public static int ToInt32(string? text, int fallback = 0)
     {
         if (IsNullOrEmpty(text))

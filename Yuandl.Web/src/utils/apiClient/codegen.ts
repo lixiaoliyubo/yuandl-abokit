@@ -3,7 +3,6 @@ import type { BodyKind } from './model'
 
 /**
  * 代码片段生成（清单 ①.10）
- * ----------------------------------------------------------------------------
  * 纯逻辑，放前端：它只把「已经插值好的请求」翻译成另一种文本表示，不碰系统边界。
  * 放在宿主反而要多一次跨进程往返，且改了模板还得重启应用。
  *
@@ -13,20 +12,29 @@ import type { BodyKind } from './model'
 
 /** 生成代码所需的「有效请求」（已完成变量插值） */
 export interface EffectiveRequest {
+  /** HTTP 方法（如 `GET` / `POST`，原样透传大小写） */
   method: string
+  /** 已完成变量插值的完整 URL（含 query） */
   url: string
+  /** 协议：`http` / `https` / `ws` / `wss` */
   protocol: string
+  /** 用户填写的请求头键值对（尚未剔除空键） */
   headers: ApiHeaderPair[]
   /** Cookie 管理器里生效的 Cookie（已拼成 `k=v; k2=v2`，为空则不发） */
   cookieHeader: string
+  /** 请求体类型，决定生成哪种 body 片段 */
   bodyKind: BodyKind
   /** raw 正文（GraphQL / SOAP 也是它） */
   bodyText: string
   /** raw / binary 的 Content-Type */
   contentType: string
+  /** urlencoded 体的行（键值对 + 启用状态） */
   urlencodedRows: ApiFormRow[]
+  /** multipart/form-data 体的行（可含文件项） */
   formRows: ApiFormRow[]
+  /** binary 体的本地文件绝对路径 */
   binaryFile: string
+  /** 引擎选项（超时、代理、重定向、SSL 校验等） */
   options: ApiEngineOptions
 }
 

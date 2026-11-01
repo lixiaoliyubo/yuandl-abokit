@@ -40,16 +40,19 @@ const FRAME_MS = 42
 interface FxDot {
   /** 归一化坐标 0~1 */
   nx: number
+  /** 归一化纵坐标 0~1，乘画布高度得像素位置（窗口缩放时无需重算） */
   ny: number
   /** 半径（CSS px） */
   r: number
   /** 呼吸相位 / 角速度 */
   phase: number
+  /** 呼吸角速度，单位 弧度/秒（每个点随机，避免整齐划一） */
   speed: number
   /** 是否用主题主色 */
   accent: boolean
   /** 当前推开位移（px） */
   dx: number
+  /** 纵向推开位移（px），与 dx 一样按 0.16 的系数平滑逼近目标值 */
   dy: number
 }
 

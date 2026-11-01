@@ -1,3 +1,9 @@
+<!--
+  工具：JSON 格式化（菜单：数据格式）
+  路由：/dataformat/json
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -26,7 +32,6 @@ const { t, locale } = useI18n()
 
 /**
  * JSON 格式化 / 校验 —— 布局对照 `json-tool/JSON在线解析格式化工具.html` 照搬
- * ----------------------------------------------------------------------------
  *
  * 页面骨架（**完全照搬参考工具**，不做 Element Plus 化改写）：
  *   顶栏(统计) / 左输入 · 可拖拽分隔条 · 右输出 / 状态条
@@ -40,9 +45,7 @@ const { t, locale } = useI18n()
  *   · 复制     → `native.copyText`（网页环境降级 clipboard API）
  */
 
-// ---------------------------------------------------------------------------
 // 状态
-// ---------------------------------------------------------------------------
 
 const input = ref('')
 /** 保留转义：兼容粘贴进来已带一层转义的 JSON 串 */
@@ -73,7 +76,9 @@ const compact = ref(false)
  * 这样切换语言时状态条会跟着重译（存成品文案就不会）。
  */
 interface StatusText {
+  /** 词条 key（如 `pages.jsonFormat.waiting`），渲染时才翻译 */
   key: string
+  /** 词条插值参数，如错误位置、耗时数值 */
   params?: Record<string, unknown>
 }
 
@@ -140,17 +145,13 @@ const outputText = computed(() =>
 const inputEditor = ref<InstanceType<typeof CodeEditor> | null>(null)
 /** 纯文本结果的语言（压缩后是 JSON，转 XML 后是 XML，语法高亮要跟着换） */
 const plainKind = ref<'json' | 'xml'>('json')
-// ---------------------------------------------------------------------------
 // 树模型（自绘 DOM 树的数据；节点类型定义在 `utils/format.ts` 里共用）
-// ---------------------------------------------------------------------------
 
 const treeModel = computed<JsonTreeRow | null>(() =>
   hasValue.value ? buildJsonTreeRows(parsedValue.value, null, false, []) : null,
 )
 
-// ---------------------------------------------------------------------------
 // 解析 —— 输入变化即解析（与参考工具"文本变化即渲染"一致）
-// ---------------------------------------------------------------------------
 
 watch([input, keepEscape], () => {
   render()
@@ -230,9 +231,7 @@ function countLines(text: string): number {
   return text ? text.split('\n').length : 0
 }
 
-// ---------------------------------------------------------------------------
 // 就地编辑（点键改名 / 点值改值）
-// ---------------------------------------------------------------------------
 
 /**
  * 把编辑结果写回模型：改值 / 改键名 → 重新序列化 → 同步输入区 → 重绘。
@@ -294,9 +293,7 @@ function onEditValue(node: JsonTreeRow, raw: string | null): void {
   commitValueEdit(node.path, node.scalarText, raw)
 }
 
-// ---------------------------------------------------------------------------
 // 工具栏动作
-// ---------------------------------------------------------------------------
 
 function doFormat(): void {
   if (!hasValue.value) {
@@ -503,9 +500,7 @@ function toggleFullscreen(): void {
   fullscreen.value = !fullscreen.value
 }
 
-// ---------------------------------------------------------------------------
 // 拖拽分栏
-// ---------------------------------------------------------------------------
 
 const workspace = ref<HTMLElement | null>(null)
 let dragging = false
@@ -546,9 +541,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
 })
 
-// ---------------------------------------------------------------------------
 // 示例数据
-// ---------------------------------------------------------------------------
 
 /**
  * 示例 JSON。

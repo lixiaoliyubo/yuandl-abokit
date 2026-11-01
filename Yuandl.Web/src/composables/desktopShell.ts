@@ -5,7 +5,6 @@ import { HostMessageNames } from "@/api/messages";
 
 /**
  * 桌面化行为（WebView2 宿主内，不要网页那套交互）
- * ----------------------------------------------------------------------------
  * 用户原话：「不能像网页一样全选或者放大缩小的这种网页动作，因为这是一个桌面应用」。
  *
  * 这里只处理 **CSS 管不到的那部分**（选中能力在 `styles/_base.scss` 里）：
@@ -62,9 +61,7 @@ function isContent(node: HTMLElement | null): boolean {
   return !!node.closest(CONTENT_SELECTOR);
 }
 
-/* -------------------------------------------------------------------------- */
 /* 页面动作：刷新 / 开发者工具                                                  */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 请求宿主整页刷新（F5 / Ctrl+Shift+R）。
@@ -101,9 +98,7 @@ export function requestDevTools(): void {
   postToHost(HostMessageNames.DevToolsRequest, {});
 }
 
-/* -------------------------------------------------------------------------- */
 /* 事件装配                                                                    */
-/* -------------------------------------------------------------------------- */
 
 function hasFileDrag(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes("Files");

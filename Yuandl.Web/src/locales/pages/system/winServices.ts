@@ -75,13 +75,13 @@ const zh = {
   loadServicesFailed: "读取服务失败：{msg}",
   loadTasksFailed: "读取计划任务失败：{msg}",
   readyState: "准备就绪",
-  /* ---- 启动类型 ---- */
+  /* 启动类型 */
   startModeAuto: "自动",
   startModeDelayedAuto: "延迟自动",
   startModeManual: "手动",
   startModeDisabled: "禁用",
   startModeUnknown: "未知",
-  /* ---- 新建 / 修改服务弹窗 ---- */
+  /* 新建 / 修改服务弹窗 */
   dialogCreateTitle: "新建 Windows 服务",
   dialogSetStartModeTitle: "修改启动类型",
   dialogEditTitle: "修改服务",
@@ -194,13 +194,13 @@ const en: PageMessages<typeof zh> = {
   loadServicesFailed: "Failed to load services: {msg}",
   loadTasksFailed: "Failed to load scheduled tasks: {msg}",
   readyState: "Ready",
-  /* ---- Startup type ---- */
+  /* Startup type */
   startModeAuto: "Automatic",
   startModeDelayedAuto: "Automatic (delayed)",
   startModeManual: "Manual",
   startModeDisabled: "Disabled",
   startModeUnknown: "Unknown",
-  /* ---- New / edit service dialog ---- */
+  /* New / edit service dialog */
   dialogCreateTitle: "New Windows service",
   dialogSetStartModeTitle: "Change startup type",
   dialogEditTitle: "Edit service",

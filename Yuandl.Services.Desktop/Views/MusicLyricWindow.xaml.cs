@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Views/MusicLyricWindow.xaml.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows;
 using System.Windows.Input;
 using Yuandl.Services.Desktop.Music;
@@ -49,7 +51,14 @@ public partial class MusicLyricWindow : Window
     /// <summary>
     /// 会话每帧推送的歌词行。
     /// </summary>
+    /// <param name="s">播放会话快照；只取其中的 <c>LyricLine</c>（当前行文本，空串表示暂无歌词）。</param>
     public void UpdateState(MusicSnapshot s) => LyricText.Text = s.LyricLine;
 
+    /// <summary>
+    /// 「关闭」按钮的 <see cref="System.Windows.Controls.Primitives.ButtonBase.Click"/> 处理器：
+    /// 切回主窗口并注销歌词窗（UI 线程回调）。
+    /// </summary>
+    /// <param name="sender">事件源（关闭按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void CloseButton_Click(object sender, RoutedEventArgs e) => _session.ToggleLyric();
 }

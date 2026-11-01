@@ -159,7 +159,7 @@ const zh = {
   labelDisk: "硬盘",
   emptySystemInfo: "正在读取系统信息…",
   setting: {
-    // ---------- 开关设置 ----------
+    // 开关设置
     ShowCortanaButton: {
       content: "隐藏Cortana",
       tooltip:
@@ -222,7 +222,7 @@ const zh = {
       tooltip:
         "仅部分带精确式触摸板驱动的笔记本有效；台式机与多数新系统请使用「设置 > 蓝牙和其他设备 > 触摸板」",
     },
-    // ---------- 行为设置 ----------
+    // 行为设置
     ShowComputer: { content: "桌面显示此电脑" },
     ShowControlPanel: { content: "桌面显示控制面板" },
     ShowNetwork: { content: "桌面显示网络" },
@@ -253,7 +253,7 @@ const zh = {
       content: "搜索框样式",
       tooltip: "搜索框样式",
     },
-    // ---------- WIN11 专有 ----------
+    // WIN11 专有
     ExplorerClassicMode: { content: "恢复Windows10经典资源管理器" },
     StartShowClassicMode: {
       content: "恢复WIN10开始菜单（仅 Win11 早期版本有效）",
@@ -422,7 +422,7 @@ const en: PageMessages<typeof zh> = {
   labelDisk: "Disks",
   emptySystemInfo: "Reading the system information…",
   setting: {
-    // ---------- Switch settings ----------
+    // Switch settings
     ShowCortanaButton: {
       content: "Hide Cortana",
       tooltip:
@@ -489,7 +489,7 @@ const en: PageMessages<typeof zh> = {
       tooltip:
         "Only works on laptops with a precision touchpad driver; on desktops and most newer systems use Settings > Bluetooth & devices > Touchpad",
     },
-    // ---------- Behavior settings ----------
+    // Behavior settings
     ShowComputer: { content: "Show This PC on the desktop" },
     ShowControlPanel: { content: "Show Control Panel on the desktop" },
     ShowNetwork: { content: "Show Network on the desktop" },
@@ -521,7 +521,7 @@ const en: PageMessages<typeof zh> = {
       content: "Search box style",
       tooltip: "Search box style",
     },
-    // ---------- Windows 11 only ----------
+    // Windows 11 only
     ExplorerClassicMode: {
       content: "Restore the classic Windows 10 File Explorer",
     },

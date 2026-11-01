@@ -1,4 +1,6 @@
-﻿using System.Drawing;
+﻿// 【模块】Yuandl.Services/Barcode/BarcodeImageCodec.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
+using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 
@@ -24,12 +26,8 @@ internal static class BarcodeImageCodec
     /// <summary>
     /// 把位图编码为 <b>PNG</b> 的 Base64。
     /// </summary>
-    /// <param name="bitmap">
-    /// 源位图（本方法不释放它）。
-    /// </param>
-    /// <returns>
-    /// PNG 的 Base64 字符串。
-    /// </returns>
+    /// <param name="bitmap">源位图（本方法不释放它）。</param>
+    /// <returns>PNG 的 Base64 字符串。</returns>
     /// <remarks>
     /// PNG 是**无损**的：这是端到端「出图 SHA256 逐字节比对」能成立的前提。
     /// 若这里改成 JPEG，同一张二维码每次编码都会因量化表而略有差异，基准就失效了。
@@ -53,12 +51,8 @@ internal static class BarcodeImageCodec
     /// <summary>
     /// 把 PNG 的 Base64 解码回位图（识别路径用）。
     /// </summary>
-    /// <param name="base64">
-    /// Base64（容许带 <c>data:image/...;base64,</c> 前缀，前端页面常这么传）。
-    /// </param>
-    /// <returns>
-    /// 解码出的位图；调用方负责释放。
-    /// </returns>
+    /// <param name="base64">Base64（容许带 <c>data:image/...;base64,</c> 前缀，前端页面常这么传）。</param>
+    /// <returns>解码出的位图；调用方负责释放。</returns>
     /// <remarks>
     /// 与宿主 WPF 侧解码的区别：这里产出 <see cref="Bitmap"/>（GDI+），
     /// ZXing 的解码器只吃这一种；WPF 那侧属于显示层，不进识别链路。
@@ -85,14 +79,10 @@ internal static class BarcodeImageCodec
     /// <summary>
     /// 把位图存成 PNG 文件（本地图片仓库用；目录须已存在）。
     /// </summary>
-    /// <param name="bitmap">
-    /// 源位图。
-    /// </param>
-    /// <param name="filePath">
-    /// 目标文件路径（调用方保证以 <c>.png</c> 结尾）。
-    /// </param>
+    /// <param name="bitmap">源位图。</param>
+    /// <param name="filePath">目标文件路径（调用方保证以 <c>.png</c> 结尾）。</param>
     /// <remarks>
-    /// 直接走 <see cref="Bitmap.Save(string, ImageFormat)"/>，**不经过** WPF 编码器 ——
+    /// 直接走 <c>Bitmap.Save(string, ImageFormat)</c>，**不经过** WPF 编码器 ——
     /// 因为这里的目标格式已经由调用方确定是 PNG，没必要承担「按扩展名猜格式」的怪癖。
     /// </remarks>
     public static void SaveBitmapToPngFile(Bitmap bitmap, string filePath)
@@ -118,12 +108,8 @@ internal static class BarcodeImageCodec
     /// <summary>
     /// 去掉 <c>data:image/png;base64,</c> 这类前缀（没有前缀时原样返回）。
     /// </summary>
-    /// <param name="value">
-    /// 可能是 Data URI 的字符串。
-    /// </param>
-    /// <returns>
-    /// 纯 Base64 载荷。
-    /// </returns>
+    /// <param name="value">可能是 Data URI 的字符串。</param>
+    /// <returns>纯 Base64 载荷。</returns>
     /// <remarks>
     /// 前端页面常把裸 Base64 交给宿主，但**不排除**有页面顺手带上前缀，
     /// 故在入口处统一容错 —— 成本是一次 <c>IndexOf</c>，收益是不会因为一个前缀整页报错。

@@ -1,3 +1,10 @@
+<!--
+  工具：服务与计划任务（菜单：系统管理）
+  路由：/management/win-services
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 /**
@@ -27,7 +34,7 @@ const tab = ref<'services' | 'tasks'>('services')
 const loading = ref(false)
 const keyword = ref('')
 
-/* ---------- 服务 ---------- */
+/* 服务 */
 const services = ref<WinServiceItem[]>([])
 const filteredServices = computed(() => {
   const k = keyword.value.trim().toLowerCase()
@@ -119,7 +126,7 @@ async function svcAction(row: WinServiceItem, action: keyof typeof SERVICE_VERBS
   }
 }
 
-/* ---------- 新建 / 修改服务 ---------- */
+/* 新建 / 修改服务 */
 
 /** 新建服务弹窗的可见性。 */
 const createVisible = ref(false)
@@ -363,7 +370,7 @@ function onServiceCommand(command: string, row: WinServiceItem): void {
   }
 }
 
-/* ---------- 计划任务 ---------- */
+/* 计划任务 */
 const tasks = ref<WinTaskItem[]>([])
 const filteredTasks = computed(() => {
   const k = keyword.value.trim().toLowerCase()

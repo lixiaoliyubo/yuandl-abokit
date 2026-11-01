@@ -1,3 +1,9 @@
+<!--
+  工具：JSON / YAML 互转（菜单：数据格式）
+  路由：/converters/json-yaml
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -21,7 +27,6 @@ defineOptions({ name: "converters-json-yaml" });
 
 /**
  * JSON / YAML 互转
- * ----------------------------------------------------------------------------
  *
  * 行为要点：
  *   · **输入即转换**（不是按钮触发）；
@@ -142,7 +147,7 @@ const directionModel = computed({
   set: (next: ConvertDirection) => switchDirection(next),
 })
 
-/* ------------------------------ 剪贴板 / 文件 ------------------------------ */
+/* 剪贴板 / 文件 */
 
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {

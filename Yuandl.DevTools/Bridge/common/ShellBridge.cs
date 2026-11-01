@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/common/ShellBridge.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.shell.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Runtime.InteropServices;
 using Yuandl.Platform.Interop;
 using Yuandl.Platform.Shell;
@@ -54,13 +57,12 @@ public sealed class ShellBridge
     /// <summary>
     /// 连通性自检。前端在应用挂载时会调用一次，用于确认桥接链路。
     /// </summary>
-    /// <param name="message">
-    /// 任意文本，原样回显。
-    /// </param>
+    /// <param name="message">任意文本，原样回显。</param>
     /// <remarks>
     /// 阶段 1 起统一走 <see cref="BridgeResult"/> 信封（此前返回裸字符串，是唯一的例外）。
     /// 统一后前端只需一套解析逻辑，不必为 <c>Ping</c> 保留特例分支。
     /// </remarks>
+    /// <returns>含 <c>echo</c>、<c>reply</c> 与 ISO 8601 服务器时间的 JSON。</returns>
     public Task<string> Ping(string message)
     {
         string echo = message ?? string.Empty;
@@ -77,9 +79,7 @@ public sealed class ShellBridge
     /// <summary>
     /// 接收前端推送的**原生壳文案**（标题栏按钮 tooltip / 托盘菜单 / 状态栏）。
     /// </summary>
-    /// <param name="json">
-    /// camelCase 键的 JSON 对象，见 <see cref="NativeShellText"/>。
-    /// </param>
+    /// <param name="json">camelCase 键的 JSON 对象，见 <see cref="NativeShellText"/>。</param>
     /// <remarks>
     /// <para>
     /// 🔴 为什么要由前端推：界面语言由前端切换，而 WPF 控件画不出 vue-i18n 词条。
@@ -90,6 +90,7 @@ public sealed class ShellBridge
     /// 调用时机：前端挂载时一次 + 每次切换语言一次。宿主不可用时前端静默忽略。
     /// </para>
     /// </remarks>
+    /// <returns>应用成功返回 <c>applied=true</c>；JSON 非法时返回失败回复。</returns>
     public Task<string> SetNativeText(string json)
     {
         NativeShellText? text = NativeShellText.FromJson(json);
@@ -105,6 +106,7 @@ public sealed class ShellBridge
     /// <summary>
     /// 获取宿主与运行环境信息（JSON 字符串）。
     /// </summary>
+    /// <returns>含应用名、版本、机器名、系统 / .NET / WebView2 版本、是否提权与启动时间的 JSON。</returns>
     public Task<string> GetHostInfo()
     {
         HostInfoDto info = new()

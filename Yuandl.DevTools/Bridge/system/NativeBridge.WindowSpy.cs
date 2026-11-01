@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.WindowSpy.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Globalization;
 using Yuandl.Common.Bridge;
 using Yuandl.Services.SystemInfo;
@@ -18,9 +21,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 枚举顶层窗口。
     /// </summary>
-    /// <param name="optionsJson">
-    /// <c>{ "includeInvisible": false, "includeNoise": false }</c>（可省略）。
-    /// </param>
+    /// <param name="optionsJson"><c>{ "includeInvisible": false, "includeNoise": false }</c>（可省略）。</param>
     /// <returns>窗口节点数组。</returns>
     public Task<string> WindowSpyList(string optionsJson)
     {
@@ -131,6 +132,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="text">句柄文本。</param>
     /// <param name="handle">解析结果。</param>
+    /// <returns>解析出非 0 句柄返回 <c>true</c>；文本为空或格式非法返回 <c>false</c>。</returns>
     private static bool TryParseHandle(string? text, out long handle)
     {
         handle = 0;
@@ -153,6 +155,7 @@ public sealed partial class NativeBridge
     /// 解析列表选项（缺省即「排除不可见、排除噪声」）。
     /// </summary>
     /// <param name="optionsJson">JSON 选项。</param>
+    /// <returns>解析出的选项；空白或解析失败时返回「两项均为 false」的默认值。</returns>
     private static WindowSpyListOptions ParseOptions(string? optionsJson)
     {
         if (string.IsNullOrWhiteSpace(optionsJson))
@@ -177,4 +180,5 @@ public sealed partial class NativeBridge
 /// </summary>
 /// <param name="IncludeInvisible">是否包含不可见窗口。</param>
 /// <param name="IncludeNoise">是否包含 IME / 钩子类噪声窗口。</param>
+/// <returns>构造出的枚举选项；两项均为 <c>false</c> 即默认口径（只列可见、非噪声窗口）。</returns>
 public sealed record WindowSpyListOptions(bool IncludeInvisible, bool IncludeNoise);

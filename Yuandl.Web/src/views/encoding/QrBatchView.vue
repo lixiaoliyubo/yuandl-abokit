@@ -1,3 +1,9 @@
+<!--
+  工具：二维码批量生成（菜单：编码与加密）
+  路由：/encoding/qr-batch
+  前后端链路：@/api/web、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * 二维码批量生成 —— 多条内容循环出图（`bwip-js`，纯前端），
@@ -24,8 +30,11 @@ defineOptions({ name: "encoding-qr-batch" });
 const { t } = useI18n();
 
 interface Row {
+  /** 行唯一 key（自增序号），用于列表渲染与结果 Map 关联 */
   key: number;
+  /** 二维码内容文本（为空的行不参与生成） */
   content: string;
+  /** 导出时的文件名（不含扩展名，批量下载按它命名） */
   fileName: string;
 }
 

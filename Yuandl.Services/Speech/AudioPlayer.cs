@@ -1,29 +1,24 @@
-﻿using NAudio.Wave.SampleProviders;
+﻿// 【模块】Yuandl.Services/Speech/AudioPlayer.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
+using NAudio.Wave.SampleProviders;
 using NAudio.Wave;
 using System.IO;
 using System.Net.Http;
 namespace Yuandl.Services.Speech;
 
+/// <summary>
+/// 音频播放器：用 NAudio 播放内存流，按倍率调整音高（速度）并施加音量。
+/// </summary>
 public class AudioPlayer
 {
     /// <summary>
     /// 从流中播放音频，支持调整音量和速度
     /// </summary>
-    /// <param name="source">
-    /// 音频流
-    /// </param>
-    /// <param name="volume">
-    /// 音量，范围从 0 到 1，默认值为 1
-    /// </param>
-    /// <param name="speed">
-    /// 速度调整，默认值为 0
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌，用于取消播放操作
-    /// </param>
-    /// <returns>
-    /// 异步任务
-    /// </returns>
+    /// <param name="source">音频流</param>
+    /// <param name="volume">音量，范围从 0 到 1，默认值为 1</param>
+    /// <param name="speed">速度调整，默认值为 0</param>
+    /// <param name="cancellationToken">取消令牌，用于取消播放操作</param>
+    /// <returns>异步任务</returns>
     public static async Task PlayToStreamAsync(Stream source, float volume = 1f, float speed = 0f, CancellationToken cancellationToken = default)
     {
         try
@@ -65,21 +60,11 @@ public class AudioPlayer
     /// <summary>
     /// 从字节数组中播放音频，支持调整音量和速度
     /// </summary>
-    /// <param name="source">
-    /// 音频字节数组
-    /// </param>
-    /// <param name="volume">
-    /// 音量，范围从 0 到 1，默认值为 1
-    /// </param>
-    /// <param name="speed">
-    /// 速度调整，默认值为 0
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌，用于取消播放操作
-    /// </param>
-    /// <returns>
-    /// 异步任务
-    /// </returns>
+    /// <param name="source">音频字节数组</param>
+    /// <param name="volume">音量，范围从 0 到 1，默认值为 1</param>
+    /// <param name="speed">速度调整，默认值为 0</param>
+    /// <param name="cancellationToken">取消令牌，用于取消播放操作</param>
+    /// <returns>异步任务</returns>
     public static async Task PlayToByteAsync(byte[] source, float volume = 1.0f, float speed = 0.0f, CancellationToken cancellationToken = default)
     {
         try
@@ -98,21 +83,11 @@ public class AudioPlayer
     /// <summary>
     /// 从本地文件路径播放音频，支持调整音量和速度
     /// </summary>
-    /// <param name="audioPath">
-    /// 音频文件的本地路径
-    /// </param>
-    /// <param name="volume">
-    /// 音量，范围从 0 到 1，默认值为 1
-    /// </param>
-    /// <param name="speed">
-    /// 速度调整，默认值为 0
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌，用于取消播放操作
-    /// </param>
-    /// <returns>
-    /// 异步任务
-    /// </returns>
+    /// <param name="audioPath">音频文件的本地路径</param>
+    /// <param name="volume">音量，范围从 0 到 1，默认值为 1</param>
+    /// <param name="speed">速度调整，默认值为 0</param>
+    /// <param name="cancellationToken">取消令牌，用于取消播放操作</param>
+    /// <returns>异步任务</returns>
     public static async Task PlayAudioAsync(string audioPath, float volume = 1.0f, float speed = 0.0f, CancellationToken cancellationToken = default)
     {
         try
@@ -148,21 +123,11 @@ public class AudioPlayer
     /// <summary>
     /// 从URL播放音频，支持调整音量和速度
     /// </summary>
-    /// <param name="url">
-    /// 音频文件的URL
-    /// </param>
-    /// <param name="volume">
-    /// 音量，范围从 0 到 1，默认值为 1
-    /// </param>
-    /// <param name="speed">
-    /// 速度调整，默认值为 0
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌，用于取消播放操作
-    /// </param>
-    /// <returns>
-    /// 异步任务
-    /// </returns>
+    /// <param name="url">音频文件的URL</param>
+    /// <param name="volume">音量，范围从 0 到 1，默认值为 1</param>
+    /// <param name="speed">速度调整，默认值为 0</param>
+    /// <param name="cancellationToken">取消令牌，用于取消播放操作</param>
+    /// <returns>异步任务</returns>
     public static async Task PlayAudioFromUrlAsync(string url, float volume = 1.0f, float speed = 0.0f, CancellationToken cancellationToken = default)
     {
         try

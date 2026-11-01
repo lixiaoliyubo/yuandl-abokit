@@ -1,3 +1,9 @@
+<!--
+  工具：日历信息（菜单：时间与日程）
+  路由：/utility/calendar
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -15,9 +21,7 @@ const selected = ref(new Date())
 const year = computed(() => current.value.getFullYear())
 const month = computed(() => current.value.getMonth() + 1)
 
-/* -------------------------------------------------------------------------- */
 /* 农历术语 → 词条 key                                                          */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 🔴 `lunar-typescript` **只输出中文、没有英文 API**，
@@ -95,12 +99,19 @@ function lunarYearText(lunar: Lunar): string {
 }
 
 interface DayCell {
+  /** 该格的公历日期（本地时区零点） */
   date: Date
+  /** 是否属于当前查看的月份（false 为补齐网格的前后月日期，样式置灰） */
   inMonth: boolean
+  /** 公历日数字，如 `1`、`31` */
   solarText: string
+  /** 农历显示文本：初一显示月份名，其余显示日名（如「十五」） */
   lunarText: string
+  /** 当天第一个节日名（公历或农历），无则为空串 */
   festival: string
+  /** 法定假期/调休标记的目标日期，无则为空串 */
   holiday: string
+  /** 是否就是系统当前日期（高亮圈出） */
   isToday: boolean
   isRest: boolean // 休息日（周末或法定休）
   isWork: boolean // 法定调休上班

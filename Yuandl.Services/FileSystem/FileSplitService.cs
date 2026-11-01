@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/FileSplitService.cs
+// 【前端入口】经宿主桥接 NativeBridge.FileSplit 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
@@ -38,6 +40,13 @@ public sealed class FileSplitService
     /// <summary>
     /// 探测结果
     /// </summary>
+    /// <param name="Path">源文件绝对路径；探测失败时可能为空串。</param>
+    /// <param name="FileName">文件名（含扩展名）。</param>
+    /// <param name="Size">文件字节数。</param>
+    /// <param name="SizeText">已格式化的体积文本，如 <c>1.2 GB</c>。</param>
+    /// <param name="SuggestedParts">建议切分份数（2–4096）。</param>
+    /// <param name="SuggestedPartBytes">按建议份数均分后每块的字节数。</param>
+    /// <param name="Exists">源文件是否存在。</param>
     public sealed record ProbeResult(
         string Path,
         string FileName,
@@ -50,11 +59,24 @@ public sealed class FileSplitService
     /// <summary>
     /// 单个分片信息
     /// </summary>
+    /// <param name="Index">分片序号（从 1 开始）。</param>
+    /// <param name="Path">分片文件绝对路径。</param>
+    /// <param name="FileName">分片文件名，如 <c>a.zip.part001</c>。</param>
+    /// <param name="Size">分片字节数。</param>
+    /// <param name="SizeText">已格式化的体积文本。</param>
     public sealed record PartInfo(int Index, string Path, string FileName, long Size, string SizeText);
 
     /// <summary>
     /// 切分结果
     /// </summary>
+    /// <param name="SourcePath">源文件绝对路径。</param>
+    /// <param name="SourceHash">源文件 SHA-256（小写十六进制）；未要求计算时为空串。</param>
+    /// <param name="SourceSize">源文件字节数。</param>
+    /// <param name="ManifestPath">清单文件绝对路径。</param>
+    /// <param name="PartCount">实际生成的分片数。</param>
+    /// <param name="Parts">分片明细，按序号升序。</param>
+    /// <param name="ElapsedMs">切分耗时（毫秒）。</param>
+    /// <param name="Failure">失败信息；成功时为 <c>null</c>。</param>
     public sealed record SplitResult(
         string SourcePath,
         string SourceHash,
@@ -68,6 +90,14 @@ public sealed class FileSplitService
     /// <summary>
     /// 合并结果
     /// </summary>
+    /// <param name="OutputPath">合并后文件绝对路径。</param>
+    /// <param name="Size">合并后字节数。</param>
+    /// <param name="Hash">合并结果的 SHA-256（小写十六进制）；无清单哈希时为空串。</param>
+    /// <param name="HashMatched">是否与清单记录的源文件哈希一致；未做校验时为 <c>true</c>。</param>
+    /// <param name="OriginalHash">清单记录的源文件哈希。</param>
+    /// <param name="PartCount">参与合并的分片数。</param>
+    /// <param name="ElapsedMs">合并耗时（毫秒）。</param>
+    /// <param name="Failure">失败信息；成功时为 <c>null</c>。</param>
     public sealed record MergeResult(
         string OutputPath,
         long Size,
@@ -81,6 +111,16 @@ public sealed class FileSplitService
     /// <summary>
     /// 一个可合并的分片组
     /// </summary>
+    /// <param name="Directory">分片所在目录。</param>
+    /// <param name="ManifestPath">清单文件绝对路径。</param>
+    /// <param name="FileName">原始文件名。</param>
+    /// <param name="Size">原始文件字节数（取自清单）。</param>
+    /// <param name="SizeText">已格式化的体积文本。</param>
+    /// <param name="PartCount">清单记录的应有多少片。</param>
+    /// <param name="PresentCount">目录里实际存在多少片。</param>
+    /// <param name="SourceHash">清单记录的源文件哈希。</param>
+    /// <param name="CreatedTime">切分时间（<c>yyyy-MM-dd HH:mm:ss</c>）。</param>
+    /// <param name="Complete">分片是否齐全（<paramref name="PresentCount"/> 等于 <paramref name="PartCount"/>）。</param>
     public sealed record PartGroup(
         string Directory,
         string ManifestPath,
@@ -108,16 +148,37 @@ public sealed class FileSplitService
     /// </summary>
     private sealed class Manifest
     {
+        /// <summary>
+        /// 原始文件名（不含目录）。
+        /// </summary>
         public string fileName { get; set; } = "";
+
+        /// <summary>
+        /// 原始文件字节数。
+        /// </summary>
         public long size { get; set; }
+
+        /// <summary>
+        /// 原始文件 SHA-256（小写十六进制）；不确定时为空串。
+        /// </summary>
         public string hash { get; set; } = "";
+
+        /// <summary>
+        /// 切分时间（<c>yyyy-MM-dd HH:mm:ss</c>）。
+        /// </summary>
         public string createdTime { get; set; } = "";
+
+        /// <summary>
+        /// 分片文件名清单，顺序即合并顺序。
+        /// </summary>
         public List<string> parts { get; set; } = new();
     }
 
     /// <summary>
     /// 探测文件大小并给出建议切分方案（默认切成 1 GB 左右一份）。
     /// </summary>
+    /// <param name="path">源文件绝对路径。</param>
+    /// <returns>探测结果；路径为空或文件不存在时 <c>Exists=false</c>、尺寸字段为 0。</returns>
     public ProbeResult Probe(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -148,6 +209,13 @@ public sealed class FileSplitService
     /// <summary>
     /// 执行切分。
     /// </summary>
+    /// <param name="path">源文件绝对路径。</param>
+    /// <param name="mode"><c>size</c> 按块大小切、<c>count</c> 按份数均分（不区分大小写）。</param>
+    /// <param name="value">size 模式下为每块 MB 数；count 模式下为份数（2–4096）。</param>
+    /// <param name="outDir">输出目录；空白则与源文件同目录。</param>
+    /// <param name="computeHash">是否额外计算并记录源文件 SHA-256（大文件需多读一遍）。</param>
+    /// <param name="cancellation">取消令牌，分片循环内逐片检查。</param>
+    /// <returns>切分结果；失败时 <c>Failure</c> 非空且分片可能已部分写入。</returns>
     public async Task<SplitResult> SplitAsync(
         string path,
         string mode,
@@ -290,6 +358,10 @@ public sealed class FileSplitService
     /// <summary>
     /// 合并分片。
     /// </summary>
+    /// <param name="firstPartPath">任一已存在的分片路径，用于定位同目录的清单与全部分片。</param>
+    /// <param name="outputPath">合并输出路径；空白则以清单记录的原始文件名落到同目录。</param>
+    /// <param name="cancellation">取消令牌，逐片检查。</param>
+    /// <returns>合并结果；失败时 <c>Failure</c> 非空（分片缺失、输出与分片同名等）。</returns>
     public async Task<MergeResult> MergeAsync(string firstPartPath, string outputPath, CancellationToken cancellation = default)
     {
         MergeResult fail = new("", 0, "", false, "", 0, 0);
@@ -421,6 +493,8 @@ public sealed class FileSplitService
     /// <summary>
     /// 扫描目录，列出所有带清单的分片组。
     /// </summary>
+    /// <param name="directory">要扫描的目录（只查顶层，不递归）。</param>
+    /// <returns>分片组列表，按切分时间降序；目录不存在或清单损坏时返回空或跳过该项。</returns>
     public List<PartGroup> ListGroups(string directory)
     {
         List<PartGroup> groups = new();
@@ -461,12 +535,17 @@ public sealed class FileSplitService
     /// <summary>
     /// 分片名：<c>file.zip.part001</c>（3 位补零，便于字典序排序）。
     /// </summary>
+    /// <param name="sourceName">源文件名（含扩展名）。</param>
+    /// <param name="index">分片序号（从 1 开始）。</param>
+    /// <returns>分片文件名（不含目录）。</returns>
     private static string BuildPartName(string sourceName, int index) =>
         sourceName + PartSuffix + index.ToString("D3", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// 去掉路径末尾的 <c>.partN</c>。
     /// </summary>
+    /// <param name="path">含 <c>.partN</c> 的路径。</param>
+    /// <returns>去掉序号后的前缀路径；不含该后缀时原样返回。</returns>
     private static string StripPartNumber(string path)
     {
         int at = path.LastIndexOf(PartSuffix, StringComparison.OrdinalIgnoreCase);
@@ -476,6 +555,8 @@ public sealed class FileSplitService
     /// <summary>
     /// 取分片序号；解析失败返回 int.MaxValue（排到最后）。
     /// </summary>
+    /// <param name="path">分片文件路径。</param>
+    /// <returns>序号；无 <c>.part</c> 后缀或尾部不是数字时返回 <see cref="int.MaxValue"/>。</returns>
     private static int PartNumber(string path)
     {
         int at = path.LastIndexOf(PartSuffix, StringComparison.OrdinalIgnoreCase);
@@ -490,6 +571,9 @@ public sealed class FileSplitService
     /// <summary>
     /// 流式计算 SHA-256。
     /// </summary>
+    /// <param name="path">要计算的文件绝对路径。</param>
+    /// <param name="cancellation">取消令牌。</param>
+    /// <returns>小写十六进制的 SHA-256 摘要。</returns>
     private static async Task<string> ComputeSha256Async(string path, CancellationToken cancellation)
     {
         await using FileStream stream = new(
@@ -507,6 +591,8 @@ public sealed class FileSplitService
     /// <summary>
     /// 字节 → 人类可读。
     /// </summary>
+    /// <param name="bytes">字节数（非负）。</param>
+    /// <returns>形如 <c>512 B</c> / <c>1.25 GB</c> 的文本，按 1024 进制换算，B 级不带小数。</returns>
     private static string FormatSize(long bytes)
     {
         string[] units = { "B", "KB", "MB", "GB", "TB" };

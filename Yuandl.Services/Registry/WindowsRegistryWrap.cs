@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Registry/WindowsRegistryWrap.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Runtime.Versioning;
 using System.Security;
 using Microsoft.Win32;
@@ -64,91 +66,135 @@ public interface IRegistryKey : IDisposable
     /// <summary>
     /// 获取所有子键名称的数组
     /// </summary>
+    /// <returns>直接子键名称；无权访问时返回空数组。</returns>
     string[] GetSubKeyNames();
 
     /// <summary>
     /// 以只读方式打开指定的子键
     /// </summary>
+    /// <param name="name">子键相对路径。</param>
+    /// <returns>子键句柄；不存在或无权限时返回 <c>null</c>。</returns>
     IRegistryKey? OpenSubKey(string name);
 
     /// <summary>
     /// 打开指定的子键，可指定是否可写
     /// </summary>
+    /// <param name="name">子键相对路径。</param>
+    /// <param name="writable"><c>true</c> 以可写方式打开；<c>false</c> 只读。</param>
+    /// <returns>子键句柄；不存在或无权限时返回 <c>null</c>。</returns>
     IRegistryKey? OpenSubKey(string name, bool writable);
 
     /// <summary>
     /// 创建新的子键
     /// </summary>
+    /// <param name="subkey">子键相对路径，已存在则直接打开。</param>
+    /// <returns>可写的子键句柄；创建失败返回 <c>null</c>。</returns>
     IRegistryKey? CreateSubKey(string subkey);
 
     /// <summary>
     /// 创建新的子键，可指定是否可写
     /// </summary>
+    /// <param name="subkey">子键相对路径，已存在则直接打开。</param>
+    /// <param name="writable"><c>true</c> 以可写方式打开；<c>false</c> 只读。</param>
+    /// <returns>子键句柄；创建失败返回 <c>null</c>。</returns>
     IRegistryKey? CreateSubKey(string subkey, bool writable);
 
     /// <summary>
     /// 获取所有值名称的数组
     /// </summary>
+    /// <returns>值名称；无权访问时返回空数组。</returns>
     string[] GetValueNames();
 
     /// <summary>
     /// 获取指定名称的字符串值
     /// </summary>
+    /// <param name="name">值名称。</param>
+    /// <returns>字符串值；不存在或类型不符时返回空串。</returns>
     string GetStringValue(string name);
 
     /// <summary>
     /// 获取指定名称的值
     /// </summary>
+    /// <param name="name">值名称。</param>
+    /// <returns>原始值对象；不存在时返回 <c>null</c>。</returns>
     object? GetValue(string name);
 
     /// <summary>
     /// 获取指定名称的值，如果不存在则返回默认值
     /// </summary>
+    /// <param name="name">值名称。</param>
+    /// <param name="defaultValue">值不存在时的回退值。</param>
+    /// <returns>注册表中的值；不存在时返回 <paramref name="defaultValue"/>。</returns>
     object GetValue(string name, object defaultValue);
 
     /// <summary>
     /// 获取指定名称的值
     /// </summary>
+    /// <param name="name">值名称。</param>
+    /// <param name="defaultValue">值不存在或类型转换失败时的回退值。</param>
+    /// <returns>按 <typeparamref name="T"/> 转换后的值；失败时返回默认值。</returns>
     T GetValue<T>(string name, object defaultValue);
 
     /// <summary>
     /// 按路径与键名读取注册表值
     /// </summary>
+    /// <param name="registryPath">相对当前根键的子键路径。</param>
+    /// <param name="keyName">值名称。</param>
+    /// <param name="isCreate">子键不存在时是否创建（创建时 <paramref name="defaultValue"/> 不能为空）。</param>
+    /// <param name="defaultValue">读取失败时的回退值。</param>
+    /// <returns>按 <typeparamref name="T"/> 转换后的值；失败时返回默认值。</returns>
     T GetValue<T>(string registryPath, string keyName, bool isCreate = false, object? defaultValue = null);
 
     /// <summary>
     /// 设置指定名称的值，并指定值类型
     /// </summary>
+    /// <param name="name">值名称。</param>
+    /// <param name="value">要写入的值。</param>
+    /// <param name="valueKind">注册表值类型（DWord / String / Binary 等）。</param>
     void SetValue(string name, object value, RegistryValueKind valueKind);
 
     /// <summary>
     /// 设置指定名称的值
     /// </summary>
+    /// <param name="name">值名称。</param>
+    /// <param name="value">要写入的值，值类型由注册表按运行时类型推断。</param>
     void SetValue(string name, object value);
 
     /// <summary>
     /// 按路径与键名写入注册表值
     /// </summary>
+    /// <param name="keyPath">相对当前根键的子键路径，不存在时自动创建。</param>
+    /// <param name="keyName">值名称；<c>null</c> 时只创建子键、不写值。</param>
+    /// <param name="defaultValue">要写入的值，按运行时类型选择注册表值类型。</param>
+    /// <returns><c>true</c> 写入成功；无权限等异常被吞掉并返回 <c>false</c>。</returns>
     bool SetValue(string keyPath, string? keyName = null, object? defaultValue = null);
 
     /// <summary>
     /// 删除指定名称的值
     /// </summary>
+    /// <param name="name">值名称。</param>
+    /// <param name="throwOnMissingValue">值不存在时是否抛异常；<c>false</c> 静默忽略。</param>
     void DeleteValue(string name, bool throwOnMissingValue = false);
 
     /// <summary>
     /// 按路径删除注册表值或子键
     /// </summary>
+    /// <param name="keyPath">相对当前根键的子键路径。</param>
+    /// <param name="valueName">值名称；为空时递归删除整个子键（含其下所有值）。</param>
+    /// <returns><c>true</c> 删除成功；失败（无权限等）返回 <c>false</c>。</returns>
     bool DeleteValue(string keyPath, string? valueName = null);
 
     /// <summary>
     /// 删除指定的子键
     /// </summary>
+    /// <param name="subkey">子键相对路径；该键仍有子键时删除会失败并被忽略。</param>
     void DeleteSubKey(string subkey);
 
     /// <summary>
     /// 删除指定的子键树（包括所有子项和数据）
     /// </summary>
+    /// <param name="subkey">子键相对路径。</param>
+    /// <param name="throwOnMissingSubKey">子键不存在时是否抛异常。</param>
     void DeleteSubKeyTree(string subkey, bool throwOnMissingSubKey);
 }
 
@@ -187,6 +233,7 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
     /// <summary>
     /// 用给定的 <see cref="RegistryKey"/> 初始化实例。
     /// </summary>
+    /// <param name="registryKey">要包装的注册表键，不能为 <c>null</c>。</param>
     public WindowsRegistryKey(RegistryKey registryKey)
     {
         _registryKey = registryKey ?? throw new ArgumentNullException(nameof(registryKey));
@@ -484,6 +531,8 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
     /// <summary>
     /// 按目标类型转换默认值；转换失败返回类型默认值。
     /// </summary>
+    /// <param name="defaultValue">配置里给出的默认值，可为空。</param>
+    /// <returns>转换后的默认值；为空或无法转换时返回 <typeparamref name="T"/> 的默认值。</returns>
     private static T GetDefaultValue<T>(object? defaultValue)
     {
         if (defaultValue == null)
@@ -509,6 +558,10 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
         }
     }
 
+    /// <summary>
+    /// 释放底层注册表键（可被重复调用）。
+    /// </summary>
+    /// <param name="disposing"><c>true</c> 由 <see cref="Dispose()"/> 主动调用；<c>false</c> 由终结器调用。</param>
     private void Dispose(bool disposing)
     {
         if (!_disposedValue)
@@ -564,6 +617,8 @@ public static class WindowsRegistry
     /// <summary>
     /// 更改指定注册表根键的实现（测试/模拟场景）。
     /// </summary>
+    /// <param name="hive">要替换的根键类型。</param>
+    /// <param name="registryKey">新的根键实现，不能为 <c>null</c>。</param>
     public static void ChangeBaseKey(RegistryHive hive, IRegistryKey registryKey)
     {
         s_baseKeys.Remove(hive);
@@ -575,6 +630,12 @@ public static class WindowsRegistry
     /// </summary>
     internal static void ResetBaseKey() => s_baseKeys.Clear();
 
+    /// <summary>
+    /// 取根键：已被 <see cref="ChangeBaseKey"/> 替换则用替换实现，否则用默认实现。
+    /// </summary>
+    /// <param name="key">根键类型。</param>
+    /// <param name="defaultValue">未替换时使用的默认根键。</param>
+    /// <returns>该根键当前生效的实现。</returns>
     private static IRegistryKey GetValueOrDefault(RegistryHive key, IRegistryKey defaultValue)
         => s_baseKeys.TryGetValue(key, out IRegistryKey? value) ? value : defaultValue;
 }
@@ -606,15 +667,9 @@ public sealed class RegistryKeyCacheScope : IDisposable
     /// <summary>
     /// 按 (根键, 路径) 取子键；命中缓存则直接复用。
     /// </summary>
-    /// <param name="root">
-    /// 根键。
-    /// </param>
-    /// <param name="path">
-    /// 子键路径。
-    /// </param>
-    /// <returns>
-    /// 子键；打开失败（不存在/无权限）返回 <see langword="null"/>。
-    /// </returns>
+    /// <param name="root">根键。</param>
+    /// <param name="path">子键路径。</param>
+    /// <returns>子键；打开失败（不存在/无权限）返回 <see langword="null"/>。</returns>
     public IRegistryKey? Open(IRegistryKey root, string path)
     {
         if (_disposed)
@@ -682,6 +737,8 @@ public static class RegistryBaseKeyFactory
     /// <summary>
     /// 由根键枚举取根键实例。
     /// </summary>
+    /// <param name="baseKey">根键类型枚举。</param>
+    /// <returns>对应的根键实现（受 <see cref="WindowsRegistry.ChangeBaseKey"/> 替换影响）。</returns>
     public static IRegistryKey GetRegistryBaseKey(this RegistryTypeEnum baseKey)
     {
         return baseKey switch
@@ -697,6 +754,8 @@ public static class RegistryBaseKeyFactory
     /// <summary>
     /// 由根键枚举取根键路径字符串。
     /// </summary>
+    /// <param name="baseKey">根键类型枚举。</param>
+    /// <returns>注册表路径前缀，如 <c>HKEY_CURRENT_USER</c>。</returns>
     public static string GetRegistryKey(this RegistryTypeEnum baseKey)
     {
         return baseKey switch
@@ -712,6 +771,9 @@ public static class RegistryBaseKeyFactory
     /// <summary>
     /// 由完整路径取根键实例。
     /// </summary>
+    /// <param name="registryPath">以 <c>HKEY_*</c> 开头的完整注册表路径（前缀不区分大小写）。</param>
+    /// <returns>路径前缀对应的根键实现。</returns>
+    /// <exception cref="ArgumentException">路径不以任何已知根键前缀开头。</exception>
     public static IRegistryKey GetRegistryKey(this string registryPath)
     {
         if (registryPath.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase))
@@ -740,6 +802,9 @@ public static class RegistryBaseKeyFactory
     /// <summary>
     /// 由完整路径取根键枚举。
     /// </summary>
+    /// <param name="registryPath">以 <c>HKEY_*</c> 开头的完整注册表路径（前缀不区分大小写）。</param>
+    /// <returns>路径前缀对应的根键枚举值。</returns>
+    /// <exception cref="ArgumentException">路径不以任何已知根键前缀开头。</exception>
     public static RegistryTypeEnum GetRegistryTypeEnum(this string registryPath)
     {
         if (registryPath.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase))

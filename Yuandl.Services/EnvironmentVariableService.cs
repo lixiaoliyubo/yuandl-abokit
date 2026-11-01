@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/EnvironmentVariableService.cs
+// 【前端入口】经宿主桥接 NativeBridge.EnvVariable 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections;
 using System.IO;
 using Microsoft.Win32;
@@ -32,6 +34,9 @@ public sealed class EnvironmentVariableService
     /// </summary>
     public sealed class EnvEntry
     {
+        /// <summary>
+        /// 变量名（不区分大小写比较）。
+        /// </summary>
         public string Name { get; init; } = "";
         /// <summary>
         /// 原始值（未展开 <c>%VAR%</c>）
@@ -64,6 +69,9 @@ public sealed class EnvironmentVariableService
     /// </summary>
     public sealed class PathEntry
     {
+        /// <summary>
+        /// PATH 中的序号（从 1 开始，对应界面行号）。
+        /// </summary>
         public int Index { get; init; }
         /// <summary>
         /// 原始片段（可能是 %VAR% 形式）
@@ -77,6 +85,9 @@ public sealed class EnvironmentVariableService
         /// 来源层
         /// </summary>
         public string Scope { get; init; } = "";
+        /// <summary>
+        /// 展开后的目录是否存在。
+        /// </summary>
         public bool Exists { get; init; }
         /// <summary>
         /// 问题标签：empty / missing / duplicate / spaces / nonAscii / relative
@@ -93,6 +104,9 @@ public sealed class EnvironmentVariableService
     /// </summary>
     public sealed class ExecutableConflict
     {
+        /// <summary>
+        /// 可执行文件名（含扩展名，如 <c>python.exe</c>）。
+        /// </summary>
         public string Name { get; init; } = "";
         /// <summary>
         /// 命中的目录（按 PATH 顺序，第一条生效）
@@ -103,6 +117,9 @@ public sealed class EnvironmentVariableService
     /// <summary>
     /// 扫描 / 清理过程中的提示项（只给词条键 + 参数，文案由前端渲染）。
     /// </summary>
+    /// <param name="MessageKey">提示词条键（如 <c>pages.envVars.warnings.pathDuplicated</c>）。</param>
+    /// <param name="MessageParams">词条占位参数（键为占位名）；无需占位时为 <c>null</c>。</param>
+    /// <returns>可序列化给前端渲染的提示项。</returns>
     public sealed record EnvNote(string MessageKey, Dictionary<string, string>? MessageParams = null);
 
     /// <summary>
@@ -110,30 +127,81 @@ public sealed class EnvironmentVariableService
     /// </summary>
     public sealed class EnvOutcome
     {
+        /// <summary>
+        /// 三层合并后的变量清单（按名字排序）。
+        /// </summary>
         public List<EnvEntry> Variables { get; init; } = [];
+
+        /// <summary>
+        /// 进程 PATH 拆出的原始片段（未去空白、未展开）。
+        /// </summary>
         public List<string> PathEntries { get; init; } = [];
+
+        /// <summary>
+        /// PATH 逐条体检结果，与 <see cref="PathEntries"/> 一一对应。
+        /// </summary>
         public List<PathEntry> PathDetails { get; init; } = [];
+
+        /// <summary>
+        /// 同名可执行文件落在多个 PATH 目录的冲突，按目录数降序，最多 200 条。
+        /// </summary>
         public List<ExecutableConflict> Conflicts { get; init; } = [];
+
+        /// <summary>
+        /// 进程层变量个数。
+        /// </summary>
         public int ProcessCount { get; init; }
+
+        /// <summary>
+        /// 用户层变量个数。
+        /// </summary>
         public int UserCount { get; init; }
+
+        /// <summary>
+        /// 系统层变量个数。
+        /// </summary>
         public int MachineCount { get; init; }
+
         /// <summary>
         /// 仅在多层出现且值不同的变量名
         /// </summary>
         public List<string> Shadowed { get; init; } = [];
+
+        /// <summary>
+        /// 扫描过程中产生的提示项（缺层、读失败、PATH 重复等）。
+        /// </summary>
         public List<EnvNote> Warnings { get; init; } = [];
+
+        /// <summary>
+        /// 整次扫描耗时（毫秒）。
+        /// </summary>
         public long ElapsedMs { get; init; }
     }
 
     // 注册表里环境变量的位置（不要用 Environment.SpecialFolder，它给的是目录）
+    /// <summary>
+    /// 用户层环境变量所在的 <c>HKCU</c> 子键。
+    /// </summary>
     private const string UserEnvKey = @"Environment";
+
+    /// <summary>
+    /// 系统层环境变量所在的 <c>HKLM</c> 子键。
+    /// </summary>
     private const string MachineEnvKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
 
+    /// <summary>
+    /// 在线程池上执行完整采集（注册表 + 目录枚举，避免阻塞 UI 线程）。
+    /// </summary>
+    /// <returns>三层变量、PATH 体检与冲突清单。</returns>
     public Task<EnvOutcome> CollectAsync()
     {
         return Task.Run(Collect);
     }
 
+    /// <summary>
+    /// 同步采集三层环境变量并做 PATH 体检。
+    /// </summary>
+    /// <returns>合并后的采集结果；单层读失败只记 warning，不中断整体。</returns>
     private static EnvOutcome Collect()
     {
         long startedAt = Environment.TickCount64;
@@ -376,6 +444,11 @@ public sealed class EnvironmentVariableService
     /// <c>OpenSubKey</c> 的 <c>RegistryOptions</c> 只有 <c>None</c> / <c>Volatile</c>。
     /// 同时从 <c>RegistryValueKind</c> 判断该值是普通字符串还是可展开字符串。
     /// </remarks>
+    /// <param name="root">注册表根键（<c>HKCU</c> 或 <c>HKLM</c>）。</param>
+    /// <param name="subKey">相对根键的子键路径。</param>
+    /// <param name="warnings">收集缺键 / 读失败提示，调用方负责展示。</param>
+    /// <param name="isUser"><c>true</c> 表示用户层，仅影响提示词条键的选择。</param>
+    /// <returns>变量名 → (原始值, <c>String</c> 或 <c>ExpandString</c>) 的字典，不区分大小写。</returns>
     private static Dictionary<string, (string Value, string Kind)> ReadRegistryScope(
         RegistryKey root,
         string subKey,
@@ -432,6 +505,8 @@ public sealed class EnvironmentVariableService
     /// <summary>
     /// 展开 <c>%VAR%</c>；展开失败时返回原值。
     /// </summary>
+    /// <param name="value">可能含 <c>%VAR%</c> 的原始字符串。</param>
+    /// <returns>展开后的字符串；不含 <c>%</c> 或展开抛异常时原样返回。</returns>
     private static string SafeExpand(string value)
     {
         if (string.IsNullOrEmpty(value) || !value.Contains('%'))
@@ -459,8 +534,19 @@ public sealed class EnvironmentVariableService
     /// </summary>
     public sealed class WriteResult
     {
+        /// <summary>
+        /// 写入的层：<c>user</c> 或 <c>machine</c>。
+        /// </summary>
         public string Scope { get; init; } = "";
+
+        /// <summary>
+        /// 变量名。
+        /// </summary>
         public string Name { get; init; } = "";
+
+        /// <summary>
+        /// 实际动作：<c>set</c> / <c>delete</c> / <c>clean</c>。
+        /// </summary>
         public string Action { get; init; } = "";
         /// <summary>
         /// 清理动作的附加说明（删除了哪些条目）。
@@ -468,6 +554,11 @@ public sealed class EnvironmentVariableService
         public List<EnvNote> Notes { get; init; } = [];
     }
 
+    /// <summary>
+    /// 把层名映射成 <see cref="EnvironmentVariableTarget"/>；进程层只读，直接抛错。
+    /// </summary>
+    /// <param name="scope">层名：<c>user</c> 或 <c>machine</c>（不区分大小写）。</param>
+    /// <returns>对应的写入目标。</returns>
     private static EnvironmentVariableTarget TargetOf(string scope)
     {
         if (scope.Equals("machine", StringComparison.OrdinalIgnoreCase))
@@ -484,6 +575,10 @@ public sealed class EnvironmentVariableService
     /// <summary>
     /// 写入一个用户/系统层变量（value 为空串 = 删除）。
     /// </summary>
+    /// <param name="scope">层名：<c>user</c> 或 <c>machine</c>。</param>
+    /// <param name="name">变量名（不能为空白）。</param>
+    /// <param name="value">新值；空串表示删除该变量。</param>
+    /// <returns>写入结果（含实际动作 <c>set</c> / <c>delete</c>）。</returns>
     public Task<WriteResult> SetValueAsync(string scope, string name, string value)
     {
         return Task.Run(() =>
@@ -517,6 +612,9 @@ public sealed class EnvironmentVariableService
     /// <summary>
     /// 删除一个用户/系统层变量。
     /// </summary>
+    /// <param name="scope">层名：<c>user</c> 或 <c>machine</c>。</param>
+    /// <param name="name">要删除的变量名。</param>
+    /// <returns>删除结果（动作固定为 <c>delete</c>）；变量本不存在也算成功。</returns>
     public Task<WriteResult> DeleteValueAsync(string scope, string name)
     {
         return SetValueAsync(scope, name, "");
@@ -525,6 +623,7 @@ public sealed class EnvironmentVariableService
     /// <summary>
     /// 读取用户层 PATH 的原始值（未展开 %VAR%，直接来自注册表），不存在返回空串。
     /// </summary>
+    /// <returns>注册表中的原始 PATH 文本；无该值时为空串。</returns>
     public Task<string> GetUserRawPathAsync()
     {
         return Task.Run(() =>
@@ -536,6 +635,8 @@ public sealed class EnvironmentVariableService
     /// 比 <see cref="SetValueAsync"/> 更适合 PATH：.NET 的 SetEnvironmentVariable
     /// 对含 % 的值写回 REG_SZ 还是 EXPAND_SZ 依赖运行时版本，这里显式保证类型不变。
     /// </summary>
+    /// <param name="raw">完整的 PATH 文本（分号分隔，可含未展开的 <c>%VAR%</c>）。</param>
+    /// <returns>写入结果（层固定 <c>user</c>、名固定 <c>Path</c>）。</returns>
     public Task<WriteResult> SetUserPathRawAsync(string raw)
     {
         return Task.Run(() =>
@@ -561,6 +662,7 @@ public sealed class EnvironmentVariableService
     /// 只动用户层（系统层动错影响整机，留给系统设置面板）；含空格、非 ASCII 等
     /// 「提示级」问题不删 —— 它们不一定真的坏。
     /// </summary>
+    /// <returns>清理结果：<c>Notes</c> 列出删掉的条目，无变化时不写注册表。</returns>
     public Task<WriteResult> CleanUserPathAsync()
     {
         return Task.Run(() =>

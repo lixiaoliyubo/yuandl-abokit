@@ -1,6 +1,5 @@
 /**
  * HTTP 原始报文解析
- * ----------------------------------------------------------------------------
  * 粘贴浏览器 DevTools 里「Copy as cURL」的响应、或 `curl -v` 的输出、
  * 或直接从抓包工具复制的原始报文，解析成结构化表格。
  *
@@ -11,10 +10,14 @@
  *   4. **首行是请求行还是状态行**：以 `HTTP/` 开头是响应，否则是 `METHOD path HTTP/x`。
  */
 
+/** 报文类型：请求行开头 / 状态行开头 / 都识别不出 */
 export type MessageKind = 'request' | 'response' | 'unknown'
 
+/** 一个 HTTP 头部（已拼接折行，值为去掉首尾空白后的结果） */
 export interface HttpHeader {
+  /** 头部名，保留原始大小写 */
   name: string
+  /** 头部值 */
   value: string
 }
 
@@ -24,22 +27,29 @@ export interface HttpHeader {
  *    由页面用 `t('pages.httpMessage.notes.' + note.key, note.params)` 取值。
  */
 export interface HttpNote {
+  /** 词条 key（`pages.httpMessage.notes.*`） */
   key: string
+  /** 插值参数，如折行条数 `count`、无法解析的头部原文 `line` */
   params?: Record<string, string | number>
 }
 
+/** 解析结果 */
 export interface ParsedHttp {
+  /** 报文类型，决定下方哪些字段有值 */
   kind: MessageKind
   /** 请求行/状态行的原始文本 */
   startLine: string
   /** 请求 */
   method?: string
+  /** 请求路径（含查询串）；仅请求报文有 */
   path?: string
   /** 响应 */
   statusCode?: number
+  /** 状态行里的原因短语（如 `OK`）；仅响应报文有 */
   statusText?: string
   /** 响应或请求所用的 HTTP 版本 */
   version?: string
+  /** 头部列表，按报文出现顺序，重复头部各自保留 */
   headers: HttpHeader[]
   /** 原始 body（已解 chunked） */
   body: string

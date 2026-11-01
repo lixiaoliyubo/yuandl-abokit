@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/Models/DatabaseSync/SyncProgress.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 using Yuandl.Entity.Enums.DatabaseSync;
 
 namespace Yuandl.Entity.Models.DatabaseSync;

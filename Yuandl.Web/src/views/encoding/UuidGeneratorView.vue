@@ -1,3 +1,9 @@
+<!--
+  工具：UUID 生成器（菜单：编码与加密）
+  路由：/utility/uuid
+  前后端链路：@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -11,7 +17,6 @@ const { t } = useI18n()
 
 /**
  * 随机数据生成（两 Tab）
- * ----------------------------------------------------------------------------
  * Tab 1 UUID：v1 / v4 / v7、大写、连字符、批量生成。
  * Tab 2 假数据：批量生成测试用假数据（JSON / CSV / SQL 输出），见 FakeDataPanel。
  */

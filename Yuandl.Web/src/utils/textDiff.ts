@@ -1,6 +1,5 @@
 /**
  * 文本差异对比（行级 LCS + 行内字符级差异）
- * ----------------------------------------------------------------------------
  * 为什么自己写而不引 diff 库：
  *   · 需求只有「按行比较 + 行内高亮」两件事，`diff` 库（9.x）带出来的 API 面远大于此；
  *   · 行内差异要在**字符级**给区间，第三方库返回的是 `changed` 片段，还要二次拼装；
@@ -18,7 +17,9 @@
  */
 /** 单行内的差异区间（字符下标，左闭右开） */
 export interface DiffRange {
+  /** 区间起点（含） */
   from: number
+  /** 区间终点（不含） */
   to: number
 }
 
@@ -26,6 +27,7 @@ export interface DiffRange {
 export interface DiffLine {
   /** 行号（原文件 / 新文件）；缺失表示该侧没有这一行 */
   leftNo: number | null
+  /** 新文件行号；`delete` 行没有对应行，为 null */
   rightNo: number | null
   /** 行的类型 */
   kind: 'equal' | 'delete' | 'insert' | 'modify'
@@ -41,12 +43,17 @@ export interface DiffLine {
 
 /** 差异统计 */
 export interface DiffStats {
+  /** 未变化的行数 */
   equal: number
+  /** 仅左侧存在的行数 */
   delete: number
+  /** 仅右侧存在的行数 */
   insert: number
+  /** 两侧配对后判定为修改的行数 */
   modify: number
   /** 左文件行数 / 右文件行数 */
   leftLines: number
+  /** 右文本行数（用于规模判断与统计展示） */
   rightLines: number
   /** 是否完全相同 */
   identical: boolean
@@ -54,8 +61,11 @@ export interface DiffStats {
   degraded: boolean
 }
 
+/** 比对输出：逐行结果 + 统计 */
 export interface DiffResult {
+  /** 统一视图的逐行结果，顺序即展示顺序 */
   lines: DiffLine[]
+  /** 汇总统计（含降级标记） */
   stats: DiffStats
 }
 

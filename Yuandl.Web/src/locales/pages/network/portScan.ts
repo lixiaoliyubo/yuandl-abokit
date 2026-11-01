@@ -7,7 +7,7 @@
 import type { PageMessages } from "../../catalog-types/types";
 
 const zh = {
-  // ---- 扫描配置 ----
+  // 扫描配置
   configTitle: "扫描配置",
   portCount: "{count} 个端口",
   estimatedTime: "预估 ≤ {seconds} s",
@@ -19,7 +19,7 @@ const zh = {
   presets: "预设",
   readBanner: "读取服务 banner",
 
-  // ---- 预设范围 ----
+  // 预设范围
   presetCommon: "常用端口",
   presetCommonHint: "系统保留端口，1–1024",
   presetWeb: "Web 服务",
@@ -33,14 +33,14 @@ const zh = {
   presetAll: "全端口",
   presetAllHint: "耗时较长，建议并发 512 + 超时 300ms",
 
-  // ---- 操作 ----
+  // 操作
   startScan: "开始扫描",
   scanning: "扫描中…",
   stop: "停止",
   clearResult: "清空结果",
   browserHint: "需要宿主支持（原生 socket），浏览器环境无法探测非 HTTP 端口",
 
-  // ---- 进度 ----
+  // 进度
   progressRunning: "正在扫描…",
   progressStopped: "已停止",
   progressDone: "扫描完成",
@@ -50,7 +50,7 @@ const zh = {
   progressFoundSuffix: " 个开放",
   progressElapsed: "· 耗时 {seconds}s",
 
-  // ---- 结果 ----
+  // 结果
   resultTitle: "扫描结果",
   openCount: "{count} 开放",
   closedCount: "{count} 关闭/超时",
@@ -129,7 +129,7 @@ const zh = {
   configCollapse: "收起配置",
   portLabel: "端口 {port}",
 
-  // ---- 说明 ----
+  // 说明
   tipsTitle: "说明",
   tipTcpConnect:
     "采用 TCP Connect 探测：连得上即视为开放，无需管理员权限，也不会被误判为 SYN 扫描。",
@@ -139,7 +139,7 @@ const zh = {
     "扫描公网主机前请确认你有授权；对内网设备批量扫描注意不要触发安全设备告警。",
   tipFullScan: "全端口扫描（65535 个）建议并发 512、超时 300ms，约需 40 秒。",
 
-  // ---- 提示消息 ----
+  // 提示消息
   contentLabel: "内容",
   copied: "{label}已复制",
   copyFailed: "复制失败：{msg}",

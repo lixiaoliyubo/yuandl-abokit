@@ -1,8 +1,13 @@
+<!--
+  工具：快捷键速查（菜单：系统管理）
+  路由：/utility/shortcuts
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
  * 快捷键速查 —— 纯前端静态数据
- * ----------------------------------------------------------------------------
  * 覆盖：Windows 系统 / 通用编辑 / VS Code / Visual Studio（含 2026）/ WPF DataGrid /
  * 浏览器 / 终端 / Office。可搜索、可切换分组 Tab，单击行复制「按键 — 功能」。
  */
@@ -22,6 +27,7 @@ interface Group {
   id: string
   /** i18n 词条 key（`pages.shortcut.group.<id>`） */
   nameKey: string
+  /** 该分组下的快捷键条目 */
   items: Combo[]
 }
 
@@ -273,6 +279,7 @@ const keyword = ref('')
 const searchAll = computed(() => keyword.value.trim().length > 0)
 
 interface Hit extends Combo {
+  /** 所属分组 id（搜索结果里用于显示分组名） */
   group: string
   /** 按键串渲染后的文本（占位符已替换） */
   keysText: string

@@ -1,3 +1,10 @@
+<!--
+  工具：网络唤醒（菜单：网络与调试）
+  路由：/debugging/wake-on-lan
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native
+-->
+
 <script setup lang="ts">
 
 /**
@@ -12,9 +19,13 @@ const { t } = useI18n()
 defineOptions({ name: "debugging-wake-on-lan" });
 
 interface WolMachine {
+  /** 本地列表内的自增序号，仅用于渲染 key 与删除定位（不发给宿主） */
   id: number
+  /** 用户起的机器名，列表里显示 */
   name: string
+  /** MAC 地址，支持 `AA:BB:CC:DD:EE:FF` / `AA-BB-…` 两种写法，发出前统一去分隔符 */
   mac: string
+  /** 目标 UDP 端口字符串（默认 9，即 discard 端口；部分设备用 7） */
   port: string
 }
 

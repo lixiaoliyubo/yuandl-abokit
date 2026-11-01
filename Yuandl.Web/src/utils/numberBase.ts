@@ -1,6 +1,5 @@
 /**
  * 数字进制转换（纯算法）
- * ----------------------------------------------------------------------------
  * 行为对齐要点：
  *   1. 用 `BigInt` 并**显式模拟 64 位无符号回绕**（`BigInt.asUintN(64, x)`），
  *      负数的非十进制表示（补码）才是 64 位语义。
@@ -43,9 +42,7 @@ export interface NumberBaseFormat {
   readonly dictionary: NumberBaseDictionary
 }
 
-/* -------------------------------------------------------------------------- */
 /* 字典                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const BASE16_DICT: NumberBaseDictionary = { chars: '0123456789ABCDEF', allowsFormatting: true }
 const BASE32_DICT: NumberBaseDictionary = {
@@ -72,9 +69,7 @@ const BASE64URL_DICT: NumberBaseDictionary = {
 const CULTURE_GROUP_SIZE = 3
 const CULTURE_GROUP_SEPARATOR = ','
 
-/* -------------------------------------------------------------------------- */
 /* 格式定义                                                                    */
-/* -------------------------------------------------------------------------- */
 
 export const BINARY: NumberBaseFormat = {
   id: 'binary',
@@ -190,9 +185,7 @@ export const ADVANCED_FORMATS: readonly NumberBaseFormat[] = [
   CUSTOM_FORMAT,
 ]
 
-/* -------------------------------------------------------------------------- */
 /* 常量                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const MAX_LONG = 9223372036854775807n
 /** 十进制负数下限取 |long.MinValue|，正数侧放宽一位 */
@@ -204,9 +197,7 @@ function overflowError(): Error {
   return new Error(translate('pages.numberBase.errors.overflow', { max: MAX_LONG.toString() }))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 去格式化                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 移除空白与区域分组分隔符。
@@ -226,9 +217,7 @@ export function removeFormatting(value: string | null | undefined): string {
   return result
 }
 
-/* -------------------------------------------------------------------------- */
 /* 字符 → 数值                                                                 */
-/* -------------------------------------------------------------------------- */
 
 function digitValue(ch: string, format: NumberBaseFormat): number {
   const dict = format.dictionary.chars
@@ -247,9 +236,7 @@ function digitValue(ch: string, format: NumberBaseFormat): number {
   return -1
 }
 
-/* -------------------------------------------------------------------------- */
 /* 字符串 → 数值                                                               */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 把任意进制的字符串解析为数值。
@@ -324,9 +311,7 @@ function parseDigits(
   return result
 }
 
-/* -------------------------------------------------------------------------- */
 /* 数值 → 字符串                                                               */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 把数值按指定格式输出。
@@ -424,9 +409,7 @@ export function formatNumberString(value: string, format: NumberBaseFormat): str
   return formatNumber(chars, format, true, chars.length)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 自定义字典                                                                  */
-/* -------------------------------------------------------------------------- */
 
 /** `char.IsLower` 语义：只有小写字母为 true，非字母字符一律 false */
 function isAllLowerCaseLetters(chars: string): boolean {
@@ -474,9 +457,7 @@ export function buildCustomFormat(source: NumberBaseFormat, dictionary: string):
     dictionary: { chars: dictionary, allowsFormatting: isAllLowerCaseLetters(dictionary) },
   }
 }
-/* -------------------------------------------------------------------------- */
 /* 预设                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 自定义字典的默认值（选中「Custom format」时预填，省得用户从空串开始） */
 export const DEFAULT_CUSTOM_DICTIONARY = '0123456789ABCDEF'

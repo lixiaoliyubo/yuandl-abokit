@@ -1,6 +1,5 @@
 /**
  * JWT 校验 / 生成
- * ----------------------------------------------------------------------------
  * 零依赖实现：验签与签发都是 **HMAC-SHA256/384/512**，浏览器原生
  * `crypto.subtle` 完全覆盖，结果与 .NET 的 `HMACSHA256` **逐字节相同**。
  *
@@ -30,11 +29,11 @@
 
 import { translate } from '@/locales'
 
-/* -------------------------------------------------------------------------- */
 /* 算法清单（含实测所需密钥长度）                                              */
-/* -------------------------------------------------------------------------- */
 
+/** JWA 算法清单项（含实测所需密钥长度，与 IdentityModel 对齐） */
 export interface JwtAlgorithm {
+  /** 算法名，即 JWT 头部里的 `alg` 值（如 `HS256`） */
   readonly id: string
   /** 算法要求的密钥最小长度 */
   readonly requiredKeyLength: number
@@ -78,9 +77,7 @@ const HMAC_HASH: Record<string, 'SHA-256' | 'SHA-384' | 'SHA-512'> = {
   HS512: 'SHA-512',
 }
 
-/* -------------------------------------------------------------------------- */
 /* base64url                                                                   */
-/* -------------------------------------------------------------------------- */
 
 const textEncoder = new TextEncoder()
 const textDecoder = new TextDecoder('utf-8')
@@ -121,9 +118,7 @@ function asciiBytes(value: string): Uint8Array {
   return bytes
 }
 
-/* -------------------------------------------------------------------------- */
 /* Newtonsoft 风格的 JSON 输出                                                 */
-/* -------------------------------------------------------------------------- */
 
 const NEWLINE = '\r\n'
 
@@ -184,23 +179,30 @@ export function formatNewtonsoftJson(value: unknown, depth = 0): string {
   return String(value)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 解析                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export interface JwtParseResult {
+  /** 三段结构是否解析成功（不代表签名有效） */
   readonly ok: boolean
   /** 头部（Newtonsoft 风格缩进 JSON）；解析失败时为空串 */
   readonly header: string
+  /** 负载（Newtonsoft 风格缩进 JSON）；解析失败时为空串 */
   readonly payload: string
+  /** 头部 `typ`，缺省或非字符串时为空串 */
   readonly typ: string
+  /** 头部 `alg`，缺省或非字符串时为空串 */
   readonly alg: string
+  /** 头部原始 Base64URL 段（验签的签名输入要用原文） */
   readonly rawHeader: string
+  /** 负载原始 Base64URL 段 */
   readonly rawPayload: string
+  /** 签名原始 Base64URL 段；无签名时为空串 */
   readonly rawSignature: string
   /** 解析出的原始对象，供验签用 */
   readonly headerObject: Record<string, unknown> | null
+  /** 解析出的负载对象，供声明检查用 */
   readonly payloadObject: Record<string, unknown> | null
+  /** 失败原因（已翻译文案）；成功时为空串 */
   readonly error: string
 }
 
@@ -263,11 +265,11 @@ export function parseJwt(token: string): JwtParseResult {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 验签                                                                        */
-/* -------------------------------------------------------------------------- */
 
+/** HMAC 验签结果 */
 export interface JwtVerifyResult {
+  /** 签名与有效期是否都通过 */
   readonly valid: boolean
   /** 无效原因（详细说明） */
   readonly reason: string
@@ -352,13 +354,15 @@ export async function verifyJwt(token: string, secretKey: string): Promise<JwtVe
   return { valid: true, reason: '' }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生成                                                                        */
-/* -------------------------------------------------------------------------- */
 
+/** HMAC 签发结果 */
 export interface JwtCreateResult {
+  /** 是否签发成功 */
   readonly ok: boolean
+  /** 完整令牌（`header.payload.signature`）；失败时为空串 */
   readonly token: string
+  /** 失败原因（已翻译文案）；成功时为空串 */
   readonly error: string
 }
 
@@ -467,9 +471,7 @@ export async function createJwt(
   return { ok: true, token: `${signingInput}.${bytesToBase64Url(new Uint8Array(signature))}`, error: '' }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 非对称验签（RS / PS / ES）                                                   */
-/* -------------------------------------------------------------------------- */
 /*
  * 上面的 `verifyJwt` 只处理 HMAC —— 它精确复刻了 IdentityModel 的行为（含密钥长度下限），
  * 用来对照"服务端到底会不会认这个 token"。
@@ -582,7 +584,9 @@ function rsaJwkToDer(n: string, e: string): Uint8Array {
 
 /** 非对称验签结果 */
 export interface AsymmetricVerifyResult {
+  /** 公钥验签是否通过（不含有效期判断） */
   valid: boolean
+  /** 失败原因（已翻译文案）；通过时为空串 */
   reason: string
   /** 实际使用的算法 */
   algorithm: string
@@ -696,9 +700,7 @@ export async function verifyJwtAsymmetric(
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 声明（claims）检查                                                           */
-/* -------------------------------------------------------------------------- */
 
 /** 单条声明检查结果 */
 export interface ClaimCheck {
@@ -873,9 +875,7 @@ export async function generateRsaKeyPair(alg: AsymmetricAlgorithm = 'RS256'): Pr
   return { publicPem: wrap('PUBLIC KEY', spki), privatePem: wrap('PRIVATE KEY', pkcs8) }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 签发器专用：任意 header 的组装与 HS 签名（#40）                              */
-/* -------------------------------------------------------------------------- */
 /*
  * `createJwt` 是"验签页里的顺手签发"：header 固定、`nbf/exp/iat` 一律覆盖。
  * 签发器要的是反面 —— header 可改（`kid`、自定义类型）、`exp` 由用户决定加不加，
@@ -892,10 +892,13 @@ export function encodeJwtSegment(value: unknown): string {
 }
 
 /** HMAC 签发结果 */
+/** HMAC 签发结果 */
 export interface JwtHmacSignResult {
+  /** 是否签名成功（密钥长度不足时直接失败） */
   readonly ok: boolean
   /** Base64URL 签名（JWS 第三段） */
   readonly signature: string
+  /** 失败原因（已翻译文案）；成功时为空串 */
   readonly error: string
 }
 

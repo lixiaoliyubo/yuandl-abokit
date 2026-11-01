@@ -3,7 +3,6 @@ import { parseJson, type JsonNode } from '../jsonParser.ts'
 
 /**
  * 响应呈现相关的纯函数
- * ----------------------------------------------------------------------------
  * 全部放前端：只是"把宿主回推的字节流渲染成人能看的东西"，不碰系统边界。
  */
 
@@ -146,9 +145,11 @@ export function detectLanguage(contentType: string | null | undefined, body: str
 
 /** 美化尝试结果 */
 export interface PrettyResult {
+  /** 供展示的正文：美化成功是新格式，失败则原样返回输入 */
   text: string
   /** 是否真的美化成功；失败时 `text` 是原文，`error` 给出原因 */
   applied: boolean
+  /** 失败原因（解析异常信息），成功时为 undefined */
   error?: string
 }
 

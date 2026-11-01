@@ -1,3 +1,9 @@
+<!--
+  工具：TOML / INI 互转（菜单：数据格式）
+  路由：/dataformat/toml
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * TOML / INI 格式化与互转 —— 纯前端：smol-toml + ini（按需动态 import，不进首屏 chunk）。

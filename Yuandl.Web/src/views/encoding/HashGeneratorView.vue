@@ -1,3 +1,9 @@
+<!--
+  工具：哈希生成器（菜单：编码与加密）
+  路由：/utility/hash
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -18,7 +24,6 @@ defineOptions({ name: "utility-hash" });
 
 /**
  * 哈希生成器（两 Tab）
- * ----------------------------------------------------------------------------
  * Tab 1 哈希计算：输入即计算 + 对比表 + 校验（原有能力）。
  * Tab 2 TOTP 动态码：RFC 6238 动态验证码，见 TotpPanel。
  */
@@ -166,9 +171,7 @@ async function copy(text: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 对比表模式：全套哈希 + CRC32 + 文件字节哈希 + 校验                          */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 模式二「对比表」的定位：
@@ -524,7 +527,7 @@ function formatSize(bytes: number): string {
   font-size: var(--ydl-font-xs);
 }
 
-/* -------- 对比表模式 -------- */
+/* 对比表模式 */
 
 .compare-card {
   flex-shrink: 0;

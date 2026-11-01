@@ -1,3 +1,10 @@
+<!--
+  工具：重复文件扫描（菜单：文件工具）
+  路由：/management/duplicate-files
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file、@/api/messages、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -14,7 +21,6 @@ defineOptions({ name: "management-duplicate-files" });
 
 /**
  * 重复文件扫描
- * ----------------------------------------------------------------------------
  * 宿主侧三层过滤（见 `Services/FileSystem/DuplicateFileService.cs`）：
  *   按大小分组 → 首尾 64KB 哈希 → 全文件 SHA-256。
  * 前端只负责"看清楚 + 选择删哪些"。
@@ -60,11 +66,17 @@ const stopping = ref(false);
  * 这里就能显示"正在扫描 C:\xxx\yyy · 已扫 12,345 个文件 · 发现 8 组重复"。
  */
 interface ScanProgress {
+  /** 当前阶段：walk=遍历收集 / block=按块哈希 / full=全文比对，其余为宿主新增阶段 */
   phase: "walk" | "block" | "full" | string;
+  /** 正在扫描的目录绝对路径 */
   currentDir: string;
+  /** 已扫描的文件个数 */
   scannedFiles: number;
+  /** 已确认参与重复组的文件个数（不是组数） */
   duplicateFiles: number;
+  /** 整体进度百分比 0–100 */
   percent: number;
+  /** 本次扫描已耗时，单位毫秒 */
   elapsedMs: number;
 }
 const progress = ref<ScanProgress | null>(null);

@@ -1,6 +1,5 @@
 /**
  * 字符串工具 —— 大小写/命名转换、排序、文本统计
- * ----------------------------------------------------------------------------
  * 纯逻辑，零依赖。行为由 `tools/oracle-string-utils`（转录式预言机）
  * 产出基准、`tools/test-string-utils.mjs` 比对。
  *
@@ -50,19 +49,25 @@ export type TransformOp =
   | 'randomize'
 
 export interface TextStatistics {
+  /** 字符数，按 UTF-16 code unit 计（emoji 记 2，与 C# `string.Length` 一致） */
   characters: number
+  /** 单词数（按 `WORD_RE` 切分，CJK 逐字算词） */
   words: number
+  /** 行数（按 `\r` 计数，空文本算 1 行） */
   lines: number
+  /** 句子数（以 `.` `?` `!` 或换行结尾切分，纯标点/空段不计） */
   sentences: number
+  /** 段落数（按空行分隔，空文本算 1 段） */
   paragraphs: number
+  /** UTF-8 字节数（用于估算传输体积） */
   bytes: number
+  /** 词频明细：每行「词: 次数」，按次数降序（展示用） */
   wordDistribution: string
+  /** 字符频次明细：每行「字符: 次数」，按次数降序、同次数按字符升序；空格显示为 `⎵`（展示用） */
   characterDistribution: string
 }
 
-/* -------------------------------------------------------------------------- */
 /* 基础 helper                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /** 单个 UTF-16 code unit 是否为 C# `char.IsLetterOrDigit`（Unicode 字母或十进制数字） */
 function isLetterOrDigit(ch: string): boolean {
@@ -113,9 +118,7 @@ function lfPosToCrlf(lfText: string, lfPos: number): number {
   return lfText.slice(0, lfPos).replace(/\n/g, '\r\n').length
 }
 
-/* -------------------------------------------------------------------------- */
 /* 转换                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function sentenceCase(text: string): string {
   const chars = text.split('')
@@ -264,9 +267,7 @@ function inverseCase(text: string): string {
   return chars.join('')
 }
 
-/* -------------------------------------------------------------------------- */
 /* 排序                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function splitLines(text: string): string[] {
   return text.split('\r')
@@ -329,9 +330,7 @@ function randomize(text: string): string {
   return joinLines(lines)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 统计                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function isSpanEmptyOrNotLetterAndDigit(text: string, start: number, end: number): boolean {
   for (let i = start; i < end; i += 1) {
@@ -442,9 +441,7 @@ function computeSelection(crlfText: string, selectionStart: number): { line: num
   return { line, column }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 公开 API（接受 LF 文本，内部转 CRLF；返回 CRLF 结果）                         */
-/* -------------------------------------------------------------------------- */
 
 export function applyTransform(lfText: string, op: TransformOp): string {
   const text = toCrlf(lfText)

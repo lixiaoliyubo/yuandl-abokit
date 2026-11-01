@@ -1,3 +1,9 @@
+<!--
+  工具：正则可视化（菜单：字符串与文本）
+  路由：/string/regex-viz
+  前后端链路：@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -9,7 +15,6 @@ defineOptions({ name: "string-regex-viz" });
 
 /**
  * 正则表达式可视化（railroad 语法图）
- * ----------------------------------------------------------------------------
  * 粘贴正则 → 铁路图（输入即渲染）；看不懂别人的正则时一眼看清结构。
  * 解析与布局在 `utils/railroad.ts`（自写解析器，零依赖）。
  * 颜色语义：蓝=连接线，绿=转义类/字符类，橙=锚点，红=否定字符类，虚线=非捕获。

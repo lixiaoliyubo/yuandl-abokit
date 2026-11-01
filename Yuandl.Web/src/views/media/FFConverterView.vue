@@ -1,5 +1,11 @@
-<script setup lang="ts">
+<!--
+  工具：音视频格式转换（菜单：多媒体）
+  路由：/converters/ffmpeg
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.ffConverter、hostApi.native、@/api/messages、@/api/bridge
+-->
 
+<script setup lang="ts">
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import {
@@ -17,7 +23,6 @@ defineOptions({ name: "converters-ffmpeg" });
 
 /**
  * 音视频格式转换
- * ----------------------------------------------------------------------------
  *
  * 🔴 **链路分工**：转码（起 ffmpeg.exe 子进程 / 解析进度流 / 写本地文件 / 进程级并行）
  * **全部在宿主**（Services/FFConverter）；本页只负责 —— 选文件夹、选格式、建表格、
@@ -114,9 +119,7 @@ function describeError(cause: unknown): string {
   return formatHostError(cause);
 }
 
-// ----------------------------------------------------------------------------
 // 格式化辅助（0.## B/KB/MB/GB）
-// ----------------------------------------------------------------------------
 
 function formatSize(bytes: number): string {
   if (!bytes || bytes < 0) return "0 B";
@@ -169,9 +172,7 @@ function statusIcon(status: FFmpegJobStatus): string {
   }
 }
 
-// ----------------------------------------------------------------------------
 // 选择文件夹（宿主 file 域，返回绝对路径，不复制文件）
-// ----------------------------------------------------------------------------
 
 async function onPickInputFolder(): Promise<void> {
   try {
@@ -205,9 +206,7 @@ async function onPickOutputFolder(): Promise<void> {
   }
 }
 
-// ----------------------------------------------------------------------------
 // 日志
-// ----------------------------------------------------------------------------
 
 function pushLog(line: string): void {
   const stamp = new Date().toLocaleTimeString(locale.value, { hour12: false });
@@ -225,9 +224,7 @@ async function scrollLogToBottom(): Promise<void> {
   if (box) box.scrollTop = box.scrollHeight;
 }
 
-// ----------------------------------------------------------------------------
 // 开始 / 停止转换
-// ----------------------------------------------------------------------------
 
 async function onStartOrStop(): Promise<void> {
   if (running.value) {
@@ -321,9 +318,7 @@ function onOpenOutputFolder(): void {
   });
 }
 
-// ----------------------------------------------------------------------------
 // 消息回推
-// ----------------------------------------------------------------------------
 
 function onProgress(payload: FFConverterProgressPayload): void {
   const job = jobs.get(payload.taskId);
@@ -387,9 +382,7 @@ function onLog(payload: FFConverterLogPayload): void {
   pushLog(payload.detail ?? "");
 }
 
-// ----------------------------------------------------------------------------
 // 生命周期
-// ----------------------------------------------------------------------------
 
 const disposers: Array<() => void> = [];
 

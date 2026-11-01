@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Gif/PaletteQuantizer.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Collections;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -24,9 +26,7 @@ public class PaletteQuantizer : Quantizer
     /// <summary>
     ///     Construct the palette quantizer
     /// </summary>
-    /// <param name="palette">
-    /// The color palette to quantize to
-    /// </param>
+    /// <param name="palette">The color palette to quantize to</param>
     /// <remarks>
     ///     Palette quantization only requires a single quantization step
     /// </remarks>
@@ -42,12 +42,8 @@ public class PaletteQuantizer : Quantizer
     /// <summary>
     ///     Override this to process the pixel in the second pass of the algorithm
     /// </summary>
-    /// <param name="pixel">
-    /// The pixel to quantize
-    /// </param>
-    /// <returns>
-    /// The quantized value
-    /// </returns>
+    /// <param name="pixel">The pixel to quantize</param>
+    /// <returns>The quantized value</returns>
     protected override byte QuantizePixel(Color32 pixel)
     {
         byte colorIndex = 0;
@@ -115,12 +111,8 @@ public class PaletteQuantizer : Quantizer
     /// <summary>
     ///     Retrieve the palette for the quantized image
     /// </summary>
-    /// <param name="palette">
-    /// Any old palette, this is overrwritten
-    /// </param>
-    /// <returns>
-    /// The new color palette
-    /// </returns>
+    /// <param name="palette">Any old palette, this is overrwritten</param>
+    /// <returns>The new color palette</returns>
     protected override ColorPalette GetPalette(ColorPalette palette)
     {
         for (int index = 0; index < Colors.Length; index++)

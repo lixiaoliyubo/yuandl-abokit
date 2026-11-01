@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/TcpEndpointTable.cs
+// 【前端入口】经宿主桥接 NativeBridge.Duplicate 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Net;
 using System.Runtime.InteropServices;
 using Yuandl.Platform.Interop;
@@ -7,18 +9,10 @@ namespace Yuandl.Services.Network;
 /// <summary>
 /// 一个 TCP 端点（监听器或已建立的连接）。
 /// </summary>
-/// <param name="Port">
-/// 本地端口。
-/// </param>
-/// <param name="Address">
-/// 本地地址（<c>IPAddress.ToString()</c> 的文本）。
-/// </param>
-/// <param name="ProcessId">
-/// 拥有该端点的进程 ID。
-/// </param>
-/// <param name="IsListener">
-/// 是否为监听状态（否则是已建立的连接）。
-/// </param>
+/// <param name="Port">本地端口。</param>
+/// <param name="Address">本地地址（<c>IPAddress.ToString()</c> 的文本）。</param>
+/// <param name="ProcessId">拥有该端点的进程 ID。</param>
+/// <param name="IsListener">是否为监听状态（否则是已建立的连接）。</param>
 internal readonly record struct TcpEndpoint(int Port, string Address, int ProcessId, bool IsListener);
 
 /// <summary>
@@ -49,6 +43,7 @@ internal static class TcpEndpointTable
     /// <summary>
     /// 查询全部 TCP 端点（监听器在前，连接在后；IPv4 与 IPv6 混排）。
     /// </summary>
+    /// <returns>端点列表；端口或 PID 非正的无效行已剔除，查询失败的一族地址直接跳过。</returns>
     public static List<TcpEndpoint> QueryAll()
     {
         var listeners = new List<TcpEndpoint>();
@@ -79,6 +74,8 @@ internal static class TcpEndpointTable
     /// <summary>
     /// 调用 <c>GetExtendedTcpTable</c>，返回非托管缓冲区（调用方负责 <c>FreeHGlobal</c>）。
     /// </summary>
+    /// <param name="addressFamily"><c>AF_INET</c> 或 <c>AF_INET6</c>。</param>
+    /// <returns>非托管缓冲区指针；查询失败或无数据时返回 <see cref="IntPtr.Zero"/>。</returns>
     private static IntPtr Query(int addressFamily)
     {
         int size = 0;
@@ -104,6 +101,10 @@ internal static class TcpEndpointTable
     /// <summary>
     /// 解析表体（前 4 字节为行数，随后是紧凑排列的定长行）。
     /// </summary>
+    /// <param name="buffer">来自 <see cref="Query"/> 的非托管表体（调用方负责释放）。</param>
+    /// <param name="ipv6">是否按 IPv6 行结构（56 字节）解析。</param>
+    /// <param name="listeners">接收监听态端点的列表。</param>
+    /// <param name="connections">接收已建立连接端点的列表。</param>
     private static void Parse(IntPtr buffer, bool ipv6, List<TcpEndpoint> listeners, List<TcpEndpoint> connections)
     {
         int count = Marshal.ReadInt32(buffer, 0);
@@ -152,5 +153,7 @@ internal static class TcpEndpointTable
     /// <summary>
     /// 端口字段按网络字节序存放于低 16 位，故高低字节互换才是实际端口号。
     /// </summary>
+    /// <param name="raw">内核返回的原始 DWORD（网络字节序）。</param>
+    /// <returns>主机字节序的端口号。</returns>
     private static int DecodePort(int raw) => ((raw & 0xFF) << 8) | ((raw >> 8) & 0xFF);
 }

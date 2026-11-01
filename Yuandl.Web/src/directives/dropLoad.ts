@@ -6,7 +6,6 @@ import './dropLoad.scss'
 
 /**
  * v-drop-load —— 文本工具页「一键拖入文件载入」通用指令
- * ----------------------------------------------------------------------------
  * 用法（挂在页面根容器上，拖到页面任意位置都能投放）：
  *
  *   <div v-drop-load="{ exts: ['.json', '.txt'], onLoad: (c) => (input = c) }">
@@ -63,8 +62,11 @@ const DEFAULT_EXTS = [
 ]
 
 interface DropLoadState {
+  /** dragenter 嵌套计数（>0 才显示遮罩，避免子元素间移动时闪烁） */
   depth: number
+  /** 注入的高亮遮罩节点 */
   overlay: HTMLElement
+  /** 当前绑定值（`updated` 时同步，避免沿用旧回调） */
   options: DropLoadOptions
 }
 

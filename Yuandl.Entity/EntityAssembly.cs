@@ -1,4 +1,6 @@
-﻿namespace Yuandl.Entity;
+﻿// 【模块】Yuandl.Entity/EntityAssembly.cs
+// 【性质】数据实体层（数据库/服务共用模型）
+namespace Yuandl.Entity;
 
 /// <summary>
 /// <c>Yuandl.Entity</c> —— 数据实体与持久化层。

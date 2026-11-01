@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/WindowEffects.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Windows;
 using System.Windows.Interop;
 
@@ -65,18 +67,10 @@ internal static class WindowEffects
     /// <summary>
     /// 应用全部外观设置。
     /// </summary>
-    /// <param name="window">
-    /// 目标窗口。
-    /// </param>
-    /// <param name="maximized">
-    /// 是否最大化（最大化要直角）。
-    /// </param>
-    /// <param name="dark">
-    /// 是否暗色主题。
-    /// </param>
-    /// <returns>
-    /// 窗口句柄尚未创建时返回 <see langword="false"/>（此时 DWM 无从下手）。
-    /// </returns>
+    /// <param name="window">目标窗口。</param>
+    /// <param name="maximized">是否最大化（最大化要直角）。</param>
+    /// <param name="dark">是否暗色主题。</param>
+    /// <returns>窗口句柄尚未创建时返回 <see langword="false"/>（此时 DWM 无从下手）。</returns>
     public static bool Apply(Window window, bool maximized, bool dark)
     {
         IntPtr handle = new WindowInteropHelper(window).Handle;
@@ -96,12 +90,8 @@ internal static class WindowEffects
     /// <summary>
     /// 以「按住标题栏」的方式拖动窗口。
     /// </summary>
-    /// <param name="window">
-    /// 目标窗口。
-    /// </param>
-    /// <returns>
-    /// 句柄尚未创建时返回 <see langword="false"/>。
-    /// </returns>
+    /// <param name="window">目标窗口。</param>
+    /// <returns>句柄尚未创建时返回 <see langword="false"/>。</returns>
     /// <remarks>
     /// <para>
     /// <b>为什么不用 CSS 的 app-region。</b>WebView2 虽支持 <c>-webkit-app-region: drag</c>，
@@ -136,6 +126,8 @@ internal static class WindowEffects
     /// <summary>
     /// 系统画的边框线 / 圆角随主题明暗 —— 不设的话暗色窗体边缘会有一圈浅色描边。
     /// </summary>
+    /// <param name="handle">窗口句柄。</param>
+    /// <param name="dark">是否暗色主题。</param>
     private static void ApplyDarkMode(IntPtr handle, bool dark)
     {
         int value = dark ? 1 : 0;
@@ -146,6 +138,7 @@ internal static class WindowEffects
     /// <summary>
     /// 恢复 DWM 投影。
     /// </summary>
+    /// <param name="handle">窗口句柄。</param>
     private static void ApplyShadow(IntPtr handle)
     {
         // ① 显式要求 DWM 渲染非客户区。对本组合（无系统标题栏）严格说不是必需，
@@ -173,6 +166,8 @@ internal static class WindowEffects
     /// <summary>
     /// 圆角 / 直角切换（Windows 10 上为无操作）。
     /// </summary>
+    /// <param name="handle">窗口句柄。</param>
+    /// <param name="round">为 <c>true</c> 设圆角，为 <c>false</c> 设直角（最大化时必须直角）。</param>
     private static void ApplyRoundedCorners(IntPtr handle, bool round)
     {
         if (!SupportsRoundedCorners)

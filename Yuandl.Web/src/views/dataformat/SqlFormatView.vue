@@ -1,3 +1,9 @@
+<!--
+  工具：SQL 格式化（菜单：数据格式）
+  路由：/dataformat/sql
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -19,7 +25,6 @@ defineOptions({ name: "dataformat-sql" });
 
 /**
  * SQL 格式化
- * ----------------------------------------------------------------------------
  *
  * 选项：**10 种方言** + **3 种缩进**；关键字固定大写、语句间空 2 行（写死，不暴露成开关）。
  *

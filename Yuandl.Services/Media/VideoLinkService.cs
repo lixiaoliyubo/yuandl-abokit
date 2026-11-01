@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Media/VideoLinkService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Video 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using System.Text.Json;
 using Yuandl.Services.Common;
@@ -79,13 +81,19 @@ public sealed record VideoLinkInfo(
 /// </remarks>
 public static class VideoLinkService
 {
-    /// <summary>stdout 读取上限（32MB）—— dump-json 正常在几 MB 内，超限视为异常输出。</summary>
+    /// <summary>
+    /// stdout 读取上限（32MB）—— dump-json 正常在几 MB 内，超限视为异常输出。
+    /// </summary>
     private const int MaxStdoutBytes = 32 * 1024 * 1024;
 
-    /// <summary>单次解析硬超时（毫秒）—— 大站慢链路放宽到 150s，超时强杀进程树。</summary>
+    /// <summary>
+    /// 单次解析硬超时（毫秒）—— 大站慢链路放宽到 150s，超时强杀进程树。
+    /// </summary>
     private const int ParseTimeoutMs = 150_000;
 
-    /// <summary>返回给前端的格式条数上限（长列表截断，防止表格卡顿）。</summary>
+    /// <summary>
+    /// 返回给前端的格式条数上限（长列表截断，防止表格卡顿）。
+    /// </summary>
     private const int MaxFormats = 300;
 
     /// <summary>
@@ -339,7 +347,13 @@ public static class VideoLinkService
         return System.Text.Encoding.UTF8.GetString(ms.ToArray());
     }
 
-    /// <summary>安全取字符串属性（缺失 / 类型不符返回 false）。</summary>
+    /// <summary>
+    /// 安全取字符串属性（缺失 / 类型不符返回 false）。
+    /// </summary>
+    /// <param name="e">源 JSON 元素。</param>
+    /// <param name="name">属性名。</param>
+    /// <param name="value">取到的字符串；失败时为 <c>null</c>。</param>
+    /// <returns>属性存在且为字符串时为 <c>true</c>。</returns>
     private static bool TryGetString(JsonElement e, string name, out string? value)
     {
         value = null;
@@ -348,15 +362,30 @@ public static class VideoLinkService
             && (value = p.GetString()) is not null;
     }
 
-    /// <summary>安全取 int? 属性（JSON 数字统一按 double 取再截断）。</summary>
+    /// <summary>
+    /// 安全取 int? 属性（JSON 数字统一按 double 取再截断）。
+    /// </summary>
+    /// <param name="e">源 JSON 元素。</param>
+    /// <param name="name">属性名。</param>
+    /// <returns>截断后的整数；属性缺失或非数字时为 <c>null</c>。</returns>
     private static int? TryGetInt(JsonElement e, string name) =>
         TryGetDouble(e, name) is double d ? (int)d : null;
 
-    /// <summary>安全取 long? 属性（超界视为缺失）。</summary>
+    /// <summary>
+    /// 安全取 long? 属性（超界视为缺失）。
+    /// </summary>
+    /// <param name="e">源 JSON 元素。</param>
+    /// <param name="name">属性名。</param>
+    /// <returns>长整数值；属性缺失、非数字或超出范围时为 <c>null</c>。</returns>
     private static long? TryGetLong(JsonElement e, string name) =>
         TryGetDouble(e, name) is double d && d is >= long.MinValue and <= long.MaxValue ? (long)d : null;
 
-    /// <summary>安全取 double? 属性（缺失 / null / 类型不符返回 null）。</summary>
+    /// <summary>
+    /// 安全取 double? 属性（缺失 / null / 类型不符返回 null）。
+    /// </summary>
+    /// <param name="e">源 JSON 元素。</param>
+    /// <param name="name">属性名。</param>
+    /// <returns>浮点值；属性缺失或非数字时为 <c>null</c>。</returns>
     private static double? TryGetDouble(JsonElement e, string name)
     {
         if (!e.TryGetProperty(name, out JsonElement p) || p.ValueKind != JsonValueKind.Number)
@@ -367,7 +396,12 @@ public static class VideoLinkService
         return p.TryGetDouble(out double d) ? d : null;
     }
 
-    /// <summary>安全取 bool 属性（缺失返回 false）。</summary>
+    /// <summary>
+    /// 安全取 bool 属性（缺失返回 false）。
+    /// </summary>
+    /// <param name="e">源 JSON 元素。</param>
+    /// <param name="name">属性名。</param>
+    /// <returns>属性存在且为 <c>true</c> 时为 <c>true</c>，其余情况为 <c>false</c>。</returns>
     private static bool TryGetBool(JsonElement e, string name) =>
         e.TryGetProperty(name, out JsonElement p) && p.ValueKind == JsonValueKind.True;
 }

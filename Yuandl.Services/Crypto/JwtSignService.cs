@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Crypto/JwtSignService.cs
+// 【前端入口】经宿主桥接 NativeBridge.JwtSign 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Security.Cryptography;
 using System.Text;
 using Yuandl.Common.Bridge;
@@ -23,10 +25,14 @@ namespace Yuandl.Services.Crypto;
 /// </remarks>
 public static class JwtSignService
 {
-    /// <summary>签名内容上限（64KB；正常 JWT 远小于此，上限只为防误贴大文件）。</summary>
+    /// <summary>
+    /// 签名内容上限（64KB；正常 JWT 远小于此，上限只为防误贴大文件）。
+    /// </summary>
     private const int MaxSigningInputBytes = 64 * 1024;
 
-    /// <summary>RSA 密钥最小位数（JWA 要求 2048 起）。</summary>
+    /// <summary>
+    /// RSA 密钥最小位数（JWA 要求 2048 起）。
+    /// </summary>
     private const int MinRsaKeySize = 2048;
 
     /// <summary>
@@ -154,7 +160,9 @@ public static class JwtSignService
         _ => "P-256",
     };
 
-    /// <summary>构造"算法 ↔ 密钥不匹配"的词条参数。</summary>
+    /// <summary>
+    /// 构造"算法 ↔ 密钥不匹配"的词条参数。
+    /// </summary>
     /// <param name="algorithm">目标算法。</param>
     /// <returns>词条占位符。</returns>
     private static Dictionary<string, string> KeyParams(JwaAlgorithm algorithm) => new()
@@ -171,7 +179,9 @@ public static class JwtSignService
     private static string Base64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    /// <summary>JWA 算法解析结果。</summary>
+    /// <summary>
+    /// JWA 算法解析结果。
+    /// </summary>
     /// <param name="Name">算法名。</param>
     /// <param name="Hash">摘要算法。</param>
     /// <param name="Pss">RSA 是否用 PSS 填充。</param>

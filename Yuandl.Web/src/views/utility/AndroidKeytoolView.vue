@@ -1,3 +1,10 @@
+<!--
+  工具：Android 证书生成（菜单：其他工具）
+  路由：/utility/android-keytool
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -8,7 +15,6 @@ defineOptions({ name: "utility-android-keytool" });
 
 /**
  * Android 证书生成（keytool）
- * ----------------------------------------------------------------------------
  * 核心是 keytool 生成 Android 签名 keystore → 走桥接
  * （`native.FindKeytoolPath` / `native.GenerateKeystore`，keytool 进程调用）。
  * 路径选择复用 `file.PickSave` / `file.PickOpen`；随机密码前端生成。

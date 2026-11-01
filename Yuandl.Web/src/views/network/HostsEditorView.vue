@@ -1,3 +1,10 @@
+<!--
+  工具：Hosts 编辑器（菜单：网络与调试）
+  路由：/debugging/hosts-editor
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 /**
@@ -13,11 +20,15 @@ defineOptions({ name: "debugging-hosts-editor" });
 
 const { t } = useI18n()
 
+/** 表格里的一条 hosts 记录 */
 interface HostsEntry {
+  /** 本地自增序号，表格 key 与行操作定位用（不是文件里的行号） */
   key: number
   /** 是否生效（false = 行前有 #，但结构仍有效） */
   enabled: boolean
+  /** IP 地址（IPv4 或 IPv6 文本） */
   ip: string
+  /** 域名，不含行尾注释 */
   domain: string
   /** 行尾注释 */
   comment: string
@@ -30,7 +41,7 @@ const entries = ref<HostsEntry[]>([])
 const comments = ref<string[]>([]) // 顶层注释/空行等非条目行按序保留
 let keySeq = 1
 
-// ---- 解析 / 序列化 ----
+// 解析 / 序列化
 const ENTRY_RE = /^#?\s*([0-9a-fA-F.:]+)\s+([^\s#]+)\s*(?:#\s*(.*))?$/
 
 /** 解析主机。 */
@@ -125,9 +136,7 @@ function deleteEntry(key: number): void {
   entries.value = entries.value.filter((e) => e.key !== key)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 方案（清单 ⑧.69）                                                           */
-/* -------------------------------------------------------------------------- */
 
 const profiles = ref<HostsProfileDto[]>([])
 /** 当前选中的方案主键（null = 未选） */
@@ -306,9 +315,7 @@ async function removeProfile(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 方案预览（清单 ⑧.69 的「取」：列表不背全文，点预览才取一次）                  */
-/* -------------------------------------------------------------------------- */
 
 const previewVisible = ref(false)
 const previewBusy = ref(false)

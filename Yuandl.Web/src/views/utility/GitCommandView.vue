@@ -1,3 +1,9 @@
+<!--
+  工具：Git 命令构建器（菜单：其他工具）
+  路由：/utility/git-command
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * Git 命令构建器 —— 纯前端：按场景填参数生成命令，危险操作显式标红。
@@ -15,7 +21,9 @@ const { t } = useI18n()
 
 /** 一行输出：命令本体 + 可选说明（说明走词条，避免把中文写进数据表） */
 interface CmdLine {
+  /** 可直接复制的命令文本 */
   cmd: string
+  /** 命令说明的词条 key（可省，无则界面不显示注释行） */
   noteKey?: string
 }
 
@@ -38,12 +46,15 @@ type Group = 'undo' | 'stash' | 'transfer' | 'rescue'
 
 /** 场景定义 */
 interface Scenario {
+  /** 场景唯一标识（同时也是词条 key 的后缀） */
   key: string
+  /** 所属分组，决定界面上的分栏 */
   group: Group
   /** 0 安全 / 1 改写历史或改动工作区 / 2 破坏性、可能不可恢复 */
   risk: 0 | 1 | 2
   /** 场景名词条 */
   nameKey: string
+  /** 该场景需要用户填写的参数列表（按序渲染输入框） */
   params: ParamDef[]
   /** 由参数拼出命令 */
   build: (v: Record<string, string>) => CmdLine[]
@@ -101,7 +112,7 @@ const P_BRANCH = (value = 'feature/login'): ParamDef => ({
  * 全部场景。命令是 Git 官方语法，不翻译；只有场景名与说明走词条。
  */
 const SCENARIOS: Scenario[] = [
-  /* ------------------------------ 撤销与修正 ------------------------------ */
+  /* 撤销与修正 */
   {
     key: 'undoKeep',
     group: 'undo',
@@ -163,7 +174,7 @@ const SCENARIOS: Scenario[] = [
     ],
   },
 
-  /* ------------------------------ 暂存与恢复 ------------------------------ */
+  /* 暂存与恢复 */
   {
     key: 'stashPush',
     group: 'stash',
@@ -236,7 +247,7 @@ const SCENARIOS: Scenario[] = [
     ],
   },
 
-  /* ------------------------------ 提交搬运 ------------------------------ */
+  /* 提交搬运 */
   {
     key: 'cherryPick',
     group: 'transfer',
@@ -299,7 +310,7 @@ const SCENARIOS: Scenario[] = [
     ],
   },
 
-  /* ------------------------------ 救援与清理 ------------------------------ */
+  /* 救援与清理 */
   {
     key: 'reflog',
     group: 'rescue',

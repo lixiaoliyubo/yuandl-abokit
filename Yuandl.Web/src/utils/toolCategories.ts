@@ -1,11 +1,11 @@
 /**
  * 工具类型（分类）映射 —— 首页卡片筛选共用
- * ----------------------------------------------------------------------------
  * 按路由前缀归类。首页卡片来自宿主远程库（NavCardDto.route），
  * 这里只做「路由 → 类型」的纯函数映射，宿主不需要任何改动。
  */
 
 export interface ToolCategory {
+  /** 分类标识（`all` / `dev` / `network` …），作为筛选值参与比较 */
   id: string
   /** i18n 词条 key（`pages.home.category*`），视图里用 `t(cat.labelKey)` 取值 */
   labelKey: string

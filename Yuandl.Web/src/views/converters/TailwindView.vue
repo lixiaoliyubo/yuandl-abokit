@@ -1,3 +1,9 @@
+<!--
+  工具：Tailwind 互换（菜单：转换器）
+  路由：/converters/tailwind
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * Tailwind ↔ CSS 互转 —— 纯前端，双向转换逻辑全在 `utils/tailwindMap.ts`。

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DataBrowse/DatabaseBrowseService.cs
+// 【前端入口】经宿主桥接 NativeBridge.DataBrowse 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using SqlSugar;
 using System.Data;
 using System.Text;
@@ -87,15 +89,9 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// SQL 被拒绝时的原因（只给词条键 + 参数，界面文案由前端渲染）。
     /// </summary>
-    /// <param name="MessageKey">
-    /// 前端词条键
-    /// </param>
-    /// <param name="MessageParams">
-    /// 词条占位符参数
-    /// </param>
-    /// <param name="Detail">
-    /// 诊断原文（仅作数据透出）
-    /// </param>
+    /// <param name="MessageKey">前端词条键</param>
+    /// <param name="MessageParams">词条占位符参数</param>
+    /// <param name="Detail">诊断原文（仅作数据透出）</param>
     public sealed record SqlReject(
         string MessageKey,
         Dictionary<string, string>? MessageParams = null,
@@ -104,13 +100,9 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 校验 SQL 是否允许执行；允许返回 <see langword="null"/>。
     /// </summary>
-    /// <param name="sql">
-    /// 待执行 SQL
-    /// </param>
-    /// <param name="allowWrite">
-    /// 是否允许写语句（页面「读写模式」开关）；默认只读。
-    /// INSERT / UPDATE / DELETE / CREATE / ALTER 等由该开关显式打开。
-    /// </param>
+    /// <param name="sql">待执行 SQL</param>
+    /// <param name="allowWrite">是否允许写语句（页面「读写模式」开关）；默认只读。INSERT / UPDATE / DELETE / CREATE / ALTER 等由该开关显式打开。</param>
+    /// <returns>拒绝原因；语句允许执行时返回 <c>null</c>。</returns>
     /// <remarks>
     /// 🔴 为什么不再"一刀切只读"：用户明确要求「需要支持 sql 执行（添加删除修改都可以）」。
     /// 但写权限不能默默放开 —— 只有用户在 UI 上主动切到读写模式（带二次确认）才放行，
@@ -193,6 +185,8 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 剥离 SQL 中的字符串字面量与注释，便于做关键字判断（避免字符串里的词误判）。
     /// </summary>
+    /// <param name="sql">原始 SQL 文本，可含字符串字面量与注释。</param>
+    /// <returns>剥离字符串与注释后的 SQL（字符串被替换为 <c>' '</c> 占位）。</returns>
     private static string StripSqlNoise(string sql)
     {
         var sb = new StringBuilder(sql.Length);
@@ -259,6 +253,8 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 按连接字符串解析连接配置；无法识别时抛 <see cref="NotSupportedException"/>。
     /// </summary>
+    /// <param name="connectionString">用户粘贴的连接字符串（ADO.NET 风格）。</param>
+    /// <returns>已推断出数据库类型并回填连接串的连接配置。</returns>
     public static DatabaseConnectionConfig ResolveConnection(string connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -279,6 +275,8 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 按 <see cref="DatabaseConnectionConfig"/> 建 SqlSugar 客户端（只读用途）。
     /// </summary>
+    /// <param name="config">连接配置；其连接串优先取用户原样粘贴的那条。</param>
+    /// <returns>自动关连接、查询带 NOLOCK 的 SqlSugar 客户端。</returns>
     public static ISqlSugarClient CreateClient(DatabaseConnectionConfig config)
     {
         return new SqlSugarScope(new ConnectionConfig
@@ -298,6 +296,8 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 取最终连接串：优先用户原样粘贴的那条，其次按字段拼。
     /// </summary>
+    /// <param name="config">连接配置。</param>
+    /// <returns>可直接交给驱动使用的连接串。</returns>
     private static string ResolveRawConnectionString(DatabaseConnectionConfig config)
     {
         if (!string.IsNullOrWhiteSpace(config.OriginalConnectionString))
@@ -325,6 +325,11 @@ public sealed class DatabaseBrowseService
         };
     }
 
+    /// <summary>
+    /// 把业务枚举映射成 SqlSugar 的数据库类型（未知值按 MySQL 处理）。
+    /// </summary>
+    /// <param name="t">业务层的数据库类型枚举。</param>
+    /// <returns>对应的 SqlSugar <c>DbType</c>。</returns>
     private static DbType MapDbType(DatabaseTypeEnum t) => t switch
     {
         DatabaseTypeEnum.MySQL => DbType.MySql,
@@ -339,6 +344,8 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 列全部表（含视图），返回 名称 / 类型 / 行数估算。
     /// </summary>
+    /// <param name="db">已建立的数据库连接。</param>
+    /// <returns>按名称升序排列的表与视图摘要（名称、注释、是否视图）。</returns>
     /// <remarks>
     /// 行数取 <c>DbMaintenance.GetTableInfoList</c> 能给的部分；拿不到就留 -1，
     /// 让前端显示「—」而不是假 0（假 0 会让人误判空表）。
@@ -385,6 +392,8 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 用方言查询补齐表注释。
     /// </summary>
+    /// <param name="db">已建立的数据库连接，用于取其方言与执行查询。</param>
+    /// <param name="tables">待补齐的表摘要列表，仅填写当前为空的注释。</param>
     /// <remarks>
     /// 整个过程「尽力而为」：任何一步失败都静默放弃 —— 注释属于锦上添花，
     /// 不能因为某个库没有视图权限就让整个表列表打不开（用户会以为连不上库）。
@@ -450,6 +459,9 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 列某张表的字段。
     /// </summary>
+    /// <param name="db">已建立的数据库连接。</param>
+    /// <param name="table">表或视图名（区分大小写取决于数据库）。</param>
+    /// <returns>该表的字段摘要列表；注释按方言查询尽力补齐。</returns>
     public List<ColumnBrief> ListColumns(ISqlSugarClient db, string table)
     {
         var list = new List<ColumnBrief>();
@@ -473,6 +485,9 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 用方言查询补齐字段注释（同样尽力而为）。
     /// </summary>
+    /// <param name="db">已建立的数据库连接。</param>
+    /// <param name="table">表名，会被拼进 SQL 字面量（单引号已转义）。</param>
+    /// <param name="columns">待补齐的字段摘要列表，仅填写当前为空的注释。</param>
     private static void TryFillColumnDescriptions(ISqlSugarClient db, string table, List<ColumnBrief> columns)
     {
         if (columns.Count == 0 || string.IsNullOrWhiteSpace(table))
@@ -538,18 +553,11 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 执行只读查询，返回列名 + 行数据（全部按字符串化后的二维数组传，前端不做类型推断）。
     /// </summary>
-    /// <param name="db">
-    /// 连接
-    /// </param>
-    /// <param name="sql">
-    /// SQL（必须通过 <see cref="CheckReadOnly"/>）
-    /// </param>
-    /// <param name="maxRows">
-    /// 最大返回行数（超过 <see cref="HardRowLimit"/> 时钳制）
-    /// </param>
-    /// <param name="allowWrite">
-    /// 是否允许写语句（页面「读写模式」开关）；默认只读。
-    /// </param>
+    /// <param name="db">连接</param>
+    /// <param name="sql">SQL（必须通过 <see cref="CheckReadOnly"/>）</param>
+    /// <param name="maxRows">最大返回行数（超过 <see cref="HardRowLimit"/> 时钳制）</param>
+    /// <param name="allowWrite">是否允许写语句（页面「读写模式」开关）；默认只读。</param>
+    /// <returns>查询结果；写语句返回单列 <c>affectedRows</c> 与受影响行数，查询按 <paramref name="maxRows"/> 截断。</returns>
     public QueryResult RunQuery(ISqlSugarClient db, string sql, int maxRows, bool allowWrite = false)
     {
         SqlReject? reject = CheckReadOnly(sql, allowWrite);
@@ -613,6 +621,8 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 判断一条 SQL 是否为写语句（非查询）。
     /// </summary>
+    /// <param name="sql">待判断的 SQL 文本，允许前置空白与左括号。</param>
+    /// <returns><see langword="true"/> 表示首关键字属于增删改建类写语句。</returns>
     /// <remarks>
     /// 首关键字判定即可：<c>WITH ... INSERT</c> 这类 CTE 写入极罕见，
     /// 真出现时 GetDataTable 也能跑（只是拿不到影响行数），不影响正确性。
@@ -632,6 +642,11 @@ public sealed class DatabaseBrowseService
     /// <summary>
     /// 给「浏览表」拼一条安全的分页 SELECT（标识符按数据库方言加引号，表名不允许含引号）。
     /// </summary>
+    /// <param name="dbType">目标数据库类型，决定标识符引号与分页语法。</param>
+    /// <param name="table">表名；含引号、分号等非法字符时抛异常。</param>
+    /// <param name="skip">跳过的行数，负数按 0 处理。</param>
+    /// <param name="take">返回行数，钳制在 1~<see cref="HardRowLimit"/> 之间。</param>
+    /// <returns>该方言下的分页 SELECT 语句。</returns>
     public static string BuildPreviewSql(DatabaseTypeEnum dbType, string table, int skip, int take)
     {
         if (table.IndexOfAny(new[] { '\'', '"', '`', '[', ']', ';' }) >= 0)
@@ -666,8 +681,19 @@ public sealed class DatabaseBrowseService
 /// </summary>
 public sealed class TableBrief
 {
+    /// <summary>
+    /// 表或视图名。
+    /// </summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 注释说明；数据库未提供时为空串。
+    /// </summary>
     public string Description { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 是否为视图（false 表示实体表）。
+    /// </summary>
     public bool IsView { get; set; }
 }
 
@@ -676,11 +702,34 @@ public sealed class TableBrief
 /// </summary>
 public sealed class ColumnBrief
 {
+    /// <summary>
+    /// 字段名。
+    /// </summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 数据库中的类型名（如 <c>varchar</c>、<c>int</c>）。
+    /// </summary>
     public string DataType { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 长度或精度；无此概念的库为 0。
+    /// </summary>
     public long Length { get; set; }
+
+    /// <summary>
+    /// 是否为主键。
+    /// </summary>
     public bool IsPrimaryKey { get; set; }
+
+    /// <summary>
+    /// 是否允许 NULL。
+    /// </summary>
     public bool IsNullable { get; set; }
+
+    /// <summary>
+    /// 字段注释；数据库未提供时为空串。
+    /// </summary>
     public string Description { get; set; } = string.Empty;
 }
 
@@ -689,14 +738,37 @@ public sealed class ColumnBrief
 /// </summary>
 public sealed class QueryResult
 {
+    /// <summary>
+    /// 结果集列名（顺序与 <see cref="Rows"/> 中每行的元素顺序一致）。
+    /// </summary>
     public List<string> Columns { get; set; } = new();
+
+    /// <summary>
+    /// 行数据，所有单元格已转成字符串，NULL 表示为空串。
+    /// </summary>
     public List<string[]> Rows { get; set; } = new();
+
+    /// <summary>
+    /// 结果集总行数（截断前）。
+    /// </summary>
     public int TotalRows { get; set; }
+
+    /// <summary>
+    /// 实际返回给前端的行数。
+    /// </summary>
     public int ReturnedRows { get; set; }
+
+    /// <summary>
+    /// 是否因行数上限被截断（true 时 <see cref="Rows"/> 少于 <see cref="TotalRows"/>）。
+    /// </summary>
     public bool Truncated { get; set; }
     /// <summary>
     /// 写语句的受影响行数（查询语句为 0）。
     /// </summary>
     public int AffectedRows { get; set; }
+
+    /// <summary>
+    /// 服务端执行耗时，单位毫秒（含取数，不含网络传输）。
+    /// </summary>
     public long ElapsedMs { get; set; }
 }

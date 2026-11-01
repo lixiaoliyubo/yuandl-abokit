@@ -1,3 +1,10 @@
+<!--
+  工具：系统工具（菜单：系统管理）
+  路由：/management/system-tool
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -8,7 +15,6 @@ defineOptions({ name: "management-system-tool" });
 
 /**
  * 系统工具
- * ----------------------------------------------------------------------------
  * 40+ 个系统工具快捷启动（cmd/regedit/服务/网络…），核心 `ProcessHelper.ShellRun` 走桥接
  * （`native.ShellRun`，UseShellExecute=true 异步拉起系统程序）。
  */

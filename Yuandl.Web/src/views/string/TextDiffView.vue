@@ -1,3 +1,9 @@
+<!--
+  工具：文本对比（菜单：字符串与文本）
+  路由：/string/text-diff
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -10,7 +16,6 @@ defineOptions({ name: "string-text-diff" });
 
 /**
  * 文本差异对比
- * ----------------------------------------------------------------------------
  * 两种视图：
  *   · **并排**（默认）—— 左右两列各自按原文件的行序渲染，行内差异用高亮片段标出；
  *     这是"看清改了什么"最直观的方式；

@@ -1,3 +1,9 @@
+<!--
+  工具：Git 命令速查（菜单：其他工具）
+  路由：/utility/git-cheat
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -9,17 +15,22 @@ defineOptions({ name: "utility-git-cheat" });
 
 const { t } = useI18n()
 
+/** 一条 Git 命令 */
 interface Cmd {
+  /** 可直接复制执行的命令原文（可能含 `<url>` 这类占位符） */
   cmd: string
   /** i18n 词条 key（`pages.gitCheat.desc.<分组>.<条目>`） */
   descKey: string
+  /** 危险命令（reset --hard / push -f 等），标红并提示 */
   danger?: boolean
 }
+/** 一组同场景的命令 */
 interface Group {
   /** 稳定的分组 id，用于 tab 选中态（不用中文名，避免切语言后错位） */
   id: string
   /** i18n 词条 key（`pages.gitCheat.group.<id>`） */
   nameKey: string
+  /** 该分组下的命令，按常用度排序 */
   items: Cmd[]
 }
 

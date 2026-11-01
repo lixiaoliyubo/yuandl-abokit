@@ -1,6 +1,5 @@
 /**
  * JSON ↔ YAML 互转
- * ----------------------------------------------------------------------------
  * ## 为什么这一批**用了第三方库**（`js-yaml`）
  *
  * YAML 要处理锚点/别名、合并键、块标量（`|` `>` 及其 chomping 修饰）、
@@ -68,9 +67,7 @@ function yamlErrorReason(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-/* -------------------------------------------------------------------------- */
 /* JSON → YAML                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /**
  * JSON 文本转 YAML。
@@ -110,9 +107,7 @@ export function jsonToYaml(json: string, indent: IndentSize): string {
   )
 }
 
-/* -------------------------------------------------------------------------- */
 /* YAML → JSON                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /**
  * YAML 文本转 JSON。
@@ -150,9 +145,7 @@ export function yamlToJson(text: string, indent: IndentSize): string {
   return toCrlf(JSON.stringify(value, null, indent))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 合法性判定（页面切换模式时用它决定要不要把输出搬到输入）                     */
-/* -------------------------------------------------------------------------- */
 
 export function isValidJson(text: string | null | undefined): boolean {
   if (text === null || text === undefined) {
@@ -190,12 +183,11 @@ export function isValidYaml(text: string | null | undefined): boolean {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* YAML 格式化专用（YAML 格式化页）                                             */
-/* -------------------------------------------------------------------------- */
 
 /** YAML 语法错误的定位信息 */
 export interface YamlIssue {
+  /** 原始报错文本（js-yaml 的 reason，多为英文 —— 是**被展示的数据**，不翻译） */
   message: string
   /** 1 基行号；拿不到时为 0 */
   line: number
@@ -248,6 +240,7 @@ export type YamlIndentStyle = '2' | '4' | 'keep'
 
 /** YAML 格式化选项 */
 export interface YamlFormatOptions {
+  /** 缩进宽度（2 / 4 空格；`keep` 表示沿用原文缩进不做统一） */
   indent: IndentSize
   /** 是否保留注释（js-yaml 的 dump 会丢注释，这里用「原地重排」而非序列化实现） */
   keepComments: boolean

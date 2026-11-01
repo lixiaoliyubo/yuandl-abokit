@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/AdbTool/ApkService.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using Microsoft.Extensions.Logging;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -15,9 +17,26 @@ namespace Yuandl.Services.AdbTool;
 /// </summary>
 public class ApkService : IApkService
 {
+    /// <summary>
+    /// 日志记录器。
+    /// </summary>
     private readonly ILogger<ApkService> _logger;
+
+    /// <summary>
+    /// 执行 adb 命令的服务。
+    /// </summary>
     private readonly AvdCommandService _avdCommandService;
+
+    /// <summary>
+    /// 取不到应用图标时使用的默认图标（相对程序目录）。
+    /// </summary>
     private const string DefaultAndroidIcon = "Assets\\img\\android.png";
+
+    /// <summary>
+    /// 构造 APK 管理服务。
+    /// </summary>
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="avdCommandService">adb 命令执行服务。</param>
     public ApkService(ILogger<ApkService> logger, AvdCommandService avdCommandService)
     {
         _logger = logger;
@@ -64,6 +83,10 @@ public class ApkService : IApkService
     /// <summary>
     /// 安装APK
     /// </summary>
+    /// <param name="deviceId">目标设备序列号（adb -s 的值）。</param>
+    /// <param name="filePath">本地 APK 文件绝对路径。</param>
+    /// <param name="reinstall">是否带 <c>-r</c> 覆盖安装，默认 <see langword="false"/>。</param>
+    /// <returns>元组：第一项表示 adb 输出含 <c>Success</c>，第二项为失败时的异常信息（成功为空串）。</returns>
     public async Task<(bool, string)> InstallApk(string deviceId, string filePath, bool reinstall = false)
     {
         // 确保只有一个ADB服务器在运行
@@ -84,6 +107,10 @@ public class ApkService : IApkService
     /// <summary>
     /// 卸载应用
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="packageName">要卸载的应用包名。</param>
+    /// <param name="keepData">是否带 <c>-k</c> 保留应用数据，默认 <see langword="false"/>。</param>
+    /// <returns>元组：第一项表示 adb 输出含 <c>Success</c>，第二项为失败时的异常信息（成功为空串）。</returns>
     public async Task<(bool, string)> UninstallApp(string deviceId, string packageName, bool keepData = false)
     {
         try
@@ -102,6 +129,11 @@ public class ApkService : IApkService
     /// <summary>
     /// 获取设备已安装的应用列表
     /// </summary>
+    /// <param name="apps">结果收集集合，每解析出一个应用就追加一项。</param>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="systemApps">是否包含系统应用（true 不加 <c>-3</c> 过滤）。</param>
+    /// <param name="token">取消令牌，取消时提前结束并返回 <see langword="false"/>。</param>
+    /// <returns><see langword="true"/> 表示至少取到了应用列表；命令失败、空输出或被取消返回 <see langword="false"/>。</returns>
     public async Task<bool> GetInstalledApps(ObservableCollection<ApkInfo> apps, string deviceId, bool systemApps, CancellationToken token)
     {
         try
@@ -195,6 +227,9 @@ public class ApkService : IApkService
     /// <summary>
     /// 清除应用数据
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="packageName">要清空数据的应用包名。</param>
+    /// <returns><see langword="true"/> 表示 adb 回显含 <c>Success</c>；异常时返回 <see langword="false"/>。</returns>
     public async Task<bool> ClearAppData(string deviceId, string packageName)
     {
         try
@@ -212,6 +247,9 @@ public class ApkService : IApkService
     /// <summary>
     /// 启动应用
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="packageName">要启动的应用包名。</param>
+    /// <returns><see langword="true"/> 表示 adb 输出未含 <c>error</c> / <c>Exception</c>；异常时返回 <see langword="false"/>。</returns>
     public async Task<bool> StartApp(string deviceId, string packageName)
     {
         try
@@ -230,6 +268,9 @@ public class ApkService : IApkService
     /// <summary>
     /// 停止应用
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="packageName">要停止的应用包名。</param>
+    /// <returns><see langword="true"/> 表示 adb 无输出或输出未含 <c>error</c>；异常时返回 <see langword="false"/>。</returns>
     public async Task<bool> StopApp(string deviceId, string packageName)
     {
         try
@@ -247,15 +288,9 @@ public class ApkService : IApkService
     /// <summary>
     /// 获取APK文件的详细信息
     /// </summary>
-    /// <param name="packageName">
-    /// 应用包名
-    /// </param>
-    /// <param name="deviceId">
-    /// 设备ID
-    /// </param>
-    /// <returns>
-    /// APK信息对象，如果解析失败则返回null
-    /// </returns>
+    /// <param name="packageName">应用包名</param>
+    /// <param name="deviceId">设备ID</param>
+    /// <returns>APK信息对象，如果解析失败则返回null</returns>
     public async Task<ApkInfo?> GetApkInfo(string deviceId, string packageName)
     {
         var apkInfo = new ApkInfo
@@ -373,6 +408,11 @@ public class ApkService : IApkService
     /// <summary>
     /// 从设备中提取应用图标
     /// </summary>
+    /// <param name="apkInfo">已填好包名等基础信息的 APK 对象，会被就地补充 <c>Icon</c>。</param>
+    /// <param name="output">aapt dump badging 的原始输出，用于定位图标资源路径。</param>
+    /// <param name="iconPath">图标落盘路径（临时目录下的 png）。</param>
+    /// <param name="tempApkPath">已拉取到本地的 APK 文件路径，图标从其中解压。</param>
+    /// <returns>已设置 <c>Icon</c> 的同一对象；取不到时指向默认图标。</returns>
     private async Task<ApkInfo> ExtractAppIcon(ApkInfo apkInfo, string output, string iconPath, string tempApkPath)
     {
         try
@@ -423,12 +463,8 @@ public class ApkService : IApkService
     /// <summary>
     /// 格式化文件大小。
     /// </summary>
-    /// <param name="bytes">
-    /// 字节数
-    /// </param>
-    /// <returns>
-    /// 如 "1.5 MB"
-    /// </returns>
+    /// <param name="bytes">字节数</param>
+    /// <returns>如 "1.5 MB"</returns>
     private static string FormatSize(long bytes)
     {
         string[] sizes = { "B", "KB", "MB", "GB" };

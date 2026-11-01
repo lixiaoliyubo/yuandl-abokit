@@ -1,23 +1,26 @@
 /**
  * JSON 结构化差异对比 —— 纯前端零依赖
- * ----------------------------------------------------------------------------
  * 与文本 diff 的区别：按 JSON 结构（键路径）对齐，而不是按行。
  * 递归深比较产出树：新增 / 删除 / 修改 / **类型变化**（如 string → number）四色标记。
  * 数组按索引对齐；对象按键路径展开；`$` 为根。
  */
 
+/** 差异类型：新增 / 删除 / 值变化 / 类型变化（string → number 这类） */
 export type DiffKind = 'added' | 'removed' | 'changed' | 'typechanged'
 
+/** 差异树的一个节点 */
 export interface DiffNode {
   /** 键路径段（根为 $；数组元素为 [i]） */
   path: string
   /** 显示名（不含前缀） */
   name: string
+  /** 该节点属于哪种差异 */
   kind: DiffKind
   /** 旧值摘要（removed/changed/typechanged 有） */
   oldPreview?: string
   /** 新值摘要 */
   newPreview?: string
+  /** 子节点（对象键 / 数组元素）；叶子节点为空数组 */
   children: DiffNode[]
 }
 

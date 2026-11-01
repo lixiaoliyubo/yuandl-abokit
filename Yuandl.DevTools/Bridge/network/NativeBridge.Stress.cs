@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/network/NativeBridge.Stress.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Diagnostics;
 using Yuandl.Services.FileSystem;
 
@@ -46,27 +49,14 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 启动一轮压测（立即返回任务 ID，不等待完成）。
     /// </summary>
-    /// <param name="url">
-    /// 目标 URL（须为 http/https 绝对地址）
-    /// </param>
-    /// <param name="method">
-    /// HTTP 方法（GET/POST/PUT/PATCH/DELETE/HEAD）
-    /// </param>
-    /// <param name="concurrency">
-    /// 并发数，钳制 1–500
-    /// </param>
-    /// <param name="durationSeconds">
-    /// 持续秒数，钳制 1–600
-    /// </param>
-    /// <param name="timeoutMs">
-    /// 单请求超时毫秒
-    /// </param>
-    /// <param name="headers">
-    /// 自定义请求头，每行 <c>Key: Value</c>
-    /// </param>
-    /// <param name="body">
-    /// 请求体（POST/PUT/PATCH/DELETE 生效）
-    /// </param>
+    /// <param name="url">目标 URL（须为 http/https 绝对地址）</param>
+    /// <param name="method">HTTP 方法（GET/POST/PUT/PATCH/DELETE/HEAD）</param>
+    /// <param name="concurrency">并发数，钳制 1–500</param>
+    /// <param name="durationSeconds">持续秒数，钳制 1–600</param>
+    /// <param name="timeoutMs">单请求超时毫秒</param>
+    /// <param name="headers">自定义请求头，每行 <c>Key: Value</c></param>
+    /// <param name="body">请求体（POST/PUT/PATCH/DELETE 生效）</param>
+    /// <returns>成功时为 <c>{ taskId }</c>（12 位任务号）；已有压测在跑时 <c>ok=false</c>（<c>AlreadyRunning</c>）。</returns>
     public string StressStart(
         string url,
         string method,
@@ -125,9 +115,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 查询压测状态：运行中返回快照，已结束返回完整报告。
     /// </summary>
-    /// <param name="taskId">
-    /// Start 返回的任务 ID
-    /// </param>
+    /// <param name="taskId">Start 返回的任务 ID</param>
+    /// <returns>运行中为 <c>{ running: true, snapshot }</c>（累计请求数 / QPS / 平均延迟）；结束时 <c>running=false</c> 并带完整 <c>report</c>，未知任务 <c>report</c> 为 <c>null</c>。</returns>
     public string StressStatus(string taskId)
     {
         try
@@ -159,6 +148,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 停止当前压测（已发出的请求会随 token 取消）。
     /// </summary>
+    /// <param name="taskId">要停止的任务 ID，原样回传以便前端对齐。</param>
+    /// <returns>形如 <c>{ stopped: true, taskId }</c> 的 JSON；无在跑的压测时同样视为已停止。</returns>
     public string StressStop(string taskId)
     {
         try

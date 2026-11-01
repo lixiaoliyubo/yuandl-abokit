@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.DirectoryCompare.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Services.FileSystem;
 
 namespace Yuandl.DevTools.Bridge;
@@ -27,27 +30,14 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 比对两个文件或两个目录。
     /// </summary>
-    /// <param name="leftPath">
-    /// 左侧路径（文件或目录）
-    /// </param>
-    /// <param name="rightPath">
-    /// 右侧路径（文件或目录）
-    /// </param>
-    /// <param name="compareContent">
-    /// 是否按 SHA-256 比内容（false 时大小相同即视为相同）
-    /// </param>
-    /// <param name="ignoreCase">
-    /// 路径名是否忽略大小写（Windows 习惯为 true）
-    /// </param>
-    /// <param name="includeSame">
-    /// 结果里是否带上"相同"的条目
-    /// </param>
-    /// <param name="excludeGlobs">
-    /// 排除的目录/文件名，逗号分隔（支持 * 与 ?）
-    /// </param>
-    /// <param name="maxEntries">
-    /// 最多扫描条目数，钳制在 100–500000
-    /// </param>
+    /// <param name="leftPath">左侧路径（文件或目录）</param>
+    /// <param name="rightPath">右侧路径（文件或目录）</param>
+    /// <param name="compareContent">是否按 SHA-256 比内容（false 时大小相同即视为相同）</param>
+    /// <param name="ignoreCase">路径名是否忽略大小写（Windows 习惯为 true）</param>
+    /// <param name="includeSame">结果里是否带上"相同"的条目</param>
+    /// <param name="excludeGlobs">排除的目录/文件名，逗号分隔（支持 * 与 ?）</param>
+    /// <param name="maxEntries">最多扫描条目数，钳制在 100–500000</param>
+    /// <returns>差异结果（含新增/删除/变更条目与是否因超限截断）；路径为空回 <c>InvalidPath</c>，比对失败回 <c>CompareFailed</c>。</returns>
     public async Task<string> DirCompare(
         string leftPath,
         string rightPath,
@@ -103,6 +93,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 停止当前正在进行的目录对比（前端「停止」按钮）。
     /// </summary>
+    /// <returns>返回 <c>{ cancelled }</c>：确实中断了进行中的比对为 <c>true</c>，无任务在跑为 <c>false</c>。</returns>
     /// <remarks>
     /// 幂等：没有任务在跑时也返回成功。取消后服务层返回
     /// <c>canceled=true</c> 的部分结果，已比对出的差异保留。

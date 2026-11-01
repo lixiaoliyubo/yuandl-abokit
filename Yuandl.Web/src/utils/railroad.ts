@@ -1,6 +1,5 @@
 /**
  * 正则 railroad 语法图 —— 纯前端零依赖
- * ----------------------------------------------------------------------------
  * 自写解析器（支持常用子集：字面量 / 转义类 \d\w\s\b、字符类 [...]、
  * 分组 ( ) (?: ) (?<name> ) (?= ) (?! ) (?<= ) (?<! )、锚 ^ $、
  * 量词 * + ? {n} {n,} {n,m}（含懒惰 ?）、「或」|）→ 布局成 SVG 片段。
@@ -53,21 +52,27 @@ export class RailroadParseError extends Error {
   }
 }
 
+/** 语法树叶子/节点：终端字符、字符类、分组、序列、或（分支） */
 type Atom =
+  /** 终端节点：单个字面量 / 转义类（`\d`）/ 锚点（`^ $`），`cls` 决定配色 */
   | { kind: 'terminal'; label: string; cls?: 'anchor' | 'escape' | 'literal' }
+  /** 字符类 `[...]`，`negated` 表示 `[^...]` */
   | { kind: 'charclass'; label: string; negated: boolean }
+  /** 分组 `( )`，`capture` 表示是否为捕获组 */
   | { kind: 'group'; label: string; body: Alt; capture: boolean }
+  /** 顺序连接（无分支的串） */
   | { kind: 'sequence'; items: Quantified[] }
+  /** 或分支 `a|b|c`，每项是一条可选路径 */
   | { kind: 'alternation'; branches: Quantified[][] }
 
 interface Quantified {
+  /** 被量词修饰的原子节点 */
   atom: Atom
+  /** 量词约束；`null` 表示恰好一次（无 `*` `+` `?` `{n,m}`） */
   quant: { min: number; max: number; lazy: boolean } | null
 }
 
-/* -------------------------------------------------------------------------- */
 /* 解析                                                                        */
-/* -------------------------------------------------------------------------- */
 
 class Parser {
   private pos = 0
@@ -297,6 +302,7 @@ class Parser {
   }
 }
 
+/** or 表达式：外层数组每个元素是一条分支，内层是该分支的原子序列 */
 type Alt = Quantified[][]
 
 /** 解析 Railroad。 */
@@ -305,9 +311,7 @@ export function parseRailroad(pattern: string, labels: RailroadLabels = {}): Alt
   return new Parser(pattern, labels).parse()
 }
 
-/* -------------------------------------------------------------------------- */
 /* 布局与 SVG 生成                                                             */
-/* -------------------------------------------------------------------------- */
 
 const BOX_PAD_X = 8
 const CHAR_W = 8 // 单字符估算宽（标签都是短文本，不做精确测宽）
@@ -318,8 +322,11 @@ const BOX_STROKE = 'var(--el-border-color)'
 const TEXT_COLOR = 'var(--el-text-color-primary)'
 
 interface Box {
+  /** 节点占位宽（像素，按标签字数估算，用于排版不用于测量） */
   width: number
+  /** 节点占位高（像素，固定 26） */
   height: number
+  /** 以给定左上角坐标生成该节点的 SVG 片段 */
   svg: (x: number, y: number) => string
 }
 
@@ -504,8 +511,11 @@ function layoutAlt(branches: Quantified[][]): Box {
 }
 
 export interface RailroadLayout {
+  /** 画布内容宽度（像素，含左右 14px 留白；可能超过传入的 maxWidth） */
   width: number
+  /** 画布内容高度（像素，含上下 14px 留白） */
   height: number
+  /** 完整 SVG 片段文本，由页面直接 v-html 渲染 */
   svg: string
 }
 

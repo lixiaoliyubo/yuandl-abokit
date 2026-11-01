@@ -130,7 +130,7 @@
     }
   }
 
-  // ---- 亮色 token 色板（GitHub 系）----
+  // 亮色 token 色板（GitHub 系）
   .cm-hl-keyword {
     color: #cf222e;
   }
@@ -180,7 +180,7 @@
     color: #f85149;
   }
 
-  // ---- 暗色 token 色板（One Dark 系，与代码块卡片同源）----
+  // 暗色 token 色板（One Dark 系，与代码块卡片同源）
   html.dark & {
     .cm-hl-keyword {
       color: #c678dd;

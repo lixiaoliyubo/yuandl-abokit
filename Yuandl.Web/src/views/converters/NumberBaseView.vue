@@ -1,3 +1,9 @@
+<!--
+  工具：数字进制转换（菜单：转换器）
+  路由：/converters/number-base
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -24,7 +30,6 @@ defineOptions({ name: "converters-number-base" });
 
 /**
  * 数字进制转换
- * ----------------------------------------------------------------------------
  *
  * 两个模式：
  *   - **基础模式**：十六 / 十 / 八 / 二进制四框联动，改任意一框即以其为输入进制重算其余三框。
@@ -36,10 +41,13 @@ defineOptions({ name: "converters-number-base" });
  * 状态通知用普通响应式状态 —— 单页面内不需要消息广播那层解耦。
  */
 
+/** 基础模式的四个进制标识（同时用作词条 key 与输入框 name） */
 type BasicKey = 'hexadecimal' | 'decimal' | 'octal' | 'binary'
 
 interface BasicField {
+  /** 进制标识，决定该框按几进制解析/格式化 */
   key: BasicKey
+  /** 该进制的格式化配置（宿主 `NumberBaseFormat`：前缀、大小写、分隔等） */
   format: NumberBaseFormat
 }
 
@@ -51,7 +59,7 @@ const BASIC_FIELDS: readonly BasicField[] = [
   { key: 'binary', format: BINARY },
 ]
 
-/* ------------------------------ 公共状态 ------------------------------ */
+/* 公共状态 */
 
 const isFormatted = ref(true)
 const advancedMode = ref(false)
@@ -64,7 +72,7 @@ function toMessage(cause: unknown): string {
   return formatHostError(cause)
 }
 
-/* ------------------------------ 基础模式 ------------------------------ */
+/* 基础模式 */
 
 const values = reactive<Record<BasicKey, string>>({
   hexadecimal: '',
@@ -136,7 +144,7 @@ const activeBaseName = computed(
   () => t(BASIC_FIELDS.find((f) => f.format.id === inputBase.value.id)?.format.labelKey ?? 'pages.numberBase.formats.decimal'),
 )
 
-/* ------------------------------ 高级模式 ------------------------------ */
+/* 高级模式 */
 
 const inputFormatId = ref(RFC4648_BASE16.id)
 const outputFormatId = ref(RFC4648_BASE64.id)
@@ -202,7 +210,7 @@ function onOutputFormatChange(value: string): void {
   }
 }
 
-/* ------------------------------ 联动 ------------------------------ */
+/* 联动 */
 
 watch(isFormatted, () => {
   // 切换格式化开关会重算**全部**四框（含正在编辑的那一框）
@@ -230,7 +238,7 @@ watch(
   },
 )
 
-/* ------------------------------ 剪贴板 ------------------------------ */
+/* 剪贴板 */
 
 async function copyText(text: string): Promise<void> {
   if (!text) {

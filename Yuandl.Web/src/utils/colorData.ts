@@ -5,7 +5,9 @@
  */
 
 export interface NamedColor {
+  /** WPF 颜色名（PascalCase，与 .NET `Colors` 属性名一致） */
   name: string
+  /** `#AARRGGBB` 形式的颜色值（WPF 命名色 Alpha 恒为 FF） */
   hex: string
 }
 

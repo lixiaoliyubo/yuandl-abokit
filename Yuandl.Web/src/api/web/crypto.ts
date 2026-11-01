@@ -26,29 +26,37 @@ export interface GenerateKeyPairRequest {
 
 /** 签名结果 */
 export interface SignatureSignOutcome {
+  /** 签名字节的 Base64（ECDSA 为 DER 编码；RSA 为定长原始签名） */
   signatureBase64: string
+  /** 同一份签名的十六进制串，便于指纹式比对 */
   signatureHex: string
+  /** 密钥描述，形如 `RSA-2048` / `ECDSA-256`，供界面展示 */
   keyInfo: string
+  /** 实际使用的方案：`pss` / `pkcs1` / `asn1`（ECDSA 的 DER） */
   padding: string
 }
 
 /** 验签结果 */
 export interface SignatureVerifyOutcome {
+  /** 是否验签通过 */
   valid: boolean
+  /** 命中的方案（如 `rsa-pss`、`ecdsa-asn1`）；未通过时为空串 */
   matched: string
+  /** 依次尝试过的方案列表，便于排查"为什么没验过" */
   tried: string[]
 }
 
 /** JWT 签名结果（与 `JwtSignResultDto` 同构） */
 export interface JwtSignOutcome {
+  /** 签名段的 Base64URL（无 `=` 填充），可直接拼进 JWT */
   signature: string
+  /** 实际使用的 JWA 算法名（如 `RS256`、`ES384`），大写 */
   algorithm: string
+  /** 密钥描述，形如 `RSA-2048` / `ECDSA-P-256` */
   keyInfo: string
 }
 
-/* -------------------------------------------------------------------------- */
 /* DER 编解码（PKCS#1/SEC1 → PKCS#8/SPKI 包装、ECDSA DER ↔ 裸 r||s）              */
-/* -------------------------------------------------------------------------- */
 
 /** 编码 DER 长度段（短 form / 长 form） */
 function derLen(len: number): number[] {
@@ -218,9 +226,7 @@ function looksLikeDer(bytes: Uint8Array): boolean {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 密钥导入（JWK / PEM 全格式）                                                 */
-/* -------------------------------------------------------------------------- */
 
 const NAMED_CURVES = ['P-256', 'P-384', 'P-521'] as const
 type NamedCurve = (typeof NAMED_CURVES)[number]
@@ -248,7 +254,9 @@ function pemBody(text: string): Uint8Array {
 }
 
 interface ParsedPem {
+  /** PEM armor 里的块名，如 `PRIVATE KEY` / `RSA PRIVATE KEY` / `EC PRIVATE KEY` */
   label: string
+  /** armor 之间 Base64 解码后的 DER 原始字节 */
   bytes: Uint8Array
 }
 
@@ -399,9 +407,7 @@ async function importPublicKey(text: string, alg: RsaHashedImportParams, usages:
   throw new Error('公钥不能是私钥 PEM')
 }
 
-/* -------------------------------------------------------------------------- */
 /* PEM 输出                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /** DER 字节 → PEM（64 字符折行） */
 function toPem(bytes: Uint8Array, label: string): string {
@@ -410,9 +416,7 @@ function toPem(bytes: Uint8Array, label: string): string {
   return `-----BEGIN ${label}-----\n${base64}\n-----END ${label}-----`
 }
 
-/* -------------------------------------------------------------------------- */
 /* 对外 API                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 生成密钥对（RSA 2048/3072/4096 或 EC P-256/384/521），输出 PKCS#8/SPKI PEM 与 JWK。
@@ -683,9 +687,7 @@ async function importPrivateKeyForCurve(text: string, curve: NamedCurve): Promis
   return { key: imported.key }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 小工具                                                                       */
-/* -------------------------------------------------------------------------- */
 
 function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64)

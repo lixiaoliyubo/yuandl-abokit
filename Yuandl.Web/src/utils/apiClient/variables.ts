@@ -3,7 +3,6 @@ import type { ApiEnvironmentModel, ApiNodeModel, ApiRequestModel, ApiVariableMod
 
 /**
  * 变量作用域链与 `{{变量}}` 插值（清单 ③）
- * ----------------------------------------------------------------------------
  * 优先级（低 → 高）：全局变量 < 环境 < 集合 < 文件夹 < 请求。
  * 实现方式是把各层**按优先级从低到高依次覆盖**进一个扁平表：
  * 高优先级的后写，自然覆盖低优先级 —— 比写一堆 `if` 判断可读得多，
@@ -25,11 +24,13 @@ export interface VarScope {
   labelKey: string
   /** 展示名的占位符参数（如环境名 / 节点名） */
   labelParams?: Record<string, string>
+  /** 该层的扁平键值表（变量名 → 变量值，只含已启用且带名字的项） */
   values: Record<string, string>
 }
 
 /** 插值结果 */
 export interface InterpolationResult {
+  /** 替换后的文本（未定义的变量原样保留） */
   text: string
   /** 文中出现但任何作用域都没定义的变量名（去重，按首次出现顺序） */
   missing: string[]
@@ -196,9 +197,13 @@ export function isRowSendable(row: HeaderParamsDto): boolean {
 export function describeVariables(
   scopes: VarScope[],
 ): Array<{
+  /** 变量名（`{{ }}` 里写的那个标识） */
   name: string
+  /** 按作用域优先级取到的生效值（同名变量取最高优先级那层） */
   value: string
+  /** 来源层展示名的词条 key（如 `pages.apiClientVariable.scopeNode`） */
   sourceKey: string
+  /** 来源层展示名的占位符参数（集合名 / 文件夹名 / 环境名） */
   sourceParams?: Record<string, string>
 }> {
   const byName = new Map<

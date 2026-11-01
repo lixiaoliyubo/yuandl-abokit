@@ -1,6 +1,5 @@
 /**
  * 日期区间 / 工作日 / 推算
- * ----------------------------------------------------------------------------
  * 全部用「本地日期 + 纯整数运算」，不引 dayjs：
  *   · 只做日期（year/month/day）粒度，不涉及时刻与时区，`Date` 的时区陷阱不适用；
  *   · 但**构造 Date 一律用 `new Date(y, m, d)`**（本地午夜），不用 `new Date('2024-01-01')`
@@ -17,13 +16,13 @@
  * 调休可在页面上用「额外排除日期」手动补，这比内置一份会过期的表更可靠。
  */
 
-/* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 纯日期（无时区） */
 export interface PlainDate {
+  /** 公历年（四位数，如 2024） */
   year: number
+  /** 公历月，1–12（不是 JS `Date` 的 0 基） */
   month: number
   /** 1–12 */
   day: number
@@ -35,25 +34,33 @@ export interface DateDistance {
   days: number
   /** 周数（向下取整）+ 余天数 */
   weeks: number
+  /** `weeks` 除不尽的剩余天数，取值 0–6 */
   weeksRemainder: number
   /** 满月数 + 余天数 */
   months: number
+  /** `months` 除不尽的剩余天数 */
   monthsRemainder: number
   /** 整周差（对齐到周一起算，可为负的绝对值） */
   weekDiff: number
   /** 满年数 + 余月数 + 余天数 */
   years: number
+  /** `years` 之外的剩余整月数（0–11） */
   yearsMonths: number
+  /** 扣掉整年整月后剩下的天数 */
   yearsDays: number
   /** 两个日期各自是周几（1=周一 … 7=周日） */
   weekdayA: number
+  /** 第二个日期（b）的星期序号，口径同 weekdayA */
   weekdayB: number
   /** 区间内（含首尾）的工作日 / 周末天数 */
   workdays: number
+  /** 区间内（含首尾）的周末天数（周六 + 周日，不含调休） */
   weekends: number
   /** 两个日期是否落在同一周 / 同一年 / 同一月 */
   sameWeek: boolean
+  /** 是否同一个月（按年 + 月比对） */
   sameMonth: boolean
+  /** 是否同一年 */
   sameYear: boolean
   /** 区间覆盖的季度列表，如 `2024Q1–2024Q2` */
   quarters: string[]
@@ -71,9 +78,7 @@ export interface DateShiftResult {
   ok: boolean
 }
 
-/* -------------------------------------------------------------------------- */
 /* 基础换算                                                                    */
-/* -------------------------------------------------------------------------- */
 
 const MS_PER_DAY = 86_400_000
 
@@ -208,9 +213,7 @@ export function addYears(value: PlainDate, years: number): PlainDate {
   return addMonths(value, years * 12)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 日期间隔                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** 日历天数差（b − a），用四舍五入吃掉夏令时的 ±1 小时 */
 export function diffDays(a: PlainDate, b: PlainDate): number {
@@ -357,9 +360,7 @@ export function listQuarters(from: PlainDate, to: PlainDate): string[] {
   return result
 }
 
-/* -------------------------------------------------------------------------- */
 /* 工作日推算                                                                  */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 加 N 个工作日（N 可为负）。
@@ -410,9 +411,7 @@ export function nthWeekday(year: number, month: number, weekday: number, nth: nu
   return { year, month, day }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生日 / 年龄                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /** 周岁 + 下次生日的天数（2 月 29 日出生按 2 月 28 日过） */
 export function ageInfo(birth: PlainDate, at: PlainDate): {
@@ -502,9 +501,7 @@ export function constellationOf(month: number, day: number): string {
   return '—'
 }
 
-/* -------------------------------------------------------------------------- */
 /* 快捷区间                                                                    */
-/* -------------------------------------------------------------------------- */
 
 /** 常用区间预设，返回 [起点, 终点] */
 export function quickRange(

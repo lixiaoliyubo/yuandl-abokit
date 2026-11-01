@@ -1,3 +1,9 @@
+<!--
+  工具：番茄计时器（菜单：时间与日程）
+  路由：/utility/pomodoro
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -554,7 +560,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
   }
 }
 
-/* ---- 呼吸波纹：两个错相位圆环，运行中缓慢外扩 ---- */
+/* 呼吸波纹：两个错相位圆环，运行中缓慢外扩 */
 .pulse {
   position: absolute;
   inset: 0;
@@ -606,7 +612,7 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
   }
 }
 
-/* ---- 冲刺：最后 1 分钟整体呼吸提醒 ---- */
+/* 冲刺：最后 1 分钟整体呼吸提醒 */
 .ring-wrap.is-urgent {
   animation: pomo-urgent 1.1s ease-in-out infinite;
 

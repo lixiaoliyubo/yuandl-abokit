@@ -1,3 +1,9 @@
+<!--
+  工具：IEEE754 浮点查看（菜单：转换器）
+  路由：/converters/float754
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
@@ -9,6 +15,7 @@ defineOptions({ name: "converters-float754" });
 
 const { t } = useI18n()
 
+/** 浮点位宽：单精度 32 位 / 双精度 64 位 */
 type Width = 32 | 64
 
 /**
@@ -20,19 +27,31 @@ type SpecialKind = 'normal' | 'nan' | 'infinity' | 'denormal' | 'zero'
 const width = ref<Width>(64)
 const input = ref('3.141592653589793')
 
-/* ---------- 十进制 → 位 ---------- */
+/* 十进制 → 位 */
 interface BitInfo {
+  /** 输入能否解析成合法浮点数（false 时其余字段只是占位） */
   valid: boolean
+  /** 位模式的十六进制表示，按 32/64 位定宽补零 */
   hex: string
+  /** 位模式的二进制串，长度等于当前字宽（32 或 64） */
   bits: string
+  /** 符号位，单字符 `0` / `1` */
   sign: string
+  /** 阶码位段（8 位或 11 位）的二进制串 */
   exponent: string
+  /** 尾数位段（23 位或 52 位）的二进制串 */
   mantissa: string
+  /** 阶码按移码解读后的实际值（已减去偏置，即 2 的指数） */
   exponentValue: number
+  /** 阶码的原始无符号值（未减偏置，32 位偏置 127、64 位偏置 1023） */
   biasedExponent: number
+  /** 特殊值类别（NaN / ±∞ / 次正规数 / ±0 / 常规数） */
   special: SpecialKind
+  /** 是否为常规数（阶码既非全 0 也非全 1） */
   isNormal: boolean
+  /** 归一化表达式（如 `(-1)^0 × 1.100…₂ × 2^1`）；非常规数时为空串 */
   normalized: string
+  /** 位模式按当前精度解码出的实数（float32 会有截断误差） */
   exact: number
 }
 
@@ -100,7 +119,7 @@ const specialLabel = computed(() => {
   }
 })
 
-/* ---------- 位/十六进制 → 十进制 ---------- */
+/* 位/十六进制 → 十进制 */
 const reverseInput = ref('400921FB54442D18')
 const reverseResult = computed(() => {
   let raw = reverseInput.value.trim().replace(/^0[xX]/, '').replace(/\s+/g, '')

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.DevTools/Web/BuildInfo.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Reflection;
 
 namespace Yuandl.DevTools.Web;
@@ -13,6 +15,11 @@ internal static class BuildInfo
     /// </summary>
     public static string? SpaDevServerUrl { get; } = ReadMetadata("SpaDevServerUrl");
 
+    /// <summary>
+    /// 从程序集元数据中读取指定键的值。
+    /// </summary>
+    /// <param name="key"><c>AssemblyMetadata</c> 的键名，区分大小写。</param>
+    /// <returns>元数据值；键不存在或值为空白时返回 <c>null</c>。</returns>
     private static string? ReadMetadata(string key)
     {
         string? value = typeof(BuildInfo).Assembly

@@ -1,3 +1,10 @@
+<!--
+  工具：API 密钥保险箱（菜单：其他工具）
+  路由：/utility/vault
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * API 密钥保险箱（#48）。

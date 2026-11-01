@@ -1,4 +1,6 @@
-﻿using System.Collections.ObjectModel;
+﻿// 【模块】Yuandl.Services/Adb/AdbSession.cs
+// 【前端入口】经宿主桥接 NativeBridge.Adb 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -15,21 +17,11 @@ namespace Yuandl.Services.Adb;
 /// <summary>
 /// ADB 页面状态快照（按钮/进度类字段，随变更推送）。
 /// </summary>
-/// <param name="IsOperationInProgress">
-/// 是否正在执行操作（刷新设备中）。
-/// </param>
-/// <param name="IsOpenLog">
-/// 是否有设备正在查看日志。
-/// </param>
-/// <param name="InstallRunning">
-/// 环境安装是否进行中（按钮显示"取消安装"）。
-/// </param>
-/// <param name="AdbPath">
-/// ADB 工具路径。
-/// </param>
-/// <param name="ConnectButtonAppearance">
-/// 连接按钮外观（Primary/Warning）。
-/// </param>
+/// <param name="IsOperationInProgress">是否正在执行操作（刷新设备中）。</param>
+/// <param name="IsOpenLog">是否有设备正在查看日志。</param>
+/// <param name="InstallRunning">环境安装是否进行中（按钮显示"取消安装"）。</param>
+/// <param name="AdbPath">ADB 工具路径。</param>
+/// <param name="ConnectButtonAppearance">连接按钮外观（Primary/Warning）。</param>
 public record AdbStateSnapshot(
     bool IsOperationInProgress,
     bool IsOpenLog,
@@ -40,18 +32,10 @@ public record AdbStateSnapshot(
 /// <summary>
 /// 输出日志的一条记录（界面文案由前端按 <paramref name="MessageKey"/> 渲染）。
 /// </summary>
-/// <param name="Time">
-/// 时间戳（HH:mm:ss.fff）。
-/// </param>
-/// <param name="MessageKey">
-/// 词条键；为 null 表示这是外部工具原文（见 <paramref name="Detail"/>）。
-/// </param>
-/// <param name="MessageParams">
-/// 词条占位符参数。
-/// </param>
-/// <param name="Detail">
-/// 原始文本（adb / 环境服务的自由输出，属数据）。
-/// </param>
+/// <param name="Time">时间戳（HH:mm:ss.fff）。</param>
+/// <param name="MessageKey">词条键；为 null 表示这是外部工具原文（见 <paramref name="Detail"/>）。</param>
+/// <param name="MessageParams">词条占位符参数。</param>
+/// <param name="Detail">原始文本（adb / 环境服务的自由输出，属数据）。</param>
 public sealed record AdbLogEntry(
     string Time,
     string? MessageKey = null,
@@ -112,6 +96,9 @@ public class AdbSession
     /// </summary>
     private CancellationTokenSource? _cancellationToken;
 
+    /// <summary>
+    /// 当前使用的 adb 可执行文件路径（设置页配置优先，否则按环境自动探测）。
+    /// </summary>
     public string AdbPath { get; private set; } = "adb";
 
     /// <summary>
@@ -122,11 +109,34 @@ public class AdbSession
     /// <see cref="ResolveScrcpyPath"/> 重新做，因此改设置不需要重启宿主。
     /// </remarks>
     public string ScrcpyPath { get; private set; } = "scrcpy.exe";
+    /// <summary>
+    /// 是否有设备正在查看 logcat。
+    /// </summary>
     public bool IsOpenLog { get; private set; }
+
+    /// <summary>
+    /// 是否正在执行耗时操作（刷新设备等），前端据此禁用按钮。
+    /// </summary>
     public bool IsOperationInProgress { get; private set; }
+
+    /// <summary>
+    /// 页面级"平板启动"复选框状态；启动模拟器时指定设备形态。
+    /// </summary>
     public bool IsTablet { get; set; }
+
+    /// <summary>
+    /// 应用列表是否包含系统应用。
+    /// </summary>
     public bool ShowSystemApps { get; private set; }
+
+    /// <summary>
+    /// 连接按钮外观标识（<c>Primary</c> 未连接 / <c>Warning</c> 已连接）。
+    /// </summary>
     public string ConnectButtonAppearance { get; private set; } = "Primary";
+
+    /// <summary>
+    /// logcat 输出内容（最多保留最后 <see cref="MaxLogcatLines"/> 行）。
+    /// </summary>
     public string LogContent { get; private set; } = string.Empty;
 
     /// <summary>
@@ -158,6 +168,9 @@ public class AdbSession
     /// </summary>
     public event Action<string>? LogcatChanged;
 
+    /// <summary>
+    /// 创建会话并初始化内部服务，同时按设置页配置覆盖 adb 路径。
+    /// </summary>
     public AdbSession()
     {
         _deviceInfoService = new DeviceInfoService(
@@ -189,11 +202,14 @@ public class AdbSession
         }
     }
 
-    // ------------------------------------------------------------------
     // 行 JSON 投影：DeviceInfo 的 IpAddress 是 IPAddress?，System.Text.Json
     // 无法直接序列化，且前端只需要字符串 → 统一投影（含便利属性与属性字典，
     // 设备详情窗消费的全量字段）。
-    // ------------------------------------------------------------------
+    /// <summary>
+    /// 把设备模型投影为前端可直接消费的 JSON 对象（IP 转为字符串、枚举转为数字）。
+    /// </summary>
+    /// <param name="d">要投影的设备。</param>
+    /// <returns>字段名为小驼峰的匿名对象。</returns>
     internal object ToDeviceJson(DeviceInfo d) => new
     {
         id = d.Id,
@@ -225,6 +241,11 @@ public class AdbSession
         displayName = d.DisplayName,
     };
 
+    /// <summary>
+    /// 把已安装应用模型投影为前端可直接消费的 JSON 对象。
+    /// </summary>
+    /// <param name="a">要投影的 APK。</param>
+    /// <returns>字段名为小驼峰的匿名对象。</returns>
     internal object ToApkJson(ApkInfo a) => new
     {
         filePath = a.FilePath,
@@ -241,6 +262,10 @@ public class AdbSession
         icon = a.Icon,
     };
 
+    /// <summary>
+    /// 生成页面首屏初始化快照：adb 路径、按钮态、设备与应用、输出日志。
+    /// </summary>
+    /// <returns>前端 <c>adb.snapshot</c> 接口的返回对象。</returns>
     public object SnapshotJson() => new
     {
         adbPath = AdbPath,
@@ -260,6 +285,7 @@ public class AdbSession
     /// 设备状态会被宿主侧动作（连接/启停/logcat 开关/模拟器离线轮询）就地改写，
     /// 每次状态推送都带上全量设备，前端无需单独的"设备变更"通道。
     /// </summary>
+    /// <returns>以 <see cref="object"/> 承载的匿名对象，字段为 <c>isOperationInProgress</c>、<c>isOpenLog</c>、<c>installRunning</c>、<c>adbPath</c>、<c>connectButtonAppearance</c>、<c>devices</c>。</returns>
     public object StateJson() => new
     {
         isOperationInProgress = IsOperationInProgress,
@@ -270,6 +296,9 @@ public class AdbSession
         devices = Devices.Select(ToDeviceJson).ToList(),
     };
 
+    /// <summary>
+    /// 按当前字段值构造状态快照并推送给订阅方。
+    /// </summary>
     private void PushState()
     {
         StateChanged?.Invoke(new AdbStateSnapshot(
@@ -277,13 +306,12 @@ public class AdbSession
             AdbPath, ConnectButtonAppearance));
     }
 
-    // ------------------------------------------------------------------
     // 日志（清洗规则与 300 行截断）
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 追加一条外部原文日志（adb / 环境服务的自由输出，属数据）。
     /// </summary>
+    /// <param name="detail">外部工具原始输出，写入前会清洗控制字符。</param>
     private void AppendLog(string detail) =>
         AppendEntry(new AdbLogEntry(
             DateTime.Now.ToString("HH:mm:ss.fff"),
@@ -292,6 +320,9 @@ public class AdbSession
     /// <summary>
     /// 追加一条模板日志（宿主只给词条键 + 参数）。
     /// </summary>
+    /// <param name="messageKey">前端词条键，如 <c>pages.adb.log.devicesFound</c>。</param>
+    /// <param name="parameters">词条占位符参数；无占位符时传 <c>null</c>。</param>
+    /// <param name="detail">可选原始补充文本（外部工具输出），属数据。</param>
     private void AppendLog(string messageKey, Dictionary<string, string>? parameters, string? detail = null) =>
         AppendEntry(new AdbLogEntry(
             DateTime.Now.ToString("HH:mm:ss.fff"),
@@ -302,6 +333,8 @@ public class AdbSession
     /// <summary>
     /// 构造日志词条参数（简写，避免每个调用点写冗长的泛型）。
     /// </summary>
+    /// <param name="pairs">键值对数组，值会调用 <c>ToString()</c>，<c>null</c> 转为空串。</param>
+    /// <returns>可直接传给日志词条的参数字典。</returns>
     private static Dictionary<string, string> LogParams(params (string Key, object? Value)[] pairs)
     {
         var parameters = new Dictionary<string, string>(pairs.Length);
@@ -315,6 +348,7 @@ public class AdbSession
     /// <summary>
     /// 写入一条日志：超出上限时丢弃最早的行，并推送整段快照。
     /// </summary>
+    /// <param name="entry">待写入的日志条目；词条与原文都为空时直接丢弃。</param>
     private void AppendEntry(AdbLogEntry entry)
     {
         // 既没有词条也没有原文的空行直接丢掉
@@ -342,6 +376,7 @@ public class AdbSession
     /// <summary>
     /// 把扩展层的安装日志条目追加到输出面板（词条键与原始文本分别处理）。
     /// </summary>
+    /// <param name="entry">环境安装服务产生的日志条目。</param>
     private void AppendInstallLog(InstallLogEntry entry)
     {
         if (!string.IsNullOrWhiteSpace(entry.MessageKey))
@@ -357,6 +392,8 @@ public class AdbSession
     /// <summary>
     /// 清洗外部输出的控制字符与 ANSI 转义（只对原文做，词条不处理）。
     /// </summary>
+    /// <param name="text">外部工具原始文本。</param>
+    /// <returns>去掉 ANSI 转义与不可打印字符后的文本（保留换行）。</returns>
     private static string CleanLogText(string text)
     {
         string message = text.Replace("\r", "")
@@ -370,13 +407,12 @@ public class AdbSession
         return new string(message.Where(c => !char.IsControl(c) || c == '\n').ToArray());
     }
 
-    // ------------------------------------------------------------------
     // 设备与环境
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 刷新设备列表。
     /// </summary>
+    /// <returns>当前所有设备的 JSON 投影；即便查询抛异常也返回最后一次的集合。</returns>
     public async Task<List<object>> RefreshDevicesAsync()
     {
         IsOperationInProgress = true;
@@ -409,6 +445,7 @@ public class AdbSession
     /// <summary>
     /// 检查环境。返回检查结果各布尔位。
     /// </summary>
+    /// <returns>Java / platform-tools / 模拟器 / 系统镜像 / AVD 主目录 / 模拟器的就绪状态。</returns>
     public async Task<EnvironmentCheckResult> CheckEnvironmentAsync()
     {
         try
@@ -434,6 +471,7 @@ public class AdbSession
     /// <summary>
     /// 安装环境开关。首次调用启动安装并返回 installing=true；再次调用取消并返回 canceled=true。
     /// </summary>
+    /// <returns>含 <c>installing</c> 或 <c>canceled</c> 标志的匿名对象，供前端切换按钮文案。</returns>
     public async Task<object> InstallEnvironmentAsync()
     {
         if (_cancellationToken != null)
@@ -476,16 +514,22 @@ public class AdbSession
         return new { installing = true };
     }
 
-    // ------------------------------------------------------------------
     // row 管理菜单
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 按设备 ID 在当前设备集合中查找设备。
+    /// </summary>
+    /// <param name="deviceId">设备序列号；为空时直接返回 <c>null</c>。</param>
+    /// <returns>匹配的设备；未找到返回 <c>null</c>。</returns>
     private DeviceInfo? FindDevice(string? deviceId) =>
         string.IsNullOrEmpty(deviceId) ? null : Devices.FirstOrDefault(d => d.Id == deviceId);
 
     /// <summary>
     /// 启动设备。isTablet 为页面级"平板启动"复选框。失败返回 null（由桥接层转 AdbWarning）。
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="isTablet"><c>true</c> 以平板形态启动；<c>false</c> 按手机形态启动。</param>
+    /// <returns>启动成功时状态已置为在线的设备；设备不存在或启动失败返回 <c>null</c>。</returns>
     public async Task<DeviceInfo?> StartDeviceAsync(string deviceId, bool isTablet)
     {
         var device = FindDevice(deviceId);
@@ -507,9 +551,8 @@ public class AdbSession
     /// <summary>
     /// 停止设备。
     /// </summary>
-    /// <returns>
-    /// 错误提示；null 表示成功。
-    /// </returns>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <returns>错误提示；null 表示成功。</returns>
     public async Task<string?> StopDeviceAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -532,12 +575,8 @@ public class AdbSession
     /// <summary>
     /// 启动 Scrcpy 投屏。
     /// </summary>
-    /// <param name="deviceId">
-    /// 目标设备序列号。
-    /// </param>
-    /// <returns>
-    /// 失败时返回稳定标识（前端按 <c>pages.adb.warn.&lt;id&gt;</c> 取词条）；成功返回 <c>null</c>。
-    /// </returns>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <returns>失败时返回稳定标识（前端按 <c>pages.adb.warn.&lt;id&gt;</c> 取词条）；成功返回 <c>null</c>。</returns>
     public async Task<string?> ScrcpyStartAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -600,9 +639,7 @@ public class AdbSession
     /// 优先级：设置页配置（<c>Scrcpy</c> 段）→ adb 同目录 → PATH 的 <c>scrcpy.exe</c>。
     /// 每次调用都读配置，避免"改完设置必须重启宿主"。
     /// </remarks>
-    /// <returns>
-    /// scrcpy 可执行文件路径（可能只是文件名，表示走 PATH）。
-    /// </returns>
+    /// <returns>scrcpy 可执行文件路径（可能只是文件名，表示走 PATH）。</returns>
     private string ResolveScrcpyPath()
     {
         string? configured = Services.Config.AppSettingsFile.ReadPathValue("Scrcpy");
@@ -629,6 +666,8 @@ public class AdbSession
     /// <summary>
     /// 重启设备。
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <returns>错误提示；<c>null</c> 表示已下发重启命令（重启结果通过日志反馈）。</returns>
     public async Task<string?> RebootAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -651,6 +690,8 @@ public class AdbSession
     /// <summary>
     /// 重启到 Recovery 模式（不检查在线状态）。
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <returns>错误提示；<c>null</c> 表示已下发重启命令。</returns>
     public async Task<string?> RebootToRecoveryAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -668,6 +709,9 @@ public class AdbSession
     /// <summary>
     /// 点亮/熄灭屏幕。
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="on"><c>true</c> 点亮屏幕；<c>false</c> 熄灭屏幕。</param>
+    /// <returns>错误提示；<c>null</c> 表示命令已下发（执行结果通过日志反馈）。</returns>
     public async Task<string?> InputKeyguardAsync(string deviceId, bool on)
     {
         var device = FindDevice(deviceId);
@@ -699,6 +743,8 @@ public class AdbSession
     /// <summary>
     /// 连接或断开设备（含连接按钮文案切换）。
     /// </summary>
+    /// <param name="deviceId">目标设备序列号；网络设备需已配置 IP 地址。</param>
+    /// <returns>错误提示；<c>null</c> 表示命令已下发（连接结果通过日志反馈）。</returns>
     public async Task<string?> ConnectAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -749,6 +795,8 @@ public class AdbSession
     /// <summary>
     /// 查看或停止查看日志。
     /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <returns>错误提示；<c>null</c> 表示已开始/停止查看（logcat 内容经事件推送）。</returns>
     public string? ToggleLog(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -844,8 +892,16 @@ public class AdbSession
     /// <summary>
     /// 获取设备截图。Warning 非空 = "友情提示"拦截；Failed = 已记日志的失败。
     /// </summary>
+    /// <param name="Warning">拦截提示的稳定标识（前端按其取词条）；无拦截为 <c>null</c>。</param>
+    /// <param name="Base64">截图的 base64 内容（PNG）；失败时为 <c>null</c>。</param>
+    /// <param name="Failed">是否已失败并写入日志（前端据此提示，不再弹警告）。</param>
     public sealed record CaptureResult(string? Warning, string? Base64, bool Failed);
 
+    /// <summary>
+    /// 抓取设备当前屏幕（内部经 <c>/sdcard/screen.png</c> 中转，结束后清理临时文件）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <returns>截图结果：含 base64 图片，或含警告标识 / 失败标志。</returns>
     public async Task<CaptureResult> CaptureScreenAsync(string deviceId)
     {
         var device = FindDevice(deviceId);
@@ -885,10 +941,14 @@ public class AdbSession
         }
     }
 
-    // ------------------------------------------------------------------
     // 命令处理
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 在设备上执行一条 adb shell 命令，并把输出写入日志。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="shellCommand">要执行的 shell 命令（不含 <c>adb shell</c> 前缀）。</param>
+    /// <returns>错误提示；<c>null</c> 表示命令已执行（输出见日志）。</returns>
     public async Task<string?> ExecuteShellAsync(string deviceId, string shellCommand)
     {
         var device = FindDevice(deviceId);
@@ -911,6 +971,13 @@ public class AdbSession
         return null;
     }
 
+    /// <summary>
+    /// 把电脑上的文件推送到设备。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="pcFilePath">电脑侧源文件绝对路径。</param>
+    /// <param name="phoneFilePath">设备侧目标路径。</param>
+    /// <returns>错误提示；<c>null</c> 表示已执行 push（成败见日志）。</returns>
     public async Task<string?> PushFileAsync(string deviceId, string pcFilePath, string phoneFilePath)
     {
         var device = FindDevice(deviceId);
@@ -935,6 +1002,13 @@ public class AdbSession
         return null;
     }
 
+    /// <summary>
+    /// 把设备上的文件拉取到电脑。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="pcFilePath">电脑侧保存路径（目标）。</param>
+    /// <param name="phoneFilePath">设备侧源文件路径。</param>
+    /// <returns>错误提示；<c>null</c> 表示已执行 pull（成败见日志）。</returns>
     public async Task<string?> PullFileAsync(string deviceId, string pcFilePath, string phoneFilePath)
     {
         var device = FindDevice(deviceId);
@@ -959,15 +1033,21 @@ public class AdbSession
         return null;
     }
 
-    // ------------------------------------------------------------------
     // Apk 操作
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 刷新应用列表。Warning 非空 = "友情提示"拦截。
     /// </summary>
+    /// <param name="Warning">拦截提示的稳定标识；无拦截为 <c>null</c>。</param>
+    /// <param name="Apps">应用列表的 JSON 投影；被拦截时为 <c>null</c>。</param>
     public sealed record RefreshAppsResult(string? Warning, List<object>? Apps);
 
+    /// <summary>
+    /// 重新枚举设备上已安装的应用。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="showSystemApps">是否把系统应用一并列出。</param>
+    /// <returns>应用列表结果；设备不可用时返回带警告标识的空结果。</returns>
     public async Task<RefreshAppsResult> RefreshAppsAsync(string deviceId, bool showSystemApps)
     {
         var device = FindDevice(deviceId);
@@ -992,6 +1072,13 @@ public class AdbSession
     /// <summary>
     /// 安装 APK（先执行 kill-server）。
     /// </summary>
+    /// <summary>
+    /// 安装 APK（先执行 kill-server）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="apkFile">APK 文件绝对路径。</param>
+    /// <param name="isReinstall"><c>true</c> 覆盖安装（<c>-r</c>）；<c>false</c> 全新安装。</param>
+    /// <returns>错误提示；<c>null</c> 表示已尝试安装（成败见日志，成功后自动刷新应用列表）。</returns>
     public async Task<string?> InstallApkAsync(string deviceId, string apkFile, bool isReinstall)
     {
         var device = FindDevice(deviceId);
@@ -1026,6 +1113,13 @@ public class AdbSession
     /// <summary>
     /// 卸载应用（卸载日志打 APK 文件名而非包名）。
     /// </summary>
+    /// <summary>
+    /// 卸载应用（卸载日志打 APK 文件名而非包名）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="apkFileNameForLog">用于日志展示的 APK 文件名。</param>
+    /// <param name="packageName">要卸载的应用包名。</param>
+    /// <returns>错误提示；<c>null</c> 表示已执行卸载（成败见日志）。</returns>
     public async Task<string?> UninstallApkAsync(string deviceId, string apkFileNameForLog, string packageName)
     {
         var device = FindDevice(deviceId);
@@ -1046,6 +1140,12 @@ public class AdbSession
         return null;
     }
 
+    /// <summary>
+    /// 启动指定应用。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="packageName">要启动的应用包名。</param>
+    /// <returns>异步任务；设备不在线或启动失败时静默返回，失败详情写入日志。</returns>
     public async Task StartAppAsync(string deviceId, string packageName)
     {
         var device = FindDevice(deviceId);
@@ -1053,6 +1153,12 @@ public class AdbSession
         await _apkService.StartApp(device.Id, packageName);
     }
 
+    /// <summary>
+    /// 强制停止指定应用。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="packageName">要停止的应用包名。</param>
+    /// <returns>异步任务；设备不在线或停止失败时静默返回，失败详情写入日志。</returns>
     public async Task StopAppAsync(string deviceId, string packageName)
     {
         var device = FindDevice(deviceId);
@@ -1060,6 +1166,12 @@ public class AdbSession
         await _apkService.StopApp(device.Id, packageName);
     }
 
+    /// <summary>
+    /// 清除指定应用的私有数据（等同卸载重装后的初始状态）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="packageName">要清理数据的应用包名。</param>
+    /// <returns>异步任务；设备不在线或清理失败时静默返回，失败详情写入日志。</returns>
     public async Task ClearAppDataAsync(string deviceId, string packageName)
     {
         var device = FindDevice(deviceId);
@@ -1067,10 +1179,12 @@ public class AdbSession
         await _apkService.ClearAppData(device.Id, packageName);
     }
 
-    // ------------------------------------------------------------------
     // ADB 服务
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 查询 adb 版本，并把 <c>adb version</c> 原文写入日志。
+    /// </summary>
+    /// <returns>异步任务；查询结果只写日志，失败时记录 <c>adbVersionFailed</c> 文案，不抛异常。</returns>
     public async Task GetAdbVersionAsync()
     {
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync("version");
@@ -1085,6 +1199,10 @@ public class AdbSession
         }
     }
 
+    /// <summary>
+    /// 启动 adb server，随后刷新设备列表。
+    /// </summary>
+    /// <returns>异步任务；server 启动结果写日志后继续刷新设备列表，异常不向外抛。</returns>
     public async Task StartServerAsync()
     {
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync("start-server");
@@ -1094,6 +1212,10 @@ public class AdbSession
         await RefreshDevicesAsync();
     }
 
+    /// <summary>
+    /// 停止 adb server。
+    /// </summary>
+    /// <returns>异步任务；成功或失败均只写日志（失败记 <c>adbServiceStopFailed</c>），不抛异常。</returns>
     public async Task KillServerAsync()
     {
         var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync("kill-server");

@@ -2,7 +2,6 @@ import type { BodyKind } from './apiClient/model'
 
 /**
  * cURL 命令解析器（清单 ⑧.64 —— API 客户端「粘贴 cURL 一键转请求模型」）
- * ----------------------------------------------------------------------------
  * 为什么放前端：它只是把一段文本翻译成页面已有的请求模型，不碰系统边界；
  * 放宿主反而要多一次跨进程往返，改个 flag 表还得重新发布宿主。
  *
@@ -49,6 +48,7 @@ export type CurlWarningCode =
 
 /** 一条告警 */
 export interface CurlWarning {
+  /** 告警类型码，视图据它查 `pages.apiClientCurl.warn.<code>` 的文案 */
   code: CurlWarningCode
   /** 原始片段（命令里的那一段），属数据，不翻译 */
   detail?: string
@@ -59,37 +59,55 @@ export type CurlErrorCode = 'empty' | 'noUrl' | 'unterminatedQuote'
 
 /** 解析出的请求头 */
 export interface CurlHeader {
+  /** 头名，保留用户原始大小写 */
   key: string
+  /** 头值，已去掉首尾空白与包裹引号 */
   value: string
 }
 
 /** 解析出的表单/urlencoded 行 */
 export interface CurlFormField {
+  /** 字段名（`name=value` 里等号左侧） */
   key: string
+  /** 字段值；文件字段时是用户书写的路径 */
   value: string
+  /** 是否来自 `-F name=@file` 这类文件字段 */
   isFile: boolean
 }
 
 /** 解析出的引擎选项（只含 curl 能表达的那几项） */
 export interface CurlOptions {
+  /** 对应 `-L/--location`：是否自动跟随 3xx 重定向 */
   followRedirects: boolean
+  /** 对应 `--max-redirs`：最大重定向次数，0 表示不限（curl 默认 -1 也记 0） */
   maxRedirects: number
+  /** 对应 `-k/--insecure`：是否跳过 TLS 证书校验 */
   ignoreSslErrors: boolean
+  /** 对应 `-x/--proxy`：代理地址，空串表示直连 */
   proxyUrl: string
+  /** 对应 `-m/--max-time` 换算成毫秒的总超时，0 表示不设限 */
   timeoutMs: number
 }
 
 /** 解析结果（`ok === false` 时只有 `error` 有意义） */
 export interface CurlParseResult {
+  /** 解析是否成功；false 时只有 `error` 有意义，其余字段为默认值 */
   ok: boolean
+  /** 失败原因码（`ok === true` 时为 undefined） */
   error?: CurlErrorCode
+  /** 请求方法，大写；未显式指定按 curl 规则推导（默认 GET，有体则 POST） */
   method: string
+  /** 目标 URL 原文（含 query，未做编码变换） */
   url: string
+  /** 解析出的请求头（已剔除 curl 自身选项消费掉的） */
   headers: CurlHeader[]
   /** `-u user:pass` —— 交给页面的 Auth 页签（不在头里重复塞 Authorization） */
   basicAuth: { username: string; password: string } | null
+  /** 请求体类型：none / raw / urlencoded / formdata / binary */
   bodyKind: BodyKind
+  /** 非表单类请求体的原文（json/text 直接用） */
   raw: string
+  /** 显式声明的 Content-Type，未声明为空串 */
   contentType: string
   /** `BodyKind === 'urlencoded'` 时的行 */
   urlencoded: CurlFormField[]
@@ -97,7 +115,9 @@ export interface CurlParseResult {
   formFields: CurlFormField[]
   /** `BodyKind === 'binary'` 时的文件路径 */
   binaryFile: string
+  /** 从命令里识别出的传输层选项 */
   options: CurlOptions
+  /** 解析告警：忽略或近似处理的写法，供页面提示 */
   warnings: CurlWarning[]
 }
 

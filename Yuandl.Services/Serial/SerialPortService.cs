@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Serial/SerialPortService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Serial 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using System.IO.Ports;
 using System.Text;
@@ -78,13 +80,8 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 构造服务。
     /// </summary>
-    /// <param name="onState">
-    /// 状态回推（开关/计数/状态文本变化时调用）。
-    /// </param>
-    /// <param name="onRx">
-    /// 接收区文本回推。第二参数 <c>append</c>：<see langword="true"/> 表示追加一段，
-    /// <see langword="false"/> 表示**整体替换**（十六进制切换、取消暂停时使用）。
-    /// </param>
+    /// <param name="onState">状态回推（开关/计数/状态文本变化时调用）。</param>
+    /// <param name="onRx">接收区文本回推。第二参数 <c>append</c>：<see langword="true"/> 表示追加一段，<see langword="false"/> 表示**整体替换**（十六进制切换、取消暂停时使用）。</param>
     public SerialPortService(Action<SerialState> onState, Action<string, bool> onRx)
     {
         _onState = onState;
@@ -98,6 +95,7 @@ public sealed class SerialPortService : IDisposable
     /// <remarks>
     /// <c>Array.Sort</c> 是**字典序**，故 <c>COM10</c> 排在 <c>COM2</c> 之前（固定行为）。
     /// </remarks>
+    /// <returns>本机串口名数组（已按字典序排序）；无串口时为空数组。</returns>
     public static string[] GetPortNames()
     {
         string[] ports = SerialPort.GetPortNames();
@@ -108,6 +106,7 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 取当前状态快照。
     /// </summary>
+    /// <returns>含开关状态、端口参数文本、串口列表、收发计数与暂停标志的快照。</returns>
     public SerialState GetState()
     {
         lock (_gate)
@@ -119,25 +118,16 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 打开串口。
     /// </summary>
-    /// <param name="portName">
-    /// 串口号。
-    /// </param>
-    /// <param name="baudRate">
-    /// 波特率文本。
-    /// </param>
-    /// <param name="parity">
-    /// 校验位名称（<c>NONE</c>/<c>ODD</c>/<c>EVEN</c>/<c>MARK</c>/<c>SPACE</c>）。
-    /// </param>
-    /// <param name="dataBits">
-    /// 数据位文本。
-    /// </param>
-    /// <param name="stopBits">
-    /// 停止位文本（<c>1</c>/<c>2</c>）。
-    /// </param>
+    /// <param name="portName">串口号。</param>
+    /// <param name="baudRate">波特率文本。</param>
+    /// <param name="parity">校验位名称（<c>NONE</c>/<c>ODD</c>/<c>EVEN</c>/<c>MARK</c>/<c>SPACE</c>）。</param>
+    /// <param name="dataBits">数据位文本。</param>
+    /// <param name="stopBits">停止位文本（<c>1</c>/<c>2</c>）。</param>
     /// <remarks>
     /// 「打开/关闭」拆成 <see cref="Open"/> / <see cref="Close"/> 两个显式方法，
     /// 由前端按当前状态选择。
     /// </remarks>
+    /// <returns>成功结果；失败时带错误码（<c>NoPort</c> / <c>OpenFailed</c>）与异常原文。</returns>
     public SerialResult Open(
         string portName, string baudRate, string parity, string dataBits, string stopBits)
     {
@@ -192,6 +182,7 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 关闭串口并刷新串口列表。
     /// </summary>
+    /// <returns>成功结果；关闭异常时带错误码 <c>CloseFailed</c> 与异常原文。</returns>
     public SerialResult Close()
     {
         try
@@ -216,15 +207,12 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 手动发送当前发送区内容。
     /// </summary>
-    /// <param name="text">
-    /// 发送区文本（十六进制模式下为十六进制串）。
-    /// </param>
-    /// <param name="txHex">
-    /// 是否处于"十六进制发送"模式。
-    /// </param>
+    /// <param name="text">发送区文本（十六进制模式下为十六进制串）。</param>
+    /// <param name="txHex">是否处于"十六进制发送"模式。</param>
     /// <remarks>
     /// 不检查串口是否打开，未打开时靠 <c>Write</c> 抛异常 → 统一提示（固定行为）。
     /// </remarks>
+    /// <returns>成功结果；内容为空或写入异常时带错误码（<c>EmptyMessage</c> / <c>SendFailed</c>）。</returns>
     public SerialResult Send(string text, bool txHex)
     {
         if (text.Length <= 0)
@@ -267,13 +255,12 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 发送文件内容。
     /// </summary>
-    /// <param name="filePath">
-    /// 文件路径（前端经 <c>file.pickOpen</c> 选择）。
-    /// </param>
+    /// <param name="filePath">文件路径（前端经 <c>file.pickOpen</c> 选择）。</param>
     /// <remarks>
     /// 注意：<c>SerialPort.Encoding</c> 默认 ASCII 且写的是 <c>string</c>，
     /// 中文会收到「？」—— 固定行为。
     /// </remarks>
+    /// <returns>成功结果；端口未打开或读取失败时带错误码（<c>NotOpen</c> / <c>SendFileFailed</c>）。</returns>
     public SerialResult SendFile(string filePath)
     {
         if (!_port.IsOpen)
@@ -298,13 +285,12 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 切换"十六进制显示"。
     /// </summary>
-    /// <param name="hex">
-    /// 是否启用十六进制显示。
-    /// </param>
+    /// <param name="hex">是否启用十六进制显示。</param>
     /// <remarks>
     /// 对**已有显示文本**就地重编码：开启时用 <c>Encoding.Default.GetBytes</c> 转十六进制，
     /// 关闭时把十六进制解回字节再解码。空文本时不做任何处理。
     /// </remarks>
+    /// <returns>恒为成功结果；转换后的整段文本经接收区回调推送。</returns>
     public SerialResult SetRxHex(bool hex)
     {
         string converted;
@@ -323,9 +309,8 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 切换"显示接收时间"（仅影响后续接收行的前缀）。
     /// </summary>
-    /// <param name="show">
-    /// 是否显示时间。
-    /// </param>
+    /// <param name="show">是否显示时间。</param>
+    /// <returns>恒为成功结果。</returns>
     public SerialResult SetRxShowTime(bool show)
     {
         lock (_gate)
@@ -343,9 +328,8 @@ public sealed class SerialPortService : IDisposable
     /// 暂停期间不再追加显示，但**计数照常**，
     /// 恢复时一次性回推完整缓冲，不丢数据。
     /// </remarks>
-    /// <param name="paused">
-    /// 是否暂停显示。
-    /// </param>
+    /// <param name="paused">是否暂停显示。</param>
+    /// <returns>恒为成功结果；恢复显示时缓冲内容经接收区回调整体替换。</returns>
     public SerialResult SetPaused(bool paused)
     {
         string full;
@@ -367,6 +351,7 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 清空接收区。
     /// </summary>
+    /// <returns>恒为成功结果；清空后的空串经接收区回调整体替换。</returns>
     public SerialResult ClearRx()
     {
         lock (_gate)
@@ -381,12 +366,11 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 保存接收区内容到文件。
     /// </summary>
-    /// <param name="filePath">
-    /// 保存路径（前端经 <c>file.pickSave</c> 选择）。
-    /// </param>
+    /// <param name="filePath">保存路径（前端经 <c>file.pickSave</c> 选择）。</param>
     /// <remarks>
     /// 写失败按结果模式回报，不抛出。
     /// </remarks>
+    /// <returns>成功结果；写入异常时带错误码 <c>SaveRxFailed</c> 与异常原文。</returns>
     public SerialResult SaveRx(string filePath)
     {
         try
@@ -411,6 +395,7 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 清空收发计数。
     /// </summary>
+    /// <returns>恒为成功结果；清零后立即推送新状态。</returns>
     public SerialResult ClearCounters()
     {
         lock (_gate)
@@ -426,15 +411,9 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 文本 ↔ 十六进制互转（供发送框就地转换复用）。
     /// </summary>
-    /// <param name="text">
-    /// 待转换文本。
-    /// </param>
-    /// <param name="toHex">
-    /// <see langword="true"/> = 转十六进制；<see langword="false"/> = 十六进制转文本。
-    /// </param>
-    /// <returns>
-    /// 转换结果；空串原样返回。
-    /// </returns>
+    /// <param name="text">待转换文本。</param>
+    /// <param name="toHex"><see langword="true"/> = 转十六进制；<see langword="false"/> = 十六进制转文本。</param>
+    /// <returns>转换结果；空串原样返回。</returns>
     public static string ConvertText(string text, bool toHex)
     {
         if (string.IsNullOrEmpty(text))
@@ -486,9 +465,7 @@ public sealed class SerialPortService : IDisposable
         _port.Dispose();
     }
 
-    // ---------------------------------------------------------------------
     // 内部实现
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 串口数据到达。
@@ -497,6 +474,8 @@ public sealed class SerialPortService : IDisposable
     /// 只取一次 <c>BytesToRead</c> 并贯穿使用，
     /// 避免计数与读取长度之间因新数据到达产生不一致。
     /// </remarks>
+    /// <param name="sender">串口实例（未使用）。</param>
+    /// <param name="e">数据到达事件参数（未使用）。</param>
     private void OnDataReceived(object sender, SerialDataReceivedEventArgs e)
     {
         string appended;
@@ -566,6 +545,8 @@ public sealed class SerialPortService : IDisposable
     /// <b>已知怪癖</b>：奇数长度时把 0 插在**倒数第二位**（<c>Insert(Length - 1, "0")</c>），
     /// 而不是补在末尾。例：<c>"ABC" → "AB0C"</c>（0xAB, 0x0C），而非直觉的 <c>"ABC0"</c>。
     /// </remarks>
+    /// <param name="strToConv">纯十六进制字符（两位一字节，不含空格）。</param>
+    /// <returns>解析出的字节数组；奇数长度按上述规则补 0。</returns>
     private static byte[] StrToHexBytes(string strToConv)
     {
         if (strToConv.Length % 2 != 0)
@@ -599,6 +580,7 @@ public sealed class SerialPortService : IDisposable
     /// <summary>
     /// 组装状态快照（调用方须已持锁）。
     /// </summary>
+    /// <returns>按开关、参数文本、串口列表、收发计数、暂停标志顺序构造的状态对象。</returns>
     private SerialState SnapshotLocked() => new(
         _port.IsOpen,
         _portText,

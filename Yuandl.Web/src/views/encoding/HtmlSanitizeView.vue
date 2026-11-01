@@ -1,3 +1,9 @@
+<!--
+  工具：HTML 富文本清理（菜单：编码与加密）
+  路由：/encoding/html-sanitize
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**

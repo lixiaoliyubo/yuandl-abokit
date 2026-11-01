@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/media/NativeBridge.Recorder.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
@@ -34,6 +37,9 @@ public sealed partial class NativeBridge
     /// </summary>
     private static RecorderOverlaySession? _recorderSession;
 
+    /// <summary>
+    /// 会话锁（保护单例的惰性创建，避免并发桥调用各建一个覆盖层）。
+    /// </summary>
     private static readonly object RecorderSessionGate = new();
 
     /// <summary>
@@ -41,6 +47,11 @@ public sealed partial class NativeBridge
     /// </summary>
     private static bool _recorderSessionWired;
 
+    /// <summary>
+    /// 取（必要时创建）当前录屏会话。
+    /// </summary>
+    /// <param name="dispatcher">创建覆盖层窗口所用的 UI 线程调度器。</param>
+    /// <returns>应用级唯一的录屏会话实例。</returns>
     private static RecorderOverlaySession GetOrCreateRecorderSession(Dispatcher dispatcher)
     {
         lock (RecorderSessionGate)
@@ -62,11 +73,10 @@ public sealed partial class NativeBridge
     /// 而要像 GIF / 截图那样在 <see cref="RecorderStart"/> 里**当次传进去**
     /// （见 <c>AwaitRecorderSessionAsync</c>）。
     /// </remarks>
+    /// <param name="minimized"><c>true</c> 最小化，<c>false</c> 还原。</param>
     private void MinimizeRecorderHostWindow(bool minimized) => _window.SetMinimized(minimized);
 
-    // ---------------------------------------------------------------------
     // 状态探测
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 页面初始化：设备清单 + 默认值 + 当前会话状态。
@@ -75,6 +85,7 @@ public sealed partial class NativeBridge
     /// 一次往返给齐页面要画的一切（与 <c>HomeCards</c> 同思路）。
     /// 设备枚举按需调用，无声卡/无摄像头的机器也不会让页面打不开。
     /// </remarks>
+    /// <returns>含 <c>defaults</c>（25 项默认参数）、四类设备清单与当前会话 <c>active</c> / <c>phase</c> 的 JSON。</returns>
     public Task<string> RecorderState()
     {
         (IReadOnlyList<RecordingAudioDevice> input, IReadOnlyList<RecordingAudioDevice> output) =
@@ -124,6 +135,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把阶段枚举转成前端用的 camelCase 字符串（成对契约，勿单改）。
     /// </summary>
+    /// <param name="phase">会话阶段枚举。</param>
+    /// <returns><c>idle</c> / <c>selecting</c> / <c>starting</c> / <c>recording</c> / <c>paused</c> / <c>stopping</c>，其余一律 <c>stopped</c>。</returns>
     private static string RecorderPhaseName(RecorderPhase phase) => phase switch
     {
         RecorderPhase.Idle => "idle",
@@ -135,21 +148,17 @@ public sealed partial class NativeBridge
         _ => "stopped",
     };
 
-    // ---------------------------------------------------------------------
     // 会话控制
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 开始一次录屏会话：最小化宿主 → 弹出每屏的选区覆盖层。
     /// </summary>
-    /// <param name="optionsJson">
-    /// JSON（25 项，键 camelCase，与 <c>RecorderState.defaults</c> 同名）。
-    /// 参数走 JSON 是因为桥接参数只支持字符串。
-    /// </param>
+    /// <param name="optionsJson">JSON（25 项，键 camelCase，与 <c>RecorderState.defaults</c> 同名）。参数走 JSON 是因为桥接参数只支持字符串。</param>
     /// <remarks>
     /// 本方法**不等录制结束**，只负责把覆盖层弹出来。用户点"完成 / 取消"后宿主回推
     /// <see cref="HostMessageNames.RecorderDone"/>。
     /// </remarks>
+    /// <returns>成功为 <c>{ started: true }</c>；参数非法（<c>InvalidOptions</c>）、缺保存路径（<c>NoSavePath</c>）、帧率或码率越界、已有会话在跑（<c>Busy</c>）时 <c>ok=false</c>。</returns>
     public Task<string> RecorderStart(string optionsJson)
     {
         RecorderStartRequest? request;
@@ -207,6 +216,11 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { started = true }));
     }
 
+    /// <summary>
+    /// 在 UI 线程上等待会话走到收尾，异常只记诊断不向前端抛。
+    /// </summary>
+    /// <param name="session">要驱动的录屏会话。</param>
+    /// <param name="options">已校验的录制参数。</param>
     private async Task AwaitRecorderSessionAsync(RecorderOverlaySession session, RecorderOptions options)
     {
         try
@@ -222,13 +236,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 暂停 / 恢复 / 停止（三合一，按 <paramref name="action"/> 分派）。
     /// </summary>
-    /// <param name="action">
-    /// 取 <c>pause</c> / <c>resume</c> / <c>stop</c>。
-    /// </param>
+    /// <param name="action">取 <c>pause</c> / <c>resume</c> / <c>stop</c>。</param>
     /// <remarks>
     /// 合并成一个方法是因为三者都是"对当前会话发指令"，语义同类；
     /// 分开三个方法只会让前端多三处错字机会。
     /// </remarks>
+    /// <returns>成功为 <c>{ action, ok: true }</c>（未识别的 action 也不报错）；无活动会话时 <c>ok=false</c>（<c>NoSession</c>）。</returns>
     public Task<string> RecorderControl(string action)
     {
         RecorderOverlaySession? session = _recorderSession;
@@ -261,6 +274,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取消当前会话（并删除半成品文件）。
     /// </summary>
+    /// <returns><c>{ canceled: true }</c>；无活动会话时 <c>ok=false</c>（<c>NoSession</c>）。</returns>
     public Task<string> RecorderCancel()
     {
         RecorderOverlaySession? session = _recorderSession;
@@ -281,6 +295,7 @@ public sealed partial class NativeBridge
     /// 这个只是"现在录到哪儿了"—— 页面重新挂载时用它对齐，不必重刷设备列表。
     /// 无会话时回 <c>idle</c> 的空快照（而不是报错）：页面挂载是常态操作。
     /// </remarks>
+    /// <returns>含 active / phase / 已录秒数 / 选区尺寸 / 显示器序号 / 输出路径的 JSON；无会话时各字段为零值与 <c>idle</c>。</returns>
     public Task<string> RecorderStatePull()
     {
         RecorderOverlaySession? session = _recorderSession;
@@ -310,10 +325,12 @@ public sealed partial class NativeBridge
         }));
     }
 
-    // ---------------------------------------------------------------------
     // 回推
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 会话状态变化时推送 <c>recorder.state</c>。
+    /// </summary>
+    /// <param name="snapshot">变化后的会话快照。</param>
     private void OnRecorderStateChanged(RecorderStateSnapshot snapshot)
         => PublishRecorder(HostMessageNames.RecorderState, new
         {
@@ -326,6 +343,10 @@ public sealed partial class NativeBridge
             outputPath = snapshot.OutputPath,
         });
 
+    /// <summary>
+    /// 会话收尾时推送 <c>recorder.done</c>（成品路径或失败原文）。
+    /// </summary>
+    /// <param name="result">收尾结果。</param>
     private void OnRecorderFinished(RecorderResult result)
         => PublishRecorder(HostMessageNames.RecorderDone, new
         {
@@ -345,6 +366,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把消息推给前端（可在任意线程调用）。
     /// </summary>
+    /// <param name="message">消息名（见 <see cref="HostMessageNames"/>）。</param>
+    /// <param name="payload">要序列化的载荷对象。</param>
     private void PublishRecorder(string message, object payload)
         => _eventHub.Publish(message, payload);
 }
@@ -359,27 +382,110 @@ public sealed partial class NativeBridge
 /// </remarks>
 internal sealed class RecorderStartRequest
 {
+    /// <summary>
+    /// 录像保存路径（必填）。
+    /// </summary>
     public string? SaveFilePath { get; init; }
+
+    /// <summary>
+    /// 录屏日志文件路径；空则用 <c>./data/log/recorder.log</c>。
+    /// </summary>
     public string? LogFilePath { get; init; }
+
+    /// <summary>
+    /// 麦克风设备名；空表示不采集输入音轨。
+    /// </summary>
     public string? AudioInputDevice { get; init; }
+
+    /// <summary>
+    /// 扬声器设备名；空表示不采集输出音轨。
+    /// </summary>
     public string? AudioOutputDevice { get; init; }
+
+    /// <summary>
+    /// 是否启用分片 MP4（每片独立可播）。
+    /// </summary>
     public bool IsFragmentedMp4Enabled { get; init; }
+
+    /// <summary>
+    /// 目标帧率，取值 1–240，默认 60。
+    /// </summary>
     public int Framerate { get; init; } = 60;
+
+    /// <summary>
+    /// 是否固定帧率（掉帧时补重复帧而非降帧）。
+    /// </summary>
     public bool IsFixedFramerate { get; init; }
+
+    /// <summary>
+    /// 是否强制按 1080P 输出（忽略实际选区尺寸）。
+    /// </summary>
     public bool IsOutScreen1080P { get; init; }
+
+    /// <summary>
+    /// 视频码率（kbps），取值 100–200000，默认 5000。
+    /// </summary>
     public int Bitrate { get; init; } = 5000;
+
+    /// <summary>
+    /// 是否录制音频总开关。
+    /// </summary>
     public bool IsAudioEnabled { get; init; } = true;
+
+    /// <summary>
+    /// 是否采集麦克风音轨。
+    /// </summary>
     public bool IsInputDeviceEnabled { get; init; }
+
+    /// <summary>
+    /// 是否采集扬声器音轨。
+    /// </summary>
     public bool IsOutputDeviceEnabled { get; init; } = true;
+
+    /// <summary>
+    /// 是否在画面中高亮鼠标点击。
+    /// </summary>
     public bool IsMouseClicksDetected { get; init; } = true;
+
+    /// <summary>
+    /// 是否写诊断日志。
+    /// </summary>
     public bool IsLogEnabled { get; init; }
+
+    /// <summary>
+    /// 是否叠加摄像头画面。
+    /// </summary>
     public bool IsCaptureCam { get; init; }
+
+    /// <summary>
+    /// 摄像头画面锚点（0 为左上，顺时针递增）。
+    /// </summary>
     public int AnchorPoint { get; init; }
+
+    /// <summary>
+    /// 左键点击高亮色（<c>#AARRGGBB</c>），默认黄色。
+    /// </summary>
     public string? MouseLeftClickDetectionColor { get; init; }
+
+    /// <summary>
+    /// 右键点击高亮色（<c>#AARRGGBB</c>），默认黄色。
+    /// </summary>
     public string? MouseRightClickDetectionColor { get; init; }
+
+    /// <summary>
+    /// 输入音量增益（0.0–1.0），默认 1.0。
+    /// </summary>
     public float InputVolume { get; init; } = 1.0f;
+
+    /// <summary>
+    /// 输出音量增益（0.0–1.0），默认 1.0。
+    /// </summary>
     public float OutputVolume { get; init; } = 1.0f;
 
+    /// <summary>
+    /// 转成服务层参数：空路径与空设备名在此统一补默认值。
+    /// </summary>
+    /// <returns>可交给 <c>RecorderOverlaySession.BeginAsync</c> 的不可变参数对象。</returns>
     public RecorderOptions ToOptions() => new(
         SaveFilePath: SaveFilePath ?? RecorderOptions.DefaultSavePath(),
         LogFilePath: string.IsNullOrWhiteSpace(LogFilePath) ? "./data/log/recorder.log" : LogFilePath,
@@ -402,6 +508,11 @@ internal sealed class RecorderStartRequest
         InputVolume: InputVolume,
         OutputVolume: OutputVolume);
 
+    /// <summary>
+    /// 空白字符串归一为 <c>null</c>，供可选字段去空判定。
+    /// </summary>
+    /// <param name="value">原始字符串。</param>
+    /// <returns>去掉空白后为空的返回 <c>null</c>，否则原样返回。</returns>
     private static string? NullIfEmpty(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value;
 }

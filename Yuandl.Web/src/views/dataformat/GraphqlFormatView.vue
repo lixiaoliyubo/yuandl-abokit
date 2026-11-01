@@ -1,8 +1,13 @@
+<!--
+  工具：GraphQL 格式化（菜单：数据格式）
+  路由：/dataformat/graphql
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 
 /**
  * GraphQL 格式化与速查
- * ----------------------------------------------------------------------------
  * 零依赖手写实现（graphql 包 1MB+ 不值得为格式化引）：
  *  - 格式化：重排缩进（2 空格），操作/字段/参数/变量各行对齐，压缩与美化互转
  *  - 校验：括号/花括号配对、字符串未闭合等结构级检查（不做类型级 schema 校验）
@@ -31,9 +36,11 @@ const { guard: guardKind } = useKindGuard()
 const checkInputKind = useDebounceFn((text: string) => guardKind(text, 'graphql'), 600)
 watch(input, (value) => checkInputKind(value))
 
-/* ------------------------------ 词法辅助 ------------------------------ */
+/* 词法辅助 */
 interface Token {
+  /** 词法单元的原始文本（未做任何改写） */
   text: string
+  /** 词法类别：`punct` 标点 / `word` 标识符 / `string` 字符串 / `comment` 注释 / `number` 数字 */
   kind: 'punct' | 'word' | 'string' | 'comment' | 'number'
 }
 
@@ -101,7 +108,7 @@ function tokenize(src: string): Token[] {
   return tokens
 }
 
-/* ------------------------------ 格式化 ------------------------------ */
+/* 格式化 */
 const INDENT = '  '
 
 /** 格式化内容。 */
@@ -193,9 +200,11 @@ const output = computed(() => {
   }
 })
 
-/* ------------------------------ 校验 + 提取 ------------------------------ */
+/* 校验 + 提取 */
 interface Issue {
+  /** 出错所在的行号（1 起，按 `\n` 计数） */
   line: number
+  /** 错误描述（校验时已按当前语言渲染成成品文案） */
   msg: string
 }
 
@@ -521,6 +530,10 @@ query { user { ...F posts { ...F } } }`,
   }
 }
 .pane-head {
+  // 🔴 左右两栏头部必须等高（24px = el-button small 高度）：左侧只有文字、
+  //    右侧多了「复制」小按钮，若不钉死高度，右栏头部会高出几像素，
+  //    把输出 textarea 顶低，出现「输入框比输出框高」的观感。
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;

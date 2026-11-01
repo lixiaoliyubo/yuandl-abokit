@@ -1,3 +1,5 @@
+// 【模块】Yuandl.DevTools/Web/SpaAssets.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -35,6 +37,9 @@ internal static class SpaAssets
     /// </summary>
     private const string DistFolderName = "web";
 
+    /// <summary>
+    /// 入口文件名（SPA 的 <c>index.html</c>）。
+    /// </summary>
     private const string EntryFileName = "index.html";
 
     /// <summary>
@@ -47,12 +52,8 @@ internal static class SpaAssets
     /// <summary>
     /// 计算入口 URL 并完成必要的宿主端配置。
     /// </summary>
-    /// <param name="core">
-    /// 已就绪的 <see cref="CoreWebView2"/>。
-    /// </param>
-    /// <returns>
-    /// 应当导航到的入口地址。
-    /// </returns>
+    /// <param name="core">已就绪的 <see cref="CoreWebView2"/>。</param>
+    /// <returns>应当导航到的入口地址。</returns>
     /// <exception cref="FileNotFoundException">dev server 不可达，且输出目录中也找不到前端产物。</exception>
     public static async Task<string> ResolveEntryUriAsync(CoreWebView2 core)
     {
@@ -108,6 +109,8 @@ internal static class SpaAssets
     /// 而直接连 <c>::1</c> / <c>127.0.0.1</c> 只要 3~6 ms —— 前者会直接拖慢启动。
     /// 因此回环地址直接给出候选 IP，无需经过解析器。
     /// </remarks>
+    /// <param name="devServer">dev server 的绝对 URL。</param>
+    /// <returns>TCP 能建连返回 true；URL 非法或全部候选失败返回 false。</returns>
     private static async Task<bool> IsReachableAsync(string devServer)
     {
         if (!Uri.TryCreate(devServer, UriKind.Absolute, out Uri? uri) || uri.Port <= 0)
@@ -142,6 +145,8 @@ internal static class SpaAssets
     /// <summary>
     /// 把主机名换成待尝试的 IP 列表。回环地址短路，避免解析开销。
     /// </summary>
+    /// <param name="host">主机名或 IP 字面量。</param>
+    /// <returns>候选 IP 列表；<c>localhost</c> 返回 <c>::1</c> 与 <c>127.0.0.1</c>，解析失败返回空数组。</returns>
     private static async Task<IPAddress[]> ResolveCandidatesAsync(string host)
     {
         if (string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase))
@@ -165,6 +170,12 @@ internal static class SpaAssets
         }
     }
 
+    /// <summary>
+    /// 在超时窗口内尝试与指定 IP、端口建立 TCP 连接。
+    /// </summary>
+    /// <param name="address">目标 IP。</param>
+    /// <param name="port">目标端口。</param>
+    /// <returns>建连成功返回 true；被拒或超时返回 false。</returns>
     private static async Task<bool> TryConnectAsync(IPAddress address, int port)
     {
         try
@@ -180,6 +191,12 @@ internal static class SpaAssets
         }
     }
 
+    /// <summary>
+    /// 生成"dev server 与产物都缺失"的启动异常文案。
+    /// </summary>
+    /// <param name="devServer">dev server 的绝对 URL。</param>
+    /// <param name="entryPath">期望的前端入口文件路径。</param>
+    /// <returns>含两种修复方案的多行提示文本。</returns>
     private static string BuildDevServerUnreachableMessage(string devServer, string entryPath)
         => $"""
            开发模式已启用，但 Vite dev server 不可达：{devServer}
@@ -190,6 +207,11 @@ internal static class SpaAssets
              2. 改为使用构建产物：dotnet build -p:WebBuildEnabled=true
            """;
 
+    /// <summary>
+    /// 生成"找不到前端产物"的启动异常文案。
+    /// </summary>
+    /// <param name="entryPath">期望的前端入口文件路径。</param>
+    /// <returns>含两种修复方案的多行提示文本。</returns>
     private static string BuildDistMissingMessage(string entryPath)
         => $"""
            未找到前端构建产物：{entryPath}

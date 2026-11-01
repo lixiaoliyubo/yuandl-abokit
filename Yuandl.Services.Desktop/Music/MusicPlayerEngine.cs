@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Music/MusicPlayerEngine.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using NAudio.Wave;
 
 namespace Yuandl.Services.Desktop.Music;
@@ -72,9 +74,8 @@ internal sealed class MusicPlayerEngine : IDisposable
     /// <summary>
     /// 打开文件并停在起点（不自动播放）。
     /// </summary>
-    /// <returns>
-    /// 总时长（秒）。文件损坏 / 格式不支持时抛异常，由会话层转为错误提示。
-    /// </returns>
+    /// <param name="path">音频文件绝对路径（NAudio 按内容嗅探格式，不挑扩展名）。</param>
+    /// <returns>总时长（秒）。文件损坏 / 格式不支持时抛异常，由会话层转为错误提示。</returns>
     public double Open(string path)
     {
         StopInternal();
@@ -99,6 +100,7 @@ internal sealed class MusicPlayerEngine : IDisposable
     /// <summary>
     /// 跳转到指定秒数。
     /// </summary>
+    /// <param name="seconds">目标播放位置（秒），内部会夹到 <c>[0, 总时长]</c>；未打开文件时忽略。</param>
     public void Seek(double seconds)
     {
         if (_reader is null)
@@ -110,6 +112,11 @@ internal sealed class MusicPlayerEngine : IDisposable
         _reader.CurrentTime = TimeSpan.FromSeconds(clamped);
     }
 
+    /// <summary>
+    /// NAudio 播放线程的停止回调：仅在非人为停止（<c>_stopping</c> 为 false）时上报播完。
+    /// </summary>
+    /// <param name="sender">事件源（<see cref="WaveOutEvent"/> 输出设备）。</param>
+    /// <param name="e">包含停止原因（异常 / 播完）的参数。</param>
     private void OnPlaybackStopped(object? sender, StoppedEventArgs e)
     {
         // 人为 Stop（含换歌）不当作播完 —— 会话层据此决定要不要"播放下一首"

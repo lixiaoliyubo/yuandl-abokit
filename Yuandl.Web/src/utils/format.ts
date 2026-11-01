@@ -1,6 +1,5 @@
 /**
  * 数据格式化工具（零依赖）
- * ----------------------------------------------------------------------------
  *
  * **为什么是零依赖实现**：
  * - JSON 用原生 `JSON.parse` / `JSON.stringify` —— .NET 侧也是 `JsonSerializer`，语义一致；
@@ -8,9 +7,7 @@
  *   是因为缩进规则本身很简单，而多一个依赖就多一处版本与体积负担。
  */
 
-// ---------------------------------------------------------------------------
 // JSON
-// ---------------------------------------------------------------------------
 
 /** 缩进宽度（空格数） */
 export const JSON_INDENT_WIDTH = 4
@@ -40,6 +37,7 @@ export interface JsonTreeNode {
   kind: JsonNodeKind
   /** 值的简短预览（叶子节点） */
   preview: string
+  /** 子节点（对象按键、数组按下标的顺序）；标量节点无此字段 */
   children?: JsonTreeNode[]
 }
 
@@ -123,9 +121,7 @@ function previewOf(value: unknown, kind: JsonNodeKind): string {
   }
 }
 
-// ---------------------------------------------------------------------------
 // JSON 解析（宽松模式 + 友好错误 + 节点计数）
-// ---------------------------------------------------------------------------
 
 /**
  * 🔴 i18n 说明：错误文案**不直接写死中文**，而是产出
@@ -141,21 +137,28 @@ export interface JsonErrorText {
 
 /** JSON 错误位置 */
 export interface JsonErrorLocation {
+  /** 出错位置所在行号（从 1 开始） */
   line: number
+  /** 出错位置在该行内的列号（从 1 开始） */
   col: number
 }
 
 /** JSON 解析结果（空 / 成功 / 失败 三态） */
 export type JsonParseOutcome =
+  /** 输入为空白，未做解析 */
   | { status: 'empty' }
+  /** 成功：`value` 为解析结果，`elapsedMs` 为解析耗时（毫秒） */
   | { status: 'ok'; value: unknown; elapsedMs: number }
+  /** 失败：`location` 可定位到行列（拿不到时为 null），`elapsedMs` 为失败前的耗时（毫秒） */
   | {
       status: 'error'
       /** 错误文案（词条 key + 参数，由页面 t() 渲染） */
       error: JsonErrorText
       /** 原始英文错误（备查） */
       raw: string
+      /** 错误行列位置，用于状态条点击定位；无法从报错中还原时为 null */
       location: JsonErrorLocation | null
+      /** 从开始解析到抛出错误的时间（毫秒） */
       elapsedMs: number
     }
 
@@ -255,9 +258,7 @@ export function countJsonNodes(value: unknown): number {
   return total
 }
 
-// ---------------------------------------------------------------------------
 // JSON 自绘树模型（供 JsonFormatView 的递归树组件消费）
-// ---------------------------------------------------------------------------
 
 /** 标量节点类型（决定着色） */
 export type JsonScalarKind = 'str' | 'num' | 'bool' | 'nul'
@@ -283,6 +284,7 @@ export interface JsonTreeRow {
    * 仅用于就地编辑输入框的预填值 —— 编辑时不该让用户看到 JSON 的包裹引号。
    */
   scalarRawText: string
+  /** 子节点（对象按键、数组按下标展开）；标量节点为空数组 */
   children: JsonTreeRow[]
 }
 
@@ -360,9 +362,7 @@ export function jsonRowKey(path: Array<string | number>): string {
   return JSON.stringify(path)
 }
 
-// ---------------------------------------------------------------------------
 // JSON 树就地编辑（点键改键名 / 点值改值）
-// ---------------------------------------------------------------------------
 
 export function normalizeJsonKey(raw: string): string {
   let key = String(raw).trim()
@@ -448,9 +448,7 @@ export function renameJsonKey(
   return true
 }
 
-// ---------------------------------------------------------------------------
 // JSON → XML
-// ---------------------------------------------------------------------------
 
 function safeXmlTag(name: string, fallback: string): string {
   return name.replace(/[^\w\u4e00-\u9fa5.-]/g, '_') || fallback
@@ -525,9 +523,7 @@ export function jsonToXml(value: unknown, rootName = 'root'): string {
   return lines.join('\n')
 }
 
-// ---------------------------------------------------------------------------
 // 行号
-// ---------------------------------------------------------------------------
 
 /**
  * 生成行号槽文本（`1\n2\n...\nn`）。
@@ -542,14 +538,13 @@ export function gutterText(text: string): string {
   return Array.from({ length: count }, (_, index) => String(index + 1)).join('\n')
 }
 
-// ---------------------------------------------------------------------------
 // XML
-// ---------------------------------------------------------------------------
 
 /** 缩进模式 */
 export type XmlIndentMode = 'two' | 'four' | 'tab' | 'minified'
 
 export interface XmlFormatOptions {
+  /** 缩进方式：`two`/`four` 空格、`tab` 制表符、`minified` 压成一行 */
   indent: XmlIndentMode
   /** 每个属性单独一行 */
   newLineOnAttributes: boolean

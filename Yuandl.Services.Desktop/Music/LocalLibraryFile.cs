@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Music/LocalLibraryFile.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -47,12 +49,18 @@ public static class LocalLibraryFile
     /// <summary>文件格式版本（结构变更时递增）。</summary>
     private const int Version = 1;
 
+    /// <summary>
+    /// 本地曲库所在目录：<c>%LOCALAPPDATA%\Yuandl.DevTools\music</c>。
+    /// </summary>
     private static string StoreDir =>
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Yuandl.DevTools",
             "music");
 
+    /// <summary>
+    /// 本地曲库文件全路径：<see cref="StoreDir"/> 下的 <c>local-library.json</c>。
+    /// </summary>
     private static string StorePath => Path.Combine(StoreDir, "local-library.json");
 
     private static readonly JsonSerializerOptions WriteOptions = new()

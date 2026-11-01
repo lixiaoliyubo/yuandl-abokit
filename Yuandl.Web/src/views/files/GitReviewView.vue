@@ -1,7 +1,13 @@
+<!--
+  工具：Git 代码审查（菜单：文件工具）
+  路由：/management/git-review
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 /**
  * Git 代码审查（#10 GitDiffReviewer 复刻，B4）。
- * ----------------------------------------------------------------------------
  * 数据全部来自宿主（`gitReview.*` 桥接）：变更集 = git name-status/numstat 的
  * 结构化解析；diff 行由前端 `utils/gitDiff/diff.ts` 的 LCS 纯函数计算。
  *
@@ -31,12 +37,12 @@ const { t } = useI18n()
 
 const hostAvailable = computed(() => isDomainAvailable('native'))
 
-// ---- 仓库 ----
+// 仓库
 const repos = ref<GitReviewRepoInfoDto[]>([])
 const activeRepo = ref('')
 const booting = ref(false)
 
-// ---- 变更集 ----
+// 变更集
 const changeSet = ref<GitReviewChangeSetDto | null>(null)
 const headSha = ref('')
 const loading = ref(false)
@@ -44,13 +50,13 @@ const allFiles = ref<string[]>([])
 const showUnchanged = ref(false)
 const ignoredPaths = ref<Set<string>>(new Set())
 
-// ---- 列表 ----
+// 列表
 const searchQ = ref('')
 const filter = ref('all')
 const viewMode = ref<'tree' | 'flat'>('tree')
 const expandedDirs = ref<Set<string>>(new Set())
 
-// ---- 详情 ----
+// 详情
 const rightTab = ref<'diff' | 'edit'>('diff')
 const currentPath = ref('')
 const currentStatus = ref<GitReviewChangeEntryDto['status'] | 'unchanged'>('modified')
@@ -61,23 +67,23 @@ const saving = ref(false)
 const openTabs = ref<{ path: string; status: GitReviewChangeEntryDto['status'] | 'unchanged' }[]>([])
 const isDirty = computed(() => editContent.value !== originalContent.value)
 
-// ---- diff / minimap ----
+// diff / minimap
 const diffHostEl = ref<HTMLElement | null>(null)
 const minimapEl = ref<HTMLElement | null>(null)
 const minimapViewportTop = ref(0)
 const minimapViewportH = ref(30)
 
-// ---- 提交历史（左栏「变更 / 历史」分段切换） ----
+// 提交历史（左栏「变更 / 历史」分段切换）
 const leftTab = ref<'changes' | 'history'>('changes')
 const commits = ref<GitReviewCommitDto[]>([])
 const commitMode = ref(false)
 const currentCommit = ref<GitReviewCommitDto | null>(null)
 
-// ---- 事件提示 ----
+// 事件提示
 const pendingTreeChange = ref(false)
 const pendingHeadChange = ref(false)
 
-// ---- 右键菜单 ----
+// 右键菜单
 const ctxMenu = ref({ visible: false, x: 0, y: 0, path: '', isDir: false })
 let unsubs: (() => void)[] = []
 
@@ -231,16 +237,27 @@ function resetDetail(): void {
 // ============================ 列表 ============================
 
 interface TreeRow {
+  /** 行主键：文件行用相对路径，目录行带 `dir:` 前缀，避免与同名文件冲突 */
   key: string
+  /** 相对仓库根的路径（`/` 分隔） */
   path: string
+  /** 树节点显示名（路径最后一段） */
   name: string
+  /** 缩进层级（0 为仓库根下的第一层） */
   depth: number
+  /** 是否为目录行（目录行不计入 diff，只承载聚合统计） */
   isDir: boolean
+  /** 变更类型；目录行固定标 `modified` 以便统一渲染，`unchanged` 表示未改动的文件 */
   status: GitReviewChangeEntryDto['status'] | 'unchanged'
+  /** 新增行数（目录行为 0） */
   insertions: number
+  /** 删除行数（目录行为 0） */
   deletions: number
+  /** 目录内的文件总数（仅目录行有意义） */
   dirCount: number
+  /** 目录内是否含修改/删除/重命名（决定目录行是否标红点） */
   hasModify: boolean
+  /** 目录内是否含新增文件（决定目录行是否标绿点） */
   hasAdd: boolean
 }
 
@@ -298,9 +315,13 @@ const treeRows = computed<TreeRow[]>(() => {
       }))
   }
   interface Node {
+    /** 目录名（最后一段；根节点为空串） */
     name: string
+    /** 相对仓库根的完整路径（根节点为空串） */
     path: string
+    /** 子目录表，键为目录名 */
     children: Map<string, Node>
+    /** 直接挂在本目录下的变更条目（子目录里的不在其中） */
     entries: GitReviewChangeEntryDto[]
   }
   const root: Node = { name: '', path: '', children: new Map(), entries: [] }
@@ -491,10 +512,15 @@ const diffTooLarge = computed(() => {
 })
 
 interface DiffRow {
+  /** 行类型：`ctx` 上下文 / `del` 仅旧文件有 / `add` 仅新文件有 */
   kind: 'ctx' | 'del' | 'add'
+  /** 旧文件行号（`add` 行为 null） */
   oldNo: number | null
+  /** 新文件行号（`del` 行为 null） */
   newNo: number | null
+  /** 行内容（不含行尾换行符） */
   text: string
+  /** 行首标记：`+` / `-` / 空格，用于渲染与复制 */
   prefix: string
 }
 
@@ -654,7 +680,7 @@ async function ctxDelete(): Promise<void> {
   }
 }
 
-// ---- 忽略列表持久化（按仓库隔离） ----
+// 忽略列表持久化（按仓库隔离）
 
 const IGNORE_KEY = 'yd.gitreview.ignored.v1'
 
@@ -1067,7 +1093,7 @@ watch(viewMode, () => {
   gap: 8px;
 }
 
-// ---- 顶栏：仓库簇（左） / 模式徽标 + 统计 + 刷新（右） ----
+// 顶栏：仓库簇（左） / 模式徽标 + 统计 + 刷新（右）
 .topbar {
   display: flex;
   align-items: center;
@@ -1134,7 +1160,7 @@ watch(viewMode, () => {
   }
 }
 
-// ---- 事件提示条（轻量单行，替代 el-alert） ----
+// 事件提示条（轻量单行，替代 el-alert）
 .hintbar {
   display: flex;
   align-items: center;
@@ -1174,7 +1200,7 @@ watch(viewMode, () => {
   }
 }
 
-// ---- 分段切换（左栏「变更/历史」、右栏「对比/编辑」共用） ----
+// 分段切换（左栏「变更/历史」、右栏「对比/编辑」共用）
 .seg {
   display: inline-flex;
   align-self: flex-start;
@@ -1288,7 +1314,7 @@ watch(viewMode, () => {
   }
 }
 
-// ---- 提交历史时间线（左栏「历史」段） ----
+// 提交历史时间线（左栏「历史」段）
 .side__timeline {
   flex: 1;
   min-height: 0;
@@ -1540,7 +1566,7 @@ watch(viewMode, () => {
   }
 }
 
-// ---- 文件 tabs（编辑器位：右栏顶部，下划线式） ----
+// 文件 tabs（编辑器位：右栏顶部，下划线式）
 .filetabs {
   display: flex;
   align-items: flex-end;

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Common/CancelableJobRegistry.cs
+// 【前端入口】经宿主桥接 NativeBridge 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections.Concurrent;
 
 namespace Yuandl.Services.Common;
@@ -8,7 +10,7 @@ namespace Yuandl.Services.Common;
 /// <remarks>
 /// <para>
 /// <b>为什么要有它</b>：磁盘占用扫描（DiskUsage）已经用「域内静态 CTS +
-/// <see cref="Interlocked.Exchange"/>」实现了停止，重复文件 / 密钥扫描 /
+/// <c>Interlocked.Exchange</c>」实现了停止，重复文件 / 密钥扫描 /
 /// 包体积分析 / 目录对比却都停不下来。四个域各自再写一遍静态字段与原子交换
 /// 是纯重复 —— 抽出本注册表后，桥接层每个域只需三行：
 /// <c>Begin(domain)</c> 拿 token → 服务层轮询 token → <see cref="Complete"/> 收尾，
@@ -31,7 +33,14 @@ public sealed class CancelableJobRegistry
     /// </summary>
     private sealed class JobState
     {
+        /// <summary>
+        /// 当前任务的取消源（每次 <c>Begin</c> 换新实例）。
+        /// </summary>
         public CancellationTokenSource Cts = new();
+
+        /// <summary>
+        /// 该域是否已有任务在跑（读写均在域锁内）。
+        /// </summary>
         public bool Running;
     }
 
@@ -114,6 +123,10 @@ public sealed class CancelableJobRegistry
         }
     }
 
+    /// <summary>
+    /// 发出取消并吞掉「源已释放」异常——取消是尽力而为，失败不影响状态推进。
+    /// </summary>
+    /// <param name="cts">要取消的取消源。</param>
     private static void TryCancel(CancellationTokenSource cts)
     {
         try

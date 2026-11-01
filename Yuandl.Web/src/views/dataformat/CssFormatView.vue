@@ -1,3 +1,9 @@
+<!--
+  工具：CSS 格式化（菜单：数据格式）
+  路由：/dataformat/css
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -11,7 +17,6 @@ defineOptions({ name: "dataformat-css" });
 
 /**
  * CSS 格式化 / 压缩
- * ----------------------------------------------------------------------------
  *
  * 三个操作、三个开关：
  *   · **格式化** —— 美化排版（缩进恒为一个制表符）

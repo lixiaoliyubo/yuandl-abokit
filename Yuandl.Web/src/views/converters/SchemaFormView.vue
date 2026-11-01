@@ -1,3 +1,9 @@
+<!--
+  工具：Schema 转表单（菜单：转换器）
+  路由：/converters/schema-form
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * JSON Schema → Element Plus 表单（#56）。

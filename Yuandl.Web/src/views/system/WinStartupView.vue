@@ -1,3 +1,10 @@
+<!--
+  工具：启动项管理（菜单：系统管理）
+  路由：/management/win-startup
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、hostApi.file、@/api/bridge
+-->
+
 <script setup lang="ts">
 import { formatHostError } from "@/api/bridge";
 
@@ -13,7 +20,6 @@ const router = useRouter();
 
 /**
  * Windows 启动项管理
- * ----------------------------------------------------------------------------
  * 核心是注册表 Run 键 + StartupApproved 键读写 → 走桥接（`native.ListStartupItems` 等）。
  * 简化：只做注册表启动项，跳过启动文件夹/任务计划/启动耗时评估等高级功能
  * （启动文件夹部分见 README 登记；本条与旧「简化」说明保持一致）。

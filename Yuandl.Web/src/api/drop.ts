@@ -3,7 +3,6 @@ import { HostMessageNames, type DropPathsResolvedPayload } from '@/api/messages'
 
 /**
  * 拖拽投放文件
- * ----------------------------------------------------------------------------
  * 把「拖进页面的文件」变成**绝对路径**。
  *
  * **为什么必须绕宿主**：WebView2 里 `DataTransferItem.getAsFileSystemHandle()`

@@ -1,6 +1,5 @@
 /**
  * URL 解析 / 构建
- * ----------------------------------------------------------------------------
  * 与「URL 编码/解码」页的分工：
  *   · URL 编码 = 只做 `encodeURIComponent` 的来回，**不关心结构**；
  *   · URL 解析 = 把一串 URL 拆成 protocol / host / port / path / query / hash 六段，
@@ -19,13 +18,13 @@
  * 不用对象 —— 用对象会丢重复键，也会打乱顺序（用户粘贴的顺序本身有信息量）。
  */
 
-/* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 一个 query 键值对（值可为空串，表示 `?flag` 这种无值参数） */
 export interface QueryPair {
+  /** 参数名（未解码的原文，编码在拼 URL 时统一做） */
   key: string
+  /** 参数值；空串表示 `?flag` 这种无值参数 */
   value: string
   /** 该行是否启用（取消勾选后拼 URL 时跳过，便于试参数） */
   enabled: boolean
@@ -39,7 +38,9 @@ export interface ParsedUrl {
   scheme: string
   /** 用户名（`user:pass@host` 的 user 段） */
   username: string
+  /** 密码（`user:pass@host` 的 pass 段）；无则为空串 */
   password: string
+  /** 主机名（IPv6 保留方括号；相对路径时为空串） */
   host: string
   /** 端口字符串（保留原样；空串表示未显式指定） */
   port: string
@@ -78,9 +79,7 @@ export interface BuildOptions {
   bareEmptyValue: boolean
 }
 
-/* -------------------------------------------------------------------------- */
 /* 判断                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 形如 `scheme:` 的开头（后面可能直接跟 `//`，也可能是 `mailto:` 这种） */
 const SCHEME_RE = /^([a-zA-Z][a-zA-Z0-9+.-]*):/
@@ -126,9 +125,7 @@ export const DEFAULT_PORTS_UI: Record<string, string> = {
   postgres: '5432',
 }
 
-/* -------------------------------------------------------------------------- */
 /* 解析                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 安全解码：非法的 `%` 序列原样保留，不抛异常 */
 export function safeDecode(value: string): string {
@@ -318,9 +315,7 @@ export function parseUrl(input: string): ParsedUrl {
   return result
 }
 
-/* -------------------------------------------------------------------------- */
 /* 构建                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 编码 path：保留 `/` 与已编码的 `%XX`，其余交给 encodeURIComponent 分段处理 */
 export function encodePath(path: string): string {
@@ -400,9 +395,7 @@ export function buildUrl(parsed: Omit<ParsedUrl, 'raw' | 'notes'>, options: Buil
   return `${scheme}://${authority}${path || '/'}${query}${hash}`
 }
 
-/* -------------------------------------------------------------------------- */
 /* query 工具                                                                  */
-/* -------------------------------------------------------------------------- */
 
 /** `{a: '1', b: '2'}` → QueryPair[]（对象字面量粘贴场景） */
 export function pairsFromObject(source: Record<string, string | number | boolean>): QueryPair[] {
@@ -434,9 +427,7 @@ export function duplicateKeys(pairs: QueryPair[]): string[] {
   return [...counter.entries()].filter(([, count]) => count > 1).map(([key]) => key)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 示例                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 示例 URL。

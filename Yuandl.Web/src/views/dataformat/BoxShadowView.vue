@@ -1,3 +1,9 @@
+<!--
+  工具：阴影 / 边框生成器（菜单：数据格式）
+  路由：/dataformat/box-shadow
+  前后端链路：无（纯前端实现）
+-->
+
 <script setup lang="ts">
 /**
  * 阴影 / 边框生成器（#58）—— 纯前端。
@@ -38,7 +44,9 @@ type RadiusMode = 'uniform' | 'ellipse' | 'circle' | 'pill'
 
 /** 单个角的水平 / 垂直半径 */
 interface Corner {
+  /** 该角的水平半径（px，CSS 里斜杠 `/` 前的值） */
   h: number
+  /** 该角的垂直半径（px，CSS 里斜杠 `/` 后的值） */
   v: number
 }
 

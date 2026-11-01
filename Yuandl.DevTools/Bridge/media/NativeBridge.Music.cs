@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/media/NativeBridge.Music.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Windows;
 using System.Windows.Threading;
 using Yuandl.Services.Data;
@@ -18,7 +21,7 @@ namespace Yuandl.DevTools.Bridge;
 /// </para>
 /// <para>
 /// 🔴 <b>线程约定</b>：会话要求 UI 线程调用，桥接方法一律
-/// <see cref="Dispatcher.InvokeAsync{TValue}(Func{Task})"/> 切线程（与 GIF 域同款）。
+/// <c>Dispatcher.InvokeAsync</c> 切线程（与 GIF 域同款）。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -28,11 +31,15 @@ public sealed partial class NativeBridge
     /// </summary>
     private static MusicPlayerSession? _musicSession;
 
+    /// <summary>
+    /// 保护 <c>_musicSession</c> 首次创建与读取的锁对象。
+    /// </summary>
     private static readonly object MusicSessionGate = new();
 
     /// <summary>
     /// 取（必要时创建）当前会话；首次创建时挂好事件与退出保存钩子。
     /// </summary>
+    /// <returns>进程内唯一的音乐会话实例，首次调用时创建。</returns>
     private MusicPlayerSession GetOrCreateMusicSession()
     {
         lock (MusicSessionGate)
@@ -61,13 +68,12 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 状态与歌库
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 当前播放快照（页面挂载时对齐界面）。
     /// </summary>
+    /// <returns>桥接 JSON：成功为播放快照对象，失败为错误码 <c>MusicStateFailed</c>。</returns>
     public async Task<string> MusicState()
     {
         try
@@ -84,6 +90,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 整库查询（页面挂载 / 收到 music.library 后重拉）。
     /// </summary>
+    /// <returns>桥接 JSON：成功为 <c>{ songs }</c>，失败为错误码 <c>MusicLibraryFailed</c>。</returns>
     public async Task<string> MusicLibrary()
     {
         try
@@ -97,60 +104,69 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 播放控制
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 双击行/行内播放：在播就停，否则开播。
     /// </summary>
+    /// <param name="songIdJson">JSON 数字字符串形式的歌曲 Id。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicPlayOrStop(string songIdJson) => InvokeMusicAsync(
         session => session.PlayOrStopAsync(BridgeJson.Deserialize<int>(songIdJson)));
 
     /// <summary>
     /// 继续/暂停。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicTogglePlay() => InvokeMusicAsync(session => session.TogglePlayAsync());
 
     /// <summary>
     /// 上一首。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicPrevious() => InvokeMusicAsync(session => session.PreviousAsync());
 
     /// <summary>
     /// 下一首。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicNext() => InvokeMusicAsync(session => session.NextAsync());
 
     /// <summary>
     /// 跳转进度（秒）。
     /// </summary>
+    /// <param name="secondsJson">JSON 数字字符串形式的播放进度，单位秒，超出曲长时由播放器钳制。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicSeek(string secondsJson) => InvokeMusic(_session =>
         _session.Seek(BridgeJson.Deserialize<double>(secondsJson)));
 
     /// <summary>
     /// 设置音量（0~1）。
     /// </summary>
+    /// <param name="volumeJson">JSON 数字字符串形式的音量，取值 0~1（超出范围由播放器钳制）。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicSetVolume(string volumeJson) => InvokeMusic(_session =>
         _session.SetVolume(BridgeJson.Deserialize<double>(volumeJson)));
 
     /// <summary>
     /// 静音/还原。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicToggleMute() => InvokeMusic(_session => _session.ToggleMute());
 
     /// <summary>
     /// 播放模式循环切换。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicCycleMode() => InvokeMusic(_session => _session.CycleMode());
 
-    // ---------------------------------------------------------------------
     // 队列
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 播放全部：按传入 Id 序列重建队列并从第一首开播。
     /// </summary>
+    /// <param name="songIdsJson">JSON 数字数组字符串形式的歌曲 Id 序列，空数组视为无效输入。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicPlayAll(string songIdsJson) => InvokeMusicAsync(_session =>
         _session.PlayAllAsync(
             BridgeJson.Deserialize<int[]>(songIdsJson) ?? []));
@@ -158,18 +174,23 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把一首歌加入待播放列表。
     /// </summary>
+    /// <param name="songIdJson">JSON 数字字符串形式的歌曲 Id。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicEnqueue(string songIdJson) => InvokeMusicAsync(
         _session => _session.EnqueueAsync(BridgeJson.Deserialize<int>(songIdJson)));
 
     /// <summary>
     /// 从待播放列表移除。
     /// </summary>
+    /// <param name="songIdJson">JSON 数字字符串形式的歌曲 Id。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicRemoveFromQueue(string songIdJson) => InvokeMusic(
         _session => _session.RemoveFromQueue(BridgeJson.Deserialize<int>(songIdJson)));
 
     /// <summary>
     /// 队列内容（"待播放列表"抽屉用）。
     /// </summary>
+    /// <returns>桥接 JSON：成功为 <c>{ songs }</c>（当前待播顺序），失败为错误码 <c>MusicQueueFailed</c>。</returns>
     public async Task<string> MusicQueue()
     {
         try
@@ -183,13 +204,13 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 歌库维护
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 切换收藏，返回新的 IsLike。
     /// </summary>
+    /// <param name="songIdJson">JSON 数字字符串形式的歌曲 Id。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ isLike }</c>，失败为错误码 <c>MusicLikeFailed</c>。</returns>
     public async Task<string> MusicToggleLike(string songIdJson)
     {
         try
@@ -207,12 +228,16 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 从歌库删除（若删的是当前歌会先停播）。
     /// </summary>
+    /// <param name="songIdJson">JSON 数字字符串形式的歌曲 Id。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicDeleteSong(string songIdJson) => InvokeMusicAsync(
         _session => _session.DeleteSongAsync(BridgeJson.Deserialize<int>(songIdJson)));
 
     /// <summary>
     /// 导入本地音频文件（多选），返回新增歌曲与逐文件错误。
     /// </summary>
+    /// <param name="pathsJson">JSON 字符串数组形式的本地音频绝对路径列表；空数组回 <c>InvalidOptions</c>。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ added, errors }</c>，失败为错误码 <c>ImportFailed</c>。</returns>
     public async Task<string> MusicImportLocal(string pathsJson)
     {
         try
@@ -236,6 +261,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 保存歌词（页面手动粘贴 LRC；保存当前歌时桌面歌词立即生效）。参数：<c>{ songId, lyric }</c>。
     /// </summary>
+    /// <param name="optionsJson">参数 JSON：<c>{ songId, lyric }</c>；<c>songId</c> 必须大于 0，<c>lyric</c> 为 LRC 全文或空串。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicSetLyric(string optionsJson) => InvokeMusicAsync(session =>
     {
         MusicSetLyricOptions? options = BridgeJson.Deserialize<MusicSetLyricOptions>(optionsJson);
@@ -247,13 +274,13 @@ public sealed partial class NativeBridge
         return session.SetLyricAsync(options.SongId, options.Lyric ?? string.Empty);
     });
 
-    // ---------------------------------------------------------------------
     // 云音乐（添加歌曲地址）
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 添加一个音频地址到歌库（下载后入库）。参数：<c>{ url, name?, author? }</c>。
     /// </summary>
+    /// <param name="optionsJson">参数 JSON：<c>{ url, name?, author?, lyricUrl? }</c>；<c>url</c> 为必填的 http/https 地址。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ song, lyricWarning* }</c>，失败为错误码 <c>AddByUrlFailed</c>。</returns>
     public async Task<string> MusicAddByUrl(string optionsJson)
     {
         try
@@ -280,9 +307,7 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 云音乐（配置的搜索服务 → 搜索 → 下载直链入库 → 播放）
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 未配置云音乐接口时的统一提示（页面「去设置」引导与测试按钮共用同一句话）。
@@ -293,6 +318,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 云音乐配置状态（页面据此决定显示搜索区还是"去设置"引导）。
     /// </summary>
+    /// <returns>桥接 JSON：<c>{ configured, baseUrl }</c>；未配置时 <c>baseUrl</c> 为空串。</returns>
     public Task<string> MusicCloudStatus()
     {
         try
@@ -313,6 +339,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 按关键字搜索云音乐（分页）。参数：<c>{ keywords, page? }</c>。
     /// </summary>
+    /// <param name="optionsJson">参数 JSON：<c>{ keywords, page? }</c>；<c>keywords</c> 去空白后不得为空，<c>page</c> 从 1 起。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ keywords, page, totalPages, perPage, count, songs }</c>，未配置回 <c>CloudNotConfigured</c>。</returns>
     /// <remarks>
     /// 每页条数由服务端固定（当前 10），不能调 —— 见 <see cref="MusicCloudApi"/> 的 remarks。
     /// 分页导航请以返回的 <c>totalPages</c> 为准。
@@ -356,6 +384,8 @@ public sealed partial class NativeBridge
     /// 播放（或加入待播）一首云歌曲 —— <b>只缓存到本地，不加入「本地音乐」列表</b>。
     /// 参数：<c>{ url, name, artist, lyric?, enqueue? }</c>。
     /// </summary>
+    /// <param name="optionsJson">参数 JSON：<c>{ url, name, artist, lyric?, enqueue? }</c>；<c>url</c> 与 <c>name</c> 必填。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ song, state, fetched, inLibrary, lyricLoaded }</c>，失败为错误码 <c>CloudPlayFailed</c>。</returns>
     /// <remarks>
     /// <para>
     /// 🔴 <b>用户 2026-10-12 澄清的语义</b>：云歌曲点播**不该**顺带进本地音乐列表 ——
@@ -414,6 +444,8 @@ public sealed partial class NativeBridge
     /// 把一首云歌曲**下载并加入本地歌库**（用户显式点「下载」）—— 从此出现在「本地音乐」里。
     /// 参数：<c>{ url, name, artist, lyric? }</c>（<c>enqueue</c> 忽略）。
     /// </summary>
+    /// <param name="optionsJson">参数 JSON：<c>{ url, name, artist, lyric?, enqueue? }</c>；<c>enqueue</c> 被忽略，<c>url</c> 与 <c>name</c> 必填。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ song, added, downloaded, lyricLoaded }</c>，失败为错误码 <c>CloudDownloadFailed</c>。</returns>
     /// <remarks>
     /// <para>
     /// 与 <see cref="MusicCloudPlay"/> 的分工就是用户 2026-10-12 的要求：播放只缓存，这条才入库。
@@ -460,6 +492,8 @@ public sealed partial class NativeBridge
     /// 云音乐「播放全部」：把一整页云歌曲加入**待播列表**并从第一首开始播。
     /// 参数：`[{ url, name, artist?, lyric? }, …]`（就是搜索结果的当前页）。
     /// </summary>
+    /// <param name="songsJson">参数 JSON：云歌曲对象数组，元素形如 <c>{ url, name, artist?, lyric? }</c>；空数组回 <c>InvalidParams</c>。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ songs, queuedCount, skipped, failed, state }</c>，失败为错误码 <c>CloudPlayFailed</c>。</returns>
     /// <remarks>
     /// <para>
     /// 与 <see cref="MusicCloudPlay"/> 同一语义：未入库的歌**只缓存、不入库**
@@ -502,6 +536,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 探测云音乐接口连通性（设置页「测试连接」）。参数：<c>{ baseUrl? }</c>。
     /// </summary>
+    /// <param name="optionsJson">参数 JSON：<c>{ baseUrl? }</c>；可为空串，此时测已保存的配置。</param>
+    /// <returns>桥接 JSON：成功为探测结果 <c>{ ok, message, ... }</c>，异常时为错误码 <c>CloudTestFailed</c>。</returns>
     public async Task<string> MusicCloudTest(string optionsJson)
     {
         try
@@ -519,28 +555,30 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 窗口与生命周期
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 显示/隐藏小窗口（页面上的"小窗口"按钮）。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicToggleMini() => InvokeMusic(_session => _session.ToggleMini());
 
     /// <summary>
     /// 显示/隐藏桌面歌词。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicToggleLyric() => InvokeMusic(_session => _session.ToggleLyric());
 
     /// <summary>
     /// 页面挂载：只同步状态，不动小窗（用户反馈 #3：切页回来小窗不能被关掉）。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicPageMounted() => InvokeMusic(_session => _session.NotifyPageMounted());
 
     /// <summary>
     /// 页面卸载：播放中且小窗未显式收起时弹出小窗 + 保存播放状态（旧 MusicPage_Unloaded + Destroy 的合并）。
     /// </summary>
+    /// <returns>桥接 JSON：成功为 <c>{ saved: true }</c>，失败为错误码 <c>MusicUnmountFailed</c>。</returns>
     public async Task<string> MusicPageUnmounted()
     {
         try
@@ -563,12 +601,16 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 显式保存播放状态（页面在切歌/调音量后可节流调用）。
     /// </summary>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicSaveState() => InvokeMusicAsync(_session => _session.SaveStateSnapshotAsync());
 
-    // ---------------------------------------------------------------------
     // 私有
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 在 UI 线程上同步执行一次会话操作，并把结果快照转成桥接 JSON。
+    /// </summary>
+    /// <param name="action">接收当前会话、返回新快照的同步操作。</param>
+    /// <returns>BridgeResult JSON：成功为快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     private Task<string> InvokeMusic(Func<MusicPlayerSession, MusicSnapshot> action)
     {
         try
@@ -582,6 +624,12 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 在 UI 线程上执行一次异步会话操作，并把结果快照转成桥接 JSON。
+    /// </summary>
+    /// <param name="action">接收当前会话、返回快照任务的异步操作。</param>
+    /// <param name="errorCode">失败时回给前端的错误码，默认 <c>MusicActionFailed</c>。</param>
+    /// <returns>BridgeResult JSON：成功为快照，失败为 <paramref name="errorCode"/> 对应的错误契约。</returns>
     private async Task<string> InvokeMusicAsync(Func<MusicPlayerSession, Task<MusicSnapshot>> action, string errorCode = "MusicActionFailed")
     {
         try
@@ -595,18 +643,22 @@ public sealed partial class NativeBridge
         }
     }
 
-
     /// <summary>
     /// 在 UI 线程上跑异步链并解包：<c>InvokeAsync(async ...)</c> 返回的是
     /// <c>Task&lt;Task&lt;T&gt;&gt;</c>，不解包 <c>await</c> 拿到的是外层 Task（本文件前几版编译错误全都源于此）。
     /// </summary>
+    /// <typeparam name="T">异步操作的结果类型。</typeparam>
+    /// <param name="func">要在 UI 线程上执行的异步委托。</param>
+    /// <returns>解包后的内层结果任务。</returns>
     private Task<T> UiAsync<T>(Func<Task<T>> func) =>
         _dispatcher.InvokeAsync(func).Task.Unwrap();
-
 
     /// <summary>
     /// 把会话快照任务转成 BridgeResult；故障（如"找不到本地音频文件"）转失败契约。
     /// </summary>
+    /// <param name="task">会话返回的快照任务。</param>
+    /// <param name="errorCode">失败时回给前端的错误码，默认 <c>MusicActionFailed</c>。</param>
+    /// <returns>BridgeResult JSON：成功为快照，失败为 <paramref name="errorCode"/> 对应的错误契约。</returns>
     private static async Task<string> AwaitSnapshot(Task<MusicSnapshot> task, string errorCode = "MusicActionFailed")
     {
         try
@@ -619,9 +671,16 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 会话状态变化时向页面推送 <c>music.state</c>。
+    /// </summary>
+    /// <param name="snapshot">变化后的播放快照。</param>
     private void OnMusicStateChanged(MusicSnapshot snapshot) =>
         _eventHub.Publish(HostMessageNames.MusicState, snapshot);
 
+    /// <summary>
+    /// 歌库变化时向页面推送 <c>music.library</c>，提示重新拉取整库。
+    /// </summary>
     private void OnMusicLibraryChanged() =>
         _eventHub.Publish(HostMessageNames.MusicLibrary, new { changed = true });
 }

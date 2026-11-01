@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Barcode/BarcodeImageStore.cs
+// 【前端入口】经宿主桥接 NativeBridge.Barcode 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Drawing;
 using System.IO;
 using System.Security.Cryptography;
@@ -63,12 +65,8 @@ internal static class BarcodeImageStore
     /// <summary>
     /// 把 Base64（PNG）图像落盘，返回**入库用的相对路径**。
     /// </summary>
-    /// <param name="imageBase64">
-    /// PNG 的 Base64（可带 Data URI 前缀）。
-    /// </param>
-    /// <returns>
-    /// 形如 <c>BarCode\ab12….png</c> 的相对路径（基准目录 = <see cref="BaseDir"/>）。
-    /// </returns>
+    /// <param name="imageBase64">PNG 的 Base64（可带 Data URI 前缀）。</param>
+    /// <returns>形如 <c>BarCode\ab12….png</c> 的相对路径（基准目录 = <see cref="BaseDir"/>）。</returns>
     /// <exception cref="FormatException">Base64 非法。</exception>
     /// <exception cref="IOException">写盘失败（磁盘满 / 无权限）。</exception>
     /// <remarks>
@@ -110,15 +108,9 @@ internal static class BarcodeImageStore
     /// <summary>
     /// 把入库的相对路径解析为可读的绝对路径。
     /// </summary>
-    /// <param name="stored">
-    /// 入库值（<c>BarCode\xxx.png</c>）。
-    /// </param>
-    /// <param name="fullPath">
-    /// 解析结果。
-    /// </param>
-    /// <returns>
-    /// 文件存在且未越界时为 <see langword="true"/>。
-    /// </returns>
+    /// <param name="stored">入库值（<c>BarCode\xxx.png</c>）。</param>
+    /// <param name="fullPath">解析结果。</param>
+    /// <returns>文件存在且未越界时为 <see langword="true"/>。</returns>
     /// <remarks>
     /// 🔴 <b>越界检查不能省</b>：<paramref name="stored"/> 来自数据库，而数据库是<b>共享</b>的 ——
     /// 只要有人往那一列写 <c>..\..\..\Windows\System32\config\SAM</c>，没有检查的话
@@ -170,9 +162,8 @@ internal static class BarcodeImageStore
     /// <summary>
     /// 按入库的相对路径读回 PNG 的 Base64；文件不存在时返回空串。
     /// </summary>
-    /// <param name="stored">
-    /// 入库值（<c>BarCode\xxx.png</c>）。
-    /// </param>
+    /// <param name="stored">入库值（<c>BarCode\xxx.png</c>）。</param>
+    /// <returns>PNG 的 Base64；路径非法、越界或文件不存在时返回空串。</returns>
     public static string ReadBase64(string? stored) =>
         TryResolve(stored, out string fullPath)
             ? Convert.ToBase64String(File.ReadAllBytes(fullPath))
@@ -181,12 +172,8 @@ internal static class BarcodeImageStore
     /// <summary>
     /// 尽力删除一张图（历史行被删时清理；失败不抛）。
     /// </summary>
-    /// <param name="stored">
-    /// 入库值。
-    /// </param>
-    /// <returns>
-    /// 确实删掉了为 <see langword="true"/>。
-    /// </returns>
+    /// <param name="stored">入库值。</param>
+    /// <returns>确实删掉了为 <see langword="true"/>。</returns>
     /// <remarks>
     /// 刻意不递归、不删目录：只删 <see cref="TryResolve"/> 认可的那一个文件。
     /// </remarks>
@@ -211,9 +198,8 @@ internal static class BarcodeImageStore
     /// <summary>
     /// 取 PNG 字节的 SHA-256 前 16 字节十六进制（32 字符文件名）。
     /// </summary>
-    /// <param name="data">
-    /// PNG 字节。
-    /// </param>
+    /// <param name="data">PNG 字节。</param>
+    /// <returns>32 字符的小写十六进制哈希，用作文件名。</returns>
     /// <remarks>
     /// 取前 128 位而不是全 256 位：文件名短一半，而 128 位下随机碰撞概率可忽略
     /// （要撞需要在同一个仓库里出现约 2^64 张不同的图）。

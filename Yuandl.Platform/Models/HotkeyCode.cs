@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Models/HotkeyCode.cs
+// 【前端入口】经宿主桥接 NativeBridge.Home 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -185,12 +187,8 @@ public sealed class HotkeyCode
     /// <summary>
     /// 从 <c>NavigationCard.Shortcut</c> 列的原始 JSON 文本解析。
     /// </summary>
-    /// <param name="json">
-    /// 列文本；<c>null</c>/空串/<c>{}</c> 均视为空快捷键。
-    /// </param>
-    /// <returns>
-    /// 解析结果；文本不是合法 JSON 对象时返回全空的实例（**不抛异常**）。
-    /// </returns>
+    /// <param name="json">列文本；<c>null</c>/空串/<c>{}</c> 均视为空快捷键。</param>
+    /// <returns>解析结果；文本不是合法 JSON 对象时返回全空的实例（**不抛异常**）。</returns>
     /// <remarks>
     /// 🔴 不抛异常是有意的：这一列是用户数据，
     /// 某一行坏掉不该让整个卡片墙打不开。
@@ -216,11 +214,13 @@ public sealed class HotkeyCode
     /// <summary>
     /// 写回 <c>Shortcut</c> 列的 JSON 文本（PascalCase，与存量行同形）。
     /// </summary>
+    /// <returns>可直接写入数据库列的 JSON 文本。</returns>
     public string ToJson() => JsonSerializer.Serialize(this, WriteOptions);
 
     /// <summary>
     /// 生成快捷键文本，如 <c>Ctrl + Alt + NumPad3</c>。空组合返回空串。
     /// </summary>
+    /// <returns>按 Win → Ctrl → Alt → Shift → 主键顺序拼接的文本；空组合为空串。</returns>
     public override string ToString()
     {
         StringBuilder output = new();
@@ -266,6 +266,7 @@ public sealed class HotkeyCode
     /// Win 是 <see cref="int"/> 常量 <c>92</c>，方向键是 <see cref="int"/> 虚拟键码，
     /// 其余是键名字符串（<c>"Ctrl"</c> / <c>"Alt"</c> / <c>"Shift"</c> / <c>"D"</c> / <c>"NumPad5"</c>）。
     /// </remarks>
+    /// <returns>按按下顺序排列的逐键元素；空组合返回空列表。</returns>
     public List<object> GetKeysList()
     {
         List<object> shortcutList = [];
@@ -323,6 +324,7 @@ public sealed class HotkeyCode
     ///    描述（对话框实时校验）、保存、热键重建三条路径都只认这一个判定，
     ///    不会出现「对话框说无效、重建却注册上了」的漂移。
     /// </remarks>
+    /// <returns>可注册为全局热键返回 <c>true</c>。</returns>
     public bool IsValid()
     {
         if (IsAccessibleShortcut())
@@ -351,6 +353,7 @@ public sealed class HotkeyCode
     /// <see cref="IsValid"/> 的主键门槛）；这里仍按完整定义实现，
     /// 让该方法**单独成立**，描述接口可以区分「键数不足」与笼统的「无效」。
     /// </remarks>
+    /// <returns>按键总数少于 <see cref="MinHotkeyKeyCount"/> 返回 <c>true</c>。</returns>
     public bool HasTooFewKeys() =>
         (Alt ? 1 : 0)
             + (Ctrl ? 1 : 0)
@@ -362,6 +365,7 @@ public sealed class HotkeyCode
     /// <summary>
     /// 是否为空组合（无修饰键、无主键）。
     /// </summary>
+    /// <returns>无修饰键且主键码为 0 返回 <c>true</c>。</returns>
     public bool IsEmpty() => !Alt && !Ctrl && !Win && !Shift && Code == 0;
 
     /// <summary>
@@ -370,6 +374,7 @@ public sealed class HotkeyCode
     /// <remarks>
     /// 这类组合被系统用于焦点切换，不能占用为全局热键。
     /// </remarks>
+    /// <returns>单独 Tab 或 Shift+Tab 返回 <c>true</c>。</returns>
     public bool IsAccessibleShortcut()
     {
         return (!Alt && !Ctrl && !Win && Shift && Code == VkTab)
@@ -383,16 +388,13 @@ public sealed class HotkeyCode
     /// 🔴 需求（用户明确要求）：「不能占用电脑快捷键」。
     /// 见 <see cref="GetSystemReservedReason"/> 的完整说明。
     /// </remarks>
+    /// <returns>命中系统保留组合返回 <c>true</c>。</returns>
     public bool IsSystemReservedShortcut() => GetSystemReservedReason() is not null;
 
     /// <summary>
     /// 取该组合被系统占用的**原因标识**（<see langword="null"/> = 没被占用）。
     /// </summary>
-    /// <returns>
-    /// 一个稳定的英文标识（如 <c>taskManager</c>）—— 前端据此查词条渲染，
-    /// 宿主**不回传成品文案**（与「键名换算只有宿主一份实现」同一原则：
-    /// 可枚举的原因标识放宿主，界面文案放 i18n 词条）。
-    /// </returns>
+    /// <returns>一个稳定的英文标识（如 <c>taskManager</c>）—— 前端据此查词条渲染，宿主**不回传成品文案**（与「键名换算只有宿主一份实现」同一原则：可枚举的原因标识放宿主，界面文案放 i18n 词条）。</returns>
     /// <remarks>
     /// <para>
     /// 🔴 需求（用户明确要求）：「不能占用电脑快捷键」。
@@ -425,7 +427,7 @@ public sealed class HotkeyCode
             return null;
         }
 
-        // ---- 规则一：精确匹配表（修饰键集合 + 主键都必须完全一致）----
+        // 规则一：精确匹配表（修饰键集合 + 主键都必须完全一致）
         //    🔴 顺序很重要：**先查表再查通则**。
         //    通则（Win + 单键）会把 Win+Esc / Win+Tab / Win+Space 一并吞掉，
         //    原因就退化成了「Windows 系统功能」—— 表里更精确的说法会变成死条目。
@@ -434,14 +436,14 @@ public sealed class HotkeyCode
             return reason;
         }
 
-        // ---- 规则二：Win + 方向键（带任何修饰键）——窗口贴靠 / 虚拟桌面切换 ----
+        // 规则二：Win + 方向键（带任何修饰键）——窗口贴靠 / 虚拟桌面切换
         //   Win+← / Win+→ / Win+↑ / Win+↓ / Win+Ctrl+← …
         if (Win && Code is >= VkLeft and <= VkDown)
         {
             return ReasonSnapLayout;
         }
 
-        // ---- 规则三：Win + 单个主键（没有第二个修饰键）——Windows shell 全占 ----
+        // 规则三：Win + 单个主键（没有第二个修饰键）——Windows shell 全占
         //   Win+E 资源管理器 / Win+R 运行 / Win+D 桌面 / Win+L 锁屏 / Win+I 设置 /
         //   Win+S 搜索 / Win+X 关机菜单 / Win+1..9 任务栏切换 …
         if (Win && !Ctrl && !Alt && !Shift)
@@ -455,6 +457,7 @@ public sealed class HotkeyCode
     /// <summary>
     /// 取当前修饰键的位标志（组合签名用；与 Win32 <c>MOD_*</c> 无关，只是内部编码）。
     /// </summary>
+    /// <returns>Ctrl / Alt / Shift / Win 对应的位标志按位或结果。</returns>
     private int ModifierBits()
     {
         int bits = 0;
@@ -489,11 +492,12 @@ public sealed class HotkeyCode
     /// 高 32 位放修饰键、低 32 位放主键 —— 两者都不可能相互干扰，
     /// 因此一个 <see cref="long"/> 就能唯一表示一个组合。
     /// </remarks>
+    /// <param name="modifiers">修饰键位标志。</param>
+    /// <param name="virtualKey">主键虚拟键码。</param>
+    /// <returns>高 32 位为修饰键、低 32 位为主键的组合签名。</returns>
     private static long Signature(int modifiers, int virtualKey) => ((long)modifiers << 32) | (uint)virtualKey;
 
-    // ---------------------------------------------------------------------------
     // 系统保留组合的原因标识（前端据此查 i18n 词条）
-    // ---------------------------------------------------------------------------
 
     /// <summary>
     /// 原因标识：Windows 安全序列（Ctrl+Alt+Del）。
@@ -600,9 +604,7 @@ public sealed class HotkeyCode
     /// </summary>
     public const string ReasonHelp = "help";
 
-    // ---------------------------------------------------------------------------
     // 组合签名用的修饰键位标志（仅内部编码，与 Win32 MOD_* 无关）
-    // ---------------------------------------------------------------------------
 
     private const int ModCtrl = 0x01;
     private const int ModAlt = 0x02;
@@ -619,12 +621,12 @@ public sealed class HotkeyCode
     /// </remarks>
     private static readonly Dictionary<long, string> SystemReservedCombos = new()
     {
-        // ---- 安全序列与任务管理器（系统级，拦不住）----
+        // 安全序列与任务管理器（系统级，拦不住）
         [Signature(ModCtrl | ModAlt, VkDel)] = ReasonSafeSequence,
         [Signature(ModCtrl | ModShift, VkEsc)] = ReasonTaskManager,
         [Signature(ModCtrl | ModShift | ModWin, VkEsc)] = ReasonTaskManager,
 
-        // ---- 开始菜单 / 窗口与任务切换 ----
+        // 开始菜单 / 窗口与任务切换
         [Signature(ModCtrl, VkEsc)] = ReasonStartMenu,
         [Signature(ModAlt, VkTab)] = ReasonSwitchWindow,
         [Signature(ModAlt | ModWin, VkTab)] = ReasonSwitchWindow,
@@ -634,20 +636,20 @@ public sealed class HotkeyCode
         [Signature(ModWin, VkTab)] = ReasonTaskView,
         [Signature(ModWin, VkSpace)] = ReasonInputMethod,
 
-        // ---- 关闭标签页 / 文档（几乎所有应用都占）----
+        // 关闭标签页 / 文档（几乎所有应用都占）
         [Signature(ModCtrl, VkF4)] = ReasonCloseTab,
         [Signature(ModCtrl, VkW)] = ReasonCloseTab,
         [Signature(ModCtrl | ModShift, VkW)] = ReasonCloseWindow,
 
-        // ---- 浏览器通用组合 ----
+        // 浏览器通用组合
         [Signature(ModCtrl | ModShift, VkT)] = ReasonBrowserReopenTab,
         [Signature(ModCtrl | ModShift, VkN)] = ReasonBrowserIncognito,
         [Signature(ModCtrl | ModShift, VkE)] = ReasonBrowserSearch,
 
-        // ---- 单键帮助（F1 本身就是系统级帮助键）----
+        // 单键帮助（F1 本身就是系统级帮助键）
         [Signature(0, VkF1)] = ReasonHelp,
 
-        // ---- Win 键 + 其他修饰键（Windows 10/11 保留）----
+        // Win 键 + 其他修饰键（Windows 10/11 保留）
         [Signature(ModShift | ModWin, VkS)] = ReasonScreenshot,
         [Signature(ModShift | ModWin, VkE)] = ReasonOpenExplorer,
         [Signature(ModCtrl | ModWin, VkD)] = ReasonVirtualDesktop,
@@ -665,11 +667,13 @@ public sealed class HotkeyCode
     /// 判定规则：含 Ctrl 且含 Alt 且**不含 Win** 且已按下主键。
     /// （Alt Gr 在 Windows 上就是 Ctrl+Alt，与热键冲突。）
     /// </remarks>
+    /// <returns>需提示 Alt Gr 干扰返回 <c>true</c>。</returns>
     public bool ShouldWarnAltGr() => Ctrl && Alt && !Win && Code > 0;
 
     /// <summary>
     /// 转成 Win32 热键注册用的修饰键标志；无修饰键时返回 <see cref="ModifierKeys.None"/>。
     /// </summary>
+    /// <returns>可用于 <c>RegisterHotKey</c> 的修饰键组合。</returns>
     public ModifierKeys ToModifierKeys()
     {
         ModifierKeys result = ModifierKeys.None;
@@ -700,24 +704,12 @@ public sealed class HotkeyCode
     /// <summary>
     /// 从浏览器上报的按键构造组合。
     /// </summary>
-    /// <param name="win">
-    /// Win 键按下。
-    /// </param>
-    /// <param name="ctrl">
-    /// Ctrl 键按下。
-    /// </param>
-    /// <param name="alt">
-    /// Alt 键按下。
-    /// </param>
-    /// <param name="shift">
-    /// Shift 键按下。
-    /// </param>
-    /// <param name="code">
-    /// 虚拟键码（来自 <c>KeyboardEvent.keyCode</c>）。
-    /// </param>
-    /// <returns>
-    /// 新建的组合；<paramref name="code"/> 越界时钳到 0。
-    /// </returns>
+    /// <param name="win">Win 键按下。</param>
+    /// <param name="ctrl">Ctrl 键按下。</param>
+    /// <param name="alt">Alt 键按下。</param>
+    /// <param name="shift">Shift 键按下。</param>
+    /// <param name="code">虚拟键码（来自 <c>KeyboardEvent.keyCode</c>）。</param>
+    /// <returns>新建的组合；<paramref name="code"/> 越界时钳到 0。</returns>
     /// <remarks>
     /// 前端只负责把「按了哪些修饰键 + 主键码」原样报上来，**键名与文本一律在宿主算**
     /// —— 这样 <see cref="ToString"/> 与 <see cref="GetKeysList"/> 不存在第二份实现，
@@ -739,9 +731,8 @@ public sealed class HotkeyCode
     /// <summary>
     /// 把虚拟键码翻成键名（供前端「当前按键」逐键展示兜底）。
     /// </summary>
-    /// <param name="code">
-    /// 虚拟键码。
-    /// </param>
+    /// <param name="code">虚拟键码。</param>
+    /// <returns>键名文本；键码非正数时返回空串。</returns>
     public static string DescribeKey(int code)
     {
         if (code <= 0)
@@ -755,6 +746,7 @@ public sealed class HotkeyCode
     /// <summary>
     /// 格式化成两位数以内的 16 进制文本，排障用。
     /// </summary>
+    /// <returns>含四个修饰键状态与键码（十进制 + 两位十六进制）的单行文本。</returns>
     public string ToDebugString()
         => string.Create(CultureInfo.InvariantCulture, $"Win={Win} Ctrl={Ctrl} Alt={Alt} Shift={Shift} Code={Code}(0x{Code:X2})");
 }

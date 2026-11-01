@@ -1,6 +1,5 @@
 /**
  * 图片压缩 / 转换（纯前端 Canvas）
- * ----------------------------------------------------------------------------
  * 全部在本机完成，不上传 —— 这点比功能本身重要：很多在线压缩站会留图。
  *
  * ## 三个容易做错的地方
@@ -74,9 +73,11 @@ export interface ProcessedImage {
   file: File
   /** 原图尺寸 */
   originalWidth: number
+  /** 原图高度（像素） */
   originalHeight: number
   /** 输出尺寸 */
   width: number
+  /** 输出高度（像素） */
   height: number
   /** 原大小（字节） */
   originalSize: number

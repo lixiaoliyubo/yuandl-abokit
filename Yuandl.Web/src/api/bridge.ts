@@ -7,7 +7,6 @@ import { hasMessage, translate } from "@/locales";
 
 /**
  * 桥接底层设施
- * ----------------------------------------------------------------------------
  * 只做四件事：**定位宿主域**、**统一超时**、**统一解析 BridgeResult**、**消息通道收发**。
  * 业务方法一律在 `@/api/host` 里按域组织，本文件不出现具体业务。
  */
@@ -111,9 +110,7 @@ export function formatHostError(
   return translate(fallbackKey, { code: cause.code });
 }
 
-// ---------------------------------------------------------------------------
 // 域定位
-// ---------------------------------------------------------------------------
 
 /** 取 WebView2 注入对象；浏览器直开时为 `undefined` */
 export function getWebView(): WebView2ChromeWebView | undefined {
@@ -165,9 +162,7 @@ export function requireDomain<T>(name: string): T {
   return domain;
 }
 
-// ---------------------------------------------------------------------------
 // 调用包装
-// ---------------------------------------------------------------------------
 
 /**
  * 统一超时包装。
@@ -326,9 +321,7 @@ export function unwrapResult<T>(raw: string, method: string): T {
   return parsed.data as T;
 }
 
-// ---------------------------------------------------------------------------
 // 消息通道（事件回推）
-// ---------------------------------------------------------------------------
 
 type HostEventListener = (
   payload: unknown,

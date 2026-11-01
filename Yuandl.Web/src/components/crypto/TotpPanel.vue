@@ -5,7 +5,6 @@ import { Delete, Plus } from '@element-plus/icons-vue'
 
 /**
  * TOTP 动态验证码面板（哈希生成器页 Tab）
- * ----------------------------------------------------------------------------
  * RFC 6238 + WebCrypto HMAC-SHA1/256/512，零依赖。
  * 多账号列表 localStorage 持久化；圆环倒计时 + 一键复制当前码。
  *
@@ -16,9 +15,13 @@ const { t } = useI18n()
 
 const STORE_KEY = 'yd-totp-accounts'
 
+/** 列表行：持久化字段 + 运行时算出的验证码状态 */
 interface AccountRow extends TotpAccount {
+  /** 当前验证码（未刷新或被清空时为空串） */
   code: string
+  /** 当前周期剩余秒数，驱动圆环倒计时 */
   remaining: number
+  /** 生成失败的提示文本（密钥非法等），空串表示正常 */
   error: string
 }
 
@@ -103,7 +106,7 @@ async function copyCode(row: AccountRow): Promise<void> {
   }
 }
 
-/* ------------------------- 计时刷新 ------------------------- */
+/* 计时刷新 */
 
 let timer: ReturnType<typeof setInterval> | null = null
 

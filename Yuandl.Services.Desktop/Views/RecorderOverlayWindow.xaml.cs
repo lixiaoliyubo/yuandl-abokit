@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Views/RecorderOverlayWindow.xaml.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -21,7 +23,7 @@ namespace Yuandl.Services.Desktop.Views;
 /// <b>多屏怎么协同</b>：会话层给每个显示器建一个窗口，全部 <c>Show()</c>。
 /// 用户只能在**其中一个**上完成选区："先按下的那个屏赢了"。
 /// 第一个开始拖拽的窗口把
-/// <see cref="OwnerIndex"/> 广播出去，其余窗口随即隐藏自己的工具条 —— 用户看到的
+/// <c>OwnerIndex</c> 广播出去，其余窗口随即隐藏自己的工具条 —— 用户看到的
 /// 始终只有一份工具条，不会出现"两个屏各一个开始按钮"。
 /// </para>
 /// <para>
@@ -153,8 +155,14 @@ public partial class RecorderOverlayWindow : Window
     /// <summary>
     /// 初始化显示器序号（须在 <c>Show()</c> 之前调用）。
     /// </summary>
+    /// <param name="index">本窗口覆盖的显示器序号（与 <see cref="ScreenIndex"/> 一致）。</param>
     public void SetScreenIndex(int index) => _screenIndex = index;
 
+    /// <summary>
+    /// <c>Window.OnSourceInitialized</c> 重写：HWND 就绪后按本窗口实际 DPI 把
+    /// <see cref="TargetPhysicalRect"/> 换成准确 DIP 重新摆放（PresentationSource 不可用时保留粗摆）。
+    /// </summary>
+    /// <param name="e">空事件参数。</param>
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -186,6 +194,7 @@ public partial class RecorderOverlayWindow : Window
     /// 公开方法不能收 internal 形参（CS0051，"可访问性不一致"）。本窗口只被宿主内部使用，
     /// 收窄可见性无副作用。
     /// </remarks>
+    /// <param name="phase">会话层同步来的录制阶段。</param>
     internal void SetPhase(RecorderPhase phase)
     {
         _phase = phase;
@@ -199,16 +208,21 @@ public partial class RecorderOverlayWindow : Window
     /// 会话层在某个窗口开始拖拽时调 <c>BecomeOwner(index, true)</c>，
     /// 对其它窗口调 <c>(index, false)</c> —— 保证全屏只有一个工具条。
     /// </remarks>
+    /// <param name="ownerIndex">赢下选区的显示器序号。</param>
+    /// <param name="isOwner">true = 该屏持有工具条；false = 收起本屏工具条。</param>
     public void BecomeOwner(int ownerIndex, bool isOwner)
     {
         _isOwner = isOwner && ownerIndex == _screenIndex;
         UpdateToolbar();
     }
 
-    // ------------------------------------------------------------------
     // 生命周期
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// <c>Window.Loaded</c> 事件处理：对齐画布尺寸、摆正提示文案并重建遮罩（均在 UI 线程）。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         Root.Width = Math.Max(1, ActualWidth);
@@ -222,6 +236,10 @@ public partial class RecorderOverlayWindow : Window
         Focus();
     }
 
+    /// <summary>
+    /// <c>Window.OnRenderSizeChanged</c> 重写：窗口尺寸变化（DPI 换算/多屏热插拔）后重建遮罩并重画选区。
+    /// </summary>
+    /// <param name="info">新旧尺寸信息（DIP）。</param>
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     {
         base.OnRenderSizeChanged(info);
@@ -236,6 +254,11 @@ public partial class RecorderOverlayWindow : Window
         RenderSelection();
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewKeyDown"/> 事件处理：Esc 取消会话、Enter/双击红框开始录制（键盘可达性；均在 UI 线程）。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">按键事件参数（命中手势时标记已处理）。</param>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
@@ -251,10 +274,14 @@ public partial class RecorderOverlayWindow : Window
         }
     }
 
-    // ------------------------------------------------------------------
     // 画框拖拽
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseLeftButtonDown"/> 事件处理：工具条上的按下忽略；双击红框=开始；
+    /// 其余进入画框拖拽并广播 <see cref="OwnershipTaken"/>（第一次按下即宣告本屏赢下选区）。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标按钮事件参数（已开始处理拖拽时标记已处理）。</param>
     private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         // 点在自己工具条上的不该被当成"开始画框"
@@ -285,6 +312,11 @@ public partial class RecorderOverlayWindow : Window
         e.Handled = true;
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseMove"/> 事件处理：拖拽中实时更新选区；未拖拽且左键未按时做悬停吸附。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标事件参数（位置取窗口内 DIP）。</param>
     private void OnPreviewMouseMove(object sender, MouseEventArgs e)
     {
         Point current = e.GetPosition(Root);
@@ -317,6 +349,11 @@ public partial class RecorderOverlayWindow : Window
         ApplySelection(new Rect(_dragStart, current));
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseLeftButtonUp"/> 事件处理：结束画框拖拽并释放鼠标捕获。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标按钮事件参数（结束拖拽时标记已处理）。</param>
     private void OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (!_dragging)
@@ -328,6 +365,10 @@ public partial class RecorderOverlayWindow : Window
         e.Handled = true;
     }
 
+    /// <summary>
+    /// 结束一次画框拖拽：真动过就定下选区并标记已画过；空点击且无选区时只清视觉。
+    /// </summary>
+    /// <param name="end">抬起点（窗口内 DIP）。</param>
     private void EndDrag(Point end)
     {
         _dragging = false;
@@ -345,6 +386,11 @@ public partial class RecorderOverlayWindow : Window
         }
     }
 
+    /// <summary>
+    /// <see cref="UIElement.OnLostMouseCapture"/> 重写：捕获被系统抢走（切窗口/UAC 弹窗）时复位拖拽态，
+    /// 兜底防止之后鼠标移动一直在改选区。
+    /// </summary>
+    /// <param name="e">鼠标事件参数。</param>
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
@@ -395,6 +441,10 @@ public partial class RecorderOverlayWindow : Window
         }
     }
 
+    /// <summary>
+    /// 本窗口的 DPI 缩放系数（X 方向；DIP ↔ 物理像素粗算与吸附判定用）。
+    /// </summary>
+    /// <returns>DPI 缩放系数；可视化树不可用时回落 1.0（100% 缩放等价）。</returns>
     private double DpiScale()
     {
         try
@@ -407,9 +457,7 @@ public partial class RecorderOverlayWindow : Window
         }
     }
 
-    // ------------------------------------------------------------------
     // 渲染
-    // ------------------------------------------------------------------
 
     private void RebuildMask()
     {
@@ -427,6 +475,11 @@ public partial class RecorderOverlayWindow : Window
             new RectangleGeometry(_selection));
     }
 
+    /// <summary>
+    /// 设置选区：夹回窗口边界；小于最小边长时保留既有选区（防误点击清空），仅无选区时清视觉。
+    /// </summary>
+    /// <param name="selection">新选区（窗口内 DIP）。</param>
+    /// <param name="notify">保留参数（与截图覆盖层同签名；当前实现不外发选区变化）。</param>
     private void ApplySelection(Rect selection, bool notify = true)
     {
         Rect bounds = new(0, 0, Root.Width, Root.Height);
@@ -537,9 +590,7 @@ public partial class RecorderOverlayWindow : Window
         Canvas.SetTop(ToolBar, y);
     }
 
-    // ------------------------------------------------------------------
     // 工具条（代码构建）
-    // ------------------------------------------------------------------
 
     private Button? _startButton;
     private Button? _pauseButton;
@@ -582,6 +633,13 @@ public partial class RecorderOverlayWindow : Window
         UpdateToolbar();
     }
 
+    /// <summary>
+    /// 造一个工具条按钮（Segoe MDL2 图标 + 悬停提示，点击回调由调用方给）。
+    /// </summary>
+    /// <param name="glyph">Segoe MDL2 Assets 图标字符（如 <c>\uE768</c>）。</param>
+    /// <param name="tip">悬停提示文案（取前端推送的词条）。</param>
+    /// <param name="onClick">点击回调（在 UI 线程上执行）。</param>
+    /// <returns>配置好样式与点击事件的按钮。</returns>
     private static Button MakeButton(string glyph, string tip, Action onClick)
     {
         var button = new Button
@@ -604,6 +662,10 @@ public partial class RecorderOverlayWindow : Window
         return button;
     }
 
+    /// <summary>
+    /// 造一条工具条内的竖向分隔线。
+    /// </summary>
+    /// <returns>1px 宽的浅灰分隔条（Border）。</returns>
     private static Border MakeSeparator() => new()
     {
         Width = 1,
@@ -641,6 +703,11 @@ public partial class RecorderOverlayWindow : Window
         _finishButton.IsEnabled = _hasStarted;
     }
 
+    /// <summary>
+    /// 判定点是否落在可见工具条内（避免"点工具条开始画框"）。
+    /// </summary>
+    /// <param name="pointInRoot">待判定点（相对 <c>Root</c> 画布的 DIP 坐标）。</param>
+    /// <returns>工具条可见且点在其矩形内时为 <c>true</c>。</returns>
     private bool IsWithinToolbar(Point pointInRoot)
     {
         if (ToolBar.Visibility != Visibility.Visible || ToolBar.ActualWidth <= 0)
@@ -653,10 +720,13 @@ public partial class RecorderOverlayWindow : Window
         return new Rect(left, top, ToolBar.ActualWidth, ToolBar.ActualHeight).Contains(pointInRoot);
     }
 
-    // ------------------------------------------------------------------
     // DIP ↔ 物理像素（同截图覆盖层，用 PointToScreen/PointFromScreen 而非手算）
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 窗口内 DIP 矩形 → 物理像素矩形（经 <see cref="Visual.PointToScreen"/>，多屏 DPI 不一致时也准确）。
+    /// </summary>
+    /// <param name="dips">窗口内 DIP 矩形。</param>
+    /// <returns>物理像素矩形（虚拟屏幕坐标，即录制引擎用的口径）。</returns>
     private Rect ToPhysical(Rect dips)
     {
         Point tl = PointToScreen(new Point(dips.Left, dips.Top));
@@ -664,6 +734,11 @@ public partial class RecorderOverlayWindow : Window
         return new Rect(tl.X, tl.Y, Math.Max(0, br.X - tl.X), Math.Max(0, br.Y - tl.Y));
     }
 
+    /// <summary>
+    /// 物理像素矩形 → 窗口内 DIP 矩形（经 <see cref="Visual.PointFromScreen"/>，窗口吸附换算用）。
+    /// </summary>
+    /// <param name="physical">物理像素矩形（虚拟屏幕坐标）。</param>
+    /// <returns>窗口内 DIP 矩形。</returns>
     private Rect ToDips(Rect physical)
     {
         Point tl = PointFromScreen(new Point(physical.Left, physical.Top));

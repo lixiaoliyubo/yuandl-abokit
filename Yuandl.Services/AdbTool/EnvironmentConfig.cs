@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/AdbTool/EnvironmentConfig.cs
+// 【前端入口】经宿主桥接 FileBridge 暴露 —— 前端 hostApi.file.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using Yuandl.Common.Helper;
 
@@ -13,8 +15,19 @@ public static class EnvironmentConfig
     /// </summary>
     public static class Versions
     {
+        /// <summary>
+        /// 目标 Android API 级别（30 = Android 11）。
+        /// </summary>
         public const string AndroidApiLevel = "30";  // Android 11
+
+        /// <summary>
+        /// Android SDK Build-Tools 版本号。
+        /// </summary>
         public const string BuildToolsVersion = "30.0.3";
+
+        /// <summary>
+        /// 系统镜像修订版本号（r09）。
+        /// </summary>
         public const string SystemImageRevision = "r09";
     }
 
@@ -24,32 +37,89 @@ public static class EnvironmentConfig
     public static class Paths
     {
         // 获取基础目录，优先使用D盘，否则使用C盘
+        /// <summary>
+        /// 工具安装基础目录（<c>D:\Android</c> 或 <c>C:\Android</c>）。
+        /// </summary>
         public static readonly string ToolsDir = GetToolsDir();
+
+        /// <summary>
+        /// 下载与解压用的临时目录。
+        /// </summary>
         public static readonly string TempDir = Path.Combine(ToolsDir, "temp");
 
         // Android 用户目录
+        /// <summary>
+        /// Android 用户目录（<c>.android</c>）。
+        /// </summary>
         public static readonly string AndroidHome = GetAvdDir();// Path.Combine(ToolsDir, ".android");
+
+        /// <summary>
+        /// AVD（模拟器实例）目录。
+        /// </summary>
         public static readonly string AvdDir = Path.Combine(AndroidHome, "avd");
 
         // SDK 目录结构
+        /// <summary>
+        /// Android SDK 根目录。
+        /// </summary>
         public static readonly string SdkDir = Path.Combine(ToolsDir, "android-sdk");  // 修改这里，确保只有一层
+
+        /// <summary>
+        /// platform-tools 目录（含 adb.exe）。
+        /// </summary>
         public static readonly string PlatformToolsDir = Path.Combine(SdkDir, "platform-tools");
+
+        /// <summary>
+        /// platforms 目录（含各 API 级别的 android.jar）。
+        /// </summary>
         public static readonly string PlatformDir = Path.Combine(SdkDir, "platforms");
+
+        /// <summary>
+        /// 模拟器目录（含 emulator.exe）。
+        /// </summary>
         public static readonly string EmulatorDir = Path.Combine(SdkDir, "emulator");
+
+        /// <summary>
+        /// build-tools 目录。
+        /// </summary>
         public static readonly string BuildToolsDir = Path.Combine(SdkDir, "build-tools");
+
+        /// <summary>
+        /// 系统镜像目录。
+        /// </summary>
         public static readonly string SystemImagesDir = Path.Combine(SdkDir,"system-images");
+
+        /// <summary>
+        /// 命令行工具目录（sdkmanager / avdmanager 所在）。
+        /// </summary>
         public static readonly string CmdlineToolsDir = Path.Combine(SdkDir, "cmdline-tools", "latest");
 
         // 可执行文件
+        /// <summary>
+        /// adb 可执行文件完整路径。
+        /// </summary>
         public static readonly string AdbPath = Path.Combine(PlatformToolsDir, "adb.exe");
+
+        /// <summary>
+        /// 模拟器可执行文件完整路径。
+        /// </summary>
         public static readonly string EmulatorPath = Path.Combine(EmulatorDir, "emulator.exe");
+
+        /// <summary>
+        /// sdkmanager 批处理文件完整路径。
+        /// </summary>
         public static readonly string SdkManagerPath = Path.Combine(CmdlineToolsDir, "bin", "sdkmanager.bat");
+
+        /// <summary>
+        /// avdmanager 批处理文件完整路径。
+        /// </summary>
         public static readonly string AvdManagerPath = Path.Combine(CmdlineToolsDir, "bin", "avdmanager.bat");
 
         /// <summary>
         /// 获取工具安装基础目录
         /// 优先选择D盘，如果D盘不可用则使用C盘
         /// </summary>
+        /// <returns>可用的基础目录绝对路径；D 盘不可用时返回 <c>C:\Android</c>。</returns>
         private static string GetToolsDir()
         {
             var dDrivePath = Path.Combine("D:", "Android");
@@ -71,6 +141,10 @@ public static class EnvironmentConfig
 
             return cDrivePath;
         }
+        /// <summary>
+        /// 获取 AVD（模拟器实例）存放目录。
+        /// </summary>
+        /// <returns><c>D:\Android\.android</c> 可用时用它，否则返回用户目录下的 <c>.android</c>。</returns>
         private static string GetAvdDir()
         {
             var dDrivePath = Path.Combine("D:", "Android", ".android");
@@ -95,6 +169,7 @@ public static class EnvironmentConfig
         /// <summary>
         /// 查找ADB工具的路径
         /// </summary>
+        /// <returns>已找到的 adb.exe 绝对路径；全部候选都不存在时返回裸命令名 <c>adb</c>（依赖 PATH）。</returns>
         public static string FindAdbPath()
         {
             // 从环境变量中查找
@@ -160,6 +235,8 @@ public static class EnvironmentConfig
         /// <summary>
         /// 检查是否可以在指定路径创建目录
         /// </summary>
+        /// <param name="path">待检查的目录路径。</param>
+        /// <returns>目录已存在或创建成功返回 <c>true</c>；无权限等异常返回 <c>false</c>。</returns>
         private static bool CanCreateDirectory(string path)
         {
             try
@@ -181,6 +258,9 @@ public static class EnvironmentConfig
     public static class Downloads
     {
         // Java 环境
+        /// <summary>
+        /// JDK 17 下载地址候选列表（按顺序回退）。
+        /// </summary>
         public static string[] JavaUrl = new string[] {
             "https://aka.ms/download-jdk/microsoft-jdk-17.0.12-windows-x64.zip",
             "https://download.oracle.com/java/17/archive/jdk-17.0.12_windows-x64_bin.zip",
@@ -190,6 +270,9 @@ public static class EnvironmentConfig
         };
 
         // Android SDK Command-line Tools
+        /// <summary>
+        /// Android SDK 命令行工具的下载地址候选列表。
+        /// </summary>
         public static string[] CommandLineToolsUrl = new string[] {
 
             "https://mirrors.cloud.tencent.com/AndroidSDK/commandlinetools-win-13114758_latest.zip",
@@ -198,6 +281,9 @@ public static class EnvironmentConfig
         };
 
         // Platform Tools (包含 ADB)
+        /// <summary>
+        /// platform-tools（含 ADB）的下载地址候选列表。
+        /// </summary>
         public static string[] PlatformToolsUrl = new string[] {
             "https://mirrors.cloud.tencent.com/AndroidSDK/platform-tools_r36.0.2-win.zip",
             "https://googledownloads.cn/android/repository/platform-tools-latest-windows.zip",
@@ -205,23 +291,42 @@ public static class EnvironmentConfig
         };
 
         // Android SDK 相关
+        /// <summary>
+        /// build-tools 的下载地址候选列表。
+        /// </summary>
         public static string[] BuildToolsUrl = new string[] {// 
             $"https://mirrors.cloud.tencent.com/AndroidSDK/build-tools_r{Versions.BuildToolsVersion}-windows.zip",
             $"https://dl.google.com/android/repository/build-tools_r{Versions.BuildToolsVersion}-windows.zip",
             $"https://googledownloads.cn/android/repository/build-tools-windows_r19.0.2.zip"
         };
+        /// <summary>
+        /// 对应 API 级别的 platform 包下载地址。
+        /// </summary>
         public static readonly string PlatformUrl = $"https://dl.google.com/android/repository/platform-{Versions.AndroidApiLevel}_r01.zip";
 
         // 模拟器相关
+        /// <summary>
+        /// 模拟器安装包的下载地址候选列表。
+        /// </summary>
         public static string[] EmulatorUrl = new string[] {
             "https://mirrors.cloud.tencent.com/AndroidSDK/emulator-windows_x64-14518053.zip",
             "https://googledownloads.cn/android/repository/emulator-windows_x64-14518053.zip",
             "https://dl.google.com/android/repository/emulator-windows_x64-14518053.zip",
         };
+        /// <summary>
+        /// 对应 API 级别的 x86_64 系统镜像下载地址。
+        /// </summary>
         public static readonly string SystemImageUrl = $"https://dl.google.com/android/repository/sys-img/google_apis/x86_64-{Versions.AndroidApiLevel}_{Versions.SystemImageRevision}.zip";
 
         // 皮肤和其他资源
+        /// <summary>
+        /// 设备皮肤资源包下载地址。
+        /// </summary>
         public const string SkinsUrl = "https://dl.google.com/android/repository/devices-6_1.zip";
+
+        /// <summary>
+        /// SDK 附加组件包下载地址。
+        /// </summary>
         public const string ExtrasUrl = "https://dl.google.com/android/repository/extras.zip";
 
     }
@@ -231,12 +336,34 @@ public static class EnvironmentConfig
     /// </summary>
     public static class SdkConfig
     {
+        /// <summary>
+        /// 目标 API 级别（同 <see cref="Versions.AndroidApiLevel"/>）。
+        /// </summary>
         public const string ApiLevel = Versions.AndroidApiLevel;
+
+        /// <summary>
+        /// 创建的 AVD 名称。
+        /// </summary>
         public const string AvdName = $"Pixel_API_{Versions.AndroidApiLevel}";
+
+        /// <summary>
+        /// AVD 使用的设备型号。
+        /// </summary>
         public const string AvdDevice = "pixel";
+
+        /// <summary>
+        /// AVD 的 CPU 架构。
+        /// </summary>
         public const string AvdAbi = "x86_64";
+
+        /// <summary>
+        /// AVD 的系统镜像标签。
+        /// </summary>
         public const string AvdTag = "google_apis";
 
+        /// <summary>
+        /// 系统镜像在 SDK 内的相对路径（用 <c>;</c> 分隔的层级）。
+        /// </summary>
         public static readonly string SystemImagePath = string.Join(";",new string[] { "system-images", $"android-{ApiLevel}", AvdTag, AvdAbi });
     }
 
@@ -245,6 +372,9 @@ public static class EnvironmentConfig
     /// </summary>
     public static class InstallConfig
     {
+        /// <summary>
+        /// 写入 AVD <c>config.ini</c> 的硬件参数表。
+        /// </summary>
         public static readonly Dictionary<string, string> AvdConfig = new Dictionary<string, string>
         {
 

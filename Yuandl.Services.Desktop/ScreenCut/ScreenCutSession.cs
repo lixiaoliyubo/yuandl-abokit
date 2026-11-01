@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/ScreenCut/ScreenCutSession.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -14,7 +16,7 @@ namespace Yuandl.Services.Desktop.ScreenCut;
 /// <b>形态</b>：**应用级会话**，与页面生命周期解耦
 /// （同 GIF 录制 §6.55 的做法：页面只是"发起者 + 结果接收者"）。
 /// 流程：最小化主窗 → 等 200ms → 全屏覆盖层 → 抢前台 → 收尾关窗。
-/// </summary>
+/// </para>
 /// <para>
 /// <b>线程</b>：所有成员都必须在 UI 线程上调用（窗口与抓屏都要求如此）；
 /// 桥接层负责从 WebView2 的调用线程切过来。
@@ -56,6 +58,7 @@ internal sealed class ScreenCutSession
     /// 开始一次会话：最小化宿主窗口 → 等 200ms（旧固定值，让最小化动画走完）
     /// → 抓整屏冻结快照 → 弹全屏覆盖层。
     /// </summary>
+    /// <param name="setHostWindowMinimized">最小化 / 还原宿主窗口的回调（<c>true</c> = 最小化）；收尾时以 <c>false</c> 还原。</param>
     public async Task BeginAsync(Action<bool> setHostWindowMinimized)
     {
         if (IsActive)
@@ -124,6 +127,10 @@ internal sealed class ScreenCutSession
         AppLog.Info($"[截图] 覆盖层已弹出（物理 {physical.Width:0}×{physical.Height:0}）");
     }
 
+    /// <summary>
+    /// 所有显示器物理矩形的并集（虚拟桌面坐标系，单位像素）。
+    /// </summary>
+    /// <returns>并集矩形；枚举不到显示器时退化为 <c>SystemParameters.VirtualScreen*</c>（DIP）。</returns>
     private static Rect UnionOfMonitors()
     {
         IReadOnlyList<ScreenRect> monitors = MonitorLayout.GetAll();
@@ -146,6 +153,7 @@ internal sealed class ScreenCutSession
     /// <summary>
     /// 把指定窗口抢到前台（AttachThreadInput 方案）。
     /// </summary>
+    /// <param name="window">要置前并激活的窗口（覆盖层）。</param>
     private static void BringToFront(Window window)
     {
         IntPtr handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
@@ -169,13 +177,12 @@ internal sealed class ScreenCutSession
         window.Focus();
     }
 
-    // ------------------------------------------------------------------
     // 覆盖层回调
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 完成：复制剪贴板 → 回推成品 → 收尾。
     /// </summary>
+    /// <param name="bitmap">选区成品位图（回调期间有效，之后由覆盖层释放）。</param>
     private void OnOverlayCompleted(System.Drawing.Bitmap bitmap)
     {
         if (_finished)
@@ -219,6 +226,7 @@ internal sealed class ScreenCutSession
     /// <summary>
     /// 保存到文件：存完即收尾（不回填图片、不复制剪贴板）。
     /// </summary>
+    /// <param name="path">文件已写入的绝对路径。</param>
     private void OnOverlaySaved(string path) =>
         Finish(new ScreenCutResult(false, path, null, 0, 0, false, "savedTo", new { path }));
 
@@ -226,6 +234,7 @@ internal sealed class ScreenCutSession
     /// 钉图（微信语义）：把成品做成置顶悬浮窗钉在屏幕原位，然后正常收尾。
     /// 🔴 悬浮窗的生命周期**独立于会话**（会话结束它必须继续活着，直到用户双击 / 按 Esc 关闭）。
     /// </summary>
+    /// <param name="bitmap">选区成品位图（只在本次同步回调内有效，必须先转成 WPF 位图再收尾）。</param>
     private void OnOverlayPinned(System.Drawing.Bitmap bitmap)
     {
         if (_finished)
@@ -259,6 +268,8 @@ internal sealed class ScreenCutSession
     /// <summary>
     /// 用户 Alt+F4 / 窗口被外力关掉 —— 不能把会话留在半途。
     /// </summary>
+    /// <param name="sender">事件源（覆盖层窗口，未使用）。</param>
+    /// <param name="e">关闭事件参数（未使用）。</param>
     private void OnOverlayClosed(object? sender, EventArgs e)
     {
         if (!_finished)
@@ -267,10 +278,12 @@ internal sealed class ScreenCutSession
         }
     }
 
-    // ------------------------------------------------------------------
     // 收尾
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 会话收尾（幂等）：解绑并关闭覆盖层、还原宿主窗口、广播最终结果。
+    /// </summary>
+    /// <param name="result">要回推前端的结果（取消 / 保存路径 / PNG Base64 / 尺寸 / 是否已复制 / 提示词条键）。</param>
     private void Finish(ScreenCutResult result)
     {
         if (_finished)

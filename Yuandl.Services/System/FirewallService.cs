@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/FirewallService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Firewall 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using Yuandl.Common.Bridge;
@@ -28,30 +30,42 @@ public sealed class FirewallService
     private const string PolicyProgId = "HNetCfg.FwPolicy2";
     private const string RuleProgId = "HNetCfg.FWRule";
 
-    /// <summary>协议号 → 展示名（NET_FW_IP_PROTOCOL_*）。</summary>
+    /// <summary>
+    /// 协议号 → 展示名（NET_FW_IP_PROTOCOL_*）。
+    /// </summary>
     private const int ProtocolTcp = 6;
     private const int ProtocolUdp = 17;
     private const int ProtocolIcmpV4 = 1;
     private const int ProtocolIcmpV6 = 58;
     private const int ProtocolAny = 256;
 
-    /// <summary>方向（NET_FW_RULE_DIRECTION_）。</summary>
+    /// <summary>
+    /// 方向（NET_FW_RULE_DIRECTION_）。
+    /// </summary>
     private const int DirectionIn = 1;
     private const int DirectionOut = 2;
 
-    /// <summary>动作（NET_FW_ACTION_）。</summary>
+    /// <summary>
+    /// 动作（NET_FW_ACTION_）。
+    /// </summary>
     private const int ActionBlock = 0;
     private const int ActionAllow = 1;
 
-    /// <summary>配置文件位掩码（NET_FW_PROFILE_TYPE2_）：域 1 / 专用 2 / 公用 4，全部 = 0x7FFFFFFF。</summary>
+    /// <summary>
+    /// 配置文件位掩码（NET_FW_PROFILE_TYPE2_）：域 1 / 专用 2 / 公用 4，全部 = 0x7FFFFFFF。
+    /// </summary>
     private const int ProfileAll = unchecked((int)0x7FFFFFFF);
 
-    /// <summary>单次返回规则数上限，防止几千条规则一次性压爆桥接。</summary>
+    /// <summary>
+    /// 单次返回规则数上限，防止几千条规则一次性压爆桥接。
+    /// </summary>
     private const int MaxRules = 1000;
 
     private static readonly char[] KeySeparator = ['\u001F'];
 
-    /// <summary>防火墙配置文件状态（域 / 专用 / 公用）。</summary>
+    /// <summary>
+    /// 防火墙配置文件状态（域 / 专用 / 公用）。
+    /// </summary>
     /// <param name="Enabled">是否启用防火墙。</param>
     /// <param name="DefaultInboundAction">默认入站动作（allow/block）。</param>
     /// <param name="DefaultOutboundAction">默认出站动作（allow/block）。</param>
@@ -62,7 +76,9 @@ public sealed class FirewallService
         string DefaultOutboundAction,
         bool BlockAllInboundTraffic);
 
-    /// <summary>防火墙总览：三个配置文件 + 当前生效掩码 + 规则总数。</summary>
+    /// <summary>
+    /// 防火墙总览：三个配置文件 + 当前生效掩码 + 规则总数。
+    /// </summary>
     /// <param name="Domain">域配置文件。</param>
     /// <param name="Private">专用配置文件。</param>
     /// <param name="Public">公用配置文件。</param>
@@ -75,7 +91,9 @@ public sealed class FirewallService
         int ActiveProfiles,
         int RuleCount);
 
-    /// <summary>单条防火墙规则。</summary>
+    /// <summary>
+    /// 单条防火墙规则。
+    /// </summary>
     /// <param name="Key">稳定身份键（启停/删除时原样回传）。</param>
     /// <param name="Name">规则名。</param>
     /// <param name="Description">描述。</param>
@@ -112,7 +130,9 @@ public sealed class FirewallService
         int Profiles,
         int SameNameCount);
 
-    /// <summary>规则过滤条件（全部可选，叠加生效）。</summary>
+    /// <summary>
+    /// 规则过滤条件（全部可选，叠加生效）。
+    /// </summary>
     /// <param name="Keyword">关键字（匹配名字/描述/程序/服务/端口/组名，忽略大小写）。</param>
     /// <param name="Direction">方向过滤：in / out / 空。</param>
     /// <param name="Action">动作过滤：allow / block / 空。</param>
@@ -127,7 +147,9 @@ public sealed class FirewallService
         bool EnabledOnly = false,
         int MaxCount = 500);
 
-    /// <summary>新建端口规则入参。</summary>
+    /// <summary>
+    /// 新建端口规则入参。
+    /// </summary>
     /// <param name="Name">规则名（非空；同名规则已存在时报错）。</param>
     /// <param name="Description">描述。</param>
     /// <param name="Protocol">协议：tcp / udp。</param>
@@ -144,7 +166,9 @@ public sealed class FirewallService
         string Action,
         int Profiles = ProfileAll);
 
-    /// <summary>读取防火墙总览（三个配置文件状态 + 规则总数）。不需要管理员。</summary>
+    /// <summary>
+    /// 读取防火墙总览（三个配置文件状态 + 规则总数）。不需要管理员。
+    /// </summary>
     /// <returns>总览数据。</returns>
     public FirewallStatus GetStatus()
     {
@@ -157,7 +181,9 @@ public sealed class FirewallService
             (int)policy.Rules.Count);
     }
 
-    /// <summary>按条件列出规则（服务端过滤，最多 <see cref="MaxRules"/> 条）。不需要管理员。</summary>
+    /// <summary>
+    /// 按条件列出规则（服务端过滤，最多 <see cref="MaxRules"/> 条）。不需要管理员。
+    /// </summary>
     /// <param name="filter">过滤条件。</param>
     /// <returns>(规则列表, 集合总数, 是否因上限截断)。</returns>
     public (IReadOnlyList<FirewallRuleInfo> Rules, int Total, bool Truncated) ListRules(FirewallRuleFilter filter)
@@ -197,7 +223,9 @@ public sealed class FirewallService
         return (fixedList, total, truncated);
     }
 
-    /// <summary>启用 / 停用一条规则（按身份键定位，需要管理员）。</summary>
+    /// <summary>
+    /// 启用 / 停用一条规则（按身份键定位，需要管理员）。
+    /// </summary>
     /// <param name="key">列表返回的规则键。</param>
     /// <param name="enabled">目标状态。</param>
     /// <returns>受影响规则数。</returns>
@@ -224,7 +252,9 @@ public sealed class FirewallService
         return touched;
     }
 
-    /// <summary>删除规则。按名字移除，<b>会同时删除所有同名规则</b>（数量由列表行的 SameNameCount 提示）。需要管理员。</summary>
+    /// <summary>
+    /// 删除规则。按名字移除，<b>会同时删除所有同名规则</b>（数量由列表行的 SameNameCount 提示）。需要管理员。
+    /// </summary>
     /// <param name="key">列表返回的规则键。</param>
     /// <returns>实际删除的规则数。</returns>
     public int DeleteRule(string key)
@@ -251,7 +281,9 @@ public sealed class FirewallService
         return before - after;
     }
 
-    /// <summary>新建端口规则（需要管理员）。同名规则已存在时拒绝。</summary>
+    /// <summary>
+    /// 新建端口规则（需要管理员）。同名规则已存在时拒绝。
+    /// </summary>
     /// <param name="request">创建入参。</param>
     /// <returns>新规则的身份键。</returns>
     public string CreatePortRule(FirewallCreateRequest request)
@@ -324,7 +356,9 @@ public sealed class FirewallService
         return BuildKey(newRule);
     }
 
-    /// <summary>当前进程是否管理员（决定 UI 是否给写操作的入口）。</summary>
+    /// <summary>
+    /// 当前进程是否管理员（决定 UI 是否给写操作的入口）。
+    /// </summary>
     /// <returns>管理员为真。</returns>
     public static bool IsAdmin()
     {
@@ -332,7 +366,9 @@ public sealed class FirewallService
         return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }
 
-    /// <summary>创建 FwPolicy2 COM 实例；把创建失败翻译成统一错误。</summary>
+    /// <summary>
+    /// 创建 FwPolicy2 COM 实例；把创建失败翻译成统一错误。
+    /// </summary>
     /// <returns>晚绑定的策略对象。</returns>
     private static dynamic CreatePolicy()
     {
@@ -352,7 +388,9 @@ public sealed class FirewallService
         }
     }
 
-    /// <summary>读单个配置文件的状态。</summary>
+    /// <summary>
+    /// 读单个配置文件的状态。
+    /// </summary>
     /// <param name="policy">策略对象。</param>
     /// <param name="profileType">配置文件类型（1 域 / 2 专用 / 4 公用）。</param>
     /// <returns>配置文件状态。</returns>
@@ -365,7 +403,9 @@ public sealed class FirewallService
             (bool)policy.BlockAllInboundTraffic[profileType]);
     }
 
-    /// <summary>把 COM 的默认动作枚举归一成 allow / block。</summary>
+    /// <summary>
+    /// 把 COM 的默认动作枚举归一成 allow / block。
+    /// </summary>
     /// <param name="value">原始值。</param>
     /// <returns>动作名。</returns>
     private static string NormalizeAction(object value)
@@ -373,7 +413,9 @@ public sealed class FirewallService
         return Convert.ToInt32(value) == ActionAllow ? "allow" : "block";
     }
 
-    /// <summary>读取一条规则并构造身份键。</summary>
+    /// <summary>
+    /// 读取一条规则并构造身份键。
+    /// </summary>
     /// <param name="rule">规则 COM 对象。</param>
     /// <param name="sameName">同名计数累积表（调用方共享）。</param>
     /// <returns>规则信息。</returns>
@@ -410,8 +452,12 @@ public sealed class FirewallService
             1);
     }
 
-    /// <summary>构造规则的稳定身份键：名字\u001F协议\u001F方向\u001F本地端口\u001F程序\u001F服务。</summary>
-    /// <remarks><b>动态性收敛</b>：每个属性读取都先转 <c>object</c>，否则整个方法动态绑定、扩展方法失效。</remarks>
+    /// <summary>
+    /// 构造规则的稳定身份键：名字\u001F协议\u001F方向\u001F本地端口\u001F程序\u001F服务。
+    /// </summary>
+    /// <remarks>
+    /// <b>动态性收敛</b>：每个属性读取都先转 <c>object</c>，否则整个方法动态绑定、扩展方法失效。
+    /// </remarks>
     /// <param name="rule">规则 COM 对象。</param>
     /// <returns>身份键。</returns>
     private static string BuildKey(dynamic rule)
@@ -425,7 +471,9 @@ public sealed class FirewallService
             SafeString((object)rule.ServiceName));
     }
 
-    /// <summary>判断规则是否匹配过滤条件。</summary>
+    /// <summary>
+    /// 判断规则是否匹配过滤条件。
+    /// </summary>
     /// <param name="info">规则信息。</param>
     /// <param name="filter">过滤条件。</param>
     /// <returns>匹配为真。</returns>
@@ -471,7 +519,9 @@ public sealed class FirewallService
         return true;
     }
 
-    /// <summary>协议号的展示名。</summary>
+    /// <summary>
+    /// 协议号的展示名。
+    /// </summary>
     /// <param name="protocol">协议号。</param>
     /// <returns>TCP / UDP / ICMPv4 / ICMPv6 / Any / 数字。</returns>
     private static string ProtocolName(int protocol)
@@ -487,7 +537,9 @@ public sealed class FirewallService
         };
     }
 
-    /// <summary>读 COM 属性为字符串；规则里允许为空的字段可能返回 null/DBNull，统一转空串。</summary>
+    /// <summary>
+    /// 读 COM 属性为字符串；规则里允许为空的字段可能返回 null/DBNull，统一转空串。
+    /// </summary>
     /// <remarks>
     /// 🔴 参数必须是 <c>object</c> 而不是 <c>dynamic</c>：dynamic 实参会让整个调用走运行时绑定，
     /// 返回值变成 dynamic，后续扩展方法 / 强类型成员全部失效（RuntimeBinderException）。
@@ -500,7 +552,9 @@ public sealed class FirewallService
         return Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
-    /// <summary>读 COM 属性为 int；空值按 0（ANY）处理。参数为 <c>object</c> 的原因见 <see cref="SafeString"/>。</summary>
+    /// <summary>
+    /// 读 COM 属性为 int；空值按 0（ANY）处理。参数为 <c>object</c> 的原因见 <see cref="SafeString"/>。
+    /// </summary>
     /// <param name="value">原始值。</param>
     /// <returns>整数。</returns>
     private static int SafeInt(object value)
@@ -515,7 +569,9 @@ public sealed class FirewallService
         }
     }
 
-    /// <summary>把 COM 异常映射成带词条键的业务错误；拒绝访问单列。</summary>
+    /// <summary>
+    /// 把 COM 异常映射成带词条键的业务错误；拒绝访问单列。
+    /// </summary>
     /// <param name="exception">COM 异常。</param>
     /// <param name="fallbackCode">非拒绝访问时的错误键后缀。</param>
     /// <returns>可抛出的业务异常。</returns>
@@ -532,10 +588,14 @@ public sealed class FirewallService
     }
 }
 
-/// <summary>int 的不变文化扩展（服务内部小工具）。</summary>
+/// <summary>
+/// int 的不变文化扩展（服务内部小工具）。
+/// </summary>
 internal static class FirewallIntExtensions
 {
-    /// <summary>按不变文化转字符串。</summary>
+    /// <summary>
+    /// 按不变文化转字符串。
+    /// </summary>
     /// <param name="value">整数。</param>
     /// <returns>字符串。</returns>
     public static string ToStringInvariant(this int value)

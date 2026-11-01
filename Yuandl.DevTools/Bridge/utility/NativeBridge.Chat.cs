@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/utility/NativeBridge.Chat.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Collections.Concurrent;
 using Yuandl.Services.Chat;
 using Yuandl.DevTools.Web;
@@ -43,9 +46,8 @@ public sealed partial class NativeBridge
     /// <c>友情提示 / 获取模型列表失败：{message}</c>。这条路径必须做异常处理，
     /// 否则异常从 <c>async void</c> 逃出去、界面毫无反应。
     /// </remarks>
-    /// <param name="platform">
-    /// 平台名（<c>AIPlatformType</c> 成员名）。
-    /// </param>
+    /// <param name="platform">平台名（<c>AIPlatformType</c> 成员名）。</param>
+    /// <returns>含 <c>models</c> 模型 ID 数组的 JSON；平台非法或请求失败时返回失败回复。</returns>
     public async Task<string> ChatListModels(string platform)
     {
         if (!ChatAiOptions.TryParsePlatform(platform, out AIPlatformType parsed))
@@ -85,9 +87,8 @@ public sealed partial class NativeBridge
     /// 立即返回 <c>{ taskId }</c>；增量经 <see cref="HostMessageNames.ChatDelta"/>、
     /// 结束经 <see cref="HostMessageNames.ChatDone"/> 回推。
     /// </remarks>
-    /// <param name="json">
-    /// 请求包 JSON（见 <see cref="ChatSendInput"/>）。
-    /// </param>
+    /// <param name="json">请求包 JSON（见 <see cref="ChatSendInput"/>）。</param>
+    /// <returns>含 <c>taskId</c> 的 JSON；请求包非法时返回失败回复。</returns>
     public Task<string> ChatSendStart(string json)
     {
         ChatSendInput? input = BridgeJson.Deserialize<ChatSendInput>(json);
@@ -112,9 +113,8 @@ public sealed partial class NativeBridge
     /// 页面据此把这条（已流出部分正文的）消息落库。
     /// 幂等：未知/已结束的 taskId 回 <c>ok:true, canceled:false</c>。
     /// </remarks>
-    /// <param name="taskId">
-    /// 任务 Id。
-    /// </param>
+    /// <param name="taskId">任务 Id。</param>
+    /// <returns>含 <c>canceled</c> 的 JSON；任务不存在或已结束时为 <c>false</c>。</returns>
     public Task<string> ChatSendCancel(string taskId)
     {
         if (string.IsNullOrWhiteSpace(taskId) || !_chatSends.TryGetValue(taskId, out CancellationTokenSource? cts))
@@ -141,6 +141,7 @@ public sealed partial class NativeBridge
     /// 🔴 <b>必须调</b>：不取消的话，离开页面后连接会一直读到结束，
     /// 而且 <c>chat.delta</c> 会推给一个已经不存在的气泡（被前端丢弃，但白耗流量与主线程）。
     /// </remarks>
+    /// <returns>含被取消任务数 <c>canceled</c> 的 JSON。</returns>
     public Task<string> ChatReset()
     {
         int canceled = 0;
@@ -167,18 +168,11 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 执行一次流式对话，并把增量与结束结果经消息通道回推。
     /// </summary>
-    /// <param name="taskId">
-    /// 任务 Id。
-    /// </param>
-    /// <param name="platform">
-    /// 平台。
-    /// </param>
-    /// <param name="input">
-    /// 请求包。
-    /// </param>
-    /// <param name="cts">
-    /// 取消源（本方法负责释放）。
-    /// </param>
+    /// <param name="taskId">任务 Id。</param>
+    /// <param name="platform">平台。</param>
+    /// <param name="input">请求包。</param>
+    /// <param name="cts">取消源（本方法负责释放）。</param>
+    /// <returns>异步任务；流式失败或取消只经 <c>chat.done</c> 消息回推，不向调用方抛异常。</returns>
     private async Task RunChatStreamAsync(
         string taskId,
         AIPlatformType platform,

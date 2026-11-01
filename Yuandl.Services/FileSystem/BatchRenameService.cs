@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/BatchRenameService.cs
+// 【前端入口】经宿主桥接 NativeBridge.BatchRename 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO;
@@ -25,16 +27,22 @@ namespace Yuandl.Services.FileSystem;
 /// </remarks>
 public sealed class BatchRenameService
 {
-    /// <summary>临时名后缀（第二阶段前占位，冲突概率可忽略，仍做存在检查）。</summary>
+    /// <summary>
+    /// 临时名后缀（第二阶段前占位，冲突概率可忽略，仍做存在检查）。
+    /// </summary>
     private const string TmpSuffix = ".__yutmp_";
 
-    /// <summary>撤销清单目录（相对 %LOCALAPPDATA%）。</summary>
+    /// <summary>
+    /// 撤销清单目录（相对 %LOCALAPPDATA%）。
+    /// </summary>
     private static readonly string UndoDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Yuandl",
         "rename-undo");
 
-    /// <summary>撤销清单 JSON 序列化设置（camelCase 与桥接契约一致）。</summary>
+    /// <summary>
+    /// 撤销清单 JSON 序列化设置（camelCase 与桥接契约一致）。
+    /// </summary>
     private static readonly JsonSerializerOptions UndoJson = new()
     {
         WriteIndented = true,
@@ -55,6 +63,21 @@ public sealed class BatchRenameService
     /// <summary>
     /// 规则链选项（前端表单 → JSON 反序列化）。
     /// </summary>
+    /// <param name="Folder">要处理的目录绝对路径。</param>
+    /// <param name="IncludeSubfolders">是否递归处理子目录。</param>
+    /// <param name="SearchPattern">文件通配模式，为空时按 <c>*</c> 处理。</param>
+    /// <param name="Find">查找内容（普通子串或正则表达式）。</param>
+    /// <param name="UseRegex"><paramref name="Find"/> 是否按正则解释。</param>
+    /// <param name="Replace">替换内容。</param>
+    /// <param name="NumberEnable">是否启用序号占位 <c>{n}</c>。</param>
+    /// <param name="NumberStart">序号起始值。</param>
+    /// <param name="NumberStep">序号步长。</param>
+    /// <param name="NumberDigits">序号位数，实际按 3～8 位钳制。</param>
+    /// <param name="DateEnable">是否启用日期占位 <c>{date:格式}</c>。</param>
+    /// <param name="DatePattern">默认日期格式串。</param>
+    /// <param name="ExifEnable">日期是否优先取 JPEG 的 EXIF 拍摄时间。</param>
+    /// <param name="CaseMode">大小写模式：<c>upper</c> / <c>lower</c> / 其它表示不改。</param>
+    /// <param name="SanitizeIllegal">是否把 Windows 非法文件名字符替换为下划线。</param>
     public sealed record RenameOptions(
         string Folder,
         bool IncludeSubfolders,
@@ -75,6 +98,10 @@ public sealed class BatchRenameService
     /// <summary>
     /// 单个文件的改名判定。
     /// </summary>
+    /// <param name="Original">原文件名（不含目录）。</param>
+    /// <param name="NewName">按规则算出的目标文件名。</param>
+    /// <param name="Status">判定状态：<c>ok</c> / <c>unchanged</c> / <c>error</c>。</param>
+    /// <param name="Error">错误原因码或异常消息，成功时为空字符串。</param>
     public sealed record RenameEntry(
         string Original,
         string NewName,
@@ -84,6 +111,11 @@ public sealed class BatchRenameService
     /// <summary>
     /// 预览 / 执行结果。
     /// </summary>
+    /// <param name="Folder">本次处理的目录绝对路径。</param>
+    /// <param name="Total">枚举到的文件总数。</param>
+    /// <param name="Changed">预览时为可改名条数，执行时为实际改名条数。</param>
+    /// <param name="Entries">逐文件的判定明细。</param>
+    /// <param name="UndoFile">撤销清单 JSON 路径；预览或未改名时为空字符串。</param>
     public sealed record RenameOutcome(
         string Folder,
         int Total,
@@ -94,6 +126,9 @@ public sealed class BatchRenameService
     /// <summary>
     /// 撤销清单（落盘结构）。
     /// </summary>
+    /// <param name="Folder">执行改名的目录绝对路径。</param>
+    /// <param name="CreatedAt">清单生成时间（ISO 8601 字符串）。</param>
+    /// <param name="Entries">按执行顺序记录的改名条目。</param>
     private sealed record UndoManifest(
         string Folder,
         string CreatedAt,
@@ -102,6 +137,9 @@ public sealed class BatchRenameService
     /// <summary>
     /// 单条撤销记录：原名（完整路径）→ 新名（仅文件名，同目录）。
     /// </summary>
+    /// <param name="From">改名前的文件名（不含目录）。</param>
+    /// <param name="To">改名后的文件名（不含目录）。</param>
+    /// <returns>写入撤销清单 JSON 的一条记录；撤销时按清单逆序把 <paramref name="To"/> 还原为 <paramref name="From"/>。</returns>
     private sealed record UndoEntry(string From, string To);
 
     /// <summary>
@@ -242,6 +280,8 @@ public sealed class BatchRenameService
     /// <summary>
     /// 枚举待处理文件（仅当前层或含子层，按通配模式过滤）。
     /// </summary>
+    /// <param name="options">规则链选项，提供目录、递归开关与通配模式。</param>
+    /// <returns>待处理文件列表；无权访问的目录被跳过。</returns>
     private static List<FileInfo> EnumerateFiles(RenameOptions options)
     {
         string pattern = string.IsNullOrWhiteSpace(options.SearchPattern) ? "*" : options.SearchPattern;
@@ -256,6 +296,11 @@ public sealed class BatchRenameService
     /// <summary>
     /// 对单个文件应用规则链，产出改名判定。
     /// </summary>
+    /// <param name="file">待处理的文件。</param>
+    /// <param name="options">规则链选项。</param>
+    /// <param name="counters">本次批次的序号生成器。</param>
+    /// <param name="dryRun">为 <c>true</c> 时不检查目标位是否已被占用（预览语义）。</param>
+    /// <returns>该文件的改名判定，状态为 <c>ok</c> / <c>unchanged</c> / <c>error</c>。</returns>
     private static RenameEntry BuildEntry(FileInfo file, RenameOptions options, NumberCounter counters, bool dryRun)
     {
         string name = Path.GetFileNameWithoutExtension(file.Name);
@@ -363,6 +408,7 @@ public sealed class BatchRenameService
     /// <summary>
     /// 检出目标名互相冲突（同目录内两条改成同一个名字）——执行前最后一道闸。
     /// </summary>
+    /// <param name="entries">待检出的判定列表，冲突项会被就地改为 <c>error</c>。</param>
     private static void DetectCollisions(List<RenameEntry> entries)
     {
         // 同一目标名出现 ≥2 次即全部标错：不管动不动手，这批规则就是有歧义的
@@ -385,6 +431,9 @@ public sealed class BatchRenameService
     /// <summary>
     /// 写撤销清单，返回清单文件路径。
     /// </summary>
+    /// <param name="folder">执行改名的目录绝对路径。</param>
+    /// <param name="entries">成功改名的条目（原名 → 新名）。</param>
+    /// <returns>落盘的撤销清单 JSON 绝对路径。</returns>
     private static string WriteUndoManifest(string folder, List<UndoEntry> entries)
     {
         Directory.CreateDirectory(UndoDir);
@@ -397,6 +446,7 @@ public sealed class BatchRenameService
     /// <summary>
     /// 把留在临时名上的文件恢复成原位（尽量恢复，恢复不了留给人工）。
     /// </summary>
+    /// <param name="tempPath">带 <see cref="TmpSuffix"/> 后缀的临时文件完整路径。</param>
     private static void TryRestoreTemp(string tempPath)
     {
         try
@@ -420,6 +470,8 @@ public sealed class BatchRenameService
     /// <summary>
     /// 是否 JPEG（EXIF 只对 JPEG 解析，其它格式退回文件时间）。
     /// </summary>
+    /// <param name="extension">带点的扩展名，如 <c>.jpg</c>。</param>
+    /// <returns>是 <c>.jpg</c> 或 <c>.jpeg</c>（忽略大小写）时返回 <c>true</c>。</returns>
     private static bool IsJpeg(string extension) =>
         extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase)
         || extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase);
@@ -427,6 +479,9 @@ public sealed class BatchRenameService
     /// <summary>
     /// 尝试按格式化串输出日期；格式非法时退回 ISO 紧凑形式，绝不抛异常中断改名。
     /// </summary>
+    /// <param name="stamp">要格式化的时间点。</param>
+    /// <param name="format">.NET 日期格式串（来自 <c>{date:...}</c> 占位符）。</param>
+    /// <returns>格式化结果；格式非法时返回 <c>yyyyMMdd</c> 形式。</returns>
     private static string TryFormatDate(DateTime stamp, string format)
     {
         try
@@ -442,6 +497,8 @@ public sealed class BatchRenameService
     /// <summary>
     /// 从 JPEG EXIF 里取 DateTimeOriginal（拍摄时间）；解析不了返回 <c>null</c>。
     /// </summary>
+    /// <param name="path">JPEG 文件绝对路径。</param>
+    /// <returns>EXIF 拍摄时间；非 JPEG、无 APP1 段或解析失败时返回 <c>null</c>。</returns>
     /// <remarks>
     /// 最小实现：只走 APP1 "Exif\0\0" → TIFF 头 → IFD0 找 ExifIFD 指针（0x8769）
     /// → ExifIFD 找 DateTimeOriginal（0x9003，ASCII）。不引第三方包。
@@ -491,6 +548,8 @@ public sealed class BatchRenameService
     /// <summary>
     /// 解析 APP1 载荷里的 Exif DateTimeOriginal。
     /// </summary>
+    /// <param name="payload">APP1 段的载荷字节（以 <c>Exif\0\0</c> 开头）。</param>
+    /// <returns>解析出的拍摄时间；头部或标签缺失、越界时返回 <c>null</c>。</returns>
     private static DateTime? ParseExifDateTimeOriginal(byte[] payload)
     {
         const int TagExifIfdPointer = 0x8769;
@@ -547,6 +606,12 @@ public sealed class BatchRenameService
     /// <summary>
     /// 在 IFD 里找指定 tag，返回其 12 字节条目的偏移；找不到返回 -1。
     /// </summary>
+    /// <param name="payload">APP1 载荷字节。</param>
+    /// <param name="ifdOffset">IFD 起始位置（绝对下标）。</param>
+    /// <param name="tiffBase">TIFF 头在载荷中的起始下标。</param>
+    /// <param name="littleEndian">TIFF 字节序是否为小端。</param>
+    /// <param name="tag">要查找的标签号，如 <c>0x9003</c>。</param>
+    /// <returns>命中条目在载荷中的绝对偏移；未命中或越界返回 <c>-1</c>。</returns>
     private static int FindTagOffset(byte[] payload, int ifdOffset, int tiffBase, bool littleEndian, ushort tag)
     {
         if (ifdOffset + 2 > payload.Length)
@@ -580,12 +645,21 @@ public sealed class BatchRenameService
     /// <summary>
     /// 序号生成器：按 start/step/digits 输出 <c>001</c> 形式的定宽序号。
     /// </summary>
+    /// <param name="start">首个序号值。</param>
+    /// <param name="step">每次递增的步长。</param>
+    /// <param name="digits">序号位数，实际按 3～8 位钳制。</param>
+    /// <returns>持有当前序号状态、逐文件调用 <c>Next()</c> 产出定宽序号的生成器。</returns>
     private sealed class NumberCounter(int start, int step, int digits)
     {
-        /// <summary>当前序号值。</summary>
+        /// <summary>
+        /// 当前序号值。
+        /// </summary>
         private int _current = start;
 
-        /// <summary>取下一个序号（定宽，至少 3 位防跳动）。</summary>
+        /// <summary>
+        /// 取下一个序号（定宽，至少 3 位防跳动）。
+        /// </summary>
+        /// <returns>零填充的定宽序号文本，如 <c>007</c>。</returns>
         public string Next()
         {
             string token = _current.ToString(new string('0', Math.Clamp(digits, 3, 8)), CultureInfo.InvariantCulture);

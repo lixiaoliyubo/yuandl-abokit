@@ -19,7 +19,7 @@
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // ---- 顶部统计条 ----
+  // 顶部统计条
   stats: {
     chars: "{count} 字符",
     lines: "{count} 行",
@@ -28,7 +28,7 @@ const zh = {
   fullscreen: "全屏",
   fullscreenTitle: "全屏 / 退出全屏",
 
-  // ---- 输入面板 ----
+  // 输入面板
   inputPane: "输入 JSON",
   keepEscape: "保留转义",
   keepEscapeTitle: "解析前对反斜杠与引号做双重转义，兼容粘贴带转义的 JSON",
@@ -38,7 +38,7 @@ const zh = {
   clearTitle: "清空输入",
   inputPlaceholder: "请输入 JSON 数据，例如：\\{\"name\": \"Tom\"\\}",
 
-  // ---- 输出面板 ----
+  // 输出面板
   outputPane: "解析结果",
   format: "格式化",
   formatTitle: "格式化（恢复 4 空格缩进）",
@@ -60,14 +60,14 @@ const zh = {
   downloadTitle: "下载为 .json / .xml 文件",
   dividerTitle: "拖拽调整分栏",
 
-  // ---- 状态条 ----
+  // 状态条
   waiting: "等待输入…",
   parseFailed: "JSON 解析失败：{msg}",
   parseOk: "JSON 解析成功，共 {count} 个节点",
   locateError: "点击定位错误位置",
   elapsed: "{ms}ms",
 
-  // ---- 提示消息 ----
+  // 提示消息
   edited: "已修改",
   keyExists: "键名已存在或不可修改：{key}",
   formatted: "已格式化（4 空格缩进）",
@@ -82,7 +82,7 @@ const zh = {
   saved: "已保存 {path}",
   saveFailed: "保存失败：{msg}",
 
-  // ---- 保存对话框 ----
+  // 保存对话框
   saveTitle: "保存结果",
   /** 原生对话框过滤器：**不能含竖线**（vue-i18n 拿它当复数分隔符），由视图拼接 */
   saveFilterXml: "XML 文件 (*.xml)",
@@ -90,14 +90,14 @@ const zh = {
   saveFilterJson: "JSON 文件 (*.json)",
   saveFilterAll: "所有文件 (*.*)",
 
-  // ---- 结构树 ----
+  // 结构树
   tree: {
     itemCount: "{count} 项",
     editKeyTitle: "点击编辑键名",
     editValueTitle: "点击编辑值",
   },
 
-  // ---- 示例数据（键名是数据结构，不翻译；中文取值走这里）----
+  // 示例数据（键名是数据结构，不翻译；中文取值走这里）
   sample: {
     title: "JSON 在线解析与格式化验证",
     author: "本地工具",
@@ -112,7 +112,7 @@ const zh = {
     tip: "顶栏与左栏可拖拽调整宽度",
   },
 
-  // ---- 错误文案（utils/format.ts 的 friendlyJsonError 产出 key + params）----
+  // 错误文案（utils/format.ts 的 friendlyJsonError 产出 key + params）
   errors: {
     unexpectedToken: "存在无法识别的符号 {token}，请检查引号与逗号",
     unexpectedString: "出现未闭合的字符串（缺少结束引号）",

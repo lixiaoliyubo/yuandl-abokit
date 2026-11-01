@@ -13,7 +13,7 @@ import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
 
-  // ---- 顶部输入 ----
+  // 顶部输入
   tokenLabel: "Token",
   tokenPlaceholder: "粘贴 JWT（可带 Bearer 前缀）",
   segmentCount: "{count} 段",
@@ -21,11 +21,11 @@ const zh = {
   keyPlaceholderHmac: "对称密钥（HS256 至少 32 字节、HS384 48、HS512 64）",
   keyPlaceholderAsym: "PEM 公钥（-----BEGIN PUBLIC KEY-----）或 JWK / JWKS JSON",
 
-  // ---- 页签 ----
+  // 页签
   tabVerify: "验签",
   tabSign: "签发 / 加密",
 
-  // ---- 验签操作区 ----
+  // 验签操作区
   algLabel: "算法",
   algPlaceholder: "用头部 alg",
   clockSkewLabel: "允许时钟偏移",
@@ -39,7 +39,7 @@ const zh = {
   expectedAud: "期望 aud",
   leaveBlankToSkip: "留空则不校验",
 
-  // ---- 结论条 ----
+  // 结论条
   verdictOk: "通过",
   verdictPartial: "部分通过",
   verdictFail: "不通过",
@@ -52,19 +52,19 @@ const zh = {
   overallParsed: "内容已解出；填入密钥或公钥后可验证签名",
   overallClaimIssue: "签名通过，但声明有问题：{names}",
 
-  // ---- 头部 / 载荷面板 ----
+  // 头部 / 载荷面板
   headerTitle: "头部 Header",
   payloadTitle: "载荷 Payload",
   payloadNote: "声明检查不考虑签名",
 
-  // ---- 头部要点 ----
+  // 头部要点
   factKid: "密钥编号 —— 验签时要按它选公钥",
   factTyp: "令牌类型",
   factAlgNone: "⚠️ 未签名！生产环境应拒绝",
   factEmbeddedKey: "⚠️ 头部自带密钥 —— 历史上有伪造攻击，不要无条件信任",
   factEmbeddedKeyValue: "内嵌密钥",
 
-  // ---- 声明检查表 ----
+  // 声明检查表
   claimsTitle: "声明检查",
   claimsNote: "时间按本机时区显示",
   colClaim: "声明",
@@ -76,11 +76,11 @@ const zh = {
   statusFail: "异常",
   statusAbsent: "缺失",
 
-  // ---- 空状态 ----
+  // 空状态
   emptyDescription: "粘贴 token 后，头部/载荷与声明检查会立即显示；验签需要密钥或公钥",
   emptyHint: "对称（HS*）用密钥；非对称（RS* / PS* / ES*）用 PEM 公钥或 JWKS 里的单个 JWK。只解内容不验签时，密钥留空即可。",
 
-  // ---- 签发操作区 ----
+  // 签发操作区
   signAlgLabel: "签名算法",
   keyLengthHint: "密钥需 ≥ {required} 字节，当前 {current} 字节",
   pullPayload: "取当前 token 负载",
@@ -93,7 +93,7 @@ const zh = {
   copyToken: "复制令牌",
   resultEmpty: "点「创建 Token」后，结果会写回上方输入框并显示在这里",
 
-  // ---- 提示消息 ----
+  // 提示消息
   needToken: "请先粘贴 token",
   needKey: "请填入密钥（HS）或公钥（PEM / JWK）",
   keySourceHmac: "对称密钥（ASCII）",
@@ -112,7 +112,7 @@ const zh = {
   payloadLabel: "载荷",
   tokenLabelForCopy: "令牌",
 
-  // ---- 错误与原因（utils/jwt.ts 通过 translate() 使用）----
+  // 错误与原因（utils/jwt.ts 通过 translate() 使用）
   errors: {
     tokenEmpty: "令牌为空",
     tokenSegments: "令牌应为 3 段（header.payload.signature），当前为 {count} 段",
@@ -137,14 +137,14 @@ const zh = {
     asymVerifyFailed: "验签异常：{msg}",
   },
 
-  // ---- 密钥来源描述 ----
+  // 密钥来源描述
   keySources: {
     jwkRsa: "JWK（RSA，kid={kid}）",
     jwkEc: "JWK（EC {crv}）",
     pem: "PEM {label}",
   },
 
-  // ---- 声明检查说明（utils/jwt.ts 通过 translate() 使用）----
+  // 声明检查说明（utils/jwt.ts 通过 translate() 使用）
   claimMessages: {
     expired: "已过期 {delta}",
     expiresIn: "还有 {delta} 才过期",
@@ -161,7 +161,7 @@ const zh = {
     subject: "主体（通常是用户 id）",
   },
 
-  // ---- 时长（utils/jwt.ts 通过 translate() 使用）----
+  // 时长（utils/jwt.ts 通过 translate() 使用）
   durations: {
     seconds: "{count} 秒",
     minutes: "{count} 分钟",

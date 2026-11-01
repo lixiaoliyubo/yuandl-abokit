@@ -1,3 +1,10 @@
+<!--
+  工具：数据库同步（菜单：数据库）
+  路由：/debugging/database-sync
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.dbSync、hostApi.native、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 
 import { HostCallError, hostApi, isDomainAvailable } from "@/api/host";
@@ -29,7 +36,6 @@ const { t, te } = useI18n();
 
 /**
  * 数据库同步
- * ----------------------------------------------------------------------------
  *
  * 布局：左 300px = 任务列表（添加/删除/刷新 + 列表项
  * 「名称 / 描述 / 上次同步」），右侧滚动区 = 三个 Expander
@@ -97,15 +103,21 @@ const RESTORE_FILTER = computed(() =>
 
 /** 「源 / 目标」两栏（数据驱动） */
 interface DbColumn {
+  /** 栏位标识：`source` = 源库，`target` = 目标库 */
   key: "source" | "target";
+  /** 栏头文案（源/目标之类，已翻译） */
   title: string;
+  /** 该栏对应的连接配置（源栏取 `task.sourceDatabase`，目标栏取 `task.targetDatabase`） */
   config: DatabaseConnectionConfigDto;
 }
 
 /** 差异对比对话框状态（纯前端：宿主每次对比回一份完整结果） */
 interface CompareState {
+  /** 对话框是否可见 */
   visible: boolean;
+  /** 源库信息摘要（「服务器 / 库名」一行，用于对话框副标题） */
   sourceDatabaseInfo: string;
+  /** 目标库信息摘要，口径同上 */
   targetDatabaseInfo: string;
   /** 差异统计（宿主只回计数，句子由前端按语言拼） */
   differenceSummary: DifferenceSummaryDto;
@@ -202,9 +214,7 @@ const dbColumns = computed<DbColumn[]>(() => {
   ];
 });
 
-// ---------------------------------------------------------------------------
 // 小工具
-// ---------------------------------------------------------------------------
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
@@ -260,9 +270,7 @@ async function resolveDocumentsFolder(): Promise<string> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 任务清单
-// ---------------------------------------------------------------------------
 
 function selectTask(task: DatabaseSyncConfigDto): void {
   state.selectedTask = task;
@@ -362,9 +370,7 @@ async function saveTask(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 连接测试 / 连接字符串解析
-// ---------------------------------------------------------------------------
 
 /** 「源数据库 / 目标数据库」（状态栏话术里用） */
 function dbName(which: "source" | "target"): string {
@@ -458,9 +464,7 @@ async function pasteSql(which: "source" | "target"): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 备份 / 还原
-// ---------------------------------------------------------------------------
 
 async function backupDatabase(which: "source" | "target"): Promise<void> {
   const task = state.selectedTask;
@@ -543,9 +547,7 @@ async function restoreDatabase(which: "source" | "target"): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 差异对比
-// ---------------------------------------------------------------------------
 
 /** 差异状态 → 本地化文案（宿主只回 added / removed / modified / same 标识） */
 function statusLabel(status: string): string {
@@ -560,10 +562,15 @@ function statusLabel(status: string): string {
  * - `changed`：按属性逐条渲染「标签: 源 → 目标」，源/目标值都是数据。
  */
 function diffText(node: {
+  /** 明细类型：`targetMissing` / `sourceMissing` 为固定句，`changed` 走逐属性渲染 */
   detailKind?: string;
+  /** `changed` 时的属性差异列表 */
   detailFields?: Array<{
+    /** 属性标识，用于查 `pages.databaseSync.compareField.<key>` 词条 */
     key: string;
+    /** 源库中的值（不适用时为 null） */
     source?: string | null;
+    /** 目标库中的值（不适用时为 null） */
     target?: string | null;
   }>;
 }): string {
@@ -663,9 +670,7 @@ async function compareDatabases(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 同步
-// ---------------------------------------------------------------------------
 
 async function startSync(): Promise<void> {
   const task = state.selectedTask;
@@ -817,9 +822,7 @@ function onCompleted(payload: DbSyncCompletedPayload): void {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 生命周期
-// ---------------------------------------------------------------------------
 
 onMounted(async () => {
   unsubscribers = [
@@ -1298,7 +1301,7 @@ usePageTask({
   min-height: 0;
 }
 
-/* ------------------------------- 左列 ------------------------------- */
+/* 左列 */
 
 .task-pane {
   display: flex;
@@ -1373,7 +1376,7 @@ usePageTask({
   text-align: center;
 }
 
-/* ------------------------------- 右列 ------------------------------- */
+/* 右列 */
 
 .config-pane {
   display: flex;

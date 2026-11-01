@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/GlobalMouseHook.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
@@ -13,19 +15,54 @@ internal enum GlobalMouseButton
     /// </summary>
     None,
 
+    /// <summary>
+    /// 鼠标移动（无按键变化）。
+    /// </summary>
     Move,
 
+    /// <summary>
+    /// 左键按下。
+    /// </summary>
     LeftDown,
+
+    /// <summary>
+    /// 左键抬起。
+    /// </summary>
     LeftUp,
+
+    /// <summary>
+    /// 左键双击。
+    /// </summary>
     LeftDouble,
 
+    /// <summary>
+    /// 右键按下。
+    /// </summary>
     RightDown,
+
+    /// <summary>
+    /// 右键抬起。
+    /// </summary>
     RightUp,
 
+    /// <summary>
+    /// 中键按下。
+    /// </summary>
     MiddleDown,
+
+    /// <summary>
+    /// 中键抬起。
+    /// </summary>
     MiddleUp,
 
+    /// <summary>
+    /// 垂直滚轮。
+    /// </summary>
     Wheel,
+
+    /// <summary>
+    /// 水平滚轮。
+    /// </summary>
     HWheel,
 }
 
@@ -93,8 +130,14 @@ internal sealed class GlobalMouseHook : IDisposable
     /// </summary>
     private readonly LowLevelMouseProc _proc;
 
+    /// <summary>
+    /// 钩子句柄；<see cref="IntPtr.Zero"/> 表示未安装。
+    /// </summary>
     private IntPtr _handle;
 
+    /// <summary>
+    /// 创建实例但不安装钩子，需再调用 <see cref="Start"/>。
+    /// </summary>
     public GlobalMouseHook() => _proc = HookProc;
 
     /// <summary>
@@ -140,6 +183,13 @@ internal sealed class GlobalMouseHook : IDisposable
         _handle = IntPtr.Zero;
     }
 
+    /// <summary>
+    /// 低层鼠标钩子回调：把 WndProc 消息码翻译成事件类型并派发。
+    /// </summary>
+    /// <param name="nCode">钩子码；小于 0 时应直接放行给下一个钩子。</param>
+    /// <param name="wParam">鼠标消息码（<c>WM_MOUSE*</c>）。</param>
+    /// <param name="lParam">指向 <see cref="MSLLHOOKSTRUCT"/> 的指针。</param>
+    /// <returns>始终为 <c>CallNextHookEx</c> 的返回值，不吞事件。</returns>
     private IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam)
     {
         if (nCode >= 0)
@@ -191,5 +241,8 @@ internal sealed class GlobalMouseHook : IDisposable
         return NativeMethods.CallNextHookEx(_handle, nCode, wParam, lParam);
     }
 
+    /// <summary>
+    /// 释放钩子（等价于 <see cref="Stop"/>，重复调用安全）。
+    /// </summary>
     public void Dispose() => Stop();
 }

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Views/GifCaptureWindow.xaml.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -120,6 +122,11 @@ public partial class GifCaptureWindow : Window
     /// </summary>
     public Rect SelectionDips => _selection;
 
+    /// <summary>
+    /// <c>Window.Loaded</c> 事件处理：对齐画布尺寸并把键盘焦点抓到覆盖层（收 Esc）。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         SyncCanvasSize();
@@ -173,10 +180,13 @@ public partial class GifCaptureWindow : Window
             new RectangleGeometry(_selection));
     }
 
-    // ------------------------------------------------------------------
     // 选区设置
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 设置选区：夹回窗口边界，小于最小边长时清空，其余重画红框/手柄/提示。
+    /// </summary>
+    /// <param name="selection">新选区（窗口内 DIP）。</param>
+    /// <param name="notify">是否触发 <see cref="RegionChanged"/>（吸附预览时传 <c>false</c> 避免抖动）。</param>
     private void ApplySelection(Rect selection, bool notify = true)
     {
         // 与整屏求交，防止拖到屏幕外
@@ -257,6 +267,10 @@ public partial class GifCaptureWindow : Window
         RebuildMask();
     }
 
+    /// <summary>
+    /// 按选区四角与四边重建 8 个缩放手柄（窗口内 DIP 坐标）。
+    /// </summary>
+    /// <param name="r">当前选区（窗口内 DIP），手柄中心落在其角点与边中点上。</param>
     private void LayoutHandles(Rect r)
     {
         Handles.Children.Clear();
@@ -289,6 +303,12 @@ public partial class GifCaptureWindow : Window
         }
     }
 
+    /// <summary>
+    /// 取某方位手柄的中心点。
+    /// </summary>
+    /// <param name="kind">手柄方位。</param>
+    /// <param name="r">当前选区（窗口内 DIP）。</param>
+    /// <returns>手柄中心（窗口内 DIP）：角手柄在选区角点，边手柄在对应边中点。</returns>
     private static Point HandleCenter(HandleKind kind, Rect r) => kind switch
     {
         HandleKind.TopLeft => new Point(r.Left, r.Top),
@@ -302,6 +322,11 @@ public partial class GifCaptureWindow : Window
         _ => new Point(r.Left, r.Top),
     };
 
+    /// <summary>
+    /// 取某方位手柄对应的光标（四角为斜向缩放、四边为单向缩放）。
+    /// </summary>
+    /// <param name="kind">手柄方位。</param>
+    /// <returns>与该方位拖拽方向一致的系统光标。</returns>
     private static Cursor CursorFor(HandleKind kind) => kind switch
     {
         HandleKind.TopLeft or HandleKind.BottomRight => Cursors.SizeNWSE,
@@ -311,10 +336,13 @@ public partial class GifCaptureWindow : Window
         _ => Cursors.Arrow,
     };
 
-    // ------------------------------------------------------------------
     // 鼠标交互
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// <see cref="UIElement.MouseLeave"/> 事件处理：非拖拽且未录制时把光标恢复为十字（拖拽中被捕获不会触发本事件）。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标事件参数。</param>
     private void OnMouseLeave(object sender, MouseEventArgs e)
     {
         if (!_recording && _dragMode == DragMode.None)
@@ -323,6 +351,11 @@ public partial class GifCaptureWindow : Window
         }
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseLeftButtonDown"/> 事件处理：判定拖拽模式（调手柄=缩放 / 选区内=移动 / 其余=新画框）并抓取鼠标捕获。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标按钮事件参数（命中手柄时标记已处理）。</param>
     private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_recording)
@@ -360,6 +393,11 @@ public partial class GifCaptureWindow : Window
         CaptureMouse();
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseLeftButtonUp"/> 事件处理：结束拖拽、释放鼠标捕获，并按需放开窗口吸附。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标按钮事件参数。</param>
     private void OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_dragMode == DragMode.None)
@@ -384,8 +422,9 @@ public partial class GifCaptureWindow : Window
     /// <summary>
     /// 捕获被外力夺走（进入录制态 / 窗口属性变化 / 其它窗口抢捕获）时强制结束拖拽 ——
     /// 兜底防止出现"区域粘在鼠标上"的死态。正常松开的路径先清 <see cref="_dragMode"/>
-    /// 再 <see cref="ReleaseMouseCapture"/>，走到这里时已经是空操作。
+    /// 再 <c>ReleaseMouseCapture()</c>，走到这里时已经是空操作。
     /// </summary>
+    /// <param name="e">鼠标事件参数（未使用，仅透传给基类）。</param>
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
@@ -400,6 +439,11 @@ public partial class GifCaptureWindow : Window
         }
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewMouseMove"/> 事件处理：拖拽中按模式更新选区；未拖拽时切手柄光标或做窗口吸附。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">鼠标事件参数（位置取窗口内 DIP）。</param>
     private void OnPreviewMouseMove(object sender, MouseEventArgs e)
     {
         Point p = e.GetPosition(this);
@@ -454,6 +498,11 @@ public partial class GifCaptureWindow : Window
         }
     }
 
+    /// <summary>
+    /// <see cref="UIElement.PreviewKeyDown"/> 事件处理：Esc 触发 <see cref="CancelRequested"/>（在 UI 线程上、 tunneling 阶段优先于子元素处理）。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">按键事件参数（Esc 时标记已处理）。</param>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
@@ -463,9 +512,22 @@ public partial class GifCaptureWindow : Window
         }
     }
 
+    /// <summary>
+    /// 平移选区（移动拖拽用，保持尺寸不变）。
+    /// </summary>
+    /// <param name="origin">拖拽起始时的选区（窗口内 DIP）。</param>
+    /// <param name="delta">相对按下点的位移（窗口内 DIP）。</param>
+    /// <returns>平移后的选区（窗口内 DIP，是否越界由 <see cref="ApplySelection"/> 夹取）。</returns>
     private static Rect Translate(Rect origin, Vector delta) =>
         new(origin.Location + delta, origin.Size);
 
+    /// <summary>
+    /// 按被拖拽的手柄方位调整选区边缘（支持反向拖拽：拖过头时自动翻转矩形）。
+    /// </summary>
+    /// <param name="origin">拖拽起始时的选区（窗口内 DIP）。</param>
+    /// <param name="kind">正在拖拽的手柄方位。</param>
+    /// <param name="current">当前光标位置（窗口内 DIP）。</param>
+    /// <returns>调整后的选区（窗口内 DIP，保证宽高非负）。</returns>
     private static Rect Resize(Rect origin, HandleKind kind, Point current)
     {
         double left = origin.Left;
@@ -501,9 +563,7 @@ public partial class GifCaptureWindow : Window
             Math.Abs(bottom - top));
     }
 
-    // ------------------------------------------------------------------
     // 录制态切换
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 进入录制态：清掉遮罩与尺寸提示，保留红框（用户需要知道在录哪块），
@@ -558,10 +618,13 @@ public partial class GifCaptureWindow : Window
     /// </summary>
     public void RefreshWindowRects() => _windowRects = TopLevelWindows.VisibleRects();
 
-    // ------------------------------------------------------------------
     // DIP ↔ 物理像素
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 窗口内 DIP 矩形 → 物理像素矩形（经 <see cref="Visual.PointToScreen"/>，多屏 DPI 不一致时也准确）。
+    /// </summary>
+    /// <param name="dips">窗口内 DIP 矩形。</param>
+    /// <returns>物理像素矩形（虚拟屏幕坐标，即屏幕捕获与录制引擎用的口径）。</returns>
     private Rect ToPhysical(Rect dips)
     {
         Point tl = PointToScreen(new Point(dips.Left, dips.Top));
@@ -569,6 +632,11 @@ public partial class GifCaptureWindow : Window
         return new Rect(tl.X, tl.Y, Math.Max(0, br.X - tl.X), Math.Max(0, br.Y - tl.Y));
     }
 
+    /// <summary>
+    /// 物理像素矩形 → 窗口内 DIP 矩形（经 <see cref="Visual.PointFromScreen"/>，窗口吸附换算用）。
+    /// </summary>
+    /// <param name="physical">物理像素矩形（虚拟屏幕坐标）。</param>
+    /// <returns>窗口内 DIP 矩形。</returns>
     private Rect ToDips(Rect physical)
     {
         Point tl = PointFromScreen(new Point(physical.Left, physical.Top));
@@ -579,6 +647,7 @@ public partial class GifCaptureWindow : Window
     /// <summary>
     /// 尺寸变化（多屏热插拔）时重新对齐画布与遮罩。
     /// </summary>
+    /// <param name="info">尺寸变化明细（新旧尺寸）；本方法只用其触发时机，不读取具体数值。</param>
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     {
         base.OnRenderSizeChanged(info);

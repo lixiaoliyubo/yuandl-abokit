@@ -1,3 +1,9 @@
+<!--
+  工具：日期区间计算（菜单：时间与日程）
+  路由：/utility/date-calc
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -32,7 +38,6 @@ defineOptions({ name: "utility-date-calc" });
 
 /**
  * 日期区间计算器
- * ----------------------------------------------------------------------------
  * 三类需求合成一页，都是「两个日期之间」的变体：
  *   1. **区间**：相差多少天 / 工作周 / 满月 / 满年，含首尾的工作日与周末；
  *   2. **推算**：从某天起加 N 天或 N 个工作日（跳周末、可排除自定义日期）；
@@ -61,9 +66,7 @@ async function copyText(text: string, label?: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 区间                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const todayDate = today()
 const startText = ref(formatDate(addDays(todayDate, -30)))
@@ -149,9 +152,7 @@ function setEndToday(): void {
   endText.value = formatDate(todayDate)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 推算                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const baseText = ref(formatDate(todayDate))
 const shiftAmount = ref(30)
@@ -195,17 +196,13 @@ const shiftNormalized = computed(() => {
   return { ...shiftResult.value, weekday: weekdayOf(target) }
 })
 
-/* -------------------------------------------------------------------------- */
 /* 生日 / 年龄                                                                  */
-/* -------------------------------------------------------------------------- */
 
 const birthText = ref('')
 const birthDate = computed(() => parseDate(birthText.value))
 const age = computed(() => (birthDate.value ? ageInfo(birthDate.value, todayDate) : null))
 
-/* -------------------------------------------------------------------------- */
 /* 展示                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function weekdayName(value: number): string {
   const key = WEEKDAY_LABEL_KEYS[value]

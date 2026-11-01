@@ -1,3 +1,10 @@
+<!--
+  工具：音乐播放器（菜单：多媒体）
+  路由：/mediaing/music
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.music、hostApi.native、hostApi.file、@/api/bridge、@/api/messages
+-->
+
 <template>
   <div class="music-page">
     <!-- 🔴 首屏拉取播放状态与本地曲库期间显示骨架屏 -->
@@ -655,9 +662,13 @@ const {
  * 云音乐是一个**在线搜索入口**（右侧换成搜索面板，不进 el-table 的歌库数据源）。
  */
 interface MusicMenu {
+  /** 菜单项 Id，与模板里的选中项比较（云音乐用 `CLOUD_MENU_ID`） */
   id: number;
+  /** 菜单显示名，已由 `t()` 翻译成当前语言文案 */
   name: string;
+  /** 右侧面板标识：前四项对应本地歌库筛选视图，`Cloud` 为在线搜索面板 */
   panel: "All" | "Like" | "Local" | "Down" | "Cloud";
+  /** 菜单图标组件（Element Plus 图标组件的引用） */
   icon: typeof Headset;
 }
 
@@ -683,7 +694,7 @@ const menus = computed<MusicMenu[]>(() => [
   },
 ]);
 
-/* ---- 状态 ---- */
+/* 状态 */
 const state = ref<MusicStatePayload>({
   active: false,
   playing: false,
@@ -706,7 +717,7 @@ const library = ref<MusicSongPayload[]>([]);
 const { firstLoad, markLoaded } = useFirstLoad();
 const queueVisible = ref(false);
 
-/* ---- 派生 ---- */
+/* 派生 */
 const activePanel = computed(() => menus.value[activeMenu.value - 1].panel);
 
 /**
@@ -774,7 +785,7 @@ function isCurrent(id: number): boolean {
   return state.value.active && state.value.songId === id;
 }
 
-/* ---- 进度滑块（宿主每秒推位置；用户拖动期间暂停跟随） ---- */
+/* 进度滑块（宿主每秒推位置；用户拖动期间暂停跟随） */
 const sliderValue = ref(0);
 const dragging = ref(false);
 const sliderMax = computed(() =>
@@ -795,7 +806,7 @@ function syncFromState(s: MusicStatePayload) {
   }
 }
 
-/* ---- 播放模式 ---- */
+/* 播放模式 */
 /** 播放模式图标（旧 SetPlayModelStat 的四态映射） */
 const modeIcon = computed(() =>
   state.value.mode === "SimpleLoop"
@@ -816,7 +827,7 @@ const modeText = computed(
     })[state.value.mode] ?? state.value.mode,
 );
 
-/* ---- 行为 ---- */
+/* 行为 */
 function onMenuSelect(index: string) {
   activeMenu.value = Number(index);
   // 切到云音乐就重问一次配置状态：用户可能刚从设置页改完地址回来
@@ -1015,7 +1026,7 @@ async function onImport() {
   }
 }
 
-/* ---- 添加歌曲地址（云音乐） ---- */
+/* 添加歌曲地址（云音乐） */
 const cloudVisible = ref(false);
 const cloudUrl = ref("");
 const cloudName = ref("");
@@ -1064,9 +1075,7 @@ async function onAddByUrl() {
   }
 }
 
-/* ------------------------------------------------------------------ */
 /* 云音乐：关键字搜索 → 下载直链入库 → 播放                               */
-/* ------------------------------------------------------------------ */
 /**
  * 与「添加歌曲地址」的区别：那条路是用户自己拿一条直链；
  * 这里是在线搜索 → 一键下载入库 → 播放。
@@ -1519,7 +1528,7 @@ function upsertLibrarySong(song: MusicSongPayload): void {
   }
 }
 
-/* ---- 歌词（B 手动粘贴；A 同名 .lrc 关联与 C 内嵌标签在宿主导入/添加时完成） ---- */
+/* 歌词（B 手动粘贴；A 同名 .lrc 关联与 C 内嵌标签在宿主导入/添加时完成） */
 const lyricVisible = ref(false);
 const lyricSong = ref<MusicSongPayload | null>(null);
 const lyricText = ref("");
@@ -1553,7 +1562,7 @@ async function onSaveLyric() {
   }
 }
 
-/* ---- 工具 ---- */
+/* 工具 */
 function formatTime(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
   const mm = String(Math.floor(total / 60)).padStart(2, "0");
@@ -1566,7 +1575,7 @@ function describeError(err: unknown): string {
   return formatHostError(err);
 }
 
-/* ---- 生命周期 ---- */
+/* 生命周期 */
 const disposers: Array<() => void> = [];
 
 onMounted(async () => {
@@ -1744,7 +1753,7 @@ onUnmounted(async () => {
     font-weight: 600;
   }
 
-  /* ---------- 云音乐（在线搜索面板） ---------- */
+  /* 云音乐（在线搜索面板） */
   .cloud-card {
     flex: 1;
     display: flex;

@@ -1,3 +1,9 @@
+<!--
+  工具：首页（菜单：置顶一级项）
+  路由：/
+  前后端链路：hostApi.home、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { DocumentChecked, EditPen, Refresh, RefreshLeft, View } from "@element-plus/icons-vue";
@@ -16,7 +22,6 @@ defineOptions({ name: "home" });
 
 /**
  * 概览（首页）—— 导航卡片墙
- * ----------------------------------------------------------------------------
  * `NavigationCard` 表的「启用中」行渲染成自适应网格卡片墙
  * （`repeat(auto-fill, minmax(300px, 1fr))`，等高于所在行、随窗口填满宽度），
  * 点卡片跳页、点右上角编辑图标改全局快捷键：
@@ -88,9 +93,7 @@ const cardStatsText = computed(() =>
       }),
 );
 
-// ---------------------------------------------------------------------------
 // 类型筛选：点类型 chips 只显示该类工具（映射见 utils/toolCategories.ts）
-// ---------------------------------------------------------------------------
 
 const activeCategory = ref("all");
 
@@ -124,9 +127,7 @@ const emptyDescription = computed(() =>
     : t("pages.home.emptyFiltered"),
 );
 
-// ---------------------------------------------------------------------------
 // 卡片墙
-// ---------------------------------------------------------------------------
 
 /**
  * 浏览器直开（无宿主）时的卡片墙。
@@ -218,9 +219,7 @@ function openCard(card: NavCardDto): void {
   void router.push(card.route);
 }
 
-// ---------------------------------------------------------------------------
 // 快捷键设置对话框（对应旧 `ShortcutControl` + `ShortcutDialogContentControl`）
-// ---------------------------------------------------------------------------
 
 const dialogVisible = ref(false);
 const dialogCard = ref<NavCardDto | null>(null);

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.Optimize.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using Yuandl.Services.Optimize;
 
@@ -23,13 +26,12 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
-    // ---------------------------------------------------------------------
     // 设置项读写
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 读取全部优化设置项（含分组与当前值）以及页面所需的环境信息。
     /// </summary>
+    /// <returns>返回 <c>{ settings, isWin11, computerName, hasSnapshot, snapshotAt }</c>，<c>snapshotAt</c> 为本地时间 <c>yyyy-MM-dd HH:mm</c>；读取异常时返回 <c>ReadFailed</c>。</returns>
     /// <remarks>
     /// 单次调用返回全部（逐项读注册表 + 计算机名 + Win11 判定），避免逐项桥接往返。
     /// </remarks>
@@ -58,6 +60,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 撤销上一次优化：用写入前的注册表快照还原。
     /// </summary>
+    /// <returns>返回 <c>{ success, restored, failed }</c>（还原成功 / 失败条目数）；无快照回 <c>undoNoRecord</c>，还原异常回 <c>undoFailed</c>。</returns>
     /// <remarks>
     /// 🔴 这是用户 2026-10-12 事故（勾选"隐藏快捷方式小箭头"后桌面图标全空）的直接对策 ——
     /// 当时没有任何事前留底，只能人工排查。现在每一步写入前都会把原值记入
@@ -102,15 +105,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 写入一个设置项。
     /// </summary>
-    /// <param name="tag">
-    /// 设置标识。
-    /// </param>
-    /// <param name="boolValue">
-    /// 开关类型的新值（<c>"true"</c>/<c>"false"</c>）。
-    /// </param>
-    /// <param name="intValue">
-    /// 下拉/数值类型的新值（字符串形式的整数）。
-    /// </param>
+    /// <param name="tag">设置标识。</param>
+    /// <param name="boolValue">开关类型的新值（<c>"true"</c>/<c>"false"</c>）。</param>
+    /// <param name="intValue">下拉/数值类型的新值（字符串形式的整数）。</param>
+    /// <returns>成功返回 <c>{ success, tag, restartedExplorer }</c>；标识为空或写入失败（校验类失败会带具体 messageKey）时返回 <c>ApplyFailed</c>。</returns>
     public Task<string> OptimizeApplySetting(string tag, string boolValue, string intValue)
     {
         if (string.IsNullOrWhiteSpace(tag))
@@ -147,13 +145,12 @@ public sealed partial class NativeBridge
         }));
     }
 
-    // ---------------------------------------------------------------------
     // 系统管理动作
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 重启 Windows 资源管理器（杀进程后重新拉起）。
     /// </summary>
+    /// <returns>成功返回 <c>{ success: true }</c>；拉起失败返回 <c>RestartFailed</c>。</returns>
     /// <remarks>
     /// 杀 explorer 进程 + 重启需要几百毫秒到数秒，丢线程池避免宿主线程卡顿。
     /// </remarks>
@@ -165,6 +162,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 立即重启计算机。
     /// </summary>
+    /// <returns>成功返回 <c>{ success: true }</c>；<c>shutdown</c> 返回非 0 退出码时返回 <c>RestartFailed</c>。</returns>
     /// <remarks>
     /// <c>shutdown /r</c> 是外部进程调用，同样丢线程池。
     /// </remarks>
@@ -176,9 +174,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 打开设备管理器 / 服务 / 控制面板。
     /// </summary>
-    /// <param name="target">
-    /// 目标：<c>devmgmt</c> / <c>services</c> / <c>control</c>。
-    /// </param>
+    /// <param name="target">目标：<c>devmgmt</c> / <c>services</c> / <c>control</c>。</param>
+    /// <returns>成功返回 <c>{ success: true }</c>；目标不认识返回 <c>InvalidParams</c>。</returns>
     public Task<string> OptimizeOpenSystemTool(string target)
         => Task.FromResult(WinsOptimizerService.OpenSystemTool(target ?? string.Empty)
             ? BridgeResult.OkJson(new { success = true })
@@ -187,6 +184,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 清理系统垃圾（收窄到临时/日志目录，返回逐项结果）。
     /// </summary>
+    /// <returns>返回 <c>{ success, doneKeys, failedSteps }</c>（已完成步骤标识 / 失败步骤及退出码）；无副作用异常信息。</returns>
     /// <remarks>
     /// 🔴 <b>必须真正异步</b>：本项内部使用 <c>del /f /s /q</c> 递归删除临时目录，
     /// 条目多时可能耗时数十秒到数分钟。桥接方法若用 <c>Task.FromResult</c> 包同步代码，
@@ -211,34 +209,31 @@ public sealed partial class NativeBridge
         });
     }
 
-    // ---------------------------------------------------------------------
     // 计算机名
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 读取当前计算机名。
     /// </summary>
+    /// <returns>返回 <c>{ name }</c>。</returns>
     public Task<string> OptimizeGetComputerName()
         => Task.FromResult(BridgeResult.OkJson(new { name = WinsOptimizerService.GetComputerName() }));
 
     /// <summary>
     /// 修改计算机名（写注册表，需重启生效）。
     /// </summary>
-    /// <param name="name">
-    /// 新计算机名。
-    /// </param>
+    /// <param name="name">新计算机名。</param>
+    /// <returns>写入成功返回 <c>{ success: true }</c>；名称为空或不合法返回 <c>InvalidParams</c>。</returns>
     public Task<string> OptimizeSetComputerName(string name)
         => Task.FromResult(WinsOptimizerService.SetComputerName(name)
             ? BridgeResult.OkJson(new { success = true })
             : BridgeResult.FailJson("InvalidParams", string.Empty, "pages.winsOptimizer.fail.computerNameEmpty"));
 
-    // ---------------------------------------------------------------------
     // 系统信息
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 读取系统信息（处理器/内存/显卡/系统/硬盘/网卡）。
     /// </summary>
+    /// <returns>返回 <c>{ info }</c>（处理器/内存/显卡/系统/硬盘/网卡）；读取异常时返回 <c>ReadFailed</c>。</returns>
     /// <remarks>
     /// 内部要枚举显卡（<c>EnumDisplayDevices</c>）、磁盘（<c>DriveInfo</c>）、网卡
     /// （<c>NetworkInterface</c>），属系统边界调用；丢线程池避免"查看系统信息"时界面卡住。
@@ -259,16 +254,13 @@ public sealed partial class NativeBridge
         });
     }
 
-    // ---------------------------------------------------------------------
     // 文件夹共享
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 设置文件夹共享（<c>net share</c>）。
     /// </summary>
-    /// <param name="folderPath">
-    /// 要共享的文件夹绝对路径。
-    /// </param>
+    /// <param name="folderPath">要共享的文件夹绝对路径。</param>
+    /// <returns>成功返回 <c>{ success: true, shareName }</c>（共享名 = 目录名 + <c>_Share</c>）；路径为空 / 不存在或 net.exe 非 0 退出时返回错误码。</returns>
     public Task<string> OptimizeSetFolderSharing(string folderPath)
     {
         if (string.IsNullOrWhiteSpace(folderPath))
@@ -298,9 +290,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取消文件夹共享（<c>net share /delete</c>）。
     /// </summary>
-    /// <param name="folderPath">
-    /// 已共享的文件夹绝对路径。
-    /// </param>
+    /// <param name="folderPath">已共享的文件夹绝对路径。</param>
+    /// <returns>成功返回 <c>{ success: true, shareName }</c>；路径为空或 net.exe 非 0 退出时返回错误码。</returns>
     public Task<string> OptimizeCancelFolderSharing(string folderPath)
     {
         if (string.IsNullOrWhiteSpace(folderPath))
@@ -321,13 +312,12 @@ public sealed partial class NativeBridge
         });
     }
 
-    // ---------------------------------------------------------------------
     // 网络
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 枚举全部网络适配器。
     /// </summary>
+    /// <returns>返回 <c>{ adapters }</c>（名称、描述、连接状态、当前地址等）；枚举异常时返回 <c>ReadFailed</c>。</returns>
     /// <remarks>
     /// WMI 已避免，但 <c>NetworkInterface.GetAllNetworkInterfaces()</c> 在装了 VPN/虚拟机
     /// （几十块虚拟网卡）的机器上仍可能要数百毫秒到数秒；丢线程池避免首屏卡顿。
@@ -351,24 +341,13 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 应用网络配置（自定义 IP / 自动获取）。
     /// </summary>
-    /// <param name="adapterName">
-    /// 适配器名（<c>netsh</c> 用）。
-    /// </param>
-    /// <param name="mode">
-    /// 模式：<c>static</c> 自定义 IP / <c>dhcp</c> 自动获取。
-    /// </param>
-    /// <param name="ip">
-    /// IPv4 地址（<c>static</c> 必填）。
-    /// </param>
-    /// <param name="mask">
-    /// 子网掩码（<c>static</c> 必填）。
-    /// </param>
-    /// <param name="gateway">
-    /// 默认网关（<c>static</c>，可为空）。
-    /// </param>
-    /// <param name="dns">
-    /// DNS 服务器（<c>static</c> 必填）。
-    /// </param>
+    /// <param name="adapterName">适配器名（<c>netsh</c> 用）。</param>
+    /// <param name="mode">模式：<c>static</c> 自定义 IP / <c>dhcp</c> 自动获取。</param>
+    /// <param name="ip">IPv4 地址（<c>static</c> 必填）。</param>
+    /// <param name="mask">子网掩码（<c>static</c> 必填）。</param>
+    /// <param name="gateway">默认网关（<c>static</c>，可为空）。</param>
+    /// <param name="dns">DNS 服务器（<c>static</c> 必填）。</param>
+    /// <returns>成功返回 <c>{ success: true }</c>；参数缺失 / IPv4 或掩码非法返回 <c>InvalidParams</c>，netsh 非 0 退出返回 <c>NetworkFailed</c>。</returns>
     /// <remarks>
     /// 🔴 <b>参数校验留在宿主线程（快），实际 netsh 调用丢线程池（慢）</b>：
     /// <c>netsh</c> 改地址/改 DNS 通常要 1-10 秒，最坏会吃到 60 秒超时。

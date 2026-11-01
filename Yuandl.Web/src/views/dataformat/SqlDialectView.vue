@@ -1,3 +1,9 @@
+<!--
+  工具：SQL 方言互转（菜单：数据格式）
+  路由：/dataformat/sql-dialect
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -22,7 +28,6 @@ defineOptions({ name: "dataformat-sql-dialect" });
 
 /**
  * SQL 方言互转 + Mongo 查询
- * ----------------------------------------------------------------------------
  * 两个页签解决同一类痛点的两端：
  *   「换库 → SQL 要重写」和「MySQL 里有数据 → 想搬成 Mongo 查询」。
  *
@@ -57,8 +62,7 @@ function swapDialect(): void {
 const whereSql = ref(DEMO_WHERE)
 const mongo = computed(() => sqlWhereToMongo(whereSql.value))
 
-/* -------------------------------------------------------------------------- */
-
+/** 宿主错误转词条文案。 */
 function toMessage(cause: unknown): string {
   return formatHostError(cause)
 }

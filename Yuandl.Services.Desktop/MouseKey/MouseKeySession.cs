@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/MouseKey/MouseKeySession.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Text;
 using System.Windows.Threading;
 using Yuandl.Platform.Interop;
@@ -67,20 +69,17 @@ internal sealed class MouseKeySession
     /// </summary>
     public bool RecordKeyboard { get; private set; } = true;
 
+    /// <summary>
+    /// 是否录制鼠标事件（<c>false</c> 时不挂鼠标钩子，脚本里只有键盘行）。
+    /// </summary>
     public bool RecordMouse { get; private set; } = true;
 
     /// <summary>
     /// 开始录制。
     /// </summary>
-    /// <param name="recordKeyboard">
-    /// 是否录制键盘。
-    /// </param>
-    /// <param name="recordMouse">
-    /// 是否录制鼠标。
-    /// </param>
-    /// <returns>
-    /// 成功与否及说明。
-    /// </returns>
+    /// <param name="recordKeyboard">是否录制键盘。</param>
+    /// <param name="recordMouse">是否录制鼠标。</param>
+    /// <returns>成功与否及说明。</returns>
     public (bool Ok, string? Problem) StartRecording(bool recordKeyboard, bool recordMouse)
     {
         if (IsRecording)
@@ -125,6 +124,7 @@ internal sealed class MouseKeySession
     /// <remarks>
     /// 幂等：未录制时返回空串。
     /// </remarks>
+    /// <returns>本次录制累积的脚本文本（每行一条动作）；未录制或无事件时为空串。</returns>
     public string StopRecording()
     {
         if (_mouseHook.IsActive)
@@ -186,15 +186,10 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 回放脚本。
     /// </summary>
-    /// <param name="script">
-    /// 脚本文本（逐行）。
-    /// </param>
-    /// <param name="count">
-    /// 循环次数（&lt;1 视为 1）。
-    /// </param>
-    /// <param name="startSeconds">
-    /// 开始前倒计时秒数。
-    /// </param>
+    /// <param name="script">脚本文本（逐行）。</param>
+    /// <param name="count">循环次数（&lt;1 视为 1）。</param>
+    /// <param name="startSeconds">开始前倒计时秒数。</param>
+    /// <param name="token">取消令牌；取消视为正常收尾，不当作错误回推。</param>
     /// <remarks>
     /// 🔴 本方法**在后台线程上跑**（调用方负责 <c>Task.Run</c>）：
     /// 脚本节流是同步等待，放 UI 线程会冻结界面。进度经
@@ -271,6 +266,7 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 执行一条动作。
     /// </summary>
+    /// <param name="action">已解析的一行脚本：类型（<c>Mouse</c>/<c>Keyboard</c>）、按键、坐标与滚轮增量。</param>
     private static void Execute(MockActionLine action)
     {
         if (action.Kind == "Mouse")
@@ -305,6 +301,8 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 鼠标事件 → 脚本行。忽略 <c>Move</c>（不录轨迹）。
     /// </summary>
+    /// <param name="sender">事件源（鼠标钩子服务，未使用）。</param>
+    /// <param name="e">鼠标事件参数：按键类型、屏幕坐标与滚轮增量。</param>
     private void OnMouseEvent(object? sender, GlobalMouseHookEventArgs e)
     {
         if (!IsRecording || !RecordMouse)
@@ -343,6 +341,9 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 键盘事件 → 脚本行。
     /// </summary>
+    /// <param name="virtualKey">Win32 虚拟键码（左右 Ctrl/Alt/Shift 会归一为同一键）。</param>
+    /// <param name="isDown"><c>true</c> = 按下，<c>false</c> = 抬起；只记录按下，抬起直接忽略。</param>
+    /// <param name="extended">是否为扩展键（本方法不使用）。</param>
     private void OnKeyEvent(uint virtualKey, bool isDown, bool extended)
     {
         if (!IsRecording || !RecordKeyboard || !isDown)
@@ -367,6 +368,8 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 回推进度（从后台线程切回 UI 线程再发事件）。
     /// </summary>
+    /// <param name="remainSeconds">倒计时剩余秒数，仅在倒计时阶段有意义（其余时段为 0）。</param>
+    /// <param name="loop">当前已进入的循环轮次，从 1 开始。</param>
     private void PushProgress(int remainSeconds, int loop) =>
         _dispatcher.InvokeAsync(() =>
             _eventHub.Publish("mousekey.progress", new { remainSeconds, loop }));
@@ -374,6 +377,8 @@ internal sealed class MouseKeySession
     /// <summary>
     /// 回推结束。
     /// </summary>
+    /// <param name="ok"><c>true</c> = 正常跑完；<c>false</c> = 异常中断。</param>
+    /// <param name="message">失败原因（异常原文）；成功时为 <see langword="null"/>。</param>
     private void PushDone(bool ok, string? message) =>
         _dispatcher.InvokeAsync(() =>
             _eventHub.Publish("mousekey.done", new { ok, message }));

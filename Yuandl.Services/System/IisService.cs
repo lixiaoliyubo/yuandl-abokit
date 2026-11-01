@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/IisService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Iis 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using Microsoft.Web.Administration;
 using Yuandl.Common.Bridge;
 
@@ -22,14 +24,18 @@ namespace Yuandl.Services.SystemTools;
 /// </remarks>
 public sealed class IisService
 {
-    /// <summary>applicationHost.config 的固定位置（IIS 安装检测依据）。</summary>
+    /// <summary>
+    /// applicationHost.config 的固定位置（IIS 安装检测依据）。
+    /// </summary>
     private static readonly string ApplicationHostConfig = Path.Combine(
         Environment.SystemDirectory,
         "inetsrv",
         "config",
         "applicationHost.config");
 
-    /// <summary>单条站点信息。</summary>
+    /// <summary>
+    /// 单条站点信息。
+    /// </summary>
     /// <param name="Id">站点 ID。</param>
     /// <param name="Name">站点名。</param>
     /// <param name="State">状态（started/stopped）。</param>
@@ -44,7 +50,9 @@ public sealed class IisService
         string PhysicalPath,
         IReadOnlyList<string> Bindings);
 
-    /// <summary>单条应用池信息。</summary>
+    /// <summary>
+    /// 单条应用池信息。
+    /// </summary>
     /// <param name="Name">应用池名。</param>
     /// <param name="State">状态（started/stopped）。</param>
     /// <param name="RuntimeVersion">托管运行时版本（v4.0 / ""=无托管代码）。</param>
@@ -59,7 +67,9 @@ public sealed class IisService
         string StartMode,
         int WorkerProcesses);
 
-    /// <summary>IIS 总览。</summary>
+    /// <summary>
+    /// IIS 总览。
+    /// </summary>
     /// <param name="Version">IIS 版本号（注册表读取，空 = 未知）。</param>
     /// <param name="Sites">站点列表。</param>
     /// <param name="AppPools">应用池列表。</param>
@@ -68,7 +78,9 @@ public sealed class IisService
         IReadOnlyList<IisSiteInfo> Sites,
         IReadOnlyList<IisAppPoolInfo> AppPools);
 
-    /// <summary>读取 IIS 总览（站点 + 应用池，只读）。</summary>
+    /// <summary>
+    /// 读取 IIS 总览（站点 + 应用池，只读）。
+    /// </summary>
     /// <returns>总览数据。</returns>
     public IisOverview GetOverview()
     {
@@ -117,7 +129,9 @@ public sealed class IisService
         return new IisOverview(version, sites, pools);
     }
 
-    /// <summary>启动 / 停止站点（需要管理员）。</summary>
+    /// <summary>
+    /// 启动 / 停止站点（需要管理员）。
+    /// </summary>
     /// <param name="siteName">站点名。</param>
     /// <param name="start">true = 启动，false = 停止。</param>
     /// <returns>操作后的状态。</returns>
@@ -133,7 +147,9 @@ public sealed class IisService
         return NormalizeState(state);
     }
 
-    /// <summary>应用池操作：start / stop / recycle（需要管理员）。</summary>
+    /// <summary>
+    /// 应用池操作：start / stop / recycle（需要管理员）。
+    /// </summary>
     /// <param name="poolName">应用池名。</param>
     /// <param name="action">操作名。</param>
     /// <returns>操作后的状态。</returns>
@@ -157,7 +173,9 @@ public sealed class IisService
         return NormalizeState(state);
     }
 
-    /// <summary>创建 ServerManager；IIS 未安装时给出统一错误。</summary>
+    /// <summary>
+    /// 创建 ServerManager；IIS 未安装时给出统一错误。
+    /// </summary>
     /// <returns>管理器实例。</returns>
     private static ServerManager CreateManager()
     {
@@ -187,7 +205,9 @@ public sealed class IisService
         }
     }
 
-    /// <summary>从注册表读 IIS 版本号（HKLM\SOFTWARE\Microsoft\InetStp\VersionString）。</summary>
+    /// <summary>
+    /// 从注册表读 IIS 版本号（HKLM\SOFTWARE\Microsoft\InetStp\VersionString）。
+    /// </summary>
     /// <returns>版本字符串，读不到返回空。</returns>
     private static string ReadVersion()
     {
@@ -196,7 +216,9 @@ public sealed class IisService
         return key?.GetValue("VersionString") as string ?? string.Empty;
     }
 
-    /// <summary>对象状态归一为小写字符串（started/stopped/starting/stopping/unknown）。</summary>
+    /// <summary>
+    /// 对象状态归一为小写字符串（started/stopped/starting/stopping/unknown）。
+    /// </summary>
     /// <param name="state">对象状态。</param>
     /// <returns>状态名。</returns>
     private static string NormalizeState(ObjectState state)

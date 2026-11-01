@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/Models/DatabaseSync/DatabaseSyncConfig.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 using Yuandl.Common.Helper;
 using Yuandl.Entity.Enums.DatabaseSync;
 
@@ -143,9 +145,7 @@ public class DatabaseSyncConfig
     /// <summary>
     /// 从数据库实体读取数据到当前配置
     /// </summary>
-    /// <param name="info">
-    /// 数据库实体
-    /// </param>
+    /// <param name="info">数据库实体</param>
     public void Read(Models.DatabaseSyncInfo info)
     {
         if (info == null)
@@ -178,9 +178,7 @@ public class DatabaseSyncConfig
     /// <summary>
     /// 将当前配置数据写入到数据库实体
     /// </summary>
-    /// <param name="info">
-    /// 数据库实体
-    /// </param>
+    /// <param name="info">数据库实体</param>
     public void Write(Models.DatabaseSyncInfo info)
     {
         if (info == null)

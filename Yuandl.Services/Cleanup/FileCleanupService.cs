@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Cleanup/FileCleanupService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Cleanup 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -15,6 +17,10 @@ public interface ICleanupService
     /// <summary>
     /// 扫描清理项，返回有结果的类别。
     /// </summary>
+    /// <param name="commands">待扫描的清理命令集合，扫描结果会写入各命令的明细。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
+    /// <param name="progressCallback">扫描进度回调，可为 <c>null</c>。</param>
+    /// <returns>扫描后明细非空的命令集合；无命中项时为空列表。</returns>
     List<CleanupCommand> Scan(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -23,6 +29,10 @@ public interface ICleanupService
     /// <summary>
     /// 执行清理操作。
     /// </summary>
+    /// <param name="commands">待清理的命令集合，仅删除明细中 <c>IsSelected</c> 为真的项。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
+    /// <param name="progressCallback">清理进度回调，可为 <c>null</c>。</param>
+    /// <returns>成功 / 失败 / 取消项数与释放字节的汇总结果。</returns>
     Task<CleanupSummary> CleanAsync(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -31,6 +41,7 @@ public interface ICleanupService
     /// <summary>
     /// 初始化清理命令（仅登记规则，不查文件系统）。
     /// </summary>
+    /// <returns>已登记全部清理类别的命令列表，明细均为空。</returns>
     List<CleanupCommand> InitializeCommands();
 }
 
@@ -112,9 +123,24 @@ public sealed class FileCleanupService : ICleanupService
     /// </summary>
     private sealed class ScanSource
     {
+        /// <summary>
+        /// 扫描方式。
+        /// </summary>
         public FileScanKind Kind;
+
+        /// <summary>
+        /// 扫描根路径（文件或目录的绝对路径）。
+        /// </summary>
         public string Root = string.Empty;
+
+        /// <summary>
+        /// 文件名 / 子目录名匹配模式；不需要模式时为 <c>null</c>。
+        /// </summary>
         public string? Pattern;
+
+        /// <summary>
+        /// 相对根路径的子目录名集合，可含多层相对路径。
+        /// </summary>
         public string[] SubDirs = Array.Empty<string>();
     }
 
@@ -123,12 +149,16 @@ public sealed class FileCleanupService : ICleanupService
     /// </summary>
     private sealed class FileScanRule
     {
+        /// <summary>
+        /// 该清理类别下的全部扫描来源。
+        /// </summary>
         public List<ScanSource> Sources = new();
     }
 
     /// <summary>
     /// 初始化文件清理命令（仅登记类别，不查找文件）。
     /// </summary>
+    /// <returns>已登记全部清理类别的命令列表，此时明细均为空。</returns>
     public List<CleanupCommand> InitializeCommands()
     {
         var commands = new List<CleanupCommand>();
@@ -256,6 +286,10 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 扫描文件/文件夹垃圾，填充每个命令的明细列表。
     /// </summary>
+    /// <param name="commands">待扫描的清理命令集合。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
+    /// <param name="progressCallback">扫描进度回调，可为 <c>null</c>。</param>
+    /// <returns>明细非空的命令集合；无命中项时为空列表。</returns>
     public List<CleanupCommand> Scan(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -338,6 +372,10 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 删除扫描结果中勾选的文件/文件夹或执行特殊清理。
     /// </summary>
+    /// <param name="commands">待清理的命令集合，只删除明细中已勾选的项。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
+    /// <param name="progressCallback">清理进度回调，可为 <c>null</c>。</param>
+    /// <returns>成功 / 失败 / 取消项数汇总；失败的明细仍保留在对应命令里。</returns>
     public async Task<CleanupSummary> CleanAsync(
         List<CleanupCommand> commands,
         CancellationToken cancellationToken,
@@ -453,15 +491,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 执行清理动作（普通文件删除或特殊清理）。
     /// </summary>
-    /// <param name="command">
-    /// 要执行的清理命令。
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌。
-    /// </param>
-    /// <returns>
-    /// 本次执行的统计结果：成功数 / 失败数 / 实际释放字节 / 失败明细。
-    /// </returns>
+    /// <param name="command">要执行的清理命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>本次执行的统计结果：成功数 / 失败数 / 实际释放字节 / 失败明细。</returns>
     private CleanupExecutionResult ExecuteCleanup(CleanupCommand command, CancellationToken cancellationToken)
     {
         if (command.Type == CleanupCommandType.CleanupFileCache)
@@ -518,6 +550,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 展开单个扫描来源。
     /// </summary>
+    /// <param name="source">扫描来源规则。</param>
+    /// <param name="command">明细写入的目标命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanOneSource(ScanSource source, CleanupCommand command, CancellationToken cancellationToken)
     {
         switch (source.Kind)
@@ -552,6 +587,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 扫描单个路径：文件直接入明细，目录则枚举其直接子项。
     /// </summary>
+    /// <param name="path">文件或目录的绝对路径。</param>
+    /// <param name="command">明细写入的目标命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanPath(string path, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (File.Exists(path))
@@ -592,6 +630,10 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 按文件名模式枚举文件。
     /// </summary>
+    /// <param name="root">要枚举的目录绝对路径。</param>
+    /// <param name="pattern">文件名通配模式（如 <c>thumbcache_*</c>）；为空时直接返回。</param>
+    /// <param name="command">明细写入的目标命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanFilePattern(string root, string? pattern, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(pattern) || !Directory.Exists(root))
@@ -609,6 +651,10 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 按子目录名模式枚举目录。
     /// </summary>
+    /// <param name="root">要枚举的父目录绝对路径。</param>
+    /// <param name="pattern">目录名通配模式（如 <c>found.*</c>）；为空时直接返回。</param>
+    /// <param name="command">明细写入的目标命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanDirectoryPattern(string root, string? pattern, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(pattern) || !Directory.Exists(root))
@@ -626,6 +672,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 枚举浏览器 User Data 下 Default/Profile* 的 Cache/Code Cache。
     /// </summary>
+    /// <param name="userDataDir">浏览器 User Data 目录绝对路径。</param>
+    /// <param name="command">明细写入的目标命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanBrowserProfiles(string userDataDir, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(userDataDir))
@@ -669,6 +718,10 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 枚举 Root 直接下的 SubDirs。
     /// </summary>
+    /// <param name="root">根目录绝对路径。</param>
+    /// <param name="subDirs">相对 <paramref name="root"/> 的子目录名集合。</param>
+    /// <param name="command">明细写入的目标命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanSubDirectories(string root, string[] subDirs, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(root))
@@ -691,6 +744,10 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 枚举 Root 下每个子目录里的 SubDirs。
     /// </summary>
+    /// <param name="root">根目录绝对路径，其每个直接子目录都会参与匹配。</param>
+    /// <param name="subDirs">相对每个子目录的子目录名集合。</param>
+    /// <param name="command">明细写入的目标命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanChildSubDirectories(string root, string[] subDirs, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(root))
@@ -727,6 +784,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 递归枚举 AppData 下含 Cache 的项（排除已归类项）。
     /// </summary>
+    /// <param name="root">AppData 类根目录绝对路径（如 Roaming / Local / LocalLow）。</param>
+    /// <param name="command">明细写入的目标命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanAppDataCache(string root, CleanupCommand command, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(root))
@@ -763,6 +823,8 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 判断路径（或其任意祖先目录）是否已被归类。
     /// </summary>
+    /// <param name="path">待判断的绝对路径。</param>
+    /// <returns>自身或某个祖先目录已在本次扫描中归类时返回 <c>true</c>。</returns>
     private bool IsClassified(string path)
     {
         string current = path;
@@ -788,6 +850,8 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 添加文件明细。
     /// </summary>
+    /// <param name="path">文件绝对路径，文件不存在时静默跳过。</param>
+    /// <param name="command">明细写入的目标命令。</param>
     private void AddFileDetail(string path, CleanupCommand command)
     {
         try
@@ -819,6 +883,8 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 添加文件夹明细。
     /// </summary>
+    /// <param name="path">文件夹绝对路径，不存在时静默跳过。</param>
+    /// <param name="command">明细写入的目标命令。</param>
     private void AddFolderDetail(string path, CleanupCommand command)
     {
         try
@@ -850,6 +916,7 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 添加需确认的清理项（不可逆或影响系统功能，默认不选中）。
     /// </summary>
+    /// <param name="commands">清理命令列表，确认项会被追加到末尾。</param>
     private static void AddConfirmableCommands(List<CleanupCommand> commands)
     {
         string systemDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
@@ -904,6 +971,8 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 扫描特殊清理项（回收站/系统还原点/Windows.old/休眠文件）。
     /// </summary>
+    /// <param name="command">特殊清理命令。</param>
+    /// <param name="cancellationToken">取消令牌，取消时抛出 <see cref="OperationCanceledException"/>。</param>
     private void ScanSpecialItem(CleanupCommand command, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -956,15 +1025,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 执行特殊清理动作。
     /// </summary>
-    /// <param name="command">
-    /// 特殊清理命令。
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌。
-    /// </param>
-    /// <returns>
-    /// 执行结果（特殊项没有明细，成功记 1 项；失败抛 <see cref="HostMessageException"/>）。
-    /// </returns>
+    /// <param name="command">特殊清理命令。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>执行结果（特殊项没有明细，成功记 1 项；失败抛 <see cref="HostMessageException"/>）。</returns>
     private CleanupExecutionResult CleanSpecialItem(CleanupCommand command, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -1009,15 +1072,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 执行系统命令，非 0 退出码视为失败。
     /// </summary>
-    /// <param name="fileName">
-    /// 系统目录下的可执行文件名。
-    /// </param>
-    /// <param name="arguments">
-    /// 命令行参数。
-    /// </param>
-    /// <param name="failureKey">
-    /// 失败时抛出的词条键。
-    /// </param>
+    /// <param name="fileName">系统目录下的可执行文件名。</param>
+    /// <param name="arguments">命令行参数。</param>
+    /// <param name="failureKey">失败时抛出的词条键。</param>
     /// <remarks>
     /// 输出原文（stdout / stderr）只作为 <c>{detail}</c> 数据，界面文案由前端词条渲染。
     /// </remarks>
@@ -1036,6 +1093,7 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 获取回收站已使用空间大小（不枚举具体文件）。
     /// </summary>
+    /// <returns>回收站占用字节数；查询失败时返回 <c>0</c>。</returns>
     private static long GetRecycleBinSize()
     {
         try
@@ -1082,6 +1140,7 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 获取系统还原点已使用空间大小。
     /// </summary>
+    /// <returns>卷影存储占用字节数；调用失败或输出无法解析时返回 <c>0</c>。</returns>
     private static long GetRestorePointsSize()
     {
         try
@@ -1099,6 +1158,8 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 解析 vssadmin list shadowstorage 输出中的"已使用"空间。
     /// </summary>
+    /// <param name="output">命令的标准输出原文（中英文均可）。</param>
+    /// <returns>换算后的字节数；无匹配行时返回 <c>0</c>。</returns>
     private static long ParseVssadminUsedBytes(string output)
     {
         if (string.IsNullOrWhiteSpace(output))
@@ -1128,6 +1189,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 同步执行命令并返回标准输出（不提权）。
     /// </summary>
+    /// <param name="fileName">可执行文件绝对路径。</param>
+    /// <param name="arguments">命令行参数。</param>
+    /// <returns>标准输出原文；进程启动失败或无输出时返回空字符串。</returns>
     private static string RunAndGetOutput(string fileName, string arguments)
     {
         try
@@ -1162,15 +1226,9 @@ public sealed class FileCleanupService : ICleanupService
     /// <summary>
     /// 执行系统命令并返回退出码与输出（进程已是管理员，无需再提权）。
     /// </summary>
-    /// <param name="fileName">
-    /// 系统目录下的可执行文件名（如 <c>vssadmin.exe</c>）。
-    /// </param>
-    /// <param name="arguments">
-    /// 命令行参数。
-    /// </param>
-    /// <returns>
-    /// 退出码与标准输出 / 标准错误；进程无法启动时退出码为 <c>-1</c>，错误原文放在 <c>StdErr</c>。
-    /// </returns>
+    /// <param name="fileName">系统目录下的可执行文件名（如 <c>vssadmin.exe</c>）。</param>
+    /// <param name="arguments">命令行参数。</param>
+    /// <returns>退出码与标准输出 / 标准错误；进程无法启动时退出码为 <c>-1</c>，错误原文放在 <c>StdErr</c>。</returns>
     /// <remarks>
     /// 🔴 这里不能再用 <c>UseShellExecute = true + Verb = "runas"</c>：那种组合拿不到退出码
     /// （`ExitCode` 恒为 0），正是"失败也报成功"的来源。应用清单本身是 <c>requireAdministrator</c>，
@@ -1213,30 +1271,73 @@ public sealed class FileCleanupService : ICleanupService
 
     // ========== 规则构造辅助方法 ==========
 
+    /// <summary>
+    /// 构造"根为目录，枚举其直接内容"的扫描来源。
+    /// </summary>
+    /// <param name="path">目录绝对路径。</param>
+    /// <returns>扫描来源规则。</returns>
     private static ScanSource DirSource(string path) => new() { Kind = FileScanKind.Directories, Root = path };
+
+    /// <summary>
+    /// 构造"根即单个文件"的扫描来源。
+    /// </summary>
+    /// <param name="path">文件绝对路径。</param>
+    /// <returns>扫描来源规则。</returns>
     private static ScanSource FileSource(string path) => new() { Kind = FileScanKind.Files, Root = path };
+
+    /// <summary>
+    /// 构造"按文件名模式枚举"的扫描来源。
+    /// </summary>
+    /// <param name="root">要枚举的目录绝对路径。</param>
+    /// <param name="pattern">文件名通配模式（如 <c>*.log</c>）。</param>
+    /// <returns>扫描来源规则。</returns>
     private static ScanSource FilePatternSource(string root, string pattern) => new() { Kind = FileScanKind.FilePattern, Root = root, Pattern = pattern };
+
+    /// <summary>
+    /// 构造"按子目录名模式枚举"的扫描来源。
+    /// </summary>
+    /// <param name="root">要枚举的父目录绝对路径。</param>
+    /// <param name="pattern">目录名通配模式（如 <c>found.*</c>）。</param>
+    /// <returns>扫描来源规则。</returns>
     private static ScanSource DirPatternSource(string root, string pattern) => new() { Kind = FileScanKind.DirectoryPattern, Root = root, Pattern = pattern };
+
+    /// <summary>
+    /// 构造"枚举浏览器配置文件缓存"的扫描来源。
+    /// </summary>
+    /// <param name="userDataDir">浏览器 User Data 目录绝对路径。</param>
+    /// <returns>扫描来源规则。</returns>
     private static ScanSource BrowserSource(string userDataDir) => new() { Kind = FileScanKind.BrowserProfiles, Root = userDataDir };
+
+    /// <summary>
+    /// 构造"枚举根目录直接子目录"的扫描来源。
+    /// </summary>
+    /// <param name="root">根目录绝对路径。</param>
+    /// <param name="subDirs">相对根目录的子目录名，可含多层相对路径。</param>
+    /// <returns>扫描来源规则。</returns>
     private static ScanSource SubDirSource(string root, params string[] subDirs) => new() { Kind = FileScanKind.SubDirectories, Root = root, SubDirs = subDirs };
+
+    /// <summary>
+    /// 构造"枚举根目录下每个子目录的子目录"的扫描来源。
+    /// </summary>
+    /// <param name="root">根目录绝对路径。</param>
+    /// <param name="subDirs">相对每个子目录的子目录名，可含多层相对路径。</param>
+    /// <returns>扫描来源规则。</returns>
     private static ScanSource ChildSubDirSource(string root, params string[] subDirs) => new() { Kind = FileScanKind.ChildSubDirectories, Root = root, SubDirs = subDirs };
+
+    /// <summary>
+    /// 构造"递归枚举含 Cache 的项"的兜底扫描来源。
+    /// </summary>
+    /// <param name="root">AppData 类根目录绝对路径。</param>
+    /// <returns>扫描来源规则。</returns>
     private static ScanSource AppDataCacheSource(string root) => new() { Kind = FileScanKind.AppDataCache, Root = root };
 
     /// <summary>
     /// 添加文件清理类别命令（仅登记规则，扫描时才展开）。
     /// </summary>
-    /// <param name="commands">
-    /// 清理命令列表。
-    /// </param>
-    /// <param name="key">
-    /// 稳定标识（英文 camelCase，前端按它查词条，不可随意改名）。
-    /// </param>
-    /// <param name="group">
-    /// 分组标识（browser/dev/app/report/cache/misc/registry）。
-    /// </param>
-    /// <param name="sources">
-    /// 扫描来源规则。
-    /// </param>
+    /// <param name="commands">清理命令列表。</param>
+    /// <param name="key">稳定标识（英文 camelCase，前端按它查词条，不可随意改名）。</param>
+    /// <param name="group">分组标识（browser/dev/app/report/cache/misc/registry）。</param>
+    /// <param name="sources">扫描来源规则。</param>
     private static void AddCommand(List<CleanupCommand> commands, string key, string group, params ScanSource[] sources)
     {
         var rule = new FileScanRule();
@@ -1252,17 +1353,44 @@ public sealed class FileCleanupService : ICleanupService
         });
     }
 
+    /// <summary>
+    /// 对应 Win32 <c>SHQUERYRBINFO</c>：查询回收站占用的字节数与项数（调用前须先填 <c>CbSize</c>）。
+    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct ShQueryRbInfo
     {
+        /// <summary>
+        /// 结构体大小（字节），调用前必须赋值。
+        /// </summary>
         public int CbSize;
+
+        /// <summary>
+        /// 回收站占用字节数。
+        /// </summary>
         public long Size;
+
+        /// <summary>
+        /// 回收站中的项数。
+        /// </summary>
         public long NumItems;
     }
 
+    /// <summary>
+    /// 清空回收站（Win32）。
+    /// </summary>
+    /// <param name="hwnd">父窗口句柄，可为 <see cref="IntPtr.Zero"/>。</param>
+    /// <param name="pszRootPath">指定驱动器根路径；为 <c>null</c> 表示所有驱动器。</param>
+    /// <param name="dwFlags">行为标志位，见 SHERB_* 常量。</param>
+    /// <returns>HRESULT，<c>0</c> 表示成功。</returns>
     [DllImport("shell32.dll")]
     private static extern int SHEmptyRecycleBin(IntPtr hwnd, string? pszRootPath, uint dwFlags);
 
+    /// <summary>
+    /// 查询回收站占用情况（Win32）。
+    /// </summary>
+    /// <param name="pszRootPath">指定驱动器根路径；为 <c>null</c> 表示所有驱动器。</param>
+    /// <param name="pShQueryRbInfo">接收结果的 <see cref="ShQueryRbInfo"/> 结构，<c>CbSize</c> 需预先赋值。</param>
+    /// <returns>HRESULT，<c>0</c> 表示成功。</returns>
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern int SHQueryRecycleBin(string? pszRootPath, ref ShQueryRbInfo pShQueryRbInfo);
 }

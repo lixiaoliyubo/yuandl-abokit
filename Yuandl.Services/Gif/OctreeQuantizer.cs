@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Gif/OctreeQuantizer.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System;
 
 using System;
@@ -31,12 +33,8 @@ public class OctreeQuantizer : Quantizer
     ///     The Octree quantizer is a two pass algorithm. The initial pass sets up the octree,
     ///     the second pass quantizes a color based on the nodes in the tree
     /// </remarks>
-    /// <param name="maxColors">
-    /// The maximum number of colors to return
-    /// </param>
-    /// <param name="maxColorBits">
-    /// The number of significant bits
-    /// </param>
+    /// <param name="maxColors">The maximum number of colors to return</param>
+    /// <param name="maxColorBits">The number of significant bits</param>
     public OctreeQuantizer(int maxColors, int maxColorBits)
         : base(false)
     {
@@ -56,9 +54,7 @@ public class OctreeQuantizer : Quantizer
     /// <summary>
     ///     Process the pixel in the first pass of the algorithm
     /// </summary>
-    /// <param name="pixel">
-    /// The pixel to quantize
-    /// </param>
+    /// <param name="pixel">The pixel to quantize</param>
     /// <remarks>
     ///     This function need only be overridden if your quantize algorithm needs two passes,
     ///     such as an Octree quantizer.
@@ -72,12 +68,8 @@ public class OctreeQuantizer : Quantizer
     /// <summary>
     ///     Override this to process the pixel in the second pass of the algorithm
     /// </summary>
-    /// <param name="pixel">
-    /// The pixel to quantize
-    /// </param>
-    /// <returns>
-    /// The quantized value
-    /// </returns>
+    /// <param name="pixel">The pixel to quantize</param>
+    /// <returns>The quantized value</returns>
     protected override byte QuantizePixel(Color32 pixel)
     {
         byte paletteIndex = (byte)_maxColors; // The color at [_maxColors] is set to transparent
@@ -92,12 +84,8 @@ public class OctreeQuantizer : Quantizer
     /// <summary>
     ///     Retrieve the palette for the quantized image
     /// </summary>
-    /// <param name="original">
-    /// Any old palette, this is overrwritten
-    /// </param>
-    /// <returns>
-    /// The new color palette
-    /// </returns>
+    /// <param name="original">Any old palette, this is overrwritten</param>
+    /// <returns>The new color palette</returns>
     protected override ColorPalette GetPalette(ColorPalette original)
     {
         // First off convert the octree to _maxColors colors
@@ -146,9 +134,7 @@ public class OctreeQuantizer : Quantizer
         /// <summary>
         ///     Construct the octree
         /// </summary>
-        /// <param name="maxColorBits">
-        /// The maximum number of significant bits in the image
-        /// </param>
+        /// <param name="maxColorBits">The maximum number of significant bits in the image</param>
         public Octree(int maxColorBits)
         {
             _maxColorBits = maxColorBits;
@@ -159,14 +145,20 @@ public class OctreeQuantizer : Quantizer
             _previousNode = null;
         }
 
+        /// <summary>
+        ///     Current number of leaf nodes (i.e. distinct colors tracked)
+        /// </summary>
         private int Leaves { get; set; }
 
+        /// <summary>
+        ///     Reducible node lists indexed by level (0-8); used by the reduce pass
+        /// </summary>
         protected OctreeNode[] ReducibleNodes { get; }
 
         /// <summary>
         ///     Add a given color value to the octree
         /// </summary>
-        /// <param name="pixel"></param>
+        /// <param name="pixel">The 32-bit ARGB pixel to insert</param>
         public void AddColor(Color32 pixel)
         {
             // Check if this request is for the same color as the last
@@ -217,9 +209,7 @@ public class OctreeQuantizer : Quantizer
         /// <summary>
         ///     Keep track of the previous node that was quantized
         /// </summary>
-        /// <param name="node">
-        /// The node last quantized
-        /// </param>
+        /// <param name="node">The node last quantized</param>
         protected void TrackPrevious(OctreeNode node)
         {
             _previousNode = node;
@@ -228,12 +218,8 @@ public class OctreeQuantizer : Quantizer
         /// <summary>
         ///     Convert the nodes in the octree to a palette with a maximum of colorCount colors
         /// </summary>
-        /// <param name="colorCount">
-        /// The maximum number of colors
-        /// </param>
-        /// <returns>
-        /// An arraylist with the palettized colors
-        /// </returns>
+        /// <param name="colorCount">The maximum number of colors</param>
+        /// <returns>An arraylist with the palettized colors</returns>
         public ArrayList Palletize(int colorCount)
         {
             while (Leaves > colorCount)
@@ -251,8 +237,8 @@ public class OctreeQuantizer : Quantizer
         /// <summary>
         ///     Get the palette index for the passed color
         /// </summary>
-        /// <param name="pixel"></param>
-        /// <returns></returns>
+        /// <param name="pixel">The pixel to look up</param>
+        /// <returns>Zero-based entry index in the palettized color table</returns>
         public int GetPaletteIndex(Color32 pixel)
         {
             return _root.GetPaletteIndex(pixel, 0);
@@ -296,15 +282,9 @@ public class OctreeQuantizer : Quantizer
             /// <summary>
             ///     Construct the node
             /// </summary>
-            /// <param name="level">
-            /// The level in the tree = 0 - 7
-            /// </param>
-            /// <param name="colorBits">
-            /// The number of significant color bits in the image
-            /// </param>
-            /// <param name="octree">
-            /// The tree to which this node belongs
-            /// </param>
+            /// <param name="level">The level in the tree = 0 - 7</param>
+            /// <param name="colorBits">The number of significant color bits in the image</param>
+            /// <param name="octree">The tree to which this node belongs</param>
             public OctreeNode(int level, int colorBits, Octree octree)
             {
                 // Construct the new node
@@ -342,18 +322,10 @@ public class OctreeQuantizer : Quantizer
             /// <summary>
             ///     Add a color into the tree
             /// </summary>
-            /// <param name="pixel">
-            /// The color
-            /// </param>
-            /// <param name="colorBits">
-            /// The number of significant color bits
-            /// </param>
-            /// <param name="level">
-            /// The level in the tree
-            /// </param>
-            /// <param name="octree">
-            /// The tree to which this node belongs
-            /// </param>
+            /// <param name="pixel">The color</param>
+            /// <param name="colorBits">The number of significant color bits</param>
+            /// <param name="level">The level in the tree</param>
+            /// <param name="octree">The tree to which this node belongs</param>
             public void AddColor(Color32 pixel, int colorBits, int level, Octree octree)
             {
                 // Update the color information if this is a leaf
@@ -388,9 +360,7 @@ public class OctreeQuantizer : Quantizer
             /// <summary>
             ///     Reduce this node by removing all of its children
             /// </summary>
-            /// <returns>
-            /// The number of leaves removed
-            /// </returns>
+            /// <returns>The number of leaves removed</returns>
             public int Reduce()
             {
                 _red = _green = _blue = 0;
@@ -418,12 +388,8 @@ public class OctreeQuantizer : Quantizer
             /// <summary>
             ///     Traverse the tree, building up the color palette
             /// </summary>
-            /// <param name="palette">
-            /// The palette
-            /// </param>
-            /// <param name="paletteIndex">
-            /// The current palette index
-            /// </param>
+            /// <param name="palette">The palette</param>
+            /// <param name="paletteIndex">The current palette index</param>
             public void ConstructPalette(ArrayList palette, ref int paletteIndex)
             {
                 if (_leaf)
@@ -446,6 +412,9 @@ public class OctreeQuantizer : Quantizer
             /// <summary>
             ///     Return the palette index for the passed color
             /// </summary>
+            /// <param name="pixel">The pixel to look up</param>
+            /// <param name="level">Current depth in the tree (0-7)</param>
+            /// <returns>Palette entry index of the matching leaf</returns>
             public int GetPaletteIndex(Color32 pixel, int level)
             {
                 int paletteIndex = _paletteIndex;
@@ -469,6 +438,7 @@ public class OctreeQuantizer : Quantizer
             /// <summary>
             ///     Increment the pixel count and add to the color information
             /// </summary>
+            /// <param name="pixel">要计入的颜色；R/G/B 分量分别累加到本节点的色彩合计。</param>
             public void Increment(Color32 pixel)
             {
                 _pixelCount++;

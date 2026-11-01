@@ -8,7 +8,6 @@ import type { YdFilePickerAcceptType } from '@/types/fs-access'
 
 /**
  * 文件 IO 能力层（Web-First 方案 §6 第一批）
- * ----------------------------------------------------------------------------
  * 把「挑文件 → 读」「挑位置 → 写」的宿主两步式调用原样镜像到浏览器：
  * 宿主可用走宿主（行为与今天完全一致）；否则走 File System Access API
  * （WebView2 需宿主放行一次 `COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE`），
@@ -31,12 +30,15 @@ export interface FsFileRef {
 
 /** `pickOpen` 的结果（对齐 `FilePickResult` 的判定方式） */
 export interface WebOpenPickResult {
+  /** 用户是否取消（取消时 `items` 为空数组） */
   canceled: boolean;
+  /** 选中的文件引用，多选时按选择顺序排列 */
   items: FsFileRef[];
 }
 
 /** `pickSave` 的结果 */
 export interface WebSavePickResult {
+  /** 用户是否取消（取消时 `item` 为 null） */
   canceled: boolean;
   /** 取消时为 `null` */
   item: FsFileRef | null;
@@ -44,23 +46,33 @@ export interface WebSavePickResult {
 
 /** 与宿主 `FileReadResult` 对齐的读取结果 */
 export interface WebFileText {
+  /** 读取的文件路径（宿主绝对路径，浏览器侧为文件名） */
   path: string;
+  /** 文本内容（按 `encoding` 解码后的字符串） */
   text: string;
+  /** 文本长度，单位为字符数（非字节） */
   length: number;
+  /** 解码所用编码，如 `utf-8` */
   encoding: string;
 }
 
 /** 与宿主 `FileReadBase64Result` 对齐的读取结果 */
 export interface WebFileBase64 {
+  /** 读取的文件路径（宿主绝对路径，浏览器侧为文件名） */
   path: string;
+  /** 文件内容的 Base64 编码（不含 `data:` 前缀） */
   base64: string;
+  /** 原始字节数 */
   length: number;
+  /** 依据扩展名推断的 MIME，未知时为 `application/octet-stream` */
   mimeType: string;
 }
 
 /** 与宿主 `FileWriteResult` 对齐的写入结果 */
 export interface WebFileWritten {
+  /** 写入的文件路径（宿主绝对路径，浏览器侧为文件名） */
   path: string;
+  /** 实际写入的字节数 */
   length: number;
 }
 
@@ -72,7 +84,9 @@ interface HostRef extends FsFileRef {
 /** 浏览器侧引用（内部）：FSA 句柄或兜底 File */
 interface WebRef extends FsFileRef {
   readonly kind: 'web';
+  /** FSA 打开得到的文件句柄，可直接读写（`showOpenFilePicker` 分支） */
   readonly handle?: FileSystemFileHandle;
+  /** 兜底分支拿到的 File 对象（句柄不可用时用它读内容） */
   readonly file?: File;
   /** 兜底下载时的文件名（无句柄场景写盘用） */
   readonly suggestedName?: string;
@@ -89,9 +103,7 @@ export function supportsFileSystemAccess(): boolean {
     typeof window.showSaveFilePicker === 'function'
 }
 
-// ---------------------------------------------------------------------------
 // Win32 过滤器串 → FSA types
-// ---------------------------------------------------------------------------
 
 /** 常见扩展名 → MIME（保存对话框的 accept 映射用；不在表内走 octet-stream） */
 const MIME_BY_EXT: Record<string, string> = {
@@ -158,9 +170,7 @@ export function parseWin32Filter(filter?: string): YdFilePickerAcceptType[] | un
   return types.length > 0 ? types : undefined
 }
 
-// ---------------------------------------------------------------------------
 // 读：pickOpen + read*
-// ---------------------------------------------------------------------------
 
 /** hostRef 构造。 */
 function hostRef(path: string): HostRef {
@@ -288,9 +298,7 @@ export async function readBinary(item: FsFileRef): Promise<Uint8Array> {
   return new Uint8Array(await (await fileOf(item)).arrayBuffer())
 }
 
-// ---------------------------------------------------------------------------
 // 拖拽投放：File 对象 → 可读引用
-// ---------------------------------------------------------------------------
 
 /**
  * 拖入的 `File` → 可读引用。
@@ -341,9 +349,7 @@ export async function readDroppedBase64(file: File): Promise<WebFileBase64> {
 /** 拖拽内容里是否含文件（透传，页面不必再从 `@/api/drop` 引）。 */
 export { hasDropFiles, extractDropFiles }
 
-// ---------------------------------------------------------------------------
 // 写：pickSave + write*
-// ---------------------------------------------------------------------------
 
 /**
  * 弹「另存为」。返回的 `item` 传给 {@link writeText} / {@link writeBase64} / {@link writeBinary}。
@@ -388,9 +394,7 @@ async function writableOf(item: FsFileRef): Promise<FileSystemWritableFileStream
   return web.kind === 'web' && web.handle ? web.handle.createWritable() : null
 }
 
-// ---------------------------------------------------------------------------
 // 目录：批量导出（QrBatchView 等「一次写一整个文件夹」的场景）
-// ---------------------------------------------------------------------------
 
 /** 已选目录引用：宿主绝对路径或浏览器目录句柄 */
 export interface FsDirRef {
@@ -404,6 +408,7 @@ export interface FsDirRef {
 
 /** `pickFolder` 的结果 */
 export interface WebFolderPickResult {
+  /** 用户是否取消（取消时为 true 且 `dir` 为 null） */
   canceled: boolean;
   /**
    * 选中的目录。

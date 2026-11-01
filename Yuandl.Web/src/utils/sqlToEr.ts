@@ -1,6 +1,5 @@
 /**
  * SQL DDL → Mermaid ER 图
- * ----------------------------------------------------------------------------
  * 只做一件窄事：把 `CREATE TABLE` / `ALTER TABLE ... FOREIGN KEY` 里
  * **表、字段、主外键、注释** 读出来，产出 Mermaid `erDiagram` 文本。
  *
@@ -42,6 +41,7 @@ export interface ErTable {
   name: string
   /** 表注释 */
   comment: string
+  /** 表内字段（按 DDL 中的出现顺序） */
   columns: ErColumn[]
 }
 
@@ -59,8 +59,11 @@ export interface ErRelation {
 
 /** 解析结果 */
 export interface SqlErParseResult {
+  /** 是否解析成功（false 时看 `error`） */
   ok: boolean
+  /** 解析出的表（按建表语句出现顺序） */
   tables: ErTable[]
+  /** 已校验的外键边（引用了不存在的表的不在内） */
   relations: ErRelation[]
   /** 非致命问题（引用了未解析到的表等） */
   warnings: ErWarning[]
@@ -78,8 +81,11 @@ export interface ErWarning {
 
 /** 扫描过程中的表（内部用，列可变） */
 interface MutableTable {
+  /** 表名（含 schema 时形如 `dbo.users`） */
   name: string
+  /** 表注释（取建表语句尾部 `COMMENT='...'`） */
   comment: string
+  /** 已解析出的字段（解析过程中逐步 push） */
   columns: ErColumn[]
   /** 表级主键列名（在列解析完之后回填） */
   primaryKeys: string[]
@@ -316,6 +322,7 @@ function readComment(text: string): string {
 
 /** 列定义的解析结果（列本身 + 可能的内联外键） */
 interface ParsedColumn {
+  /** 列本身（名称 / 归一化类型 / 主键与 NOT NULL 标记） */
   column: ErColumn
   /** 内联 `REFERENCES parent(col)` 指向的表 */
   reference: { parent: string; columns: string[] } | null

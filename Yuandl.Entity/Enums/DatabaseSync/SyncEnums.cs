@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/Enums/DatabaseSync/SyncEnums.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 namespace Yuandl.Entity.Enums.DatabaseSync;
 
 /// <summary>

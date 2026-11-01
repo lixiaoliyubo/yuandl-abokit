@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/TopLevelWindows.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
@@ -25,18 +27,40 @@ namespace Yuandl.Platform.Interop;
 /// </remarks>
 internal static class TopLevelWindows
 {
+    /// <summary>
+    /// <c>DwmGetWindowAttribute</c> 的「扩展框架边界」属性号。
+    /// </summary>
     private const int DwmwaExtendedFrameBounds = 9;
+
+    /// <summary>
+    /// <c>DwmGetWindowAttribute</c> 的「是否被 DWM 悬挂（不可见）」属性号。
+    /// </summary>
     private const int DwmwaCloaked = 14;
 
+    /// <summary>
+    /// <c>GetWindowLongPtr</c> 的扩展样式索引。
+    /// </summary>
     private const int GwlExStyle = -20;
+
+    /// <summary>
+    /// <c>GetWindow</c> 的「属主窗口」命令号。
+    /// </summary>
     private const int GwOwner = 4;
 
+    /// <summary>
+    /// 扩展样式位：工具窗口（一般不应被选区高亮）。
+    /// </summary>
     private const int WsExToolWindow = 0x00000080;
+
+    /// <summary>
+    /// 扩展样式位：任务栏窗口（UWP 框架窗口带此位，需放行）。
+    /// </summary>
     private const int WsExAppWindow = 0x00040000;
 
     /// <summary>
     /// 枚举「用户能看见的顶层窗口」的矩形（**物理**像素，虚拟桌面坐标系）。
     /// </summary>
+    /// <returns>所有候选窗口的框架矩形（DWM 扩展边界）；宽或高不足 1 像素的会被丢弃。</returns>
     /// <remarks>
     /// 筛选条件与旧 <c>WindowInfo.EnumerateVisible</c> 一致：
     /// 可见 + 有标题 + 非 UWP 框架窗口（<c>WS_EX_APPWINDOW</c> 例外）+ 无属主 + 非工具窗口 +
@@ -69,6 +93,10 @@ internal static class TopLevelWindows
     /// <summary>
     /// 找出包含指定**物理**屏幕点的最上层窗口矩形；命中不到返回 <see langword="null"/>。
     /// </summary>
+    /// <param name="physicalX">光标的物理屏幕横坐标。</param>
+    /// <param name="physicalY">光标的物理屏幕纵坐标。</param>
+    /// <param name="candidates">候选矩形，须按 Z 序自上而下排列（<see cref="VisibleRects"/> 的返回即可）。</param>
+    /// <returns>命中的矩形；无窗口包含该点时返回 <see langword="null"/>。</returns>
     /// <remarks>
     /// <c>EnumWindows</c> 的枚举顺序是 Z 序（自上而下），因此第一个命中的就是视觉上的最上层窗口。
     /// </remarks>
@@ -85,6 +113,12 @@ internal static class TopLevelWindows
         return null;
     }
 
+    /// <summary>
+    /// 判断窗口是否应参与选区：可见、有标题、非工具窗/有属主窗，且不属于本进程。
+    /// </summary>
+    /// <param name="hwnd">窗口句柄。</param>
+    /// <param name="selfPid">本进程 id，用于排除自身窗口。</param>
+    /// <returns><see langword="true"/> 表示该窗口可作为选区候选。</returns>
     private static bool IsCandidate(IntPtr hwnd, int selfPid)
     {
         if (!NativeMethods.IsWindowVisible(hwnd))
@@ -123,6 +157,11 @@ internal static class TopLevelWindows
         return pid != selfPid;
     }
 
+    /// <summary>
+    /// 取窗口标题的实际写入长度（跨进程也可用）。
+    /// </summary>
+    /// <param name="hwnd">窗口句柄。</param>
+    /// <returns>标题字符数；无标题返回 0。</returns>
     private static int GetTitleLength(IntPtr hwnd)
     {
         // ⚠️ GetWindowTextLength 对**别的进程**的窗口恒返回 0，所以标题长度必须用
@@ -132,6 +171,12 @@ internal static class TopLevelWindows
         return length;
     }
 
+    /// <summary>
+    /// 取窗口的框架矩形：优先 DWM 扩展边界，失败降级到 <c>GetWindowRect</c>。
+    /// </summary>
+    /// <param name="hwnd">窗口句柄。</param>
+    /// <param name="rect">取到的矩形（物理像素）；失败时为 <see cref="Rect.Empty"/>。</param>
+    /// <returns><see langword="true"/> 表示取到宽高均为正的矩形。</returns>
     private static bool TryGetFrameBounds(IntPtr hwnd, out Rect rect)
     {
         RECT native = default;

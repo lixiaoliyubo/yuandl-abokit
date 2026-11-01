@@ -1,6 +1,5 @@
 /**
  * File System Access API 的最小环境声明（TypeScript `lib.dom` 未收录 picker 入口）。
- * ----------------------------------------------------------------------------
  * `FileSystemFileHandle` / `FileSystemWritableFileStream` 已在 lib.dom 中；
  * 这里只补 `window.showOpenFilePicker` / `window.showSaveFilePicker` 两个入口。
  * 运行环境是现代 Chromium（WebView2 / Chrome / Edge），无需兼容降级判定之外的形状。

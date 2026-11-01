@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/ViteScaffoldTemplates.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -26,7 +28,7 @@ namespace Yuandl.Services.SystemInfo;
 /// </remarks>
 public static class ViteScaffoldTemplates
 {
-    // ---- 依赖版本：与本仓库前端同一档，避免生成出来就落后两个大版本 ----
+    // 依赖版本：与本仓库前端同一档，避免生成出来就落后两个大版本
     private const string VueVersion = "^3.5.43";
     private const string ViteVersion = "^8.3.4";
     private const string VuePluginVersion = "^6.0.9";
@@ -812,7 +814,9 @@ public static class ViteScaffoldTemplates
         return string.Join("\n", lines) + "\n";
     }
 
-    /// <summary>Vue SFC 类型与 <c>ImportMetaEnv</c> 声明。</summary>
+    /// <summary>
+    /// Vue SFC 类型与 <c>ImportMetaEnv</c> 声明。
+    /// </summary>
     private const string EnvTypes =
         """
         /// <reference types="vite/client" />
@@ -827,7 +831,9 @@ public static class ViteScaffoldTemplates
         }
         """;
 
-    /// <summary>路由表。</summary>
+    /// <summary>
+    /// 路由表。
+    /// </summary>
     private const string RouterModule =
         """
         import { createRouter, createWebHistory } from 'vue-router'
@@ -849,7 +855,9 @@ public static class ViteScaffoldTemplates
         export default router
         """;
 
-    /// <summary>关于页。</summary>
+    /// <summary>
+    /// 关于页。
+    /// </summary>
     private const string AboutView =
         """
         <template>
@@ -858,7 +866,9 @@ public static class ViteScaffoldTemplates
         </template>
         """;
 
-    /// <summary>Pinia store 示例。</summary>
+    /// <summary>
+    /// Pinia store 示例。
+    /// </summary>
     private const string CounterStore =
         """
         import { computed, ref } from 'vue'
@@ -876,7 +886,9 @@ public static class ViteScaffoldTemplates
         })
         """;
 
-    /// <summary>Axios 实例。</summary>
+    /// <summary>
+    /// Axios 实例。
+    /// </summary>
     private const string AxiosClient =
         """
         import axios from 'axios'
@@ -908,7 +920,9 @@ public static class ViteScaffoldTemplates
             .Replace("__VALUE_TYPE__", ts ? ": number" : string.Empty)
             .Replace("__DIGITS_TYPE__", ts ? ": number" : string.Empty);
 
-    /// <summary>Vitest 演示测试。</summary>
+    /// <summary>
+    /// Vitest 演示测试。
+    /// </summary>
     private const string FormatSpec =
         """
         import { describe, expect, it } from 'vitest'
@@ -926,7 +940,9 @@ public static class ViteScaffoldTemplates
         })
         """;
 
-    /// <summary>根组件共享样式段。</summary>
+    /// <summary>
+    /// 根组件共享样式段。
+    /// </summary>
     private const string ComponentStyle =
         """
         <style scoped>
@@ -945,7 +961,9 @@ public static class ViteScaffoldTemplates
         </style>
         """;
 
-    /// <summary>Prettier 配置（与项目内保持一致）。</summary>
+    /// <summary>
+    /// Prettier 配置（与项目内保持一致）。
+    /// </summary>
     private const string PrettierConfig =
         """
         {
@@ -956,7 +974,9 @@ public static class ViteScaffoldTemplates
         }
         """;
 
-    /// <summary>Git 忽略清单。</summary>
+    /// <summary>
+    /// Git 忽略清单。
+    /// </summary>
     private const string GitIgnore =
         """
         node_modules
@@ -1002,7 +1022,9 @@ public static class ViteScaffoldTemplates
 
         """;
 
-    /// <summary>编辑器统一配置。</summary>
+    /// <summary>
+    /// 编辑器统一配置。
+    /// </summary>
     private const string EditorConfig =
         """
         root = true

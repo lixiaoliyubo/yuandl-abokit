@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Config/AppSettingsStore.cs
+// 【前端入口】经宿主桥接 NativeBridge.Settings 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -85,6 +87,7 @@ internal static class AppSettingsStore
     /// <summary>
     /// 读取整棵配置树（文件不存在时回空对象）。
     /// </summary>
+    /// <returns>配置根对象；文件缺失、无可读候选目录或 JSON 非法时为空对象（不抛异常）。</returns>
     public static JsonObject ReadTree()
     {
         // 首次运行：把 exe 目录的默认配置迁到用户目录，保证"读到的"和"后续写入的"是同一份
@@ -112,6 +115,7 @@ internal static class AppSettingsStore
     /// 可写配置文件的落点 —— <c>Yuandl.DevTools</c> 项目根目录下的 <c>appsettings.json</c>
     /// （见 <see cref="AppSettingsFile.LiveFilePath"/>）。
     /// </summary>
+    /// <returns>可写配置文件的绝对路径（固定为源码树里的 <c>appsettings.json</c>，不随构建变化）。</returns>
     /// <remarks>
     /// 🔴 <b>为什么不再取"第一个已存在的文件"</b>：那份命中的是 exe 目录的副本，
     /// 而它是 MSBuild 按 <c>CopyToOutputDirectory="PreserveNewest"</c> 拷进去的，
@@ -125,9 +129,7 @@ internal static class AppSettingsStore
     /// <summary>
     /// 可写配置还不存在时，把"随包分发的默认配置"（exe 目录那份）复制过去当种子。
     /// </summary>
-    /// <returns>
-    /// 真正发生了复制返回 <see langword="true"/>；已有配置或找不到种子返回 <see langword="false"/>。
-    /// </returns>
+    /// <returns>真正发生了复制返回 <see langword="true"/>；已有配置或找不到种子返回 <see langword="false"/>。</returns>
     /// <remarks>
     /// 只做一次性补齐：可写配置已存在就**绝不覆盖**（这正是"重启丢配置"的反面）。
     /// 找不到种子也正常 —— 说明本来就是从零开始，设置页保存时会新建。
@@ -165,13 +167,8 @@ internal static class AppSettingsStore
     /// <summary>
     /// 合并写入一组「根段 → 值」。
     /// </summary>
-    /// <param name="patchJson">
-    /// JSON 对象，键是根段名、值是新的节点（可为对象/数组/字符串/数字）。
-    /// 非白名单键会被忽略。
-    /// </param>
-    /// <returns>
-    /// 实际写入的段名；失败时抛异常由桥接层转成业务失败。
-    /// </returns>
+    /// <param name="patchJson">JSON 对象，键是根段名、值是新的节点（可为对象/数组/字符串/数字）。非白名单键会被忽略。</param>
+    /// <returns>实际写入的段名；失败时抛异常由桥接层转成业务失败。</returns>
     public static IReadOnlyList<string> Merge(string patchJson)
     {
         JsonObject patch = JsonNode.Parse(patchJson) as JsonObject
@@ -236,6 +233,8 @@ internal static class AppSettingsStore
     /// <summary>
     /// 取某个根段（不存在时回空对象）—— 供设置页读初始值。
     /// </summary>
+    /// <param name="name">根段名，如 <c>App</c> / <c>AiApiKeys</c>。</param>
+    /// <returns>该段的深拷贝节点（调用方改它不会影响文件内容）；段不存在时返回 <c>null</c>。</returns>
     public static JsonNode? ReadSection(string name) => ReadTree()[name]?.DeepClone();
 
     /// <summary>
@@ -262,11 +261,14 @@ internal static class AppSettingsStore
     /// <summary>
     /// 文件是否存在（设置页要据此提示"还没有配置文件，保存后会新建"）。
     /// </summary>
+    /// <returns>候选目录中存在配置文件返回 <c>true</c>。</returns>
     public static bool Exists() => ResolveExistingFile() is not null;
 
     /// <summary>
     /// 原子落盘：先写临时文件，再替换目标。
     /// </summary>
+    /// <param name="file">目标配置文件绝对路径（目录不存在会自动创建）。</param>
+    /// <param name="root">要写入的完整配置树。</param>
     private static void WriteAtomically(string file, JsonObject root)
     {
         string? dir = Path.GetDirectoryName(file);
@@ -286,6 +288,7 @@ internal static class AppSettingsStore
     /// <summary>
     /// 在候选目录里找第一个真实存在的配置文件。
     /// </summary>
+    /// <returns>命中的文件绝对路径；候选目录都没有该文件时返回 <c>null</c>。</returns>
     private static string? ResolveExistingFile()
     {
         foreach (string dir in AppSettingsFile.CandidateDirectories())

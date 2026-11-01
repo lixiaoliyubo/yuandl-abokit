@@ -1,6 +1,5 @@
 /**
  * GitLab CI emitter —— 渲染 `.gitlab-ci.yml`。
- * ---------------------------------------------------------------------------
  * 结构：
  * - `workflow.rules`（分支 / MR / 手动）+ `variables`（VERSION / TAG / APP_NAME）；
  * - `.build-base` 模板 + 每个构建目标一个 job（`build-linux-x64`、`build-win-x64`…），

@@ -10,6 +10,7 @@
  */
 
 export interface ExifItem {
+  /** 行主键（解析时按出现顺序自增，仅用于表格 key，无业务含义） */
   id: number
   /** 稳定的 ASCII 词条 key 后缀（展示文案由页面翻译） */
   name: string
@@ -21,8 +22,11 @@ export interface ExifItem {
   dims?: [number, number]
   /** ppm 形态下的单位 key */
   unitKey?: 'pixelsPerMeter' | 'unknownUnit'
+  /** 值文本（已格式化为可直接展示的字符串，如 `2026:10:12 09:31:00`） */
   value: string
+  /** 标签来源分组：`IFD0` 主图信息 / `ExifIFD` 拍摄参数 / `GPS` 定位 / `Other` 其它段 */
   group: 'IFD0' | 'ExifIFD' | 'GPS' | 'Other'
+  /** 是否属于隐私敏感项（GPS 坐标、相机序列号等），清除时会被高亮提示 */
   sensitive: boolean
 }
 
@@ -191,9 +195,7 @@ export function gpsToDecimal(dms: string): number {
   return parts[0] + parts[1] / 60 + parts[2] / 3600
 }
 
-// ---------------------------------------------------------------------------
 // PNG 元数据（chunk 结构）：eXIf / tEXt / iTXt / zTXt / tIME
-// ---------------------------------------------------------------------------
 
 const PNG_SIGNATURE = 0x89504e47
 

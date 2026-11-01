@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Entity/Enums/PageToolEnum.cs
+// 【性质】数据实体层（数据库/服务共用模型）
 using System.ComponentModel;
 
 namespace Yuandl.Entity.Enums;

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/DatabaseSync/DatabaseBackupFactory.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using SqlSugar;
 using Yuandl.Entity.Enums.DatabaseSync;
 using Yuandl.Entity.Models.DatabaseSync;
@@ -15,15 +17,9 @@ public static class DatabaseBackupFactory
     /// <summary>
     /// 根据数据库类型创建对应的备份还原提供者实例
     /// </summary>
-    /// <param name="databaseType">
-    /// 数据库类型枚举
-    /// </param>
-    /// <param name="createSqlSugarClient">
-    /// SqlSugar 客户端工厂委托（可为 null，用于 TestConnection）
-    /// </param>
-    /// <returns>
-    /// 对应数据库类型的 IDatabaseBackup 实例
-    /// </returns>
+    /// <param name="databaseType">数据库类型枚举</param>
+    /// <param name="createSqlSugarClient">SqlSugar 客户端工厂委托（可为 null，用于 TestConnection）</param>
+    /// <returns>对应数据库类型的 IDatabaseBackup 实例</returns>
     /// <exception cref="NotSupportedException">不支持的数据库类型时抛出</exception>
     public static IDatabaseBackup Create(
         DatabaseTypeEnum databaseType,
@@ -50,15 +46,9 @@ public static class DatabaseBackupFactory
     /// 根据数据库连接配置创建对应的备份还原提供者实例
     /// 便捷方法，直接从配置中提取数据库类型
     /// </summary>
-    /// <param name="database">
-    /// 数据库连接配置
-    /// </param>
-    /// <param name="createSqlSugarClient">
-    /// SqlSugar 客户端工厂委托（可为 null）
-    /// </param>
-    /// <returns>
-    /// 对应数据库类型的 IDatabaseBackup 实例
-    /// </returns>
+    /// <param name="database">数据库连接配置</param>
+    /// <param name="createSqlSugarClient">SqlSugar 客户端工厂委托（可为 null）</param>
+    /// <returns>对应数据库类型的 IDatabaseBackup 实例</returns>
     public static IDatabaseBackup Create(
         DatabaseConnectionConfig database,
         Func<DatabaseConnectionConfig, ISqlSugarClient>? createSqlSugarClient = null)
@@ -70,24 +60,12 @@ public static class DatabaseBackupFactory
     /// 根据数据库类型创建对应 provider 并生成创建表 SQL
     /// 静态分发入口，供 DatabaseSyncService 等外部调用方直接调用
     /// </summary>
-    /// <param name="dbType">
-    /// SqlSugar 数据库类型
-    /// </param>
-    /// <param name="tableName">
-    /// 表名
-    /// </param>
-    /// <param name="columns">
-    /// 字段信息列表
-    /// </param>
-    /// <param name="isCreatePrimaryKey">
-    /// 是否创建主键
-    /// </param>
-    /// <param name="tableDescription">
-    /// 表描述（可选）
-    /// </param>
-    /// <returns>
-    /// 创建表 SQL 语句
-    /// </returns>
+    /// <param name="dbType">SqlSugar 数据库类型</param>
+    /// <param name="tableName">表名</param>
+    /// <param name="columns">字段信息列表</param>
+    /// <param name="isCreatePrimaryKey">是否创建主键</param>
+    /// <param name="tableDescription">表描述（可选）</param>
+    /// <returns>创建表 SQL 语句</returns>
     public static string GetCreateTableSqlByDbType(DbType dbType, string tableName, List<DbColumnInfo> columns, bool isCreatePrimaryKey = true, string? tableDescription = null)
     {
         // 按 SqlSugar 数据库类型创建对应 provider（传入 null 日志/客户端工厂，建表 SQL 不依赖它们）

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/System/ViteScaffoldService.cs
+// 【前端入口】经宿主桥接 NativeBridge.ViteScaffold 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -38,23 +40,46 @@ namespace Yuandl.Services.SystemInfo;
 /// </remarks>
 public sealed class ViteScaffoldSession : IDisposable
 {
-    /// <summary>探测 Node / 包管理器版本的超时（毫秒）。</summary>
+    /// <summary>
+    /// 探测 Node / 包管理器版本的超时（毫秒）。
+    /// </summary>
     private const int DetectTimeoutMs = 8000;
 
-    /// <summary>安装依赖的超时（毫秒）；超时按失败处理并回滚。</summary>
+    /// <summary>
+    /// 安装依赖的超时（毫秒）；超时按失败处理并回滚。
+    /// </summary>
     private const int InstallTimeoutMs = 10 * 60 * 1000;
 
-    /// <summary>项目目录名规则：npm 包名的小写形式，首字符必须是字母或数字。</summary>
+    /// <summary>
+    /// 项目目录名规则：npm 包名的小写形式，首字符必须是字母或数字。
+    /// </summary>
     private static readonly Regex ProjectNamePattern = new(
         "^[a-z0-9][a-z0-9._-]{0,63}$",
         RegexOptions.Compiled);
 
-    /// <summary>终端 ANSI 转义序列（npm 即使设了 NO_COLOR 也可能残留）。</summary>
+    /// <summary>
+    /// 终端 ANSI 转义序列（npm 即使设了 NO_COLOR 也可能残留）。
+    /// </summary>
     private static readonly Regex AnsiPattern = new("\u001b\\[[0-9;]*[a-zA-Z]", RegexOptions.Compiled);
 
+    /// <summary>
+    /// 事件出口（推日志与终态事件给前端）。
+    /// </summary>
     private readonly IBridgeEventPublisher _publisher;
+
+    /// <summary>
+    /// 会话状态锁（保护 <c>_cts</c> 与 <c>_process</c>）。
+    /// </summary>
     private readonly object _gate = new();
+
+    /// <summary>
+    /// 当前任务的取消源；<c>null</c> 表示没有任务在跑。
+    /// </summary>
     private CancellationTokenSource? _cts;
+
+    /// <summary>
+    /// 当前正在运行的子进程（取消时用于结束整个进程树）。
+    /// </summary>
     private Process? _process;
 
     /// <summary>
@@ -63,7 +88,9 @@ public sealed class ViteScaffoldSession : IDisposable
     /// <param name="publisher">宿主事件出口。</param>
     public ViteScaffoldSession(IBridgeEventPublisher publisher) => _publisher = publisher;
 
-    /// <summary>当前是否有任务在跑。</summary>
+    /// <summary>
+    /// 当前是否有任务在跑。
+    /// </summary>
     public bool IsRunning
     {
         get

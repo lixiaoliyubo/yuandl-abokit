@@ -1,3 +1,9 @@
+<!--
+  工具：CSV / JSON 互转（菜单：数据格式）
+  路由：/converters/csv-json
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -21,7 +27,6 @@ defineOptions({ name: "converters-csv-json" });
 
 /**
  * CSV / JSON 互转
- * ----------------------------------------------------------------------------
  * 方向决定编辑器语言与选项面板：
  *   · CSV → JSON：分隔符 / 表头 / 类型推断 / 跳过空行；结果带行列数统计；
  *   · JSON → CSV：分隔符 / 表头 / 换行符 / 嵌套对象 JSON 化。
@@ -153,7 +158,7 @@ function setDelimiter(value: string): void {
   }
 }
 
-/* ------------------------------ 剪贴板 / 文件 ------------------------------ */
+/* 剪贴板 / 文件 */
 
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {

@@ -1,3 +1,10 @@
+<!--
+  工具：HTTP Mock 服务（菜单：网络与调试）
+  路由：/debugging/mock-server
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native
+-->
+
 <script setup lang="ts">
 
 /**
@@ -13,12 +20,19 @@ defineOptions({ name: "debugging-mock-server" });
 const { t } = useI18n()
 
 interface MockRule {
+  /** 前端行主键（保存到 localStorage 时会剔除，每次加载重新生成） */
   id: number
+  /** 请求方法（大写，如 `GET` / `POST`；`*` 表示匹配任意方法） */
   method: string
+  /** 请求路径前缀（宿主按最长前缀优先匹配，未命中返回 404） */
   path: string
+  /** 命中的响应状态码（如 200 / 404） */
   statusCode: number
+  /** 响应前的人为延迟（毫秒，用于模拟慢接口） */
   delayMs: number
+  /** 响应体原文（原样回写，不解析） */
   body: string
+  /** 响应头；每行一条 `Key: Value`（宿主按行拆分为头部字段） */
   headers: string // "Key: Value" 每行一个
 }
 

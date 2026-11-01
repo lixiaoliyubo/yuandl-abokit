@@ -1,3 +1,10 @@
+<!--
+  工具：软件管理（菜单：系统管理）
+  路由：/management/soft-manage
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -15,7 +22,6 @@ defineOptions({ name: "management-soft-manage" });
 
 /**
  * 软件管理
- * ----------------------------------------------------------------------------
  * 核心是「列出已安装软件 + 卸载」→ 走桥接（`native.ListInstalledApps` / `native.UninstallApp`）。
  *
  * 表格首列是软件图标列，图标来源由宿主随列表返回（`InstalledApp.iconPath`），

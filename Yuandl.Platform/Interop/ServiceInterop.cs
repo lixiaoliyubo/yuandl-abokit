@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/ServiceInterop.cs
+// 【前端入口】经宿主桥接 NativeBridge.Services 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Runtime.InteropServices;
 
 namespace Yuandl.Platform.Interop;
@@ -32,9 +34,7 @@ namespace Yuandl.Platform.Interop;
 /// </remarks>
 internal static class ServiceInterop
 {
-    // ------------------------------------------------------------------
     // 访问权限（advapi32 的 SC_MANAGER_* / SERVICE_*）
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// <c>SC_MANAGER_ALL_ACCESS</c> —— 打开 SCM 所需的全部权限。
@@ -66,9 +66,7 @@ internal static class ServiceInterop
     /// </summary>
     public const uint ServiceAllAccess = 0x000F01FF;
 
-    // ------------------------------------------------------------------
     // 服务类型 / 启动类型 / 错误控制
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// <c>SERVICE_WIN32_OWN_PROCESS</c> —— 独占进程型服务（最常见）。
@@ -110,9 +108,7 @@ internal static class ServiceInterop
     /// </summary>
     public const uint ServiceNoChange = 0xFFFFFFFF;
 
-    // ------------------------------------------------------------------
     // ChangeServiceConfig2 的 InfoLevel
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// <c>SERVICE_CONFIG_DESCRIPTION</c> —— 服务描述。
@@ -130,9 +126,7 @@ internal static class ServiceInterop
     //    单个指针的结构）→ 原生层按大结构体解析栈上垃圾 → 访问违例 → 进程直接崩溃、无日志。
     //    🔴 改显示名必须走 <see cref="ChangeServiceConfig"/> 的最后一个参数 <c>lpDisplayName</c>。
 
-    // ------------------------------------------------------------------
     // Win32 错误码（只取本文件会用到的）
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// <c>ERROR_ACCESS_DENIED</c> —— 权限不足。
@@ -159,25 +153,15 @@ internal static class ServiceInterop
     /// </summary>
     public const int ErrorServiceAlreadyRunning = 1052;
 
-    // ------------------------------------------------------------------
     // 入口
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 打开服务控制管理器（<c>SC_MANAGER_CONNECT</c> 级别即可创建服务）。
     /// </summary>
-    /// <param name="machineName">
-    /// 目标机器；<see langword="null"/> 表示本机。
-    /// </param>
-    /// <param name="databaseName">
-    /// 数据库名；<see langword="null"/> 表示 <c>Services</c>。
-    /// </param>
-    /// <param name="desiredAccess">
-    /// 申请的权限。
-    /// </param>
-    /// <returns>
-    /// SCM 句柄；失败返回 <see cref="IntPtr.Zero"/>（调 <c>GetLastError</c> 取原因）。
-    /// </returns>
+    /// <param name="machineName">目标机器；<see langword="null"/> 表示本机。</param>
+    /// <param name="databaseName">数据库名；<see langword="null"/> 表示 <c>Services</c>。</param>
+    /// <param name="desiredAccess">申请的权限。</param>
+    /// <returns>SCM 句柄；失败返回 <see cref="IntPtr.Zero"/>（调 <c>GetLastError</c> 取原因）。</returns>
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "OpenSCManagerW")]
     public static extern IntPtr OpenSCManager(
         string? machineName,
@@ -187,18 +171,10 @@ internal static class ServiceInterop
     /// <summary>
     /// 打开指定服务。
     /// </summary>
-    /// <param name="scManager">
-    /// SCM 句柄。
-    /// </param>
-    /// <param name="serviceName">
-    /// 服务名（ServiceName，非显示名）。
-    /// </param>
-    /// <param name="desiredAccess">
-    /// 申请的权限。
-    /// </param>
-    /// <returns>
-    /// 服务句柄；失败返回 <see cref="IntPtr.Zero"/>。
-    /// </returns>
+    /// <param name="scManager">SCM 句柄。</param>
+    /// <param name="serviceName">服务名（ServiceName，非显示名）。</param>
+    /// <param name="desiredAccess">申请的权限。</param>
+    /// <returns>服务句柄；失败返回 <see cref="IntPtr.Zero"/>。</returns>
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "OpenServiceW")]
     public static extern IntPtr OpenService(
         IntPtr scManager,
@@ -208,12 +184,8 @@ internal static class ServiceInterop
     /// <summary>
     /// 关闭 SCM / 服务句柄。
     /// </summary>
-    /// <param name="handle">
-    /// 句柄。
-    /// </param>
-    /// <returns>
-    /// 是否成功。
-    /// </returns>
+    /// <param name="handle">句柄。</param>
+    /// <returns>是否成功。</returns>
     [DllImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool CloseServiceHandle(IntPtr handle);
@@ -221,48 +193,20 @@ internal static class ServiceInterop
     /// <summary>
     /// 创建服务。
     /// </summary>
-    /// <param name="scManager">
-    /// SCM 句柄。
-    /// </param>
-    /// <param name="serviceName">
-    /// 服务名。
-    /// </param>
-    /// <param name="displayName">
-    /// 显示名。
-    /// </param>
-    /// <param name="desiredAccess">
-    /// 服务对象的权限。
-    /// </param>
-    /// <param name="serviceType">
-    /// 服务类型。
-    /// </param>
-    /// <param name="startType">
-    /// 启动类型。
-    /// </param>
-    /// <param name="errorControl">
-    /// 错误控制。
-    /// </param>
-    /// <param name="binaryPathName">
-    /// 可执行文件路径（含空格时需自行加引号）。
-    /// </param>
-    /// <param name="loadOrderGroup">
-    /// 加载顺序组；<see langword="null"/> 表示不指定。
-    /// </param>
-    /// <param name="tagId">
-    /// 标签；<see langword="null"/> 表示不指定。
-    /// </param>
-    /// <param name="dependencies">
-    /// 依赖服务；<see langword="null"/> 表示无依赖。
-    /// </param>
-    /// <param name="serviceStartName">
-    /// 运行账户；<see langword="null"/> 表示 LocalSystem。
-    /// </param>
-    /// <param name="password">
-    /// 密码；<see langword="null"/> 表示无密码。
-    /// </param>
-    /// <returns>
-    /// 新服务句柄；失败返回 <see cref="IntPtr.Zero"/>。
-    /// </returns>
+    /// <param name="scManager">SCM 句柄。</param>
+    /// <param name="serviceName">服务名。</param>
+    /// <param name="displayName">显示名。</param>
+    /// <param name="desiredAccess">服务对象的权限。</param>
+    /// <param name="serviceType">服务类型。</param>
+    /// <param name="startType">启动类型。</param>
+    /// <param name="errorControl">错误控制。</param>
+    /// <param name="binaryPathName">可执行文件路径（含空格时需自行加引号）。</param>
+    /// <param name="loadOrderGroup">加载顺序组；<see langword="null"/> 表示不指定。</param>
+    /// <param name="tagId">标签；<see langword="null"/> 表示不指定。</param>
+    /// <param name="dependencies">依赖服务；<see langword="null"/> 表示无依赖。</param>
+    /// <param name="serviceStartName">运行账户；<see langword="null"/> 表示 LocalSystem。</param>
+    /// <param name="password">密码；<see langword="null"/> 表示无密码。</param>
+    /// <returns>新服务句柄；失败返回 <see cref="IntPtr.Zero"/>。</returns>
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "CreateServiceW")]
     public static extern IntPtr CreateService(
         IntPtr scManager,
@@ -282,42 +226,18 @@ internal static class ServiceInterop
     /// <summary>
     /// 修改服务配置。
     /// </summary>
-    /// <param name="service">
-    /// 服务句柄。
-    /// </param>
-    /// <param name="serviceType">
-    /// 服务类型；<see cref="ServiceNoChange"/> 表示不改。
-    /// </param>
-    /// <param name="startType">
-    /// 启动类型；<see cref="ServiceNoChange"/> 表示不改。
-    /// </param>
-    /// <param name="errorControl">
-    /// 错误控制；<see cref="ServiceNoChange"/> 表示不改。
-    /// </param>
-    /// <param name="binaryPathName">
-    /// 可执行文件路径；<see langword="null"/> 表示不改。
-    /// </param>
-    /// <param name="loadOrderGroup">
-    /// 加载顺序组；<see langword="null"/> 表示不改。
-    /// </param>
-    /// <param name="tagId">
-    /// 标签；<see cref="IntPtr.Zero"/> 表示不改。
-    /// </param>
-    /// <param name="dependencies">
-    /// 依赖服务；<see langword="null"/> 表示不改。
-    /// </param>
-    /// <param name="serviceStartName">
-    /// 运行账户；<see langword="null"/> 表示不改。
-    /// </param>
-    /// <param name="password">
-    /// 密码；<see langword="null"/> 表示不改。
-    /// </param>
-    /// <param name="displayName">
-    /// 显示名；<see langword="null"/> 表示不改。
-    /// </param>
-    /// <returns>
-    /// 是否成功。
-    /// </returns>
+    /// <param name="service">服务句柄。</param>
+    /// <param name="serviceType">服务类型；<see cref="ServiceNoChange"/> 表示不改。</param>
+    /// <param name="startType">启动类型；<see cref="ServiceNoChange"/> 表示不改。</param>
+    /// <param name="errorControl">错误控制；<see cref="ServiceNoChange"/> 表示不改。</param>
+    /// <param name="binaryPathName">可执行文件路径；<see langword="null"/> 表示不改。</param>
+    /// <param name="loadOrderGroup">加载顺序组；<see langword="null"/> 表示不改。</param>
+    /// <param name="tagId">标签；<see cref="IntPtr.Zero"/> 表示不改。</param>
+    /// <param name="dependencies">依赖服务；<see langword="null"/> 表示不改。</param>
+    /// <param name="serviceStartName">运行账户；<see langword="null"/> 表示不改。</param>
+    /// <param name="password">密码；<see langword="null"/> 表示不改。</param>
+    /// <param name="displayName">显示名；<see langword="null"/> 表示不改。</param>
+    /// <returns>是否成功。</returns>
     /// <remarks>
     /// 🔴 <b>签名必须与 Win32 完全一致（共 11 个参数）</b>：原生 <c>ChangeServiceConfigW</c>
     ///    最后一个参数是 <c>lpDisplayName</c>。若托管声明漏掉它，x64 调用约定下
@@ -343,18 +263,10 @@ internal static class ServiceInterop
     /// <summary>
     /// 修改服务的扩展配置（描述 / 显示名 / 延迟自动启动）。
     /// </summary>
-    /// <param name="service">
-    /// 服务句柄。
-    /// </param>
-    /// <param name="infoLevel">
-    /// 配置项类型（<see cref="ServiceConfigDescription"/> 等）。
-    /// </param>
-    /// <param name="info">
-    /// 指向对应结构体的指针。
-    /// </param>
-    /// <returns>
-    /// 是否成功。
-    /// </returns>
+    /// <param name="service">服务句柄。</param>
+    /// <param name="infoLevel">配置项类型（<see cref="ServiceConfigDescription"/> 等）。</param>
+    /// <param name="info">指向对应结构体的指针。</param>
+    /// <returns>是否成功。</returns>
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "ChangeServiceConfig2W")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool ChangeServiceConfig2(IntPtr service, int infoLevel, IntPtr info);
@@ -362,19 +274,13 @@ internal static class ServiceInterop
     /// <summary>
     /// 删除服务（服务正在运行时会标记为待删除，重启后彻底移除）。
     /// </summary>
-    /// <param name="service">
-    /// 服务句柄。
-    /// </param>
-    /// <returns>
-    /// 是否成功。
-    /// </returns>
+    /// <param name="service">服务句柄。</param>
+    /// <returns>是否成功。</returns>
     [DllImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool DeleteService(IntPtr service);
 
-    // ------------------------------------------------------------------
     // 传给 ChangeServiceConfig2 的结构体
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// <c>SERVICE_DESCRIPTIONW</c> —— 描述。

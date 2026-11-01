@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/common/NativeBridge.Settings.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
@@ -63,6 +66,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取设置页需要的全部配置（**含敏感段原值**）。
     /// </summary>
+    /// <returns>成功时返回 <c>{ path, exists, sections, database }</c>，<c>sections</c> 为全部可读段原值。</returns>
     /// <remarks>
     /// 一次往返给齐：文件路径与是否存在、全部可读段整树、数据库当前生效状态。
     /// 分多次调用会让"路径改了但快照没刷新"这类不一致出现在界面上。
@@ -101,13 +105,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 合并保存配置（只写白名单根段）。
     /// </summary>
-    /// <param name="patchJson">
-    /// JSON 对象：<c>{ "App": { ... }, "AiApiKeys": { "GiteeAI": "sk-…" } }</c>。
-    /// 段值为 <c>null</c> 表示删除该段；对象段内部 <c>null</c> 值删除该键。
-    /// 非白名单根段一律被忽略。敏感段（Database / AiApiKeys）**允许读写原值** ——
-    /// 用户在设置页改库连接 / AI Key 是正当需求，且 v3 起这两段本来就整树回读
-    /// （见 <see cref="GetAppSettings"/>）。
-    /// </param>
+    /// <param name="patchJson">JSON 对象：<c>{ "App": { ... }, "AiApiKeys": { "GiteeAI": "sk-…" } }</c>。段值为 <c>null</c> 表示删除该段；对象段内部 <c>null</c> 值删除该键。非白名单根段一律被忽略。敏感段（Database / AiApiKeys）**允许读写原值** ——用户在设置页改库连接 / AI Key 是正当需求，且 v3 起这两段本来就整树回读（见 <see cref="GetAppSettings"/>）。</param>
+    /// <returns>成功时返回 <c>{ saved: true, applied, path }</c>，<c>applied</c> 为实际写入的根段名。</returns>
     public Task<string> SaveAppSettings(string patchJson)
     {
         if (string.IsNullOrWhiteSpace(patchJson))
@@ -146,6 +145,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 打开配置文件所在目录（资源管理器）。
     /// </summary>
+    /// <returns>成功时返回资源管理器定位结果 JSON；失败返回 <c>OpenFailed</c> 错误码。</returns>
     /// <remarks>
     /// 敏感段要手工编辑，界面给了"帮我打开文件"这条最省事的路径 ——
     /// 比让用户自己在 <c>bin\...\</c> 里翻要可靠得多。
@@ -172,6 +172,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 数据库当前生效状态（脱敏）—— 与只读入口同源，不额外解析。
     /// </summary>
+    /// <returns>含 <c>configured</c>、<c>provider</c>、脱敏描述、来源与未配置原因词条键的对象。</returns>
     private static object BuildDatabaseSnapshot()
     {
         AppDatabase db = AppDatabase.Shared;
@@ -187,19 +188,14 @@ public sealed partial class NativeBridge
         };
     }
 
-    /* ---------------------------------------------------------------------- */
     /* AI 连通性测试                                                            */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 测试 AI 供应商连通性：拉一次模型列表（OpenAI 兼容 <c>GET {base}models</c>）。
     /// </summary>
-    /// <param name="provider">
-    /// 供应商键：内置 4 家（DeepSeek / GiteeAI / AliyunAI / Siliconflow）或设置页添加的自定义项。
-    /// </param>
-    /// <param name="apiKey">
-    /// 要测试的 Key；**传空串则用已保存的 Key**（用户"还没保存就想先测"的场景按已存值测）。
-    /// </param>
+    /// <param name="provider">供应商键：内置 4 家（DeepSeek / GiteeAI / AliyunAI / Siliconflow）或设置页添加的自定义项。</param>
+    /// <param name="apiKey">要测试的 Key；**传空串则用已保存的 Key**（用户"还没保存就想先测"的场景按已存值测）。</param>
+    /// <returns>始终返回 <c>ok</c> 结果 JSON，含 <c>ok</c>、<c>latencyMs</c>、消息与词条键；参数非法时为失败 JSON。</returns>
     /// <remarks>
     /// 复用 <see cref="ChatAiClient.ListModelsAsync"/>——与 AI 助手页同一条链路。
     /// 15 秒硬超时，不让界面干等 100 秒。
@@ -294,6 +290,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 测一个自定义供应商（基地址来自配置）。
     /// </summary>
+    /// <param name="custom">自定义供应商登记项，提供基地址。</param>
+    /// <param name="name">供应商键，用于取已保存的 Key。</param>
+    /// <param name="apiKey">本次要测试的 Key；为空时回退到已保存的值。</param>
+    /// <returns>含 <c>ok</c>、<c>latencyMs</c>、模型列表与词条键的结果 JSON。</returns>
     /// <remarks>
     /// 🔴 <b>为什么用反射调 <c>ListModelsAsync</c> 之外的路子</b>：那个方法签名收
     /// <see cref="AIPlatformType"/>，而自定义供应商不属任何枚举成员。这里直接发
@@ -377,13 +377,14 @@ public sealed partial class NativeBridge
         }
     }
 
-    /* ---------------------------------------------------------------------- */
     /* 数据库连通性测试                                                          */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 测试数据库连接串：用临时 SqlSugar 客户端跑一次 <c>select 1</c>。
     /// </summary>
+    /// <param name="provider">数据库类型名，对应 <see cref="DbType"/> 的枚举名（如 <c>Sqlite</c>、<c>MySql</c>）。</param>
+    /// <param name="connectionString">待测试的连接串，测试结束即释放连接。</param>
+    /// <returns>含 <c>ok</c>、<c>latencyMs</c> 与消息的结果 JSON；连接失败时 <c>ok</c> 为 <c>false</c> 并带异常原文。</returns>
     /// <remarks>
     /// 用**临时**客户端而不是 <see cref="AppDatabase.Shared"/>：测的是"表单里还没保存的值"。
     /// 测试结束即释放连接。Sqlite 文件不存在会被自动创建（SqlSugar 行为），测试后不清理 ——
@@ -434,13 +435,12 @@ public sealed partial class NativeBridge
         });
     }
 
-    /* ---------------------------------------------------------------------- */
     /* 关于                                                                     */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 设置页「关于」卡片的信息（一次往返给齐，避免多个只读小桥接）。
     /// </summary>
+    /// <returns>含版本、.NET 运行时、操作系统、WebView2 版本、官网与许可证的结果 JSON。</returns>
     public Task<string> GetAboutInfo()
     {
         try
@@ -480,12 +480,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 校验工具路径（FFmpeg / ADB 的 exe 路径是否真实存在）。
     /// </summary>
-    /// <param name="kind">
-    /// 工具类型：<c>ffmpeg</c> / <c>adb</c> / <c>scrcpy</c>（大小写不敏感）。
-    /// </param>
-    /// <param name="path">
-    /// 用户填写的路径。
-    /// </param>
+    /// <param name="kind">工具类型：<c>ffmpeg</c> / <c>adb</c> / <c>scrcpy</c>（大小写不敏感）。</param>
+    /// <param name="path">用户填写的路径。</param>
+    /// <returns>含 <c>exists</c>、<c>looksRight</c> 与结果词条键的结果 JSON。</returns>
     public Task<string> CheckToolPath(string kind, string path)
     {
         string expected = kind?.Trim().ToLowerInvariant() switch
@@ -536,13 +533,12 @@ public sealed partial class NativeBridge
         }));
     }
 
-    /* ---------------------------------------------------------------------- */
     /* AI 供应商清单（内置 + 自定义）                                            */
-    /* ---------------------------------------------------------------------- */
 
     /// <summary>
     /// 列出全部 AI 供应商（内置 4 家 + 用户在设置页添加的自定义项）。
     /// </summary>
+    /// <returns>成功时返回 <c>{ providers }</c>，每项含键、显示名、基地址、模型与是否已配置 Key。</returns>
     /// <remarks>
     /// 只回"键 / 显示名 / 基地址 / 模型名 / 是否已配置 Key"，**绝不回 Key 明文**。
     /// </remarks>
@@ -564,10 +560,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 新增/更新一条自定义 AI 供应商。
     /// </summary>
-    /// <param name="json">
-    /// <c>{ name, baseUrl, model }</c>。内置项（DeepSeek / GiteeAI / AliyunAI / Siliconflow）
-    /// 不允许覆盖 —— 它们的基地址是代码常量。
-    /// </param>
+    /// <param name="json"><c>{ name, baseUrl, model }</c>。内置项（DeepSeek / GiteeAI / AliyunAI / Siliconflow）不允许覆盖 —— 它们的基地址是代码常量。</param>
+    /// <returns>成功时返回 <c>{ saved: true, applied, name }</c>；内置项返回 <c>BuiltInProvider</c>，未落盘返回 <c>SettingsWriteRejected</c>。</returns>
     public Task<string> SaveAiProvider(string json)
     {
         AiProviderPatch? patch = BridgeJson.Deserialize<AiProviderPatch>(json);
@@ -630,9 +624,8 @@ public sealed partial class NativeBridge
     /// <remarks>
     /// 内置项拒绝删除 —— 删了会让旧数据里的平台名解析不到。
     /// </remarks>
-    /// <param name="name">
-    /// 供应商键。
-    /// </param>
+    /// <param name="name">供应商键。</param>
+    /// <returns>成功时返回 <c>{ removed: true, applied, name }</c>；内置项返回 <c>BuiltInProvider</c>，不存在返回 <c>ProviderNotFound</c>。</returns>
     public Task<string> DeleteAiProvider(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -680,6 +673,7 @@ public sealed partial class NativeBridge
     /// 常用供应商预置模板（GLM / Kimi / MiniMax / 千问 / DeepSeek 等）——
     /// 设置页"添加供应商"时一键填充基地址，用户不必去翻各家文档。
     /// </summary>
+    /// <returns>含 <c>{ templates }</c> 的结果 JSON，每项为 <c>{ labelKey, key, baseUrl, model, builtIn }</c>。</returns>
     /// <remarks>
     /// 只回"名称 / 基地址 / 建议模型"，**不含任何 Key**。
     /// 基地址是各家的 OpenAI 兼容端点（协议事实，非密钥）。
@@ -709,13 +703,7 @@ public sealed partial class NativeBridge
 /// <summary>
 /// 新增/更新 AI 供应商的入参。
 /// </summary>
-/// <param name="Name">
-/// 供应商键（用户起名；同时是 <c>AiApiKeys</c> 里的键）。
-/// </param>
-/// <param name="BaseUrl">
-/// OpenAI 兼容基地址。
-/// </param>
-/// <param name="Model">
-/// 默认模型名。
-/// </param>
+/// <param name="Name">供应商键（用户起名；同时是 <c>AiApiKeys</c> 里的键）。</param>
+/// <param name="BaseUrl">OpenAI 兼容基地址。</param>
+/// <param name="Model">默认模型名。</param>
 internal sealed record AiProviderPatch(string? Name, string? BaseUrl, string? Model);

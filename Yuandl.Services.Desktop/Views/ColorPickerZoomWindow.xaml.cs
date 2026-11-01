@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Views/ColorPickerZoomWindow.xaml.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -79,9 +81,9 @@ public partial class ColorPickerZoomWindow : Window
     /// <summary>
     /// 向上滚一格；已在最高级则不动作。
     /// </summary>
-    /// <param name="frame">
-    /// 最近一帧采样图像（可能为 <see langword="null"/>，此时只是短暂空窗）。
-    /// </param>
+    /// <param name="cursorX">光标屏幕 X（物理像素），放大镜以此为水平中心。</param>
+    /// <param name="cursorY">光标屏幕 Y（物理像素），放大镜以此为垂直中心。</param>
+    /// <param name="frame">最近一帧采样图像（可能为 <see langword="null"/>，此时只是短暂空窗）。</param>
     internal void ZoomIn(int cursorX, int cursorY, BitmapSource? frame)
     {
         if (Level >= MaxZoomLevel)
@@ -97,9 +99,9 @@ public partial class ColorPickerZoomWindow : Window
     /// <summary>
     /// 向下滚一格；退到 <see cref="MinZoomLevel"/> 时隐藏。
     /// </summary>
-    /// <param name="frame">
-    /// 最近一帧采样图像（可能为 <see langword="null"/>）。
-    /// </param>
+    /// <param name="cursorX">光标屏幕 X（物理像素）。</param>
+    /// <param name="cursorY">光标屏幕 Y（物理像素）。</param>
+    /// <param name="frame">最近一帧采样图像（可能为 <see langword="null"/>）。</param>
     internal void ZoomOut(int cursorX, int cursorY, BitmapSource? frame)
     {
         if (Level <= MinZoomLevel)
@@ -120,9 +122,9 @@ public partial class ColorPickerZoomWindow : Window
     /// <summary>
     /// 跟随光标：换上以光标为中心的新采样图像并重新居中。
     /// </summary>
-    /// <param name="frame">
-    /// 由 <c>ColorPickerSession</c> 的采样线程产出的图像（已冻结，可跨线程）。
-    /// </param>
+    /// <param name="cursorX">光标屏幕 X（物理像素）。</param>
+    /// <param name="cursorY">光标屏幕 Y（物理像素）。</param>
+    /// <param name="frame">由 <c>ColorPickerSession</c> 的采样线程产出的图像（已冻结，可跨线程）。</param>
     /// <remarks>
     /// <para>
     /// 未进入放大状态时是空操作。
@@ -147,6 +149,7 @@ public partial class ColorPickerZoomWindow : Window
     /// <summary>
     /// 只换图像不动窗口（位置没变、但采样线程又采了一帧时用）。
     /// </summary>
+    /// <param name="frame">新一帧采样图像；为 <see langword="null"/> 时保留上一帧（清空会闪黑）。</param>
     internal void SetFrame(BitmapSource? frame)
     {
         // 抓不到时保留上一帧，不清空 —— 清空会闪一下黑
@@ -179,6 +182,14 @@ public partial class ColorPickerZoomWindow : Window
         }
     }
 
+    /// <summary>
+    /// 应用当前档位：换图 → 刷新网格 → 更新尺寸（首帧直接落值、其余走动画）→ 重新居中。
+    /// </summary>
+    /// <param name="cursorX">光标屏幕 X（物理像素）。</param>
+    /// <param name="cursorY">光标屏幕 Y（物理像素）。</param>
+    /// <param name="animate"><c>true</c> 走尺寸补间动画；<c>false</c> 直接落值（首次进入）。</param>
+    /// <param name="firstEntry">是否刚从 0 级进入（此时窗口尚未显示，需要直接定尺寸）。</param>
+    /// <param name="frame">要显示的一帧采样图像，可为 <see langword="null"/>。</param>
     private void Apply(int cursorX, int cursorY, bool animate, bool firstEntry, BitmapSource? frame)
     {
         SetFrame(frame);
@@ -227,6 +238,10 @@ public partial class ColorPickerZoomWindow : Window
         PixelBoxShift.Y = factor / 2;
     }
 
+    /// <summary>
+    /// 在 200ms 内把放大区从当前边长补间到目标边长（放大缓出、缩小缓入）。
+    /// </summary>
+    /// <param name="target">目标边长（DIP）= <see cref="SourceSize"/> × 当前倍率。</param>
     private void AnimateSize(double target)
     {
         double from = ZoomHost.Width;
@@ -251,6 +266,8 @@ public partial class ColorPickerZoomWindow : Window
     /// <summary>
     /// 把窗口移到"光标正好落在窗口中心"的位置（迭代法）。
     /// </summary>
+    /// <param name="cursorX">光标屏幕 X（物理像素）。</param>
+    /// <param name="cursorY">光标屏幕 Y（物理像素）。</param>
     private void CenterOnCursor(int cursorX, int cursorY)
     {
         bool firstShow = !IsVisible;
@@ -292,6 +309,8 @@ public partial class ColorPickerZoomWindow : Window
     /// 每条格线画成"深色 + 浅色"两笔 1px 的平行线：底色亮时深色线可见、底色暗时浅色线可见，
     /// 无需按底色决定线色的分支。
     /// </remarks>
+    /// <param name="cell">网格边长（DIP），等于当前放大倍率；1 格 = 1 个源像素。</param>
+    /// <returns>已冻结的平铺绘图笔刷，可直接跨线程绑定。</returns>
     private static Brush BuildGridBrush(double cell)
     {
         DrawingGroup group = new();

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/ProcessCommandLine.cs
+// 【前端入口】经宿主桥接 NativeBridge 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Runtime.InteropServices;
 using System.Text;
 using Yuandl.Platform.Interop;
@@ -62,12 +64,8 @@ internal static class ProcessCommandLine
     /// <summary>
     /// 读取进程命令行。
     /// </summary>
-    /// <param name="processId">
-    /// 目标进程 ID。
-    /// </param>
-    /// <returns>
-    /// 命令行全文；读不到时返回空串。
-    /// </returns>
+    /// <param name="processId">目标进程 ID。</param>
+    /// <returns>命令行全文；读不到时返回空串。</returns>
     public static string Read(int processId)
     {
         if (processId <= 0 || !PortInterop.Is64BitHost)
@@ -123,6 +121,8 @@ internal static class ProcessCommandLine
     /// <summary>
     /// 按宿主位宽读取（64 位宿主读 64 位进程）。
     /// </summary>
+    /// <param name="handle">已取得 <c>PROCESS_VM_READ</c> 权限的进程句柄。</param>
+    /// <returns>命令行全文；任一步读取失败返回空串。</returns>
     private static string ReadNative(IntPtr handle)
     {
         var info = default(PortInterop.PROCESS_BASIC_INFORMATION);
@@ -145,6 +145,8 @@ internal static class ProcessCommandLine
     /// <summary>
     /// 读 32 位（WOW64）进程：先取 32 位 PEB，再按 x86 偏移。
     /// </summary>
+    /// <param name="handle">目标进程句柄（64 位宿主打开 32 位进程）。</param>
+    /// <returns>命令行全文；取不到 32 位 PEB 或读失败时返回空串。</returns>
     private static string ReadWow64(IntPtr handle)
     {
         int status = PortInterop.NtQueryInformationProcessPtr(
@@ -166,6 +168,10 @@ internal static class ProcessCommandLine
     /// <summary>
     /// 读一个指针（<paramref name="width"/> 为 4 或 8 字节）。
     /// </summary>
+    /// <param name="handle">目标进程句柄。</param>
+    /// <param name="address">指针所在地址。</param>
+    /// <param name="width">指针宽度：4（x86）或 8（x64）字节。</param>
+    /// <returns>读到的指针值；读取失败返回 <see cref="IntPtr.Zero"/>。</returns>
     private static IntPtr ReadPointer(IntPtr handle, IntPtr address, int width)
     {
         byte[] buffer = new byte[width];
@@ -182,18 +188,11 @@ internal static class ProcessCommandLine
     /// <summary>
     /// 读一个 <c>UNICODE_STRING</c> 指向的字符串。
     /// </summary>
-    /// <param name="handle">
-    /// 进程句柄。
-    /// </param>
-    /// <param name="address">
-    /// 结构体地址。
-    /// </param>
-    /// <param name="bufferOffset">
-    /// 结构体内 <c>Buffer</c> 字段偏移。
-    /// </param>
-    /// <param name="structSize">
-    /// 结构体大小。
-    /// </param>
+    /// <param name="handle">进程句柄。</param>
+    /// <param name="address">结构体地址。</param>
+    /// <param name="bufferOffset">结构体内 <c>Buffer</c> 字段偏移。</param>
+    /// <param name="structSize">结构体大小。</param>
+    /// <returns>解出的 UTF-16 字符串；长度为 0、超过 32KB 或读内存失败时返回空串。</returns>
     private static string ReadUnicodeString(IntPtr handle, IntPtr address, int bufferOffset, int structSize)
     {
         byte[] header = new byte[structSize];

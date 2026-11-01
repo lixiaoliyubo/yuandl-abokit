@@ -1,3 +1,10 @@
+<!--
+  工具：SQL → ER 图（菜单：数据库）
+  路由：/debugging/sql-er
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/bridge
+-->
+
 <script setup lang="ts">
 /**
  * SQL → ER 图（#41）。

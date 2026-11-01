@@ -1,3 +1,9 @@
+<!--
+  工具：Markdown 表格生成（菜单：数据格式）
+  路由：/dataformat/md-table
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -23,7 +29,6 @@ defineOptions({ name: "dataformat-md-table" });
 
 /**
  * Markdown 表格生成器
- * ----------------------------------------------------------------------------
  * 三块：
  *   1. **数据源**：从 Excel / WPS 直接复制（Tab 分隔）、CSV、TSV，或已有 Markdown 表格；
  *   2. **列控制**：每列可单独设对齐（左/中/右/无），也可一键全设；
@@ -67,9 +72,7 @@ async function copyText(text: string, label?: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 解析                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const table = computed(() => {
   if (!input.value.trim()) {
@@ -129,9 +132,7 @@ function setColumnAlign(index: number, align: ColumnAlign): void {
 /** 表头预览（第一行内容 + 宽度） */
 const headers = computed(() => (table.value.rows[0] ?? []).map((cell) => cell.trim()))
 
-/* -------------------------------------------------------------------------- */
 /* 输入动作                                                                     */
-/* -------------------------------------------------------------------------- */
 
 function loadDemo(kind: 'simple' | 'wide'): void {
   sourceMode.value = 'delimited'

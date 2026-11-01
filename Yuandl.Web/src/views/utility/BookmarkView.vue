@@ -1,8 +1,14 @@
+<!--
+  工具：书签管理（菜单：其他工具）
+  路由：/management/bookmark
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge、@/api/web、@/api/appData
+-->
+
 <script setup lang="ts">
 
 /**
  * 书签管理 —— Tab 1「我的书签」+ Tab 2「浏览器书签」
- * ----------------------------------------------------------------------------
  * Tab 1（我的书签）：落**远程库** —— `Bookmark_Info` 与 `BookmarkCategory_Info`
  *   里是用户的真实历史数据，经宿主通用表桥接读写；分类树 + 书签 CRUD + 搜索。
  *
@@ -45,15 +51,11 @@ defineOptions({ name: "management-bookmark" });
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 
-/* -------------------------------------------------------------------------- */
 /* Tab 切换                                                                    */
-/* -------------------------------------------------------------------------- */
 
 const activeTab = ref<'mine' | 'browser'>('mine')
 
-/* -------------------------------------------------------------------------- */
 /* Tab 1：我的书签                                                             */
-/* -------------------------------------------------------------------------- */
 
 const categories = ref<BookmarkCategory[]>([])
 const bookmarks = ref<BookmarkItem[]>([])
@@ -133,7 +135,7 @@ function categoryName(id: number): string {
   return categories.value.find((c) => c.id === id)?.name ?? ''
 }
 
-/* -------------------- 书签 CRUD -------------------- */
+/* 书签 CRUD */
 
 function openAddBookmark(): void {
   bookmarkDialogTitle.value = t('pages.bookmark.addBookmark')
@@ -225,7 +227,7 @@ function openBookmark(b: BookmarkItem): void {
     .catch((cause: unknown) => ElMessage.error(t('pages.bookmark.openFailed', { p0: formatHostError(cause) })))
 }
 
-/* -------------------- 分类管理 -------------------- */
+/* 分类管理 */
 
 function openCategoryDialog(): void {
   editingCategories.value = categories.value.map((c) => ({ ...c }))
@@ -340,9 +342,7 @@ function nativeBridgeReady(): boolean {
   return true
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 2：浏览器书签                                                           */
-/* -------------------------------------------------------------------------- */
 
 const browserId = ref<string>(BROWSER_PROFILES[0]!.id)
 const browserProfiles = ref<string[]>([])
@@ -571,9 +571,7 @@ async function importToLibrary(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 初始化                                                                      */
-/* -------------------------------------------------------------------------- */
 
 // 首次切到「浏览器书签」Tab 时按需读取（避免进页面就去扫磁盘）
 let browserTabTouched = false
@@ -860,7 +858,7 @@ onMounted(loadData)
   }
 }
 
-/* -------------------- Tab 1 -------------------- */
+/* Tab 1 */
 
 .layout {
   display: flex;
@@ -915,7 +913,7 @@ onMounted(loadData)
   min-height: 0;
 }
 
-/* -------------------- Tab 2 -------------------- */
+/* Tab 2 */
 
 .bb {
   display: flex;

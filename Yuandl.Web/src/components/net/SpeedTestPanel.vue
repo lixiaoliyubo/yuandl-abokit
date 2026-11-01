@@ -6,7 +6,6 @@ import { Delete } from '@element-plus/icons-vue'
 
 /**
  * 网速测试面板（Ping 页 Tab 3）
- * ----------------------------------------------------------------------------
  * SVG 三层圆环仪表盘：外层缓慢旋转虚线环（idle 常转）、中层渐变粗进度弧
  * （延迟 0–15% → 下载 15–70% → 上传 70–100%）、内层刻度点环。
  * 点击圆盘开始/停止。历史记录 localStorage 持久化（最多 20 条）。
@@ -29,9 +28,13 @@ const metrics = reactive({ latencyMs: 0, jitterMs: 0, downloadMbps: 0, uploadMbp
 const tester = new SpeedTester()
 
 interface HistoryRow {
+  /** 测试时刻的展示文本（本地时间字符串，直接进表格） */
   time: string
+  /** 当次延迟中位数（毫秒） */
   latency: number
+  /** 当次下载速率（Mbps） */
   download: number
+  /** 当次上传速率（Mbps） */
   upload: number
 }
 const history = ref<HistoryRow[]>(loadHistory())
@@ -97,7 +100,7 @@ const centerSpeed = computed(() => {
   return formatMbps(mbps)
 })
 
-/* ------------------------- SVG 几何 ------------------------- */
+/* SVG 几何 */
 
 /**
  * 圆盘几何。
@@ -143,7 +146,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => {
 })
 const litTickIndex = computed(() => Math.floor(totalProgress.value * 10))
 
-/* ------------------------- 海浪背景 ------------------------- */
+/* 海浪背景 */
 
 /**
  * 海浪翻涌背景：三层错速平移的正弦波，圆形裁切在底盘内，
@@ -171,7 +174,7 @@ const WAVES = [
 /** 水位：待机时波面偏下（避开文字），随测速进度涨到最高。 */
 const waveRise = computed(() => (1 - totalProgress.value) * 14)
 
-/* ------------------------- 控制 ------------------------- */
+/* 控制 */
 
 async function onToggle(): Promise<void> {
   if (isRunning.value) {

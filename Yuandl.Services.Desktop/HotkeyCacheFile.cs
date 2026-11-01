@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/HotkeyCacheFile.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.IO;
 using System.Text.Json;
 
@@ -6,24 +8,12 @@ namespace Yuandl.Services.Desktop;
 /// <summary>
 /// 一条缓存下来的导航卡片热键。
 /// </summary>
-/// <param name="Id">
-/// 卡片主键（<c>NavigationCard.Id</c>），用于还原注册名 <c>navcard:N</c>。
-/// </param>
-/// <param name="Name">
-/// 页面类名（<c>NavigationCard.Name</c>），热键命中时回推前端用。
-/// </param>
-/// <param name="TitleKey">
-/// 卡片标题词条 key。
-/// </param>
-/// <param name="Route">
-/// 已解析的前端路由；无落点为 <see langword="null"/>（该条不注册，仅保留快照）。
-/// </param>
-/// <param name="KeyboardValue">
-/// 组合键展示文本，如 <c>Ctrl + D</c>。
-/// </param>
-/// <param name="Shortcut">
-/// 组合键原始 JSON（<c>NavigationCard.Shortcut</c>），重建注册时重新解析。
-/// </param>
+/// <param name="Id">卡片主键（<c>NavigationCard.Id</c>），用于还原注册名 <c>navcard:N</c>。</param>
+/// <param name="Name">页面类名（<c>NavigationCard.Name</c>），热键命中时回推前端用。</param>
+/// <param name="TitleKey">卡片标题词条 key。</param>
+/// <param name="Route">已解析的前端路由；无落点为 <see langword="null"/>（该条不注册，仅保留快照）。</param>
+/// <param name="KeyboardValue">组合键展示文本，如 <c>Ctrl + D</c>。</param>
+/// <param name="Shortcut">组合键原始 JSON（<c>NavigationCard.Shortcut</c>），重建注册时重新解析。</param>
 internal sealed record NavCardCacheEntry(
     int Id,
     string Name,
@@ -35,26 +25,16 @@ internal sealed record NavCardCacheEntry(
 /// <summary>
 /// 一条缓存下来的键鼠录制快捷键。
 /// </summary>
-/// <param name="Action">
-/// 动作标识（<c>start</c> / <c>stop</c>）。
-/// </param>
-/// <param name="Value">
-/// 组合键原始 JSON（<c>Keyboard_Info.Value</c>），重建注册时重新解析。
-/// </param>
+/// <param name="Action">动作标识（<c>start</c> / <c>stop</c>）。</param>
+/// <param name="Value">组合键原始 JSON（<c>Keyboard_Info.Value</c>），重建注册时重新解析。</param>
 internal sealed record MouseKeyCacheEntry(string Action, string Value);
 
 /// <summary>
 /// 热键缓存文件的反序列化根（<c>hotkeys-cache.json</c>）。
 /// </summary>
-/// <param name="Version">
-/// 结构版本，当前固定 <c>1</c>；未来字段不兼容时递增。
-/// </param>
-/// <param name="NavCards">
-/// 导航卡片热键缓存。
-/// </param>
-/// <param name="MouseKeys">
-/// 键鼠录制快捷键缓存。
-/// </param>
+/// <param name="Version">结构版本，当前固定 <c>1</c>；未来字段不兼容时递增。</param>
+/// <param name="NavCards">导航卡片热键缓存。</param>
+/// <param name="MouseKeys">键鼠录制快捷键缓存。</param>
 internal sealed record HotkeyCacheRoot(
     int Version,
     List<NavCardCacheEntry> NavCards,
@@ -104,6 +84,7 @@ internal static class HotkeyCacheFile
     /// <summary>
     /// 读取整个缓存根；文件不存在 / 损坏 / 版本不识别时返回空根。
     /// </summary>
+    /// <returns>缓存根；任何读写或反序列化异常都被吞掉并返回 <see cref="HotkeyCacheRoot.Empty"/>，绝不抛异常。</returns>
     public static HotkeyCacheRoot Load()
     {
         try
@@ -132,9 +113,7 @@ internal static class HotkeyCacheFile
     /// <summary>
     /// 读改写更新缓存（两组热键共用一个文件，必须经由本方法避免互相覆盖）。
     /// </summary>
-    /// <param name="mutate">
-    /// 对加载出的根做就地修改（替换自己的分组即可）。
-    /// </param>
+    /// <param name="mutate">对加载出的根做就地修改（替换自己的分组即可）。</param>
     public static void Update(Action<HotkeyCacheRoot> mutate)
     {
         lock (Gate)

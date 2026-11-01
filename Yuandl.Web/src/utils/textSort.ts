@@ -1,6 +1,5 @@
 /**
  * 文本行处理：排序 / 去重 / 统计 / 前后缀 / 正则分组
- * ----------------------------------------------------------------------------
  * 为什么单开一层纯函数，而不是全写在 SFC 里：
  *   · 每个能力都可以单独组合（先排序 → 再去重 → 再计数），串成管线比在模板里堆 v-if 清楚；
  *   · 纯函数好测、好读，页面只负责「收集选项 + 展示结果」；
@@ -17,19 +16,25 @@
  */
 import type { ByteHashResult } from './hash'
 
-/* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 排序方式 */
 export type SortMode =
+  /** 保持原始顺序（仅做后续处理） */
   | 'none'
+  /** 按码点升序（配合 `sortIgnoreCase` 可忽略大小写） */
   | 'asc'
+  /** 按码点降序 */
   | 'desc'
+  /** 自然序：数字段按数值比，`item2` 排在 `item10` 之前 */
   | 'natural'
+  /** 按行长度升序，等长行保持原始相对顺序 */
   | 'length-asc'
+  /** 按行长度降序 */
   | 'length-desc'
+  /** 随机洗牌（Fisher–Yates，分布均匀） */
   | 'random'
+  /** 整体反转原顺序 */
   | 'reverse'
 
 /** 去重方式 */
@@ -46,11 +51,15 @@ export type AffixMode = 'prefix-add' | 'suffix-add' | 'prefix-remove' | 'suffix-
 
 /** 行处理选项 */
 export interface LineProcessOptions {
+  /** 排序方式，见 {@link SortMode} */
   sort: SortMode
+  /** 去重方式，见 {@link DedupMode} */
   dedup: DedupMode
+  /** 去重比较口径，见 {@link DedupCase} */
   dedupCase: DedupCase
   /** 排序是否也按 dedupCase 的口径比较，默认与去重一致 */
   sortIgnoreCase: boolean
+  /** 空行处理策略，见 {@link BlankMode} */
   blank: BlankMode
   /** 是否去掉每行首尾空格 */
   trim: boolean
@@ -64,6 +73,7 @@ export interface LineProcessOptions {
   affixText: string
   /** wrap 模式下的左、右包裹文本 */
   wrapLeft: string
+  /** 每行结尾追加的包裹文本（wrap 模式） */
   wrapRight: string
 }
 
@@ -93,7 +103,9 @@ export interface TextStats {
 
 /** 词频 / 行频统计的一行 */
 export interface FrequencyRow {
+  /** 统计项原文（整行 / 词 / 单个字符；忽略大小写模式下为小写化后的形式） */
   value: string
+  /** 出现次数 */
   count: number
   /** 占总数的百分比（0–100，保留两位） */
   ratio: number
@@ -101,7 +113,9 @@ export interface FrequencyRow {
 
 /** 正则分组统计结果 */
 export interface GroupStat {
+  /** 分组键：有捕获组时取第 1 组内容，无捕获组时取整个匹配 */
   key: string
+  /** 该组命中次数 */
   count: number
   /** 该组第一条命中的整段文本（截断） */
   sample: string
@@ -109,26 +123,29 @@ export interface GroupStat {
 
 /** 正则分组统计结果集 */
 export interface RegexGroupResult {
+  /** 正则是否可用（非法语法时为 `false`，不抛异常） */
   ok: boolean
+  /** 编译失败时的报错原文；成功时为空串 */
   error: string
   /** 命中总次数 */
   matches: number
   /** 有多少行至少命中一次 */
   hitLines: number
+  /** 各正则分组的命中明细（按分组顺序） */
   groups: GroupStat[]
 }
 
 /** 管线执行结果 */
 export interface LineProcessResult {
+  /** 处理后按配置换行符合并好的文本 */
   text: string
   /** 处理前后的行数对比，用于展示「去掉了多少行」 */
   before: number
+  /** 处理后的行数（拆分后、合并前的行数组长度） */
   after: number
 }
 
-/* -------------------------------------------------------------------------- */
 /* 拆分 / 合并                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 拆成行。**统一处理 CRLF**：Windows 上复制来的文本混着 `\r\n` 和 `\n`，
@@ -152,9 +169,7 @@ export function joinLines(lines: string[], newline: '\n' | '\r\n' = '\n'): strin
   return lines.join(newline)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 自然排序比较器                                                              */
-/* -------------------------------------------------------------------------- */
 
 /** 把字符串切成「文本 / 数字」交替的 token 序列，缓存避免重复分词 */
 const naturalTokenCache = new Map<string, Array<string | number>>()
@@ -207,9 +222,7 @@ export function compareNatural(a: string, b: string): number {
   return ta.length - tb.length
 }
 
-/* -------------------------------------------------------------------------- */
 /* 排序                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** Fisher–Yates 洗牌（原地）。不用 `sort(() => Math.random() - 0.5)`：那个分布不均 */
 function shuffle<T>(items: T[]): T[] {
@@ -268,9 +281,7 @@ export function sortLines(lines: string[], mode: SortMode, ignoreCase = false): 
   return indexed.map((item) => item.value)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 去重 / 空行 / 修剪                                                          */
-/* -------------------------------------------------------------------------- */
 
 /** 去重比较键 */
 export function dedupKey(value: string, mode: DedupCase): string {
@@ -326,9 +337,7 @@ export function filterBlanks(lines: string[], mode: BlankMode): string[] {
   return lines.filter((line) => line.trim().length > 0)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 前后缀                                                                      */
-/* -------------------------------------------------------------------------- */
 
 /** 加前缀 / 加后缀 / 去前缀 / 去后缀 / 左右包裹 */
 export function applyAffix(lines: string[], options: LineProcessOptions): string[] {
@@ -373,9 +382,7 @@ export function addLineNumbers(lines: string[], style: LineProcessOptions['lineN
   })
 }
 
-/* -------------------------------------------------------------------------- */
 /* 管线                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 按固定顺序执行：
@@ -404,9 +411,7 @@ export function processLines(
   return { text: joinLines(lines, newline), before: before.length, after: lines.length }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 统计                                                                        */
-/* -------------------------------------------------------------------------- */
 
 const utf8Encoder = new TextEncoder()
 
@@ -449,9 +454,7 @@ export function utf8ByteLength(text: string): number {
   return utf8Encoder.encode(text).length
 }
 
-/* -------------------------------------------------------------------------- */
 /* 词频 / 行频                                                                 */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 统计出现频次并降序排列。
@@ -506,9 +509,7 @@ export function frequency(
     .sort((a, b) => b.count - a.count || compareNatural(a.value, b.value))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 正则分组统计                                                                */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 用正则抓取并分组统计。
@@ -582,9 +583,7 @@ export const REGEX_PRESETS = [
   { labelKey: 'pages.textSort.regexPresets.quoted', pattern: '"([^"]*)"' },
 ] as const
 
-/* -------------------------------------------------------------------------- */
 /* 字节 / 哈希统计联动                                                          */
-/* -------------------------------------------------------------------------- */
 
 /** 统计条要展示的「体积 + 指纹」摘要（指纹交给调用方按需计算，避免每次都跑 SHA） */
 export function describeVolume(bytes: number): string {
@@ -602,9 +601,7 @@ export function hashSummary(result: ByteHashResult): string {
   return `MD5 ${result.md5}\nSHA-1 ${result.sha1}\nSHA-256 ${result.sha256}\nCRC32 ${result.crc32}`
 }
 
-/* -------------------------------------------------------------------------- */
 /* 默认值                                                                      */
-/* -------------------------------------------------------------------------- */
 
 export const DEFAULT_OPTIONS: LineProcessOptions = {
   sort: 'none',

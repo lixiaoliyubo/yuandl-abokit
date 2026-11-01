@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/PickerPerf.cs
+// 【前端入口】经宿主桥接 NativeBridge.Ai、FileBridge、NativeBridge、NativeBridge.Data 暴露 —— 前端 hostApi.native.*、hostApi.file.*（Yuandl.Web/src/api/host.ts）
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -49,6 +51,9 @@ internal static class PickerPerf
     /// </remarks>
     private static readonly List<string> Records = [];
 
+    /// <summary>
+    /// 保护 <see cref="Records"/> 的锁。
+    /// </summary>
     private static readonly object Gate = new();
 
     private static int _hookCount;
@@ -73,8 +78,15 @@ internal static class PickerPerf
     private static long _lastPublishTick;
     private static int _lastPublishId;
 
+    /// <summary>
+    /// 采样是否启用（对应环境变量 <c>YUANDL_PICKER_PERF=1</c>）。
+    /// </summary>
+    /// <value>启用返回 <c>true</c>；未设置该环境变量时为 <c>false</c>，此时所有采样方法都是空操作。</value>
     internal static bool IsActive => Active;
 
+    /// <summary>
+    /// 清空上一轮会话的采样与累计计数（新一轮取色开始时调用）。
+    /// </summary>
     internal static void Reset()
     {
         if (!Active)
@@ -109,6 +121,7 @@ internal static class PickerPerf
     /// <summary>
     /// 一次全局钩子回调的总耗时（微秒）。🔴 这段时间整个系统的鼠标输入被挂起。
     /// </summary>
+    /// <param name="elapsedUs">本次回调耗时（微秒）。</param>
     internal static void Hook(long elapsedUs)
     {
         if (!Active)
@@ -124,9 +137,8 @@ internal static class PickerPerf
     /// <summary>
     /// 采样线程一次"读屏 + 出帧"的耗时（微秒）。
     /// </summary>
-    /// <param name="forced">
-    /// 是否由滚轮/进入放大镜触发的补采（位置没变也采）。
-    /// </param>
+    /// <param name="elapsedUs">本帧读屏 + 出帧耗时（微秒）。</param>
+    /// <param name="forced">是否由滚轮/进入放大镜触发的补采（位置没变也采）。</param>
     internal static void Sample(long elapsedUs, bool forced)
     {
         if (!Active)
@@ -147,6 +159,12 @@ internal static class PickerPerf
     /// <summary>
     /// UI 线程应用一帧的分段耗时（微秒）。
     /// </summary>
+    /// <param name="totalUs">整帧应用耗时（微秒）。</param>
+    /// <param name="hudUs">浮窗定位耗时（微秒）。</param>
+    /// <param name="magnifierUs">放大镜绘制耗时（微秒）。</param>
+    /// <param name="publishUs">向前端回推的耗时（微秒）。</param>
+    /// <param name="positionChanged">本帧位置是否变化。</param>
+    /// <param name="colorChanged">本帧取到的颜色是否变化。</param>
     internal static void Apply(long totalUs, long hudUs, long magnifierUs, long publishUs, bool positionChanged, bool colorChanged)
     {
         if (!Active)
@@ -166,6 +184,7 @@ internal static class PickerPerf
     /// <summary>
     /// 一次「点在哪个显示器上」的查询耗时（微秒）。
     /// </summary>
+    /// <param name="elapsedUs">本次查询耗时（微秒）。</param>
     internal static void MonitorLookup(long elapsedUs)
     {
         if (!Active)
@@ -181,6 +200,7 @@ internal static class PickerPerf
     /// <summary>
     /// 一次颜色发布（宿主 → 前端）。
     /// </summary>
+    /// <param name="elapsedUs">本次发布耗时（微秒）。</param>
     internal static void Publish(long elapsedUs)
     {
         if (!Active)
@@ -197,6 +217,7 @@ internal static class PickerPerf
     /// <summary>
     /// 前端回填浮窗文案（前端 → 宿主）；记录它与最近一次发布的时延。
     /// </summary>
+    /// <param name="elapsedUs">前端回填动作本身的耗时（微秒）。</param>
     internal static void OverlayBack(long elapsedUs)
     {
         if (!Active)
@@ -253,6 +274,10 @@ internal static class PickerPerf
         }
     }
 
+    /// <summary>
+    /// 追加一条原始采样行（加锁）。
+    /// </summary>
+    /// <param name="record">已格式化好的 CSV 行（首字段为记录类型）。</param>
     private static void Add(string record)
     {
         lock (Gate)

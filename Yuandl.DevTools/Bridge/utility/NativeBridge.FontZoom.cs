@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/utility/NativeBridge.FontZoom.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -30,11 +33,15 @@ public sealed partial class NativeBridge
     /// 放大镜默认取样边长（像素）。前端可要 8–48，这里钳制防止恶意大图刷流量。
     /// </summary>
     private const int ZoomSizeMin = 8;
+    /// <summary>
+    /// 取样边长上限（像素），超出按 48 处理，防止大图刷流量。
+    /// </summary>
     private const int ZoomSizeMax = 48;
 
     /// <summary>
     /// 列出系统已安装字体。
     /// </summary>
+    /// <returns>成功时返回 <c>{ fonts:[{ name }] }</c>，与控制面板「字体」一致。</returns>
     public Task<string> ListInstalledFonts() => Task.Run(() =>
     {
         try
@@ -54,9 +61,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 抓取当前光标附近 <paramref name="size"/>×<paramref name="size"/> 物理像素并返回放大数据。
     /// </summary>
-    /// <param name="size">
-    /// 取样边长（8–48，默认 16）
-    /// </param>
+    /// <param name="size">取样边长（8–48，默认 16）</param>
+    /// <returns>含 <c>imageBase64</c>、光标物理坐标、<c>pixels</c> 与 <c>clamped</c> 的结果 JSON。</returns>
     /// <remarks>
     /// 返回：<c>imageBase64</c>（PNG）、<c>cursorX/cursorY</c>（光标物理坐标）、
     /// <c>pixels</c>（行优先数组，<c>{x, y, hex}</c>）、<c>ok</c>。
@@ -145,14 +151,27 @@ public sealed partial class NativeBridge
     });
 
     // GetSystemMetrics 的 SM_XVIRTUALSCREEN / SM_CXVIRTUALSCREEN / SM_YVIRTUALSCREEN / SM_CYVIRTUALSCREEN
+    /// <summary>
+    /// <c>SM_XVIRTUALSCREEN</c>：虚拟屏幕左边界。
+    /// </summary>
     private const int SmXVirtualScreen = 76;
+    /// <summary>
+    /// <c>SM_YVIRTUALSCREEN</c>：虚拟屏幕上边界。
+    /// </summary>
     private const int SmYVirtualScreen = 77;
+    /// <summary>
+    /// <c>SM_CXVIRTUALSCREEN</c>：虚拟屏幕宽度。
+    /// </summary>
     private const int SmCxVirtualScreen = 78;
+    /// <summary>
+    /// <c>SM_CYVIRTUALSCREEN</c>：虚拟屏幕高度。
+    /// </summary>
     private const int SmCyVirtualScreen = 79;
 
     /// <summary>
     /// 虚拟屏幕边界（多显示器并排时涵盖全部）
     /// </summary>
+    /// <returns>虚拟屏幕的物理像素左、上、右、下边界（右下为开区间）。</returns>
     private static (int Left, int Top, int Right, int Bottom) GetVirtualScreenBounds()
     {
         int x = NativeMethods.GetSystemMetrics(SmXVirtualScreen);
@@ -163,8 +182,11 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 把 <see cref="BitmapSource"/>（Bgr32）编码为 PNG Base64
+    /// 把 <c>BitmapSource</c>（Bgr32）编码为 PNG Base64
     /// </summary>
+    /// <param name="frame">已抓取的位图帧（Bgr32）。</param>
+    /// <param name="edge">边长像素数，用于计算 stride。</param>
+    /// <returns>PNG 数据的 Base64 文本（不含 data URI 前缀）。</returns>
     private static string ToPngBase64(System.Windows.Media.Imaging.BitmapSource frame, int edge)
     {
         // BitmapSource 是 WPF 类型，转 System.Drawing.Bitmap 再编码最省事：

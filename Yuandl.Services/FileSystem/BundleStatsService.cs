@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/BundleStatsService.cs
+// 【前端入口】经宿主桥接 NativeBridge.BundleStats 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 
 namespace Yuandl.Services.FileSystem;
@@ -16,10 +18,14 @@ namespace Yuandl.Services.FileSystem;
 /// </remarks>
 public static class BundleStatsService
 {
-    /// <summary>返回文件数上限（超过即截断，防止单次桥调用序列化几十 MB）。</summary>
+    /// <summary>
+    /// 返回文件数上限（超过即截断，防止单次桥调用序列化几十 MB）。
+    /// </summary>
     private const int MaxFiles = 50_000;
 
-    /// <summary>跳过的目录名（与位置无关地匹配，任何层级命中都整棵剪枝）。</summary>
+    /// <summary>
+    /// 跳过的目录名（与位置无关地匹配，任何层级命中都整棵剪枝）。
+    /// </summary>
     private static readonly HashSet<string> SkipDirs = new(StringComparer.OrdinalIgnoreCase)
     {
         ".git",
@@ -32,9 +38,7 @@ public static class BundleStatsService
     /// 扫描目录，返回全部文件的相对路径与字节数。
     /// </summary>
     /// <param name="folder">待扫描目录（须存在）。</param>
-    /// <param name="cancellationToken">
-    /// 取消令牌（页面「停止」按钮）。取消时返回已收集的部分结果（<see cref="BundleScanResult.Canceled"/>）。
-    /// </param>
+    /// <param name="cancellationToken">取消令牌（页面「停止」按钮）。取消时返回已收集的部分结果（<see cref="BundleScanResult.Canceled"/>）。</param>
     /// <returns>统计结果（含截断标记）。</returns>
     /// <exception cref="DirectoryNotFoundException">目录不存在。</exception>
     public static BundleScanResult Scan(string folder, CancellationToken cancellationToken = default)
@@ -116,16 +120,22 @@ public static class BundleStatsService
     }
 }
 
-/// <summary>扫描输入参数。</summary>
+/// <summary>
+/// 扫描输入参数。
+/// </summary>
 /// <param name="Folder">目录绝对路径。</param>
 public sealed record BundleScanOptions(string Folder);
 
-/// <summary>单个文件的统计条目。</summary>
+/// <summary>
+/// 单个文件的统计条目。
+/// </summary>
 /// <param name="Path">相对目录根的路径（正斜杠分隔）。</param>
 /// <param name="Size">字节数。</param>
 public sealed record BundleFileDto(string Path, long Size);
 
-/// <summary>扫描结果。</summary>
+/// <summary>
+/// 扫描结果。
+/// </summary>
 /// <param name="Folder">实际扫描的目录（归一化后）。</param>
 /// <param name="TotalBytes">文件总字节数。</param>
 /// <param name="FileCount">文件数。</param>

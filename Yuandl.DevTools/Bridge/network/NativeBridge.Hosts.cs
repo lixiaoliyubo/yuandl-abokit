@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/network/NativeBridge.Hosts.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -26,12 +29,16 @@ namespace Yuandl.DevTools.Bridge;
 /// </remarks>
 public sealed partial class NativeBridge
 {
+    /// <summary>
+    /// hosts 文件完整路径（<c>%SystemRoot%\System32\drivers\etc\hosts</c>）。
+    /// </summary>
     private static string HostsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
 
     /// <summary>
     /// 读取 hosts 原文 + 当前进程是否管理员（决定前端按钮文案）。
     /// </summary>
+    /// <returns>JSON 文本：<c>{ content, path, isElevated, writable }</c>；读取异常时为失败回复。</returns>
     public Task<string> HostsRead()
     {
         try
@@ -51,6 +58,10 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 探测 hosts 当前是否可读写（以读写方式打开一次即关闭）。
+    /// </summary>
+    /// <returns>能打开为 <c>true</c>；无权限或被占用时为 <c>false</c>。</returns>
     private static bool IsHostsWritable()
     {
         try
@@ -67,12 +78,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 保存 hosts 内容；无管理员权限时自动走「临时文件 + UAC copy」路径。
     /// </summary>
-    /// <param name="content">
-    /// 完整 hosts 文本（前端负责序列化条目）
-    /// </param>
-    /// <param name="flushDns">
-    /// 保存后是否自动执行 ipconfig /flushdns
-    /// </param>
+    /// <param name="content">完整 hosts 文本（前端负责序列化条目）</param>
+    /// <param name="flushDns">保存后是否自动执行 ipconfig /flushdns</param>
+    /// <returns>JSON 文本：成功为 <c>{ saved, flushed, flushError }</c>；内容为空或写入失败时为失败回复。</returns>
     public async Task<string> HostsWrite(string content, string flushDns = "true")
     {
         bool flush = ParseBool(flushDns, true);
@@ -145,6 +153,10 @@ public sealed partial class NativeBridge
         }
     }
 
+    /// <summary>
+    /// 执行 <c>ipconfig /flushdns</c>（最多等待 5 秒）。
+    /// </summary>
+    /// <returns>成功返回 <c>null</c>；失败返回工具输出或异常消息。</returns>
     private static string? RunFlushDns()
     {
         try

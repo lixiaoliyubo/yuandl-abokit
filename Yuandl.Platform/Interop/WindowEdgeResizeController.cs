@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/WindowEdgeResizeController.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -68,10 +70,19 @@ internal sealed class WindowEdgeResizeController : IDisposable
     /// </summary>
     private const int PollIntervalMs = 16;
 
+    /// <summary>
+    /// 受控的无边框窗口。
+    /// </summary>
     private readonly Window _window;
 
+    /// <summary>
+    /// 边缘判定宽度（DIP），与 <c>WindowChrome.ResizeBorderThickness</c> 同值。
+    /// </summary>
     private readonly int _borderDip;
 
+    /// <summary>
+    /// 轮询定时器（<see cref="PollIntervalMs"/> 毫秒一跳）。
+    /// </summary>
     private readonly DispatcherTimer _timer;
 
     /// <summary>
@@ -90,6 +101,9 @@ internal sealed class WindowEdgeResizeController : IDisposable
     /// </summary>
     private bool _inModalResize;
 
+    /// <summary>
+    /// 窗口句柄（首次 <see cref="Start"/> 时缓存，为 0 表示句柄尚未就绪）。
+    /// </summary>
     private IntPtr _windowHandle;
 
     /// <summary>
@@ -273,6 +287,7 @@ internal sealed class WindowEdgeResizeController : IDisposable
     /// <summary>
     /// 按缩放方向摆出对应的系统光标。
     /// </summary>
+    /// <param name="hit"><c>HT*</c> 缩放码（由 <see cref="HitTestEdge"/> 给出）。</param>
     private void SetResizeCursor(int hit)
     {
         int idcCursor = hit switch

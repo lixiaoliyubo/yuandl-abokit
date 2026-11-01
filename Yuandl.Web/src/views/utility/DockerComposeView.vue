@@ -1,3 +1,9 @@
+<!--
+  工具：Docker Compose 片段生成（菜单：其他工具）
+  路由：/utility/docker-compose
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 /**
  * Docker Compose 片段生成 —— 纯前端，生成与校验都在 `utils/composeTemplates.ts`。

@@ -1,3 +1,9 @@
+<!--
+  工具：字符编码对照（菜单：编码与加密）
+  路由：/encoding/char-code
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -22,7 +28,6 @@ defineOptions({ name: "encoding-char-code" });
 
 /**
  * 字符编码对照（ASCII / Unicode / URL / HTML 实体）
- * ----------------------------------------------------------------------------
  * 三个 Tab：
  *   1. **逐字符对照** —— 输入任意文本，一行一个字符，列出码点 / 转义 / HTML 实体 /
  *      URL 编码 / UTF-8 字节 / GBK 字节长度。排查「这个字到底是什么」用它。
@@ -56,9 +61,7 @@ async function copyText(text: string, label: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 1：逐字符对照                                                            */
-/* -------------------------------------------------------------------------- */
 
 const rawText = ref(DEMO_TEXT)
 const urlStyle = ref<UrlEncodeStyle>('component')
@@ -100,9 +103,7 @@ function loadDemo(): void {
   rawText.value = DEMO_TEXT
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 2：整串转换                                                              */
-/* -------------------------------------------------------------------------- */
 
 const escapeInput = ref('')
 const escapeStyle = ref<EscapeStyle>('unicode')
@@ -193,9 +194,7 @@ function useResultAsInput(): void {
   escapeInput.value = escapeOutput.value
 }
 
-/* -------------------------------------------------------------------------- */
 /* Tab 3：ASCII 表                                                              */
-/* -------------------------------------------------------------------------- */
 
 const asciiKeyword = ref('')
 
@@ -212,9 +211,7 @@ const filteredAscii = computed(() => {
   )
 })
 
-/* -------------------------------------------------------------------------- */
 /* 拖入                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function onDropLoad(content: string): void {
   rawText.value = content

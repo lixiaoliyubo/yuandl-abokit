@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/FileSystem/GitReview/GitReviewException.cs
+// 【前端入口】经宿主桥接 NativeBridge.GitReview 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Services.FileSystem.GitReview;
 
 /// <summary>
@@ -9,10 +11,14 @@ namespace Yuandl.Services.FileSystem.GitReview;
 /// </remarks>
 public sealed class GitReviewException : Exception
 {
-    /// <summary>机器可读错误码（NotARepo / GitNotFound / PathEscape …）。</summary>
+    /// <summary>
+    /// 机器可读错误码（NotARepo / GitNotFound / PathEscape …）。
+    /// </summary>
     public string Code { get; }
 
-    /// <summary>用错误码与说明构造异常。</summary>
+    /// <summary>
+    /// 用错误码与说明构造异常。
+    /// </summary>
     public GitReviewException(string code, string message) : base(message)
     {
         Code = code;

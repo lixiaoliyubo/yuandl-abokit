@@ -1,3 +1,10 @@
+<!--
+  工具：系统优化（菜单：系统管理）
+  路由：/management/wins-optimizer
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.optimize、hostApi.file、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -14,7 +21,6 @@ defineOptions({ name: "management-wins-optimizer" });
 
 /**
  * 系统优化（WinsOptimizer）
- * ----------------------------------------------------------------------------
  * 设置项读写、系统动作、系统信息、网卡配置全部由宿主侧执行（注册表 / 进程 /
  * netsh / Win32 API 都是系统边界），前端负责排版、交互与提示。
  *
@@ -108,9 +114,7 @@ function errorText(cause: unknown): string {
   return formatHostError(cause);
 }
 
-// ---------------------------------------------------------------------------
 // 设置项
-// ---------------------------------------------------------------------------
 
 /**
  * 设置项名称：宿主只回 `tag`，文案取前端词条。
@@ -278,9 +282,7 @@ function onSelect(setting: OptimizeSetting, value: number): void {
   void writeSetting(setting, false, value);
 }
 
-// ---------------------------------------------------------------------------
 // 计算机名
-// ---------------------------------------------------------------------------
 
 async function saveComputerName(): Promise<void> {
   if (!computerName.value.trim()) {
@@ -297,9 +299,7 @@ async function saveComputerName(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 系统管理
-// ---------------------------------------------------------------------------
 
 async function pickSharingFolder(): Promise<void> {
   try {
@@ -450,9 +450,7 @@ async function cleanSystemJunk(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 系统信息
-// ---------------------------------------------------------------------------
 
 /**
  * 读取系统信息并**内联**展示。
@@ -567,9 +565,7 @@ async function reloadAll(): Promise<void> {
   await Promise.all([reloadSettings(), loadSystemInfo(), loadAdapters()]);
 }
 
-// ---------------------------------------------------------------------------
 // 网络
-// ---------------------------------------------------------------------------
 
 async function loadAdapters(): Promise<void> {
   if (isAdaptersLoading.value) return;
@@ -592,12 +588,19 @@ async function loadAdapters(): Promise<void> {
 
 /** 网卡总览表的一行 —— 把"多值字段"拍平成单行文本，便于表格展示 */
 interface AdapterRow {
+  /** 网卡唯一 Id（与宿主 `AdapterInfo.id` 一致，切网卡时回传） */
   id: string;
+  /** 网卡显示名（如「以太网」「WLAN」） */
   name: string;
+  /** MAC 地址；无值显示 `—` */
   macAddress: string;
+  /** 全部 IPv4 地址，多个用「, 」连接；无值显示 `—` */
   ipAddress: string;
+  /** 与 `ipAddress` 一一对应的子网掩码，多个用「, 」连接 */
   subnetMask: string;
+  /** 全部默认网关，多个用「, 」连接 */
   gateway: string;
+  /** 全部 DNS 服务器，多个用「, 」连接 */
   dns: string;
 }
 
@@ -1286,7 +1289,7 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
-/* ---------- 弹层（节省空间：标题/操作合并一行 + 收紧内边距） ---------- */
+/* 弹层（节省空间：标题/操作合并一行 + 收紧内边距） */
 
 .dialog-head {
   display: flex;

@@ -1,4 +1,6 @@
-﻿using System.ComponentModel;
+﻿// 【模块】Yuandl.DevTools/MainWindow.xaml.cs
+// 【前端入口】经宿主桥接 FileBridge、NativeBridge.MouseKey、NativeBridge.Services 暴露 —— 前端 hostApi.file.*、hostApi.native.*（Yuandl.Web/src/api/host.ts）
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -47,7 +49,15 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 宿主对象名与对应实现。JS 侧访问路径：<c>chrome.webview.hostObjects.&lt;name&gt;</c>
     /// </summary>
     private const string ShellHostObjectName = "shell";
+
+    /// <summary>
+    /// 文件域宿主对象名（<c>hostApi.file.*</c> 的承载者）。
+    /// </summary>
     private const string FileHostObjectName = "file";
+
+    /// <summary>
+    /// 原生能力域宿主对象名（<c>hostApi.native.*</c> 的承载者）。
+    /// </summary>
     private const string NativeHostObjectName = "native";
 
     /// <summary>
@@ -93,10 +103,24 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     private const int CoreWebView2InitTimeoutSeconds = 20;
 
+    /// <summary>
+    /// 壳域桥接对象（ping、窗口动作、WebView2 版本）。
+    /// </summary>
     private readonly ShellBridge _shellBridge = new();
+
+    /// <summary>
+    /// 本窗口的事件出口（把宿主事件推给前端，并接收前端消息）。
+    /// </summary>
     private readonly HostEventHub _eventHub;
 
+    /// <summary>
+    /// 文件域桥接对象（首次注册宿主对象时创建）。
+    /// </summary>
     private FileBridge? _fileBridge;
+
+    /// <summary>
+    /// 原生能力域桥接对象（首次注册宿主对象时创建）。
+    /// </summary>
     private NativeBridge? _nativeBridge;
 
     /// <summary>
@@ -120,6 +144,9 @@ public partial class MainWindow : Window, IShellWindowActions
     private static readonly System.Drawing.Color ThemeBackgroundColor =
         ResolveWebViewBackground(Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme);
 
+    /// <summary>
+    /// 本窗口最终导航到的入口地址（刷新与兜底重导航时复用）。
+    /// </summary>
     private string? _entryUri;
 
     /// <summary>
@@ -130,9 +157,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 构造函数。
     /// </summary>
-    /// <param name="route">
-    /// 初始路由（如 <c>/bridge</c>）；<see langword="null"/> 表示默认。
-    /// </param>
+    /// <param name="route">初始路由（如 <c>/bridge</c>）；<see langword="null"/> 表示默认。</param>
     public MainWindow(string? route = null)
     {
         _initialRoute = route;
@@ -158,6 +183,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 前端推送了新的原生壳文案：切回 UI 线程后应用。
     /// </summary>
+    /// <param name="text">前端推送的文案快照。</param>
     private void OnNativeShellTextChanged(NativeShellText text)
     {
         if (!Dispatcher.CheckAccess())
@@ -172,6 +198,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 把文案应用到标题栏按钮、状态栏、骨架屏与兜底错误面板。
     /// </summary>
+    /// <param name="text">要应用的文案快照。</param>
     private void ApplyNativeShellText(NativeShellText text)
     {
         bool maximized = WindowState == WindowState.Maximized;
@@ -199,27 +226,30 @@ public partial class MainWindow : Window, IShellWindowActions
         }
     }
 
-    // ---------------------------------------------------------------------
     // 自绘标题栏：窗口按钮
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 最小化按钮：直接置窗口为最小化态。
+    /// </summary>
+    /// <param name="sender">事件源（按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnMinimizeClick(object sender, RoutedEventArgs e) =>
         WindowState = WindowState.Minimized;
 
+    /// <summary>
+    /// 最大化 / 还原按钮：按当前状态在两种窗口状态间切换。
+    /// </summary>
+    /// <param name="sender">事件源（按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnMaximizeRestoreClick(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     /// <summary>
-    /// 标题栏关闭按钮：**最小化到托盘**而非退出。
-    /// </summary>
-    /// <remarks>
-    /// 工具集是常驻型应用（全局热键唤出），真正的退出入口放在托盘菜单 ——
-    /// 首次隐藏时弹一次气泡提示，避免用户以为"点了关闭程序却还在跑"而困惑。
-    /// </remarks>
-    /// <summary>
     /// 标题栏关闭按钮：走统一关闭流程（<see cref="OnClosing"/>），由配置决定
     /// 是「最小化到托盘」还是「真正关闭」。
     /// </summary>
+    /// <param name="sender">事件源（关闭按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     /// <remarks>
     /// 🔴 不要在这里直接 <c>HideToTray()</c>：绕开 <see cref="OnClosing"/> 会让
     ///    「关闭即退出」这一开关在标题栏按钮上失效（Alt+F4 生效、点 X 不生效），
@@ -230,6 +260,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 关闭窗口是否转为最小化到托盘（读 <c>appsettings.json</c> 的 <c>App.minimizeToTrayOnClose</c>）。
     /// </summary>
+    /// <returns>配置为「关闭即最小化到托盘」时回 <c>true</c>；显式配置为 <c>false</c> 或读不到时按 <c>true</c> 处理。</returns>
     /// <remarks>
     /// <para>
     /// 🔴 **每次关闭都现读**：设置页改完立刻生效，不必重启应用。关闭是低频动作，
@@ -261,6 +292,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 拦住关闭请求（含 Alt+F4）：按配置决定是最小化到托盘还是真关。
     /// </summary>
+    /// <param name="e">关闭事件参数；选择托盘时置 <c>Cancel=true</c>。</param>
     protected override void OnClosing(CancelEventArgs e)
     {
         if (!_exitRequested && MinimizeToTrayOnClose())
@@ -353,6 +385,9 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </remarks>
     public event EventHandler? ContentReady;
 
+    /// <summary>
+    /// 内容就绪是否已触发过（保证 <see cref="ContentReady"/> 只触发一次）。
+    /// </summary>
     private bool _contentReadyRaised;
 
     /// <summary>
@@ -446,6 +481,8 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 于是原生标题栏与 DWM 边框线走暗色分支，与浅蓝底之间出现一条可见的缝。
     /// 名单与前端 <c>stores/theme.ts</c> 的 <c>DARK_FAMILY</c> 逐字对应（前端是唯一权威）。
     /// </remarks>
+    /// <param name="theme">主题名（前端下发的标识，如 <c>light</c> / <c>dark</c> / <c>jinqiu</c>）。</param>
+    /// <returns>属于暗色系时为 <see langword="true"/>。</returns>
     private static bool IsDarkShellTheme(string theme) =>
         theme.Trim().ToLowerInvariant() is "dark" or "custom";
 
@@ -456,6 +493,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 🔴 必须在 <see cref="Window.SourceInitialized"/> 之后：<c>WindowInteropHelper.Handle</c>
     /// 不会替窗口创建句柄，过早调用只会拿到 <c>IntPtr.Zero</c> 而静默什么都不做。
     /// </remarks>
+    /// <param name="e">事件参数。</param>
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -481,6 +519,12 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 明暗主题、远程桌面接管合成），但一旦发生就是"投影莫名消失且无法自愈"。
     /// 这里在 WPF 处理完之后补一次。
     /// </remarks>
+    /// <param name="hwnd">窗口句柄。</param>
+    /// <param name="msg">窗口消息号。</param>
+    /// <param name="wParam">消息附加参数（本钩子未使用）。</param>
+    /// <param name="lParam">消息附加参数；<c>WM_GETMINMAXINFO</c> 时指向 <see cref="MinMaxInfo"/>。</param>
+    /// <param name="handled">置 <c>true</c> 表示消息已处理。</param>
+    /// <returns>恒返回 <see cref="IntPtr.Zero"/>（不拦截消息）。</returns>
     private IntPtr OnWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         const int WmThemeChanged = 0x031A;
@@ -512,9 +556,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 把 <see cref="FrameworkElement.MinWidth"/> / <see cref="FrameworkElement.MinHeight"/>
     /// 写进 <c>MINMAXINFO.ptMinTrackSize</c>。
     /// </summary>
-    /// <param name="lParam">
-    /// <c>WM_GETMINMAXINFO</c> 的 <c>lParam</c>（指向 <see cref="MinMaxInfo"/>）。
-    /// </param>
+    /// <param name="lParam"><c>WM_GETMINMAXINFO</c> 的 <c>lParam</c>（指向 <see cref="MinMaxInfo"/>）。</param>
     /// <remarks>
     /// 🔴 <c>ptMinTrackSize</c> 用**物理像素**，而 WPF 的 MinWidth/MinHeight 是 DIP ——
     /// 高 DPI 下必须按 DPI 缩放换算，否则 150% 缩放下最小尺寸会小一圈。
@@ -538,9 +580,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 把「最大化矩形」钳制到显示器工作区（排除任务栏）。
     /// </summary>
-    /// <param name="lParam">
-    /// <c>WM_GETMINMAXINFO</c> 的 <c>lParam</c>（指向 <see cref="MinMaxInfo"/>）。
-    /// </param>
+    /// <param name="lParam"><c>WM_GETMINMAXINFO</c> 的 <c>lParam</c>（指向 <see cref="MinMaxInfo"/>）。</param>
     /// <remarks>
     /// <para>
     /// 🔴 本窗是 <c>WindowStyle=None + WindowChrome(GlassFrameThickness=0)</c>：
@@ -638,10 +678,29 @@ public partial class MainWindow : Window, IShellWindowActions
     [StructLayout(LayoutKind.Sequential)]
     private struct MinMaxInfo
     {
+        /// <summary>
+        /// 保留字段（未使用）。
+        /// </summary>
         public NativePoint ptReserved;
+
+        /// <summary>
+        /// 最大化时的窗口尺寸（物理像素）。
+        /// </summary>
         public NativePoint ptMaxSize;
+
+        /// <summary>
+        /// 最大化时的位置，相对显示器左上角（物理像素）。
+        /// </summary>
         public NativePoint ptMaxPosition;
+
+        /// <summary>
+        /// 拖拽缩放允许的最小尺寸（物理像素）。
+        /// </summary>
         public NativePoint ptMinTrackSize;
+
+        /// <summary>
+        /// 拖拽缩放允许的最大尺寸（物理像素）。
+        /// </summary>
         public NativePoint ptMaxTrackSize;
     }
 
@@ -651,7 +710,14 @@ public partial class MainWindow : Window, IShellWindowActions
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint
     {
+        /// <summary>
+        /// 横坐标（物理像素）。
+        /// </summary>
         public int x;
+
+        /// <summary>
+        /// 纵坐标（物理像素）。
+        /// </summary>
         public int y;
     }
 
@@ -707,11 +773,15 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 向本窗口的前端推送事件。
     /// </summary>
+    /// <param name="name">事件名（见 <see cref="HostMessageNames"/>）。</param>
+    /// <param name="payload">要序列化的载荷。</param>
     internal void PublishEvent(string name, object? payload) => _eventHub.Publish(name, payload);
 
     /// <summary>
     /// 最大化 / 还原按钮的字形随窗口状态切换（Segoe MDL2：E922 最大化 / E923 还原）。
     /// </summary>
+    /// <param name="sender">事件源。</param>
+    /// <param name="e">事件参数。</param>
     private void OnWindowStateChanged(object sender, EventArgs e)
     {
         bool maximized = WindowState == WindowState.Maximized;
@@ -744,9 +814,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 展开 / 收起**原生兜底标题栏**。
     /// </summary>
-    /// <param name="visible">
-    /// <see langword="true"/> 显示（WebView2 不可用 / 崩溃时），否则隐藏。
-    /// </param>
+    /// <param name="visible"><see langword="true"/> 显示（WebView2 不可用 / 崩溃时），否则隐藏。</param>
     /// <remarks>
     /// 🔴 前端接管标题栏后正常行高为 0；一旦 WebView2 起不来，窗口就没有任何
     ///    可点的关闭按钮与拖拽区，用户只能杀进程 —— 所以错误兜底必须把原生条放回来。
@@ -763,21 +831,37 @@ public partial class MainWindow : Window, IShellWindowActions
         }
     }
 
-    // ---------------------------------------------------------------------
     // 窗口级动作（IShellWindowActions，供 native 域调用）
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 窗口当前是否最大化。
+    /// </summary>
     bool IShellWindowActions.IsMaximized => WindowState == WindowState.Maximized;
 
+    /// <summary>
+    /// 最小化窗口（前端标题栏按钮调用）。
+    /// </summary>
     void IShellWindowActions.Minimize() => WindowState = WindowState.Minimized;
 
+    /// <summary>
+    /// 在最大化与还原之间切换。
+    /// </summary>
     void IShellWindowActions.ToggleMaximize() =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
+    /// <summary>
+    /// 走标准关闭流程（受「关闭到托盘」配置约束）。
+    /// </summary>
     void IShellWindowActions.Close() => this.Close();
 
+    /// <summary>
+    /// 隐藏到托盘（不退出进程）。
+    /// </summary>
     void IShellWindowActions.HideToTray() => HideToTray();
 
+    /// <summary>
+    /// 进入系统拖窗模态循环（按住标题栏拖动）。
+    /// </summary>
     void IShellWindowActions.StartDrag()
     {
         // 🔴 重入保护：拖窗是模态循环，循环期间若又收到一次拖窗请求
@@ -804,6 +888,10 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     private bool _dragging;
 
+    /// <summary>
+    /// 最小化或还原窗口（不改变「关闭到托盘」语义）。
+    /// </summary>
+    /// <param name="minimized"><c>true</c> 最小化；<c>false</c> 还原并置前（必要时从托盘唤回）。</param>
     void IShellWindowActions.SetMinimized(bool minimized)
     {
         if (minimized)
@@ -825,10 +913,13 @@ public partial class MainWindow : Window, IShellWindowActions
         Activate();
     }
 
-    // ---------------------------------------------------------------------
     // 初始化
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 窗口首次加载：铺上最新文案、起骨架屏脉动，然后初始化 WebView2。
+    /// </summary>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">路由事件参数。</param>
     private async void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
         // async void 仅用于事件处理器；异常统一在 InitializeWebViewAsync 内捕获，不外抛。
@@ -842,6 +933,10 @@ public partial class MainWindow : Window, IShellWindowActions
         await InitializeWebViewAsync();
     }
 
+    /// <summary>
+    /// 创建 WebView2 环境与控件、注册宿主对象、加载 SPA 入口；失败时切到兜底错误面板。
+    /// </summary>
+    /// <returns>初始化流程完成的任务（异常已在内部转成错误页，不外抛）。</returns>
     private async Task InitializeWebViewAsync()
     {
         try
@@ -893,6 +988,10 @@ public partial class MainWindow : Window, IShellWindowActions
         }
     }
 
+    /// <summary>
+    /// 按桌面应用定位裁剪 WebView2 设置（关缩放、关手势导航、放行文件权限）。
+    /// </summary>
+    /// <param name="core">刚初始化完成的 CoreWebView2 实例。</param>
     private void ConfigureCoreWebView2(CoreWebView2 core)
     {
         CoreWebView2Settings settings = core.Settings;
@@ -953,6 +1052,8 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 虚拟主机与本地开发服务器，防其它页面蹭权限。
     /// </para>
     /// </remarks>
+    /// <param name="sender">事件源。</param>
+    /// <param name="e">权限请求参数；放行时置 <c>Handled=true</c> 并设 <c>Allow</c>。</param>
     private void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
     {
         string host = e.Uri.StartsWith("https://app.yuandl", StringComparison.OrdinalIgnoreCase)
@@ -985,6 +1086,8 @@ public partial class MainWindow : Window, IShellWindowActions
     /// ⚠️ 开发期 Release 构建同样生效；对外正式发布前请包回 <c>#if DEBUG</c>。
     /// </para>
     /// </remarks>
+    /// <param name="sender">事件源（本窗口）。</param>
+    /// <param name="e">键盘事件参数；命中时置 <c>Handled=true</c>。</param>
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
         Key key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -994,6 +1097,11 @@ public partial class MainWindow : Window, IShellWindowActions
         }
     }
 
+    /// <summary>
+    /// WebView2 控件级按键入口（焦点在网页内容里时的兜底）。
+    /// </summary>
+    /// <param name="sender">事件源（WebView2 控件）。</param>
+    /// <param name="e">键盘事件参数；命中时置 <c>Handled=true</c>。</param>
     private void OnWebViewKeyDown(object sender, KeyEventArgs e)
     {
         Key key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -1006,6 +1114,9 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <summary>
     /// 判断按键是否命中开发者工具的某一入口，命中则打开并返回 true。
     /// </summary>
+    /// <param name="key">已消解 Alt 组合后的实际按键。</param>
+    /// <param name="modifiers">当前修饰键状态。</param>
+    /// <returns>命中（并已打开开发者工具）时为 <see langword="true"/>。</returns>
     private bool TryHandleDevToolsKey(Key key, ModifierKeys modifiers)
     {
         bool hit = key is Key.F11 or Key.F12
@@ -1019,6 +1130,9 @@ public partial class MainWindow : Window, IShellWindowActions
         return true;
     }
 
+    /// <summary>
+    /// 开发者工具当前是否可用（WebView2 已就绪且设置允许）。
+    /// </summary>
     private bool DevToolsAvailable => WebView.CoreWebView2 is { } core && core.Settings.AreDevToolsEnabled;
 
     /// <summary>
@@ -1059,6 +1173,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 2026-11-01 决定交回原生菜单后全部删除。
     /// </para>
     /// </remarks>
+    /// <param name="message">前端消息（当前实现不使用其载荷）。</param>
     private void HandleDevToolsRequest(HostMessage message)
     {
         OpenDevTools();
@@ -1081,6 +1196,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 这既避免了异常控制流，也避免了重复 <c>AddHostObjectToScript</c> 抛错。
     /// </para>
     /// </remarks>
+    /// <param name="core">要注册宿主对象的 CoreWebView2 实例。</param>
     private void RegisterBridges(CoreWebView2 core)
     {
         _fileBridge ??= new FileBridge(Dispatcher, _eventHub);
@@ -1107,10 +1223,13 @@ public partial class MainWindow : Window, IShellWindowActions
         StartupDiagnostics.Write("消息通道已接入");
     }
 
-    // ---------------------------------------------------------------------
     // 导航
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 首次导航结束：成功则揭开内容并收尾骨架屏，失败则切到兜底错误面板。
+    /// </summary>
+    /// <param name="sender">事件源。</param>
+    /// <param name="e">导航结果参数（含 <c>IsSuccess</c> 与 <c>WebErrorStatus</c>）。</param>
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
         if (!e.IsSuccess)
@@ -1216,10 +1335,13 @@ public partial class MainWindow : Window, IShellWindowActions
         }
     }
 
-    // ---------------------------------------------------------------------
     // 消息通道（前端 → 宿主）
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 前端消息分发：按消息名路由到主题 / 路由 / 拖拽路径 / 开发者工具 / 刷新。
+    /// </summary>
+    /// <param name="sender">事件源。</param>
+    /// <param name="message">前端消息（含 <c>Name</c>、载荷与拖入的文件路径）。</param>
     private void OnMessageFromWeb(object? sender, HostMessage message)
     {
         switch (message.Name)
@@ -1266,6 +1388,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 不跟着改的话，浅色主题下窗口边缘会留一圈旧暗色。
     /// </para>
     /// </remarks>
+    /// <param name="message">前端消息，载荷含主题名 <c>theme</c>。</param>
     private void HandleThemeChanged(HostMessage message)
     {
         ThemeChangedPayload? payload = HostEventHub.PayloadAs<ThemeChangedPayload>(message);
@@ -1308,6 +1431,8 @@ public partial class MainWindow : Window, IShellWindowActions
     /// （#0A0B0C vs #141517）。写死在这里是为了让这份映射一眼可核。
     /// 🔴 新增主题时这里必须补一行 —— 漏了会表现为"启动瞬间闪一下旧主题的底色"。
     /// </remarks>
+    /// <param name="theme">主题名（前端下发的标识）。</param>
+    /// <returns>该主题下的内容区底色；未知主题回退暗色 <c>#141517</c>。</returns>
     private static System.Drawing.Color ResolveWebViewBackground(string theme) =>
         theme.Trim().ToLowerInvariant() switch
         {
@@ -1335,6 +1460,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </list>
     /// </para>
     /// </remarks>
+    /// <param name="message">前端消息，载荷含路径 <c>path</c>。</param>
     private void HandleRouteChanged(HostMessage message)
     {
         RouteChangedPayload? payload = HostEventHub.PayloadAs<RouteChangedPayload>(message);
@@ -1368,6 +1494,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 拿不到路径时 <c>paths</c> 为空数组 —— 前端据此降级提示，而不是抛异常。
     /// </para>
     /// </remarks>
+    /// <param name="message">前端消息，含 <c>requestId</c> 与拖入的文件路径集合。</param>
     private void HandleDropPathsRequest(HostMessage message)
     {
         DropPathsRequestPayload? payload = HostEventHub.PayloadAs<DropPathsRequestPayload>(message);
@@ -1380,6 +1507,11 @@ public partial class MainWindow : Window, IShellWindowActions
         });
     }
 
+    /// <summary>
+    /// WebView2 进程异常退出：切到兜底错误面板，浏览器进程崩溃时额外露出「安装/修复运行时」按钮。
+    /// </summary>
+    /// <param name="sender">事件源。</param>
+    /// <param name="e">进程失败参数（失败类型与原因）。</param>
     private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
     {
         ShowError(
@@ -1390,10 +1522,13 @@ public partial class MainWindow : Window, IShellWindowActions
             showRuntimeButton: e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited);
     }
 
-    // ---------------------------------------------------------------------
     // 桥接状态
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 收到前端 ping：把状态栏切到「已连接」并显示当前时间。
+    /// </summary>
+    /// <param name="sender">事件源。</param>
+    /// <param name="message">前端附带的文本（当前未使用）。</param>
     private void OnShellPingReceived(object? sender, string message)
     {
         Dispatcher.Invoke(() =>
@@ -1407,10 +1542,13 @@ public partial class MainWindow : Window, IShellWindowActions
         });
     }
 
-    // ---------------------------------------------------------------------
     // 兜底 UI
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 兜底页「重试」按钮：收起错误面板、复位到骨架屏，再跑一次初始化。
+    /// </summary>
+    /// <param name="sender">事件源（重试按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     private async void OnRetryClick(object sender, RoutedEventArgs e)
     {
         ErrorPanel.Visibility = Visibility.Collapsed;
@@ -1425,6 +1563,11 @@ public partial class MainWindow : Window, IShellWindowActions
         await InitializeWebViewAsync();
     }
 
+    /// <summary>
+    /// 兜底页「打开运行时下载页」按钮：用系统默认浏览器打开 WebView2 运行时页面。
+    /// </summary>
+    /// <param name="sender">事件源（按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnOpenRuntimePageClick(object sender, RoutedEventArgs e)
     {
         Process.Start(new ProcessStartInfo
@@ -1434,6 +1577,12 @@ public partial class MainWindow : Window, IShellWindowActions
         });
     }
 
+    /// <summary>
+    /// 显示兜底错误面板：停骨架屏、放回原生标题栏，并把启动动画一并收尾。
+    /// </summary>
+    /// <param name="title">错误标题（前端词条文案）。</param>
+    /// <param name="detail">错误详情（技术细节或诊断文本）。</param>
+    /// <param name="showRuntimeButton">是否露出「安装/修复 WebView2 运行时」按钮。</param>
     private void ShowError(string title, string detail, bool showRuntimeButton = false)
     {
         Dispatcher.Invoke(() =>
@@ -1453,17 +1602,28 @@ public partial class MainWindow : Window, IShellWindowActions
         });
     }
 
+    /// <summary>
+    /// 生成用户可读的错误文案：文件缺失只给 Message，其余附上异常类型名。
+    /// </summary>
+    /// <param name="ex">初始化过程中抛出的异常。</param>
+    /// <returns>可直接显示的两行文本。</returns>
     private static string BuildFriendlyMessage(Exception ex)
         => ex is FileNotFoundException ? ex.Message : $"{ex.Message}\n\n{ex.GetType().Name}";
 
+    /// <summary>
+    /// 判断异常是否由「未安装 WebView2 运行时」引起（含内层异常）。
+    /// </summary>
+    /// <param name="ex">待判定的异常。</param>
+    /// <returns>属于运行时缺失时为 <see langword="true"/>。</returns>
     private static bool IsWebView2RuntimeMissing(Exception ex)
         => ex is WebView2RuntimeNotFoundException
            || ex.InnerException is WebView2RuntimeNotFoundException;
 
-    // ---------------------------------------------------------------------
     // 骨架屏动画
-    // ---------------------------------------------------------------------
 
+    /// <summary>
+    /// 启动骨架屏左右两列的脉动动画。
+    /// </summary>
     private void StartSkeletonPulse()
     {
         // 左右两列同时脉动（各自一份实例：Timeline 被 BeginAnimation 应用后即冻结，不能复用同一对象）
@@ -1471,12 +1631,19 @@ public partial class MainWindow : Window, IShellWindowActions
         SkeletonSidebarPulse.BeginAnimation(OpacityProperty, CreateSkeletonPulse());
     }
 
+    /// <summary>
+    /// 停止骨架屏脉动（保留当前不透明度）。
+    /// </summary>
     private void StopSkeletonPulse()
     {
         SkeletonPulse.BeginAnimation(OpacityProperty, null);
         SkeletonSidebarPulse.BeginAnimation(OpacityProperty, null);
     }
 
+    /// <summary>
+    /// 构造一份骨架屏脉动动画（0.45→0.9，900ms 往复，无限循环）。
+    /// </summary>
+    /// <returns>新的动画实例；每次调用都要新建，应用后即冻结不可复用。</returns>
     private static DoubleAnimation CreateSkeletonPulse() => new()
     {
         From = 0.45,
@@ -1486,6 +1653,10 @@ public partial class MainWindow : Window, IShellWindowActions
         RepeatBehavior = RepeatBehavior.Forever,
     };
 
+    /// <summary>
+    /// 窗口关闭：停边缘缩放、解绑消息通道与窗口钩子，并显式释放 WebView2。
+    /// </summary>
+    /// <param name="e">事件参数。</param>
     protected override void OnClosed(EventArgs e)
     {
         // 停止边缘缩放控制器（轮询计时器）
@@ -1523,6 +1694,9 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 直接拼比"先导航默认页、再由前端跳路由"少一次闪烁 —— 多窗口下每个窗口
     /// 可以停在各自的路由上，而不是都先落到首页。
     /// </remarks>
+    /// <param name="baseUri">SPA 入口地址（形如 <c>https://app.yuandl/index.html#/</c>）。</param>
+    /// <param name="route">初始路由；<c>null</c>、空串或 <c>/</c> 时用入口地址本身。</param>
+    /// <returns>拼接后的完整入口 URI。</returns>
     private static string ComposeEntryUri(string baseUri, string? route)
     {
         if (string.IsNullOrEmpty(route) || route == "/")

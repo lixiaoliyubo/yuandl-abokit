@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Ai/AiToolService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Ai 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Runtime.CompilerServices;
 using Yuandl.Entity.Enums;
 using Yuandl.Services.Chat;
@@ -163,12 +165,9 @@ public sealed class AiToolService
     /// <summary>
     /// 校验输入并拼好上下文消息；失败时返回 <see langword="null"/> 并填 <see cref="ErrorCode"/>。
     /// </summary>
-    /// <param name="input">
-    /// 前端请求包。
-    /// </param>
-    /// <param name="kind">
-    /// 已解析的工具种类。
-    /// </param>
+    /// <param name="input">前端请求包。</param>
+    /// <param name="kind">已解析的工具种类。</param>
+    /// <returns>可直接发车的请求；校验失败时返回 <see langword="null"/>，原因写入 <see cref="ErrorCode"/> 与 <see cref="ErrorDetail"/>。</returns>
     public AiToolPrepared? Prepare(AiToolInput input, AiToolKind kind)
     {
         ErrorCode = null;
@@ -253,12 +252,9 @@ public sealed class AiToolService
     /// <c>ErrorMsg</c> 后正常结束序列，这里在 <c>finally</c> 把它归类成稳定错误码。
     /// 取消（用户点「停止」）走的也是"正常结束"路径，此时 <c>ErrorMsg</c> 为空 → 不置错误码。
     /// </remarks>
-    /// <param name="prepared">
-    /// 已校验的请求。
-    /// </param>
-    /// <param name="cancellationToken">
-    /// 取消令牌。
-    /// </param>
+    /// <param name="prepared">已校验的请求。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>增量正文的异步序列；上游非 2xx 不抛异常，而是正常结束并在 <see cref="ErrorCode"/> 留码。</returns>
     public async IAsyncEnumerable<string> StreamAsync(
         AiToolPrepared prepared,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -288,15 +284,9 @@ public sealed class AiToolService
     /// <summary>
     /// 记录一次调用的用量（只记模型、字符数、耗时、是否截断，**不记内容**）。
     /// </summary>
-    /// <param name="prepared">
-    /// 本次请求。
-    /// </param>
-    /// <param name="elapsed">
-    /// 耗时。
-    /// </param>
-    /// <param name="outputChars">
-    /// 输出字符数。
-    /// </param>
+    /// <param name="prepared">本次请求。</param>
+    /// <param name="elapsed">耗时。</param>
+    /// <param name="outputChars">输出字符数。</param>
     public static void LogUsage(AiToolPrepared prepared, TimeSpan elapsed, int outputChars)
     {
         // 🔴 不写「Common.Logging.AppLog」这种相对命名空间前缀：项目里存在
@@ -314,9 +304,8 @@ public sealed class AiToolService
     /// 只做"能稳定判断"的归类：限流（429）与其余上游错误。其它一律 <c>ai.upstreamError</c>
     /// —— 细分下去只会得到一堆不可靠的字符串匹配。
     /// </remarks>
-    /// <param name="detail">
-    /// 错误原文（形如 <c>TooManyRequests{"error":…}</c>）。
-    /// </param>
+    /// <param name="detail">错误原文（形如 <c>TooManyRequests{"error":…}</c>）。</param>
+    /// <returns><c>ai.rateLimited</c>（429 / 限流）或 <c>ai.upstreamError</c>（其余全部）。</returns>
     private static string Classify(string detail)
     {
         bool rateLimited =
@@ -330,9 +319,8 @@ public sealed class AiToolService
     /// <summary>
     /// 取最近若干条历史消息（过滤空内容与非法角色）。
     /// </summary>
-    /// <param name="history">
-    /// 前端传来的历史。
-    /// </param>
+    /// <param name="history">前端传来的历史。</param>
+    /// <returns>最多 <see cref="MaxHistoryMessages"/> 条最近的合法消息；无可用历史时为空序列。</returns>
     private static IEnumerable<Message> TakeHistory(List<AiHistoryMessage>? history)
     {
         if (history is null || history.Count == 0)
@@ -353,12 +341,9 @@ public sealed class AiToolService
     /// <summary>
     /// 置错误码并返回 <see langword="null"/>（统一 <see cref="Prepare"/> 的失败出口）。
     /// </summary>
-    /// <param name="code">
-    /// 错误码。
-    /// </param>
-    /// <param name="detail">
-    /// 仅供日志与排障的说明。
-    /// </param>
+    /// <param name="code">错误码。</param>
+    /// <param name="detail">仅供日志与排障的说明。</param>
+    /// <returns>恒为 <see langword="null"/>，供调用方直接 <c>return Fail(...)</c>。</returns>
     private AiToolPrepared? Fail(string code, string detail)
     {
         ErrorCode = code;

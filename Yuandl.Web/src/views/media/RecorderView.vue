@@ -1,3 +1,10 @@
+<!--
+  工具：录屏（菜单：多媒体）
+  路由：/mediaing/recorder
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.recorder、hostApi.file、hostApi.native、@/api/messages、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { CopyDocument, FolderOpened, VideoCamera, VideoPlay } from "@element-plus/icons-vue";
@@ -19,7 +26,6 @@ defineOptions({ name: "mediaing-recorder" });
 
 /**
  * 屏幕录制（录屏）
- * ----------------------------------------------------------------------------
  * 🔴 **链路分工**：屏幕捕获、多屏置顶覆盖层、选区拖拽、H264/MP4 编码**全部在宿主**
  * （`Services/Recorder`，引擎是 ScreenRecorderLib → Windows Media Foundation）。
  * 浏览器碰不到屏幕、也做不到"盖在所有程序之上"，产物又是本地 mp4。
@@ -61,25 +67,45 @@ function recorderErrorText(code: string | null | undefined): string {
  * 不用到处写 `?? 0`（也避免 `possibly undefined` 的连锁告警）。
  */
 interface RecorderForm {
+  /** 录制文件落盘绝对路径，由宿主下发默认目录 + 文件名拼成 */
   saveFilePath: string;
+  /** 日志文件路径，宿主侧按此写诊断日志 */
   logFilePath: string;
+  /** 音频输入设备名（WASAPI deviceName），undefined 表示用系统默认 */
   audioInputDevice: string | undefined;
+  /** 音频输出设备名（回环录音用），undefined 表示用系统默认 */
   audioOutputDevice: string | undefined;
+  /** 是否使用分片 MP4（录制中断也不丢已写内容） */
   isFragmentedMp4Enabled: boolean;
+  /** 帧率，取值范围 1–240 fps，与宿主侧校验一致 */
   framerate: number;
+  /** 是否锁帧（false 时按屏幕刷新率动态出帧） */
   isFixedFramerate: boolean;
+  /** 输出是否强制 1920×1080；false 时按主屏原始分辨率输出 */
   isOutScreen1080P: boolean;
+  /** 视频码率，单位 kbps（宿主写进引擎时 ×1024 转 bps），范围 100–200000 */
   bitrate: number;
+  /** 是否录制系统音频 */
   isAudioEnabled: boolean;
+  /** 是否录制麦克风（输入设备）声音 */
   isInputDeviceEnabled: boolean;
+  /** 是否录制扬声器（输出设备）声音 */
   isOutputDeviceEnabled: boolean;
+  /** 是否在视频里叠加鼠标点击特效 */
   isMouseClicksDetected: boolean;
+  /** 是否写运行日志 */
   isLogEnabled: boolean;
+  /** 是否同时开启摄像头画中画 */
   isCaptureCam: boolean;
+  /** 摄像头画中画的锚点，取旧 `Anchor` 枚举的整数值（0 = 默认左上） */
   anchorPoint: number;
+  /** 左键点击特效颜色，`#AARRGGBB` 串（高位是 alpha） */
   mouseLeftClickDetectionColor: string;
+  /** 右键点击特效颜色，`#AARRGGBB` 串（高位是 alpha） */
   mouseRightClickDetectionColor: string;
+  /** 麦克风录音音量，0–1 的浮点（透传给宿主后直接当增益乘） */
   inputVolume: number;
+  /** 系统声音录音音量，0–1 的浮点 */
   outputVolume: number;
 }
 
@@ -265,9 +291,7 @@ function applyDevices(payload: RecorderDevicesPayload): void {
   devicesLoaded.value = true;
 }
 
-// ----------------------------------------------------------------------------
 // 宿主消息
-// ----------------------------------------------------------------------------
 
 function applyState(payload: RecorderStatePayload): void {
   phase.value = payload.phase;
@@ -301,9 +325,7 @@ function onDone(payload: RecorderDonePayload): void {
   );
 }
 
-// ----------------------------------------------------------------------------
 // 动作
-// ----------------------------------------------------------------------------
 
 async function onStart(): Promise<void> {
   if (!nativeBridgeAvailable) {
@@ -428,9 +450,7 @@ async function onCopyPath(): Promise<void> {
   }
 }
 
-// ----------------------------------------------------------------------------
 // 生命周期
-// ----------------------------------------------------------------------------
 
 const disposers: Array<() => void> = [];
 

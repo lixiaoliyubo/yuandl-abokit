@@ -1,5 +1,11 @@
-<script setup lang="ts">
+<!--
+  工具：文件搜索（菜单：文件工具）
+  路由：/management/file-search
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.data、hostApi.file、hostApi.native、@/api/bridge、@/api/appData、@/api/messages
+-->
 
+<script setup lang="ts">
 
 import { Delete, Filter, FolderOpened, Plus, RefreshLeft, VideoPause } from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
@@ -14,7 +20,6 @@ defineOptions({ name: "management-file-search" });
 
 /**
  * 文件搜索
- * ----------------------------------------------------------------------------
  * 核心是递归搜索文件/目录名 → 走桥接（`native.SearchFilesStart` 异步递归，结果经消息通道回推）。
  *
  * 🔴 持久化：过滤目录落**远程库** `CheckedItem`
@@ -68,10 +73,15 @@ const isRunning = ref(false)
 const statusText = ref('')
 
 interface SearchEntry {
+  /** 是否目录（宿主回传的 `isDirectory`，决定图标与是否可展开） */
   isDirectory: boolean
+  /** 文件名（不含路径），匹配高亮针对它 */
   fileName: string
+  /** 完整绝对路径，点击「打开所在位置」时原样传给宿主 */
   filePath: string
+  /** 文件大小（宿主已格式化好的带单位文本，如 `1.2 MB`；目录为空） */
   fileSize: string
+  /** 最后修改时间（宿主本地化的日期时间文本，不参与排序计算） */
   lastModified: string
 }
 

@@ -1,3 +1,10 @@
+<!--
+  工具：端口管理（菜单：网络与调试）
+  路由：/debugging/port-manager
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.portManager、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import {
@@ -17,7 +24,6 @@ const router = useRouter();
 
 /**
  * 端口管理
- * ----------------------------------------------------------------------------
  *
  * 布局：
  *   第 1 行 = 刷新按钮 + 「自动刷新」复选框（5 秒一跳）
@@ -123,16 +129,21 @@ const filteredPorts = computed(() => {
 interface ProcessGroup {
   /** 进程 ID（聚合键） */
   processId: number;
+  /** 进程名（不含路径，如 `node.exe`） */
   processName: string;
   /** 该进程占用的端口（升序） */
   ports: number[];
   /** 涉及的服务类型（去重） */
   serviceTypes: string[];
-  /** 字节 */
+  /** 进程占用内存（字节） */
   memoryUsage: number;
+  /** 进程工作目录（宿主取不到时为空串） */
   workingDirectory: string;
+  /** 进程可执行文件完整路径，用于「查看位置」 */
   processPath: string;
+  /** 启动命令行，用于复制排查 */
   commandLine: string;
+  /** 是否为系统进程（系统进程默认不允许结束） */
   isSystemProcess: boolean;
   /** 代表行：停止 / 重启 / 释放端口 / 复制命令复用单端口那套实现 */
   sample: PortInfoDto;
@@ -283,9 +294,7 @@ onBeforeUnmount(() => {
   stopAutoRefresh();
 });
 
-// ---------------------------------------------------------------------------
 // 行操作
-// ---------------------------------------------------------------------------
 
 /** 查看详情（双击行） */
 function openDetail(row: PortInfoDto): void {

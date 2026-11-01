@@ -1,3 +1,10 @@
+<!--
+  工具：ADB 工具（菜单：其他工具）
+  路由：/utility/adb
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.adb、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 import {
   computed,
@@ -25,7 +32,6 @@ defineOptions({ name: "utility-adb" });
 
 /**
  * ADB 工具
- * ----------------------------------------------------------------------------
  * 业务编排全部在宿主 `AdbSession`，本页只负责表单态与展示：
  *
  *   顶栏   = 检查环境 / 安装环境(↔取消安装) / 刷新设备 + 平板启动 / 显示系统应用
@@ -51,7 +57,7 @@ const nativeBridgeAvailable = isDomainAvailable("native");
 
 const { t, te } = useI18n();
 
-// ---------------------------------------------------------------- 状态
+// 状态
 const state = reactive({
   adbPath: "",
   isOperationInProgress: false,
@@ -163,7 +169,7 @@ const deviceCpuText = computed(() =>
 // el-input（textarea 形态）实例（只用到暴露的内部原生 textarea）
 const outputArea = ref<{ textarea: HTMLTextAreaElement } | null>(null);
 
-// ---------------------------------------------------------------- 工具
+// 工具
 function showError(cause: unknown): void {
   const message = formatHostError(cause);
   ElMessage.warning(message);
@@ -247,7 +253,7 @@ async function scrollOutputToEnd(): Promise<void> {
   if (native) native.scrollTop = native.scrollHeight;
 }
 
-// ---------------------------------------------------------------- 事件订阅
+// 事件订阅
 function onAdbState(payload: unknown): void {
   const p = payload as {
     isOperationInProgress: boolean;
@@ -278,7 +284,7 @@ function onAdbLogcat(payload: unknown): void {
   logContent.value = (payload as { content: string }).content;
 }
 
-// ---------------------------------------------------------------- 初始化
+// 初始化
 onMounted(async () => {
   // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
   if (!nativeBridgeAvailable) {
@@ -314,7 +320,7 @@ onBeforeUnmount(() => {
   /* 推送订阅随页面销毁自动解除；logcat 进程由宿主持有（导航离开时不停止） */
 });
 
-// ---------------------------------------------------------------- 顶栏
+// 顶栏
 async function onCheckEnvironment(): Promise<void> {
   try {
     const result: AdbEnvCheckPayload = await hostApi.adb.checkEnvironment();
@@ -361,7 +367,7 @@ async function onRefreshDevices(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------- 设备表格
+// 设备表格
 function onDeviceRowClick(row: AdbDevicePayload): void {
   selectedDeviceId.value = row.id;
 }
@@ -621,7 +627,7 @@ function onAppCommand(command: string, app: AdbApkPayload): void {
   }
 }
 
-// ---------------------------------------------------------------- 左栏
+// 左栏
 async function onSelectAdbPath(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
@@ -760,7 +766,7 @@ async function onExecuteShell(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------- 应用列表
+// 应用列表
 function onApkRowClick(row: AdbApkPayload): void {
   selectedApk.value = row;
 }

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Cleanup/CleanupModels.cs
+// 【前端入口】经宿主桥接 NativeBridge.Cleanup 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 namespace Yuandl.Services.Cleanup;
 
 /// <summary>
@@ -399,12 +401,8 @@ public sealed class CleanupSummary
 /// <summary>
 /// 单条删除失败的明细。
 /// </summary>
-/// <param name="FullPath">
-/// 失败的完整路径。
-/// </param>
-/// <param name="Detail">
-/// 失败原因（异常原文 / "文件被占用" / "无权限"）。
-/// </param>
+/// <param name="FullPath">失败的完整路径。</param>
+/// <param name="Detail">失败原因（异常原文 / "文件被占用" / "无权限"）。</param>
 public sealed record CleanupFailure(string FullPath, string Detail);
 
 /// <summary>
@@ -414,18 +412,10 @@ public sealed record CleanupFailure(string FullPath, string Detail);
 /// 🔴 为什么需要它：以前删除失败只写 <c>Debug.WriteLine</c>，上层仍然把明细从列表里移除、
 /// 计成功、报"已完成"，用户以为空间已释放。现在失败项必须留在列表里并说明原因。
 /// </remarks>
-/// <param name="Deleted">
-/// 成功删除的明细数量。
-/// </param>
-/// <param name="Failed">
-/// 删除失败的明细数量。
-/// </param>
-/// <param name="FreedBytes">
-/// 实际释放的字节数（按成功删除项累加）。
-/// </param>
-/// <param name="Failures">
-/// 失败明细（路径 + 原因），用于界面标红。
-/// </param>
+/// <param name="Deleted">成功删除的明细数量。</param>
+/// <param name="Failed">删除失败的明细数量。</param>
+/// <param name="FreedBytes">实际释放的字节数（按成功删除项累加）。</param>
+/// <param name="Failures">失败明细（路径 + 原因），用于界面标红。</param>
 public sealed record CleanupExecutionResult(
     int Deleted,
     int Failed,

@@ -1,3 +1,10 @@
+<!--
+  工具：AI 报错诊断（菜单：AI 助手）
+  路由：/ai/diagnose
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：@/api/messages
+-->
+
 <script setup lang="ts">
 /**
  * AI 报错诊断（P4，方案 §5.3）。

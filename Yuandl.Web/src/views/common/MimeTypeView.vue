@@ -1,3 +1,9 @@
+<!--
+  工具：MIME 类型查询（菜单：未入菜单（菜单重构后遗留页面，当前未注册路由））
+  路由：无（未在 router/index.ts 注册）
+  前后端链路：无（纯前端实现，数据源 @/utils/mimeType）
+-->
+
 <script setup lang="ts">
 import { formatHostError } from '@/api/bridge'
 
@@ -8,7 +14,6 @@ const { t } = useI18n()
 
 /**
  * MIME 类型查询
- * ----------------------------------------------------------------------------
  * 搜索只匹配扩展名与 MIME 类型（不含描述）。
  */
 

@@ -1,8 +1,14 @@
+<!--
+  工具：取色工具（菜单：其他工具）
+  路由：/debugging/color-picker
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、hostApi.native、@/api/messages、@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 /**
  * 取色工具
- * ----------------------------------------------------------------------------
  * 布局：顶栏（取色按钮 + 历史色板 + 设置按钮）→ 分隔线 →
  * 左侧调色板竖条（ColorPaletteEditor）+ 中部 14 格式行。
  *
@@ -23,8 +29,6 @@
  * - "设置"按钮是空壳（`OnOpenSettings` 空方法），保留按钮不接行为。
  * - 初始化灌两条示例色（`A|R|G|B` 顺序），故空占位正常情况下不可见，删空才出现。
  */
-
-
 
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { HostMessageNames, type ColorPickerColorPayload } from "@/api/messages";
@@ -72,9 +76,7 @@ const colorNameLocale = computed<ColorNameLocale>(() =>
 
 const nativeBridgeAvailable = isDomainAvailable("native");
 
-/* -------------------------------------------------------------------------- */
 /* 状态（对齐旧 VM 字段）                                                       */
-/* -------------------------------------------------------------------------- */
 
 /** 历史色板（旧 `ColorsHistory`；初始灌两条示例色） */
 const history = ref<Rgb[]>(createInitialHistory());
@@ -96,18 +98,14 @@ const selectedSet = ref<Set<number>>(new Set([0]));
 /** shift 连选的锚点 */
 let anchorIndex = 0;
 
-/* -------------------------------------------------------------------------- */
 /* 14 格式行（旧 `SetupAvailableColorRepresentations` + `ColorFormatControl`）  */
-/* -------------------------------------------------------------------------- */
 
 /** 14 格式行（旧 `SetupAllColorRepresentations` 的 FormatName 顺序 = `FORMAT_KEYS`） */
 const formatRows = computed(() =>
   getAllColorTexts(selectedColor.value, colorNameLocale.value),
 );
 
-/* -------------------------------------------------------------------------- */
 /* 选中与当前色（旧 `SelectedColorIndex` setter / `OnSelectedColorChanged`）    */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 旧 setter（**VM 侧赋值**路径，promote / 删除走这里）：赋下标；≥0 时把当前色指到
@@ -141,9 +139,7 @@ function onColorConfirmed(color: Rgb): void {
   scrollHistoryToStart();
 }
 
-/* -------------------------------------------------------------------------- */
 /* 历史色板交互                                                                 */
-/* -------------------------------------------------------------------------- */
 
 const historyStrip = ref<HTMLElement | null>(null);
 
@@ -203,9 +199,7 @@ function onSwatchMouseDown(event: MouseEvent, index: number): void {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 右键菜单                                                                     */
-/* -------------------------------------------------------------------------- */
 
 const contextMenu = ref<{ visible: boolean; x: number; y: number }>({
   visible: false,
@@ -296,9 +290,7 @@ async function exportSelected(method: GroupExportedColorsBy): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 格式行复制（旧 `ColorFormatControl`）                                        */
-/* -------------------------------------------------------------------------- */
 
 async function copyFormatText(text: string): Promise<void> {
   try {
@@ -313,9 +305,7 @@ async function copyFormatText(text: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 屏幕取色                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /** 取色前的当前色（取消时回滚） */
 let colorBeforePick: Rgb | null = null;
@@ -387,9 +377,7 @@ function onPickColor(payload: ColorPickerColorPayload): void {
   void pushOverlayText(color);
 }
 
-/* -------------------------------------------------------------------------- */
 /* 生命周期                                                                     */
-/* -------------------------------------------------------------------------- */
 
 const disposers: Array<() => void> = [];
 

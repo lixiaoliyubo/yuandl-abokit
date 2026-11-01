@@ -1,3 +1,5 @@
+// 【模块】Yuandl.DevTools/UpdateChecker.cs
+// 【前端入口】经宿主桥接 NativeBridge 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using System.Net.Http;using System.Text.Json;
 
@@ -20,24 +22,34 @@ namespace Yuandl.DevTools;
 /// </remarks>
 internal static class UpdateChecker
 {
-    /// <summary>Gitee 最新 Release 接口（公开仓库，免鉴权）。</summary>
+    /// <summary>
+    /// Gitee 最新 Release 接口（公开仓库，免鉴权）。
+    /// </summary>
     public const string ReleasesApiUrl =
         "https://gitee.com/api/v5/repos/lixiaoliyubo/yuandl-devtools/releases/latest";
 
-    /// <summary>Release 列表页（前端「前往下载」跳这里）。</summary>
+    /// <summary>
+    /// Release 列表页（前端「前往下载」跳这里）。
+    /// </summary>
     public const string ReleasesPageUrl =
         "https://gitee.com/lixiaoliyubo/yuandl-devtools/releases";
 
-    /// <summary>自动检查的最小间隔。</summary>
+    /// <summary>
+    /// 自动检查的最小间隔。
+    /// </summary>
     private static readonly TimeSpan AutoCheckInterval = TimeSpan.FromHours(24);
 
-    /// <summary>节流缓存文件路径。</summary>
+    /// <summary>
+    /// 节流缓存文件路径。
+    /// </summary>
     private static readonly string CacheFilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Yuandl.DevTools",
         "update-check.json");
 
-    /// <summary>Release 描述在通知里展示的最大长度（Gitee body 可能是整篇 CHANGELOG）。</summary>
+    /// <summary>
+    /// Release 描述在通知里展示的最大长度（Gitee body 可能是整篇 CHANGELOG）。
+    /// </summary>
     private const int MaxNotesLength = 300;
 
     /// <summary>
@@ -46,9 +58,14 @@ internal static class UpdateChecker
     /// <param name="HasUpdate">远端版本是否比当前新。</param>
     /// <param name="Info">新版本信息（<see cref="HasUpdate"/> 为 false 时为 null）。</param>
     /// <param name="Error">检查失败原因（成功为 null；失败时 <see cref="HasUpdate"/> 恒 false）。</param>
+    /// <returns>一次更新检查的结论：有更新时 <c>Info</c> 非空；失败时 <c>Error</c> 非空且 <c>HasUpdate</c> 恒为 <see langword="false"/>。</returns>
     public sealed record CheckOutcome(bool HasUpdate, UpdateInfo? Info, string? Error)
     {
-        /// <summary>全部字段可用的空结果（检查失败用）。</summary>
+        /// <summary>
+        /// 全部字段可用的空结果（检查失败用）。
+        /// </summary>
+        /// <param name="message">失败原因（直接展示给用户）。</param>
+        /// <returns><c>HasUpdate=false</c> 且带 <paramref name="message"/> 的结果。</returns>
         public static CheckOutcome Failure(string message) => new(false, null, message);
     }
 
@@ -65,7 +82,9 @@ internal static class UpdateChecker
         string Notes,
         string? DownloadUrl);
 
-    /// <summary>当前程序集版本（三段，如 <c>0.1.37</c>；流水线经 -p:Version 注入）。</summary>
+    /// <summary>
+    /// 当前程序集版本（三段，如 <c>0.1.37</c>；流水线经 -p:Version 注入）。
+    /// </summary>
     public static string CurrentVersionText =>
         (typeof(UpdateChecker).Assembly.GetName().Version is { } v ? v.ToString(3) : "0.0.0");
 
@@ -120,6 +139,7 @@ internal static class UpdateChecker
     /// 抓取 Gitee 最新 Release 并与当前版本比较。
     /// </summary>
     /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>检查结果；网络失败、Tag 解析失败时 <c>HasUpdate</c> 为 <see langword="false"/> 且 <c>Error</c> 非空。</returns>
     public static async Task<CheckOutcome> CheckAsync(CancellationToken cancellationToken)
     {
         try
@@ -205,6 +225,7 @@ internal static class UpdateChecker
     /// 把 Release 描述压成适合通知展示的单行摘要。
     /// </summary>
     /// <param name="body">Release 原文（Markdown）。</param>
+    /// <returns>去标记后的单行摘要，最长 <see cref="MaxNotesLength"/> 字符（超出加省略号）；原文为空时为空串。</returns>
     private static string NotesSummary(string body)
     {
         // 去 Markdown 标记（标题#/列表-/粗体*）与空行，取前 N 个字符

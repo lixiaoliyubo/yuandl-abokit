@@ -1,5 +1,11 @@
-<script setup lang="ts">
+<!--
+  工具：Ping 网络测试（菜单：网络与调试）
+  路由：/debugging/ping
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.native、@/api/bridge、@/api/messages
+-->
 
+<script setup lang="ts">
 
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { onHostEvent, formatHostError } from '@/api/bridge'
@@ -14,7 +20,6 @@ const { t } = useI18n()
 
 /**
  * Ping 网络测试（三 Tab）
- * ----------------------------------------------------------------------------
  * Tab 1 单次 Ping：进程调用（系统 ping.exe）→ 走桥接（`native.Ping`），输出经消息通道实时回推；
  * Tab 2 持续监控：复用 `native.Ping`（count=1 循环），折线图 + 丢包标红 + 统计（见 PingMonitorPanel）；
  * Tab 3 网速测试：Cloudflare speed 端点纯前端测速，圆形仪表盘 UI（见 SpeedTestPanel）。
@@ -22,7 +27,7 @@ const { t } = useI18n()
 
 const activeTab = ref('single')
 
-/* ------------------------- Tab 1：单次 Ping ------------------------- */
+/* Tab 1：单次 Ping */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
 

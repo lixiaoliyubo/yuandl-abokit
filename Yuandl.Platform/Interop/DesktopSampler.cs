@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Platform/Interop/DesktopSampler.cs
+// 【前端入口】经宿主桥接 NativeBridge.Duplicate、NativeBridge.FontZoom 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -7,6 +9,10 @@ namespace Yuandl.Platform.Interop;
 /// <summary>
 /// 屏幕像素（32 位，<c>Argb</c> 排列）。
 /// </summary>
+/// <param name="A">Alpha 通道，0–255；屏幕取色恒为 255，越界取不到时为 0。</param>
+/// <param name="R">红色通道，0–255。</param>
+/// <param name="G">绿色通道，0–255。</param>
+/// <param name="B">蓝色通道，0–255。</param>
 /// <remarks>
 /// 屏幕 DC 上的 <c>GetPixel</c> 没有 alpha 概念，A 恒为 255；
 /// **越界取不到时**（<c>CopyFromScreen</c> 落在屏幕外）会得到 A=0，
@@ -32,7 +38,7 @@ internal readonly record struct Rgba32(byte A, byte R, byte G, byte B);
 /// 因此：**这类调用绝不能出现在全局鼠标钩子的回调里**（那会把整个系统的鼠标输入挂住），
 /// 也不该出现在 UI 线程上（那是 100% 的 UI 线程占用）。
 /// 需要按帧连续读屏的地方请用 <see cref="ScreenSampleSurface"/>
-/// + 一条专用采样线程，见 <see cref="ColorPickerSession"/>。
+/// + 一条专用采样线程，见 <c>ColorPickerSession</c>。
 /// </para>
 /// <para>
 /// <b>坐标</b>：一律是**物理**屏幕像素（本进程在 manifest 里声明了 per-monitor v2，
@@ -54,6 +60,9 @@ internal static class DesktopSampler
     /// <summary>
     /// 取屏幕上某一点的像素。取不到（越界 / DC 不可用）时返回全 0。
     /// </summary>
+    /// <param name="x">物理屏幕像素 X。</param>
+    /// <param name="y">物理屏幕像素 Y。</param>
+    /// <returns>该点的 ARGB 值（A 恒为 255）；越界或取不到时为全 0。</returns>
     /// <remarks>
     /// ⚠️ <b>调用一次 = 一个显示刷新周期</b>（本机 ~16.7ms），见类注释。
     /// 只适合"会话开始/结束各一次"这类一次性场合；按帧连续采样请走
@@ -81,6 +90,8 @@ internal static class DesktopSampler
     /// <summary>
     /// <c>COLORREF</c>(0x00BBGGRR) → <see cref="Rgba32"/>（不透明）。
     /// </summary>
+    /// <param name="colorRef">GDI 的 <c>COLORREF</c> 值，低字节为红。</param>
+    /// <returns>通道已换序的 ARGB 像素，A 固定为 255。</returns>
     private static Rgba32 FromColorRef(uint colorRef) => new(
         255,
         (byte)(colorRef & 0xFF),
@@ -124,11 +135,36 @@ internal sealed class ScreenSampleSurface : IDisposable
     /// </summary>
     private const uint BiRgb = 0;
 
+    /// <summary>
+    /// 屏幕 DC（<c>GetDC(NULL)</c>），释放时归还。
+    /// </summary>
     private IntPtr _screenDc;
+
+    /// <summary>
+    /// 内存 DC（与屏幕 DC 兼容），位图选入其中。
+    /// </summary>
     private IntPtr _memoryDc;
+
+    /// <summary>
+    /// 32bpp DIB 段位图句柄。
+    /// </summary>
     private IntPtr _bitmap;
+
+    /// <summary>
+    /// 内存 DC 原先选中的位图，<see cref="Dispose"/> 时换回。
+    /// </summary>
     private IntPtr _previous;
 
+    /// <summary>
+    /// 只做字段赋值；外部应经 <see cref="TryCreate"/> 创建（失败时有回滚清理）。
+    /// </summary>
+    /// <param name="width">采样面宽（物理像素）。</param>
+    /// <param name="height">采样面高（物理像素）。</param>
+    /// <param name="screenDc">屏幕 DC。</param>
+    /// <param name="memoryDc">内存 DC。</param>
+    /// <param name="bitmap">DIB 段位图。</param>
+    /// <param name="pixels">像素缓冲区首地址。</param>
+    /// <param name="previous">内存 DC 原先选中的位图。</param>
     private ScreenSampleSurface(int width, int height, IntPtr screenDc, IntPtr memoryDc, IntPtr bitmap, IntPtr pixels, IntPtr previous)
     {
         Width = width;
@@ -163,6 +199,9 @@ internal sealed class ScreenSampleSurface : IDisposable
     /// <summary>
     /// 创建成功则返回采样面；DC/位图拿不到时返回 <see langword="null"/>（调用方自行降级）。
     /// </summary>
+    /// <param name="width">采样面宽（物理像素），须大于 0。</param>
+    /// <param name="height">采样面高（物理像素），须大于 0。</param>
+    /// <returns>已建好 GDI 资源的采样面；尺寸非法或系统资源申请失败时为 <see langword="null"/>。</returns>
     public static ScreenSampleSurface? TryCreate(int width, int height)
     {
         if (width <= 0 || height <= 0)
@@ -229,21 +268,27 @@ internal sealed class ScreenSampleSurface : IDisposable
     /// <summary>
     /// 把屏幕上以 (<paramref name="left"/>, <paramref name="top"/>) 为左上角的 <c>Width×Height</c> 区域拷进采样面。
     /// </summary>
-    /// <returns>
-    /// 区域整体在屏幕外时返回 <see langword="false"/>（调用方改用 <see cref="CapturePixel"/> 兜底）。
-    /// </returns>
+    /// <param name="left">区域左上角的物理屏幕 X。</param>
+    /// <param name="top">区域左上角的物理屏幕 Y。</param>
+    /// <returns>区域整体在屏幕外时返回 <see langword="false"/>（调用方改用 <see cref="CapturePixel"/> 兜底）。</returns>
     public bool Capture(int left, int top) =>
         NativeMethods.BitBlt(_memoryDc, 0, 0, Width, Height, _screenDc, left, top, Srccopy);
 
     /// <summary>
     /// 只拷屏幕上的**一个**像素到采样面 (0,0)（贴屏幕边时区域拷不了，用这个兜底）。
     /// </summary>
+    /// <param name="x">目标像素的物理屏幕 X。</param>
+    /// <param name="y">目标像素的物理屏幕 Y。</param>
+    /// <returns>拷贝成功为 <see langword="true"/>；坐标在屏幕外时 <c>BitBlt</c> 失败返回 <see langword="false"/>。</returns>
     public bool CapturePixel(int x, int y) =>
         NativeMethods.BitBlt(_memoryDc, 0, 0, 1, 1, _screenDc, x, y, Srccopy);
 
     /// <summary>
     /// 读采样面内的某个像素（纯内存读，不再触碰系统边界）。
     /// </summary>
+    /// <param name="x">采样面内的列号（0 起，相对采样面左上角）。</param>
+    /// <param name="y">采样面内的行号（0 起，相对采样面左上角）。</param>
+    /// <returns>该像素的 ARGB 值（A 恒为 255）；越界时返回全 0。</returns>
     public Rgba32 ReadPixel(int x, int y)
     {
         if (Pixels == IntPtr.Zero || x < 0 || y < 0 || x >= Width || y >= Height)
@@ -264,6 +309,7 @@ internal sealed class ScreenSampleSurface : IDisposable
     /// <summary>
     /// 把采样面当前内容拷成一张已冻结的位图（可安全跨线程交给 UI）。
     /// </summary>
+    /// <returns>已 <c>Freeze()</c> 的 96 DPI <c>Bgr32</c> 位图，内容为采样面上一帧的拷贝。</returns>
     /// <remarks>
     /// <para>
     /// 用 <see cref="PixelFormats.Bgr32"/> 而不是 <c>Bgra32</c>。实测（<c>tools/oracle-gdi-speed</c>）：
@@ -294,6 +340,9 @@ internal sealed class ScreenSampleSurface : IDisposable
         return frame;
     }
 
+    /// <summary>
+    /// 释放全部 GDI 资源（位图、内存 DC、屏幕 DC），可重复调用。
+    /// </summary>
     public void Dispose()
     {
         if (_previous != IntPtr.Zero && _memoryDc != IntPtr.Zero)

@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Network/PortProxyStore.cs
+// 【前端入口】经宿主桥接 NativeBridge.PortProxy 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using SqlSugar;
 using Yuandl.Services.Data;
@@ -43,6 +45,12 @@ internal sealed class PortProxyStore : IDisposable
     private readonly bool _ownsClient;
     private readonly object _gate = new();
 
+    /// <summary>
+    /// 创建规则库访问对象（请经 <see cref="Create"/> 获取实例）。
+    /// </summary>
+    /// <param name="client">SqlSugar 客户端。</param>
+    /// <param name="target">目标描述（脱敏后的连接标识）。</param>
+    /// <param name="ownsClient">是否由本实例负责释放客户端。</param>
     private PortProxyStore(SqlSugarScope client, string target, bool ownsClient)
     {
         _db = client;
@@ -63,10 +71,7 @@ internal sealed class PortProxyStore : IDisposable
     /// <summary>
     /// 解析连接并创建规则库。
     /// </summary>
-    /// <returns>
-    /// 成功时 <c>Store</c> 非空；失败（数据库未配置）时返回 <c>null</c> 与原因，
-    /// 由调用方回 <c>{ok:false, code:"DbNotConfigured"}</c>。
-    /// </returns>
+    /// <returns>成功时 <c>Store</c> 非空；失败（数据库未配置）时返回 <c>null</c> 与原因，由调用方回 <c>{ok:false, code:"DbNotConfigured"}</c>。</returns>
     public static (PortProxyStore? Store, string? Error) Create()
     {
         string? overrideFile = Environment.GetEnvironmentVariable(DatabaseFileEnvVar);
@@ -107,6 +112,7 @@ internal sealed class PortProxyStore : IDisposable
     /// <summary>
     /// 取全部规则（与旧 VM <c>OnReload</c> 一致：默认按主键序）。
     /// </summary>
+    /// <returns>规则列表；表为空时返回空列表。</returns>
     public List<PortProxyEntity> QueryAll()
     {
         lock (_gate)
@@ -118,12 +124,8 @@ internal sealed class PortProxyStore : IDisposable
     /// <summary>
     /// 插入规则并回填自增主键（对应旧 VM 的 <c>ExecuteReturnIdentityAsync</c>）。
     /// </summary>
-    /// <param name="entity">
-    /// 规则实体。
-    /// </param>
-    /// <returns>
-    /// 新主键；失败返回 0。
-    /// </returns>
+    /// <param name="entity">规则实体。</param>
+    /// <returns>新主键；失败返回 0。</returns>
     public int Insert(PortProxyEntity entity)
     {
         lock (_gate)
@@ -135,12 +137,8 @@ internal sealed class PortProxyStore : IDisposable
     /// <summary>
     /// 按主键更新规则（对应旧 VM 的 <c>Updateable(entity).ExecuteCommandAsync</c>）。
     /// </summary>
-    /// <param name="entity">
-    /// 规则实体。
-    /// </param>
-    /// <returns>
-    /// 受影响行数。
-    /// </returns>
+    /// <param name="entity">规则实体。</param>
+    /// <returns>受影响行数。</returns>
     public int Update(PortProxyEntity entity)
     {
         lock (_gate)
@@ -152,12 +150,8 @@ internal sealed class PortProxyStore : IDisposable
     /// <summary>
     /// 按主键删除规则（对应旧 VM 的 <c>Deleteable&lt;PortProxyEntity&gt;()</c>）。
     /// </summary>
-    /// <param name="id">
-    /// 规则主键。
-    /// </param>
-    /// <returns>
-    /// 受影响行数。
-    /// </returns>
+    /// <param name="id">规则主键。</param>
+    /// <returns>受影响行数。</returns>
     public int Delete(int id)
     {
         lock (_gate)

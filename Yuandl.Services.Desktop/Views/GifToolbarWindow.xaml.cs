@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿// 【模块】Yuandl.Services.Desktop/Views/GifToolbarWindow.xaml.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
+using System.Windows;
 using System.Windows.Input;
 using Yuandl.Services.Gif;
 using Yuandl.Platform.Shell;
@@ -68,15 +70,9 @@ public partial class GifToolbarWindow : Window
     /// <summary>
     /// 按会话阶段刷新按钮文案与可用性。
     /// </summary>
-    /// <param name="phase">
-    /// 当前阶段。
-    /// </param>
-    /// <param name="timerText">
-    /// 计时文本（<c>mm:ss</c>）。
-    /// </param>
-    /// <param name="infoText">
-    /// 右侧信息（区域尺寸 / 帧数）。
-    /// </param>
+    /// <param name="phase">当前阶段。</param>
+    /// <param name="timerText">计时文本（<c>mm:ss</c>）。</param>
+    /// <param name="infoText">右侧信息（区域尺寸 / 帧数）。</param>
     public void UpdateState(GifRecorderPhase phase, string timerText, string infoText)
     {
         TimerText.Text = timerText;
@@ -95,12 +91,32 @@ public partial class GifToolbarWindow : Window
         FinishButton.IsEnabled = recording;
     }
 
+    /// <summary>
+    /// 主按钮点击：抛出「开始 / 暂停 / 继续」请求，由会话决定实际动作。
+    /// </summary>
+    /// <param name="sender">事件源（主按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnToggleClick(object sender, RoutedEventArgs e) => ToggleRequested?.Invoke();
 
+    /// <summary>
+    /// 取消按钮点击：抛出取消请求（丢弃已录帧）。
+    /// </summary>
+    /// <param name="sender">事件源（取消按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnCancelClick(object sender, RoutedEventArgs e) => CancelRequested?.Invoke();
 
+    /// <summary>
+    /// 完成按钮点击：抛出完成请求（停止录制并保存 GIF）。
+    /// </summary>
+    /// <param name="sender">事件源（完成按钮）。</param>
+    /// <param name="e">路由事件参数。</param>
     private void OnFinishClick(object sender, RoutedEventArgs e) => FinishRequested?.Invoke();
 
+    /// <summary>
+    /// 按住计时区拖动工具条（仅左键按下时响应）。
+    /// </summary>
+    /// <param name="sender">事件源（计时文本）。</param>
+    /// <param name="e">鼠标按键事件参数，用于判断是否左键按下。</param>
     private void OnTimerDrag(object sender, MouseButtonEventArgs e)
     {
         if (e.ButtonState == MouseButtonState.Pressed)

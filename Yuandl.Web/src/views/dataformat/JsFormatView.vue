@@ -1,3 +1,9 @@
+<!--
+  工具：JS 格式化（菜单：数据格式）
+  路由：/dataformat/js
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -21,7 +27,6 @@ defineOptions({ name: "dataformat-js" });
 
 /**
  * JS / TS / JSON 格式化
- * ----------------------------------------------------------------------------
  * 一个输入框、一份配置、一次格式化：
  *   · **格式化** —— Prettier（standalone）按 AST 重排，语义安全；
  *   · **语法校验** —— 语法错误直接把行列号 + 代码帧摆在结果面板，不输出坏代码；

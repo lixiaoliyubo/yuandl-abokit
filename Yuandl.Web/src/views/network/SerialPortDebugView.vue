@@ -1,3 +1,10 @@
+<!--
+  工具：串口调试（菜单：网络与调试）
+  路由：/debugging/serial
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.serial、hostApi.file、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 import {
   computed,
@@ -24,7 +31,6 @@ defineOptions({ name: "debugging-serial" });
 
 /**
  * 串口调试
- * ----------------------------------------------------------------------------
  * 布局：左列 = 串口参数 / 接收选项 / 发送选项，
  * 右列 = 接收区（跨两行）+ 发送区 + 文件发送行 + 收发计数行。
  *
@@ -39,9 +45,13 @@ const nativeBridgeAvailable = isDomainAvailable("native");
 interface SerialForm {
   /** 串口号 */
   port: string;
+  /** 波特率（字符串形式的数字，如 `115200`；送宿主前原样传，不做数值转换） */
   baudRate: string;
+  /** 校验位，取 `parities` 中的一项：`NONE` / `ODD` / `EVEN` / `MARK` / `SPACE` */
   parity: string;
+  /** 数据位，取 `dataBitsOptions` 中的一项：`5` / `6` / `7` / `8` */
   dataBits: string;
+  /** 停止位，取 `stopBitsOptions` 中的一项：`1` / `2` */
   stopBits: string;
   /** 显示接收时间 */
   rxShowTime: boolean;
@@ -152,9 +162,7 @@ async function scrollRxToEnd(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 宿主事件
-// ---------------------------------------------------------------------------
 
 const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
@@ -235,9 +243,7 @@ usePageTask({
   stop: closePort,
 });
 
-// ---------------------------------------------------------------------------
 // 开关串口
-// ---------------------------------------------------------------------------
 
 async function togglePort(): Promise<void> {
   if (!nativeBridgeAvailable) {
@@ -284,9 +290,7 @@ async function closePort(): Promise<void> {
   state.form.port = state.ports[0] ?? "";
 }
 
-// ---------------------------------------------------------------------------
 // 发送
-// ---------------------------------------------------------------------------
 
 /** 自动发送期间锁定发送区 / 周期的编辑 */
 const txLocked = computed(() => state.form.autoSending);
@@ -394,9 +398,7 @@ async function clearCounters(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 选项
-// ---------------------------------------------------------------------------
 
 async function onRxShowTimeChange(checked: boolean): Promise<void> {
   state.form.rxShowTime = checked;

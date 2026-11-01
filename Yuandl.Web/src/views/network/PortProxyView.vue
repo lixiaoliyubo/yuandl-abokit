@@ -1,3 +1,10 @@
+<!--
+  工具：端口转发（菜单：网络与调试）
+  路由：/debugging/port-proxy
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.portProxy、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 
 import { Delete, DocumentChecked, Edit, Plus, Refresh, VideoPause, VideoPlay } from "@element-plus/icons-vue";
@@ -12,7 +19,6 @@ defineOptions({ name: "debugging-port-proxy" });
 
 /**
  * 端口转发
- * ----------------------------------------------------------------------------
  *
  * 布局：
  *   第 1 行 = 添加 / 刷新
@@ -188,9 +194,7 @@ onBeforeUnmount(() => {
   if (nativeBridgeAvailable) void hostApi.portProxy.reset();
 });
 
-// ---------------------------------------------------------------------------
 // 状态与按钮文案
-// ---------------------------------------------------------------------------
 
 /** 状态列文案：已禁用 / 运行中 / 已停止 */
 function statusText(row: PortProxyRuleDto): string {
@@ -212,9 +216,7 @@ function toggleText(row: PortProxyRuleDto): string {
   return row.running ? t("pages.portProxy.stop") : t("pages.portProxy.start");
 }
 
-// ---------------------------------------------------------------------------
 // 增删改
-// ---------------------------------------------------------------------------
 
 /** 添加：重置表单再弹框 */
 function openAdd(): void {

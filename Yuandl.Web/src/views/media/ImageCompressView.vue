@@ -1,3 +1,10 @@
+<!--
+  工具：图片压缩（菜单：多媒体）
+  路由：/mediaing/image-compress
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/bridge
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -23,7 +30,6 @@ defineOptions({ name: "mediaing-image-compress" });
 
 /**
  * 图片压缩 / 格式转换
- * ----------------------------------------------------------------------------
  * 全程在本机 Canvas 完成，**不上传**（很多在线压缩站会留图，这条比功能本身重要）。
  *
  * 三件事：
@@ -85,9 +91,7 @@ const WATERMARK_POSITIONS = computed(() => [
   { value: 'tile', label: t('pages.imageCompress.posTile') },
 ] as const)
 
-/* -------------------------------------------------------------------------- */
 /* 载入                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function acceptFiles(incoming: FileList | File[]): void {
   const list = Array.from(incoming).filter((file) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name))
@@ -149,9 +153,7 @@ async function pickFromSystem(): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 处理                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 释放旧的预览 URL */
 function releaseUrls(): void {
@@ -210,9 +212,7 @@ async function rerunActive(): Promise<void> {
 
 onBeforeUnmount(releaseUrls)
 
-/* -------------------------------------------------------------------------- */
 /* 实时预览                                                                     */
-/* -------------------------------------------------------------------------- */
 
 /**
  * 参数一变就重算**当前预览这一张**（防抖 260ms）。
@@ -268,9 +268,7 @@ onBeforeUnmount(() => {
   }
 })
 
-/* -------------------------------------------------------------------------- */
 /* 输出                                                                        */
-/* -------------------------------------------------------------------------- */
 
 function toMessage(cause: unknown): string {
   return formatHostError(cause)

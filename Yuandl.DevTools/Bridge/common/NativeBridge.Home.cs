@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/common/NativeBridge.Home.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Windows.Input;
 using Yuandl.Platform.Interop;
 using Yuandl.Platform.Models;
@@ -52,12 +55,20 @@ public sealed partial class NativeBridge
     /// </remarks>
     private bool GlobalHookActive => _mouseKeySession?.IsRecording == true;
 
+    /// <summary>
+    /// 导航卡片库实例；<c>null</c> 表示尚未连接（由 <see cref="ResolveNavCardStoreLocked"/> 懒建）。
+    /// </summary>
     private NavigationCardStore? _navCardStore;
+
+    /// <summary>
+    /// 导航卡片的全局热键注册表；<c>null</c> 表示尚未建立或热键服务未就绪。
+    /// </summary>
     private NavigationCardHotkeys? _navCardHotkeys;
 
     /// <summary>
     /// 取卡片墙数据（含解析好的路由、字形码位、快捷键与全局热键注册状态）。
     /// </summary>
+    /// <returns><c>{ db, hotkeysKey, hotkeysParams, cards }</c> 的 JSON；数据库未配置时为失败 JSON。</returns>
     /// <remarks>
     /// 一次往返给齐前端要画的全部东西，页面不用再为每张卡片发请求。
     /// </remarks>
@@ -92,9 +103,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 解析一段快捷键 JSON（前端 <c>keydown</c> 上报的原始按键），返回展示与校验所需的一切。
     /// </summary>
-    /// <param name="json">
-    /// <c>{ win, ctrl, alt, shift, code }</c>。
-    /// </param>
+    /// <param name="json"><c>{ win, ctrl, alt, shift, code }</c>。</param>
+    /// <returns>描述结果的 JSON：键序列、组合键文本、可保存性判定；录制期间（全局钩子激活）返回 <c>ignored=true</c> 的空结果。</returns>
     /// <remarks>
     /// 键名与文本**只在宿主算**：这样对话框上显示的键名、保存进
     /// <c>KeyboardValue</c> 的文本、全局热键的匹配值三者来自同一份代码，不可能漂移。
@@ -160,12 +170,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 保存某张卡片的快捷键（含重复校验、只更新三列、随即重建全局热键）。
     /// </summary>
-    /// <param name="id">
-    /// 卡片主键。
-    /// </param>
-    /// <param name="json">
-    /// 快捷键 JSON；<c>{}</c> 表示清空。
-    /// </param>
+    /// <param name="id">卡片主键。</param>
+    /// <param name="json">快捷键 JSON；<c>{}</c> 表示清空。</param>
+    /// <returns>成功为 <c>{ card, hotkeysKey, hotkeysParams }</c> 的 JSON；主键非法 / 键数不足 / 系统保留 / 重复 / 已被占用 / 落库失败时为失败 JSON（含错误码）。</returns>
     /// <remarks>
     /// 对应 <c>HomePageViewModel.OnHotkeyChanged</c>（<c>:113-138</c>）：
     /// ① 重复校验以 <see cref="HotkeyCode.ToString"/> 文本为唯一键、排除自身；
@@ -262,13 +269,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取**当前页**在导航卡片里的状态（页头「加入收藏」按钮画什么、点了做什么）。
     /// </summary>
-    /// <param name="route">
-    /// 前端当前路由 path，如 <c>/utility/adb</c>。
-    /// </param>
-    /// <param name="title">
-    /// **已不消费**（旧版由前端传入当前语言标题）。保留参数是为了不改桥接调用签名；
-    /// 标题现在由 <see cref="RouteTitleKey"/> 从路由推导成词条 key。
-    /// </param>
+    /// <param name="route">前端当前路由 path，如 <c>/utility/adb</c>。</param>
+    /// <param name="title">**已不消费**（旧版由前端传入当前语言标题）。保留参数是为了不改桥接调用签名；标题现在由 <see cref="RouteTitleKey"/> 从路由推导成词条 key。</param>
+    /// <returns>页面状态 JSON：是否已知路由、词条 key、是否系统页、是否已收藏、卡片主键与当前热键；<c>dbError</c> 非空表示数据库不可用。</returns>
     /// <remarks>
     /// <para>
     /// 对应旧 <c>MainWindowViewModel.Navigate</c> 里给 <c>SelectedItem</c> 打的三个标记：
@@ -357,13 +360,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 切换**当前页**的收藏状态（页头星标点击）。
     /// </summary>
-    /// <param name="route">
-    /// 前端当前路由 path。
-    /// </param>
-    /// <param name="title">
-    /// **已不消费**（旧版由前端传入当前语言标题）。保留参数是为了不改桥接调用签名；
-    /// 写库的 <c>Title</c> 现在只存词条 key（见 <see cref="RouteTitleKey"/>）。
-    /// </param>
+    /// <param name="route">前端当前路由 path。</param>
+    /// <param name="title">**已不消费**（旧版由前端传入当前语言标题）。保留参数是为了不改桥接调用签名；写库的 <c>Title</c> 现在只存词条 key（见 <see cref="RouteTitleKey"/>）。</param>
+    /// <returns>成功为 <c>{ route, name, titleKey, favorited, card, hotkeysKey, hotkeysParams }</c> 的 JSON；系统页 / 数据库未配置时为失败 JSON。</returns>
     /// <remarks>
     /// <para>
     /// 逐条对齐旧 <c>MainWindowViewModel.OnFollowButton</c>（<c>:272-303</c>）：
@@ -497,12 +496,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 解析卡片的标题**词条 key**。
     /// </summary>
-    /// <param name="card">
-    /// 卡片行。
-    /// </param>
-    /// <param name="route">
-    /// 已解析出的前端路由（可为空）。
-    /// </param>
+    /// <param name="card">卡片行。</param>
+    /// <param name="route">已解析出的前端路由（可为空）。</param>
+    /// <returns>词条 key（形如 <c>pages.routeTitles.&lt;key&gt;</c>）；库里的存量中文标题会按路由重新推导，推不出时返回 <c>null</c>。</returns>
     /// <remarks>
     /// <para>
     /// 新写入的行 <c>Title</c> 已经是 <c>pages.routeTitles.&lt;key&gt;</c>，直接采用。
@@ -528,6 +524,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 把卡片投影成前端渲染所需的形状（JSON 键 camelCase）。
     /// </summary>
+    /// <param name="card">卡片行。</param>
+    /// <param name="hotkeys">全局热键注册表，可为 <c>null</c>（此时 <c>hotkeyRegistered</c> 恒为 <c>false</c>）。</param>
+    /// <returns>匿名对象，含主键、名称、词条 key、图标、路由、快捷键与热键注册状态。</returns>
     private static object ProjectCard(NavigationCard card, NavigationCardHotkeys? hotkeys)
     {
         HotkeyCode shortcut = HotkeyCode.Parse(card.Shortcut);
@@ -561,6 +560,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 解析快捷键 JSON；空 / 非对象一律回空组合（保存端再做有效性判定）。
     /// </summary>
+    /// <param name="json">前端上报的快捷键 JSON，可为 <c>null</c> 或空白。</param>
+    /// <returns>解析出的组合；输入为空时返回不含任何键的空组合。</returns>
     private static HotkeyCode HotKeyCodeOrEmpty(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -574,15 +575,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 探测候选组合是否**已被别的程序占用**（真值，不靠静态名单猜）。
     /// </summary>
-    /// <param name="shortcut">
-    /// 候选组合。
-    /// </param>
-    /// <param name="error">
-    /// 被占用时的原因说明。
-    /// </param>
-    /// <returns>
-    /// 被别的程序占用返回 <see langword="true"/>。
-    /// </returns>
+    /// <param name="shortcut">候选组合。</param>
+    /// <param name="error">被占用时的原因说明。</param>
+    /// <returns>被别的程序占用返回 <see langword="true"/>。</returns>
     /// <remarks>
     /// <para>
     /// 🔴 <b>为什么必须有这一层</b>：<see cref="HotkeyCode.GetSystemReservedReason"/>
@@ -592,7 +587,7 @@ public sealed partial class NativeBridge
     /// </para>
     /// <para>
     /// 🔴 <b>探测必须在 UI 线程做</b>：<c>WM_HOTKEY</c> 投递到注册线程的消息队列，
-    /// 与 <see cref="Interop.GlobalHotkeyService.TryRegister"/> 同一约束。
+    /// 与 <c>GlobalHotkeyService.TryRegister</c> 同一约束。
     /// </para>
     /// <para>
     /// ⚠️ <b>探测失败不阻断保存</b>：宿主热键服务还没起来、或 Win32 报了个别的错，
@@ -641,9 +636,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取（或建）卡片库。调用方须持 <see cref="_homeGate"/>。
     /// </summary>
-    /// <returns>
-    /// 失败（数据库未配置）时 <c>Store</c> 为空、<c>Error</c> 给出脱敏原因。
-    /// </returns>
+    /// <returns>失败（数据库未配置）时 <c>Store</c> 为空、<c>Error</c> 给出脱敏原因。</returns>
     private (NavigationCardStore? Store, string? Error) ResolveNavCardStoreLocked()
     {
         if (_navCardStore is not null)
@@ -659,6 +652,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取（或建）卡片热键注册表。调用方须持 <see cref="_homeGate"/>。
     /// </summary>
+    /// <returns>注册表实例；全局热键服务尚未初始化时返回 <c>null</c>，此时调用方应跳过注册。</returns>
     private NavigationCardHotkeys? ResolveNavCardHotkeysLocked()
     {
         if (_navCardHotkeys is not null)
@@ -678,6 +672,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 回 UI 线程重建卡片热键，返回**结构化**摘要（失败不抛，返回失败状态）。
     /// </summary>
+    /// <returns>重建摘要（词条 key + 参数 + 各分类计数）；热键服务缺失或重建抛异常时返回 <c>StoreAvailable=false</c> 的失败摘要。</returns>
     /// <remarks>
     /// 摘要只回词条 key + 参数 —— 界面文案由前端按当前语言渲染；
     /// 中文诊断串仍写在 <see cref="NavigationCardHotkeys.LastRefreshSummary"/> 里供日志使用。

@@ -14,23 +14,23 @@
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // ---- 数据源切换 ----
+  // 数据源切换
   sourceDelimited: "CSV / TSV / Excel 粘贴",
   sourceMarkdown: "已有 Markdown 表格",
 
-  // ---- 分隔符 ----
+  // 分隔符
   delimiterLabel: "分隔符",
   delimiterComma: "逗号",
   delimiterSemicolon: "分号",
   delimiterPipe: "竖线",
 
-  // ---- 选项 ----
+  // 选项
   headerRow: "首行是表头",
   padColumns: "对齐列宽",
   escapePipe: "转义竖线",
   leadingPipe: "首尾竖线",
 
-  // ---- 操作 ----
+  // 操作
   demo: "示例",
   demoWide: "宽表示例",
   paste: "粘贴",
@@ -39,7 +39,7 @@ const zh = {
   copy: "复制",
   clear: "清空",
 
-  // ---- 提示说明（拆成片段，模板里保留 <strong> / <code> 标记）----
+  // 提示说明（拆成片段，模板里保留 <strong> / <code> 标记）
   hintIntro: "从 Excel / WPS 直接选中区域复制，粘进来就是 Tab 分隔（分隔符会自动识别）。",
   hintWidthBefore: "列宽按",
   hintWidthStrong: "显示宽度",
@@ -49,7 +49,7 @@ const zh = {
   hintBreakBefore: "，换行会换成",
   hintBreakAfter: "。",
 
-  // ---- 列对齐 ----
+  // 列对齐
   alignTitle: "列对齐",
   alignAllNone: "全无",
   alignAllLeft: "全左",
@@ -61,7 +61,7 @@ const zh = {
   alignRight: "右",
   columnFallback: "列 {index}",
 
-  // ---- 面板 ----
+  // 面板
   paneSource: "数据源",
   paneResult: "Markdown 结果",
   viewResult: "结果",
@@ -70,15 +70,15 @@ const zh = {
   lineCount: "{count} 行",
   maxWidthNote: "最长行显示宽度 {width} 列",
 
-  // ---- 占位符 ----
+  // 占位符
   placeholderMarkdown: "粘贴已有 Markdown 表格，可改列宽与对齐",
   placeholderDelimited: "从 Excel 复制后直接粘贴，或贴 CSV / TSV",
   placeholderResult: "生成结果",
 
-  // ---- 拖放提示 ----
+  // 拖放提示
   dropHint: "松开载入表格文件",
 
-  // ---- 提示消息 ----
+  // 提示消息
   contentLabel: "内容",
   tableLabel: "表格",
   copied: "{label}已复制",
@@ -94,20 +94,20 @@ const zh = {
   saved: "已保存到 {path}",
   saveFailed: "保存失败：{msg}",
 
-  // ---- 原生「打开文件」对话框 ----
+  // 原生「打开文件」对话框
   /** filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
   pickFilterTable: "表格与文本 (*.csv;*.tsv;*.txt;*.md)",
   pickFilterTablePattern: "*.csv;*.tsv;*.txt;*.md",
   pickFilterAll: "所有文件 (*.*)",
   pickFilterAllPattern: "*.*",
 
-  // ---- 原生「另存为」对话框 ----
+  // 原生「另存为」对话框
   saveFilterMarkdown: "Markdown (*.md)",
   saveFilterMarkdownPattern: "*.md",
   saveFilterText: "文本 (*.txt)",
   saveFilterTextPattern: "*.txt",
 
-  // ---- 解析提示（utils/mdTable.ts 返回词条 key，由页面翻译）----
+  // 解析提示（utils/mdTable.ts 返回词条 key，由页面翻译）
   notesUnevenColumns: "{uneven} 行的列数与最宽行（{columns} 列）不一致，已按空单元格补齐",
   notesUnevenRows: "原表格各行列数不一致，已按空单元格补齐",
 } as const

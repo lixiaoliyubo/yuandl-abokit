@@ -1,6 +1,5 @@
 /**
  * DNS over HTTPS 查询（纯前端，多源回退）
- * ----------------------------------------------------------------------------
  * 直连公共解析器，不经本机 DNS，因此能绕开本地 hosts / DNS 劫持 / 缓存污染。
  *
  * 🔴 为什么必须多源回退：早期版本只写了 Cloudflare `cloudflare-dns.com` +
@@ -17,9 +16,13 @@
 
 /** 解析器返回的一条记录 */
 export interface DohRecord {
+  /** 记录类型名（A / AAAA / CNAME …，未知类型码原样显示数字） */
   type: string
+  /** 记录归属的域名（应答里带回的 owner name，可能是 CNAME 中间节点） */
   name: string
+  /** 缓存有效期（秒） */
   ttl: number
+  /** 记录值：IP / 目标域名 / MX 优先级+主机 等，格式随类型而定 */
   data: string
 }
 
@@ -35,6 +38,7 @@ export interface DohResult {
 
 /** 一个可用的 DoH 解析器 */
 export interface DohProvider {
+  /** 解析器代号（`ali` / `dnspod` / `cloudflare` / `google`），用于失败清单与显示名查表 */
   id: string
   /**
    * 显示名的**词条 key**（不是文案本身）。
@@ -144,6 +148,7 @@ export type DohFailureReason = 'timeout' | 'scriptFailed' | 'http' | 'network'
 export interface DohFailure {
   /** 解析器 id（对应 {@link DohProvider.id}） */
   providerId: string
+  /** 失败类别：超时 / 脚本加载失败 / HTTP 状态异常 / 网络不可达 */
   reason: DohFailureReason
   /** 补充信息：HTTP 状态码 / 底层报错文本 */
   detail?: string
@@ -181,16 +186,25 @@ function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** Google DoH JSON 应答中的单条 answer（字段名沿用其大写 TTL 契约） */
 interface GoogleDnsAnswer {
+  /** 记录归属域名 */
   name: string
+  /** RR 类型码（数字，需经 {@link RR_TYPES} 转成名称） */
   type: number
+  /** 缓存有效期（秒） */
   TTL: number
+  /** 记录值 */
   data: string
 }
 
+/** Google DoH JSON 应答外壳 */
 interface GoogleDnsResponse {
+  /** DNS RCODE，0 表示 NOERROR */
   Status: number
+  /** 正式应答记录；NXDOMAIN 等情况下缺失 */
   Answer?: GoogleDnsAnswer[]
+  /** 权威区记录（用于 SOA / NS 回溯） */
   Authority?: GoogleDnsAnswer[]
 }
 

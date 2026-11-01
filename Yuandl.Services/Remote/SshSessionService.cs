@@ -1,4 +1,6 @@
-﻿using System.Collections.Concurrent;
+﻿// 【模块】Yuandl.Services/Remote/SshSessionService.cs
+// 【前端入口】经宿主桥接 NativeBridge.Ssh 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -66,12 +68,8 @@ public sealed class SshSessionService : IDisposable
     /// 🔴 失败文案 100% 归前端词条（`pages.ssh.errors.*`），宿主只说"发生了什么"；
     /// <paramref name="Detail"/> 只在底层抛异常时带原文，属数据、原样透出。
     /// </remarks>
-    /// <param name="Code">
-    /// 稳定标识（桥接层拼成错误码与词条键）。
-    /// </param>
-    /// <param name="Detail">
-    /// 底层异常原文（可为空）。
-    /// </param>
+    /// <param name="Code">稳定标识（桥接层拼成错误码与词条键）。</param>
+    /// <param name="Detail">底层异常原文（可为空）。</param>
     public sealed record SshIssue(string Code, string Detail = "");
 
     /// <summary>
@@ -103,6 +101,9 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 目录列表结果
     /// </summary>
+    /// <param name="Path">目录路径；成功时为解析后的绝对路径，失败时为请求原值。</param>
+    /// <param name="Entries">目录项清单（目录在前、同类按名称升序）；失败时为空列表。</param>
+    /// <param name="Issue">失败明细；成功时为 <see langword="null"/>。</param>
     public sealed record ListResult(string Path, List<RemoteEntry> Entries, SshIssue? Issue = null);
 
     /// <summary>
@@ -121,16 +122,54 @@ public sealed class SshSessionService : IDisposable
     /// </summary>
     private sealed class Session : IDisposable
     {
+        /// <summary>
+        /// 底层 SSH 客户端连接。
+        /// </summary>
         public SshClient Client { get; init; } = null!;
+
+        /// <summary>
+        /// 交互式 shell 通道；未打开时为 <c>null</c>。
+        /// </summary>
         public ShellStream? Shell { get; set; }
+
+        /// <summary>
+        /// SFTP 通道；未按需打开时为 <c>null</c>。
+        /// </summary>
         public SftpClient? Sftp { get; set; }
+
+        /// <summary>
+        /// 远端主机名或 IP。
+        /// </summary>
         public string Host { get; init; } = "";
+
+        /// <summary>
+        /// 远端 SSH 端口，默认 22。
+        /// </summary>
         public int Port { get; init; }
+
+        /// <summary>
+        /// 登录用户名。
+        /// </summary>
         public string User { get; init; } = "";
+
+        /// <summary>
+        /// 已读输出的回滚缓冲，用于会话内回看。
+        /// </summary>
         public StringBuilder Scrollback { get; } = new();
+
+        /// <summary>
+        /// 串行化 shell 写入的锁对象，避免并发写导致字节交错。
+        /// </summary>
         public object WriteLock { get; } = new();
+
+        /// <summary>
+        /// 最近一次读取输出的序号，供前端判断是否有新数据。
+        /// </summary>
         public long LastSeq { get; set; }
 
+        /// <summary>
+        /// 依次释放 shell、SFTP 与 SSH 连接，关闭期异常被吞掉。
+        /// </summary>
         public void Dispose()
         {
             try { Shell?.Dispose(); } catch { /* 关闭期异常无需上报 */ }
@@ -147,12 +186,9 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 建立连接。
     /// </summary>
-    /// <param name="options">
-    /// 连接参数（私有密钥优先于密码）
-    /// </param>
-    /// <param name="forceTrust">
-    /// true 时忽略指纹变化（用户在弹窗里点了"仍然连接"）
-    /// </param>
+    /// <param name="options">连接参数（私有密钥优先于密码）</param>
+    /// <param name="forceTrust">true 时忽略指纹变化（用户在弹窗里点了"仍然连接"）</param>
+    /// <returns>连接结果；失败时 <c>SessionId</c> 为空字符串且 <c>Issue</c> 非空。</returns>
     public ConnectResult Connect(ConnectOptions options, bool forceTrust)
     {
         ConnectResult fail = new("", options.Host, options.Port, options.User, "", "", false);
@@ -291,6 +327,11 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 打开交互式 shell（PTY）。
     /// </summary>
+    /// <param name="sessionId">会话标识。</param>
+    /// <param name="columns">PTY 列数，最小按 20 处理。</param>
+    /// <param name="rows">PTY 行数，最小按 5 处理。</param>
+    /// <param name="terminalType">终端类型串；为空时用 <c>xterm-256color</c>。</param>
+    /// <returns>成功返回 <c>null</c>，失败返回带稳定标识的错误。</returns>
     public SshIssue? OpenShell(string sessionId, int columns, int rows, string terminalType)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -325,6 +366,8 @@ public sealed class SshSessionService : IDisposable
     /// 用轮询而不是事件推送：xterm 渲染本身是逐帧的，500ms 一次批量拉取比
     /// 每字节推一条 web message 少几十倍开销；且前端断线重连后不会丢中间数据。
     /// </remarks>
+    /// <param name="sessionId">会话标识。</param>
+    /// <returns>新输出文本与读取序号；会话不存在或读取失败时返回 <c>("", 0)</c>，单次最多 64KB。</returns>
     public (string data, long seq) ReadShell(string sessionId)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session) || session.Shell is null)
@@ -359,6 +402,9 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 向 shell 写入按键数据（原样字节，由前端把 xterm 输入转成字符串）。
     /// </summary>
+    /// <param name="sessionId">会话标识。</param>
+    /// <param name="data">要写入的按键字符串，按 UTF-8 编码发送。</param>
+    /// <returns>成功返回 <c>null</c>，失败返回带稳定标识的错误。</returns>
     public SshIssue? WriteShell(string sessionId, string data)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session) || session.Shell is null)
@@ -387,6 +433,10 @@ public sealed class SshSessionService : IDisposable
     /// 这里返回提示而不是假装成功 —— 老实用「重开终端」的方式让前端换尺寸重连，
     /// 比默默忽略用户的 resize 更好。
     /// </remarks>
+    /// <param name="sessionId">会话标识（当前实现未使用）。</param>
+    /// <param name="columns">目标列数（当前实现未使用）。</param>
+    /// <param name="rows">目标行数（当前实现未使用）。</param>
+    /// <returns>恒返回 <c>ResizeUnsupported</c>，提示前端重开终端。</returns>
     public SshIssue? ResizeShell(string sessionId, int columns, int rows)
     {
         _ = sessionId;
@@ -398,6 +448,8 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 确保 SFTP 通道已打开（懒加载，避免只用终端时多占一条连接）。
     /// </summary>
+    /// <param name="session">目标会话。</param>
+    /// <returns>成功或通道已就绪返回 <c>null</c>，连接失败返回 <c>SftpUnavailable</c>。</returns>
     private static SshIssue? EnsureSftp(Session session)
     {
         if (session.Sftp is not null)
@@ -421,6 +473,9 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 列目录。
     /// </summary>
+    /// <param name="sessionId">会话标识。</param>
+    /// <param name="path">远端目录路径；为空时按当前目录 <c>.</c> 处理。</param>
+    /// <returns>目录项列表（目录在前、同类按名称升序）；失败时列表为空且 <c>Issue</c> 非空。</returns>
     public ListResult List(string sessionId, string path)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -473,6 +528,10 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 把远端文件下载到本地路径。
     /// </summary>
+    /// <param name="sessionId">会话标识。</param>
+    /// <param name="remotePath">远端源文件路径。</param>
+    /// <param name="localPath">本地目标文件绝对路径，父目录不存在时自动创建。</param>
+    /// <returns>传输结果；失败时 <c>Bytes</c> 为 0 且 <c>Issue</c> 非空。</returns>
     public TransferResult Download(string sessionId, string remotePath, string localPath)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -506,6 +565,10 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 把本地文件上传到远端路径。
     /// </summary>
+    /// <param name="sessionId">会话标识。</param>
+    /// <param name="localPath">本地源文件绝对路径。</param>
+    /// <param name="remotePath">远端目标文件路径，已存在时覆盖。</param>
+    /// <returns>传输结果；失败时 <c>Bytes</c> 为 0 且 <c>Issue</c> 非空。</returns>
     public TransferResult Upload(string sessionId, string localPath, string remotePath)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -533,6 +596,10 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 删除远端文件或空目录（拒绝递归删目录，避免误操作）。
     /// </summary>
+    /// <param name="sessionId">会话标识。</param>
+    /// <param name="remotePath">远端目标路径。</param>
+    /// <param name="isDirectory">true 按目录删除（非空则拒绝），false 按文件删除。</param>
+    /// <returns>成功返回 <c>null</c>，失败返回带稳定标识的错误。</returns>
     public SshIssue? Delete(string sessionId, string remotePath, bool isDirectory)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -570,6 +637,9 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 新建远端目录。
     /// </summary>
+    /// <param name="sessionId">会话标识。</param>
+    /// <param name="remotePath">远端目录路径；已存在时直接视为成功。</param>
+    /// <returns>成功返回 <c>null</c>，失败返回带稳定标识的错误。</returns>
     public SshIssue? CreateDirectory(string sessionId, string remotePath)
     {
         if (!_sessions.TryGetValue(sessionId, out Session? session))
@@ -598,6 +668,8 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 关闭会话。
     /// </summary>
+    /// <param name="sessionId">要关闭的会话标识；不存在时静默忽略。</param>
+    /// <returns>恒返回空字符串，保留返回值供桥接层统一透出。</returns>
     public string Disconnect(string sessionId)
     {
         if (_sessions.TryRemove(sessionId, out Session? session))
@@ -624,6 +696,7 @@ public sealed class SshSessionService : IDisposable
     /// <summary>
     /// 会话摘要（供 UI 显示当前连接）。
     /// </summary>
+    /// <returns>每个会话一条匿名对象，含 sessionId、host、port、user 与通道打开状态。</returns>
     public List<object> Describe()
     {
         return _sessions.Select(pair => (object)new
@@ -637,10 +710,16 @@ public sealed class SshSessionService : IDisposable
         }).ToList();
     }
 
+    /// <summary>
+    /// 释放全部会话，等价于 <see cref="DisconnectAll"/>。
+    /// </summary>
     public void Dispose() => DisconnectAll();
 
-    /* ---------------- 指纹与工具方法 ---------------- */
+    /* 指纹与工具方法 */
 
+    /// <summary>
+    /// 主机指纹校验结论。
+    /// </summary>
     private enum HostVerdict
     {
         Unknown,
@@ -648,6 +727,13 @@ public sealed class SshSessionService : IDisposable
         Changed,
     }
 
+    /// <summary>
+    /// 查 known_hosts 判断主机指纹状态。
+    /// </summary>
+    /// <param name="host">远端主机名或 IP。</param>
+    /// <param name="port">远端 SSH 端口。</param>
+    /// <param name="fingerprint">本次握手得到的 <c>SHA256:</c> 前缀指纹。</param>
+    /// <returns>未记录为 <c>Unknown</c>，一致为 <c>Match</c>，不一致为 <c>Changed</c>。</returns>
     private static HostVerdict CheckKnownHost(string host, int port, string fingerprint)
     {
         string key = $"{host}:{port}";
@@ -687,6 +773,12 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
+    /// <summary>
+    /// 把主机指纹写入 known_hosts，覆盖同 key 的旧记录；写盘失败不影响连接。
+    /// </summary>
+    /// <param name="host">远端主机名或 IP。</param>
+    /// <param name="port">远端 SSH 端口。</param>
+    /// <param name="fingerprint">要记住的 <c>SHA256:</c> 前缀指纹。</param>
     private static void RememberHost(string host, int port, string fingerprint)
     {
         string key = $"{host}:{port}";
@@ -710,9 +802,20 @@ public sealed class SshSessionService : IDisposable
         }
     }
 
+    /// <summary>
+    /// 以 POSIX 分隔符拼接目录与文件名。
+    /// </summary>
+    /// <param name="dir">目录路径，可带或不带结尾斜杠。</param>
+    /// <param name="name">文件或子目录名。</param>
+    /// <returns>拼接后的完整 POSIX 路径。</returns>
     private static string CombineUnix(string dir, string name) =>
         dir.EndsWith('/') ? dir + name : dir + "/" + name;
 
+    /// <summary>
+    /// 把 SFTP 属性转成 <c>rwxr-xr-x</c> 形式的权限串。
+    /// </summary>
+    /// <param name="attributes">SFTP 文件属性。</param>
+    /// <returns>固定 9 位的 Unix 权限字符串。</returns>
     private static string FormatPermissions(SftpFileAttributes attributes)
     {
         StringBuilder sb = new(10);
@@ -728,6 +831,11 @@ public sealed class SshSessionService : IDisposable
         return sb.ToString();
     }
 
+    /// <summary>
+    /// 把字节数格式化为 B/KB/MB/GB/TB 的可读文本。
+    /// </summary>
+    /// <param name="bytes">字节数，负数按原值参与换算。</param>
+    /// <returns>如 <c>1.5 MB</c> 的展示串，单位最大到 TB。</returns>
     private static string FormatSize(long bytes)
     {
         string[] units = { "B", "KB", "MB", "GB", "TB" };

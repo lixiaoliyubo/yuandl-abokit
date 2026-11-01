@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/AdbTool/IAvdInstallService.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System;
 using Yuandl.Entity.ExtModels;
 
@@ -16,30 +18,20 @@ public interface IAvdInstallService
     /// <summary>
     /// 安装所需的开发环境
     /// </summary>
-    /// <returns>
-    /// 返回安装结果和消息
-    /// </returns>
+    /// <returns>返回安装结果和消息</returns>
     Task<(bool success, string message)> InstallEnvironment(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 检查环境配置
     /// </summary>
-    /// <returns>
-    /// 返回环境检查结果，包含各项环境检查的状态
-    /// </returns>
+    /// <returns>返回环境检查结果，包含各项环境检查的状态</returns>
     Task<EnvironmentCheckResult> CheckEnvironment();
     /// <summary>
     /// 配置Android虚拟设备
     /// </summary>
-    /// <param name="avdName">
-    /// 模拟器名称
-    /// </param>
-    /// <param name="isTablet">
-    /// 是否为平板模式
-    /// </param>
-    /// <returns>
-    /// 返回配置结果和消息的元组
-    /// </returns>
+    /// <param name="avdName">模拟器名称</param>
+    /// <param name="isTablet">是否为平板模式</param>
+    /// <returns>返回配置结果和消息的元组</returns>
     /// <remarks>
     /// 此方法会：
     /// 1. 检查并创建AVD配置目录

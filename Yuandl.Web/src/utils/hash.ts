@@ -1,6 +1,5 @@
 /**
  * 哈希生成器 —— MD5 / SHA1 / SHA256 / SHA384 / SHA512（普通 + HMAC）
- * ----------------------------------------------------------------------------
  * - SHA 系列 + HMAC 用浏览器原生 `crypto.subtle`，与 .NET 输出逐字节一致；
  * - **MD5 需自研**（crypto.subtle 不支持），纯 JS 实现 RFC 1321；
  * - Base64 输出是**对 hex 字符串**做 UTF-8 → Base64（历史行为，非对哈希字节）；
@@ -11,9 +10,7 @@ export type HashAlgorithm = 'MD5' | 'SHA1' | 'SHA256' | 'SHA384' | 'SHA512'
 
 const textEncoder = new TextEncoder()
 
-/* -------------------------------------------------------------------------- */
 /* CRC32（校验和，与 zlib / .NET System.IO.Hashing.Crc32 一致）                  */
-/* -------------------------------------------------------------------------- */
 
 /** 预计算查表：多项式 0xEDB88320（反射形式），256 项只算一次 */
 const CRC32_TABLE = (() => {
@@ -52,9 +49,7 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()
 }
 
-/* -------------------------------------------------------------------------- */
 /* MD5（自研，RFC 1321）                                                       */
-/* -------------------------------------------------------------------------- */
 
 /** 32-bit 左旋 */
 function rol(x: number, n: number): number {
@@ -134,9 +129,7 @@ function md5Bytes(input: Uint8Array): Uint8Array {
   return result
 }
 
-/* -------------------------------------------------------------------------- */
 /* SHA / HMAC（crypto.subtle）                                                 */
-/* -------------------------------------------------------------------------- */
 
 const SUBTLE_ALG: Record<string, string> = {
   MD5: 'MD5',
@@ -166,9 +159,7 @@ async function computeHmacHex(algorithm: HashAlgorithm, bytes: Uint8Array, key: 
   return toHex(new Uint8Array(signature))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 输出格式化                                                                  */
-/* -------------------------------------------------------------------------- */
 
 /** Hex → 大小写转换；Base64 → 对 hex 字符串做 UTF-8→Base64 */
 function formatOutput(hexHash: string, outputType: 'Hex' | 'Base64', uppercase: boolean): string {
@@ -182,9 +173,7 @@ function formatOutput(hexHash: string, outputType: 'Hex' | 'Base64', uppercase: 
   return btoa(binary)
 }
 
-/* -------------------------------------------------------------------------- */
 /* HMAC-MD5（自研）                                                           */
-/* -------------------------------------------------------------------------- */
 
 function hmacMd5(data: Uint8Array, key: Uint8Array): Uint8Array {
   const blockSize = 64
@@ -211,13 +200,14 @@ function hmacMd5(data: Uint8Array, key: Uint8Array): Uint8Array {
   return md5Bytes(outerMsg)
 }
 
-/* -------------------------------------------------------------------------- */
 /* 公开 API                                                                    */
-/* -------------------------------------------------------------------------- */
 
 export interface HashResult {
+  /** MD5 摘要（按所选输出格式格式化后） */
   md5: string
+  /** SHA-1 摘要 */
   sha1: string
+  /** SHA-256 摘要 */
   sha256: string
   /** 历史行为：该字段存的是 SHA512 的结果 */
   sha384: string
@@ -257,17 +247,21 @@ export async function computeAllHashes(
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 字节级哈希（用于文件 / 二进制，不做文本格式化）                              */
-/* -------------------------------------------------------------------------- */
 
 /** 单条哈希结果（全小写 hex + CRC32），供「哈希对比表」使用 */
 export interface ByteHashResult {
+  /** MD5，小写 hex */
   md5: string
+  /** SHA-1，小写 hex */
   sha1: string
+  /** SHA-256，小写 hex */
   sha256: string
+  /** SHA-384，小写 hex */
   sha384: string
+  /** SHA-512，小写 hex */
   sha512: string
+  /** CRC32，8 位小写 hex */
   crc32: string
   /** 输入字节数 */
   size: number
@@ -306,9 +300,7 @@ export async function computeTextByteHashes(text: string): Promise<ByteHashResul
   return computeByteHashes(toUtf8(text))
 }
 
-/* -------------------------------------------------------------------------- */
 /* 哈希校验（粘贴一段已知哈希，判断与算出来的是否一致）                          */
-/* -------------------------------------------------------------------------- */
 
 export type HashMatchKind = 'md5' | 'sha1' | 'sha256' | 'sha384' | 'sha512' | 'crc32' | 'unknown'
 
@@ -337,11 +329,13 @@ export function guessHashAlgorithm(value: string): HashMatchKind {
 }
 
 export interface HashCheckRow {
+  /** 按期望值长度猜出的算法（猜不出为 `unknown`） */
   algorithm: HashMatchKind
   /** 期望值（用户粘贴的） */
   expected: string
   /** 实际算出的值 */
   actual: string
+  /** 两者是否一致（忽略大小写与前缀空白） */
   matched: boolean
 }
 

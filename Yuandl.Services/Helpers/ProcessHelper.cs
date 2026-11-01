@@ -1,4 +1,6 @@
-﻿using System;
+﻿// 【模块】Yuandl.Services/Helpers/ProcessHelper.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -87,15 +89,9 @@ public class ProcessHelper
     /// <summary>
     /// 运行指定的命令行命令
     /// </summary>
-    /// <param name="command">
-    /// 要执行的命令
-    /// </param>
-    /// <param name="milliseconds">
-    /// 等待进程退出的毫秒数，如果为 -1 则无限等待，默认为 -1
-    /// </param>
-    /// <returns>
-    /// 命令的输出结果，如果执行过程中发生异常则返回空字符串
-    /// </returns>
+    /// <param name="command">要执行的命令</param>
+    /// <param name="milliseconds">等待进程退出的毫秒数，如果为 -1 则无限等待，默认为 -1</param>
+    /// <returns>命令的输出结果，如果执行过程中发生异常则返回空字符串</returns>
     public static string RunExeCommand(string command, int milliseconds = -1)
     {
         string result;
@@ -134,15 +130,10 @@ public class ProcessHelper
     /// <summary>
     /// 启动 应用 并捕获其输出信息。
     /// </summary>
-    /// <param name="exePath">
-    /// scrcpy.exe 的路径
-    /// </param>
-    /// <param name="param">
-    /// 参数
-    /// </param>
-    /// <returns>
-    /// 标准输出信息
-    /// </returns>
+    /// <param name="exePath">scrcpy.exe 的路径</param>
+    /// <param name="param">参数</param>
+    /// <param name="workingDirectory">工作目录；为空时用默认目录。</param>
+    /// <returns>标准输出信息</returns>
     public static async Task<string> StartExE(string exePath, string param = "", string? workingDirectory = null)
     {
         string output = string.Empty;
@@ -196,15 +187,9 @@ public class ProcessHelper
     /// <summary>
     /// 使用Shell方式运行指定的命令行程序
     /// </summary>
-    /// <param name="filename">
-    /// 要执行的程序路径
-    /// </param>
-    /// <param name="arguments">
-    /// 传递给程序的参数
-    /// </param>
-    /// <param name="workingDirectory">
-    /// 工作目录，如果为空则使用默认目录
-    /// </param>
+    /// <param name="filename">要执行的程序路径</param>
+    /// <param name="arguments">传递给程序的参数</param>
+    /// <param name="workingDirectory">工作目录，如果为空则使用默认目录</param>
     public static void ShellRun(string filename, string arguments, string workingDirectory = "")
     {
         ProcessStartInfo startInfo = new ProcessStartInfo();
@@ -223,18 +208,10 @@ public class ProcessHelper
     /// <summary>
     /// 以管理员权限运行指定的可执行文件
     /// </summary>
-    /// <param name="filename">
-    /// 要运行的可执行文件的路径
-    /// </param>
-    /// <param name="arguments">
-    /// 传递给可执行文件的参数
-    /// </param>
-    /// <param name="milliseconds">
-    /// 等待进程退出的毫秒数，如果为 -1 则无限等待，默认为 -1
-    /// </param>
-    /// <returns>
-    /// 进程的退出代码
-    /// </returns>
+    /// <param name="filename">要运行的可执行文件的路径</param>
+    /// <param name="arguments">传递给可执行文件的参数</param>
+    /// <param name="milliseconds">等待进程退出的毫秒数，如果为 -1 则无限等待，默认为 -1</param>
+    /// <returns>进程的退出代码</returns>
     public static int RunWithElevation(string filename, string arguments, int milliseconds = -1)
     {
         if (string.IsNullOrEmpty(filename))
@@ -273,30 +250,15 @@ public class ProcessHelper
     /// <summary>
     /// 异步执行命令并返回执行结果
     /// </summary>
-    /// <param name="command">
-    /// 要执行的命令路径
-    /// </param>
-    /// <param name="arguments">
-    /// 命令参数
-    /// </param>
-    /// <param name="acceptLicense">
-    /// 是否接受许可协议，默认为false
-    /// </param>
-    /// <param name="acceptInput">
-    /// 接受的输入内容，可为空
-    /// </param>
-    /// <param name="workingDirectory">
-    /// 工作目录，可为空
-    /// </param>
-    /// <param name="isWait">
-    /// 是否等待进程完成，默认为true
-    /// </param>
-    /// <param name="environmentVariables">
-    /// 环境变量字典，可为空
-    /// </param>
-    /// <returns>
-    /// 包含执行成功状态和输出信息的元组
-    /// </returns>
+    /// <param name="command">要执行的命令路径</param>
+    /// <param name="arguments">命令参数</param>
+    /// <param name="acceptLicense">是否接受许可协议，默认为false</param>
+    /// <param name="acceptInput">接受的输入内容，可为空</param>
+    /// <param name="workingDirectory">工作目录，可为空</param>
+    /// <param name="isWait">是否等待进程完成，默认为true</param>
+    /// <param name="environmentVariables">环境变量字典，可为空</param>
+    /// <param name="cancellationToken">取消令牌，取消时不再等待进程退出。</param>
+    /// <returns>包含执行成功状态和输出信息的元组</returns>
     public static async Task<(bool success, string output)> ExecuteCommandAsync(
         string command,
         string arguments,
@@ -396,15 +358,9 @@ public class ProcessHelper
     /// <summary>
     /// 根据进程名称和会话 ID 获取进程列表
     /// </summary>
-    /// <param name="processName">
-    /// 进程名称
-    /// </param>
-    /// <param name="sessionId">
-    /// 会话 ID，可为空，若为空则使用当前进程的会话 ID
-    /// </param>
-    /// <returns>
-    /// 满足条件的进程列表
-    /// </returns>
+    /// <param name="processName">进程名称</param>
+    /// <param name="sessionId">会话 ID，可为空，若为空则使用当前进程的会话 ID</param>
+    /// <returns>满足条件的进程列表</returns>
     public static List<Process> GetProcessesByNameAndSession(string processName, int? sessionId = null)
     {
         List<Process> result;
@@ -421,18 +377,10 @@ public class ProcessHelper
     /// <summary>
     /// 根据进程名称和会话 ID 获取未退出的进程及其主窗口句柄
     /// </summary>
-    /// <param name="processName">
-    /// 进程名称
-    /// </param>
-    /// <param name="sessionId">
-    /// 会话 ID，可为空，若为空则使用当前进程的会话 ID
-    /// </param>
-    /// <param name="className">
-    /// 窗口类名，可为空
-    /// </param>
-    /// <returns>
-    /// 包含进程和主窗口句柄的元组，如果未找到匹配进程则进程为 null 且句柄为 IntPtr.Zero
-    /// </returns>
+    /// <param name="processName">进程名称</param>
+    /// <param name="sessionId">会话 ID，可为空，若为空则使用当前进程的会话 ID</param>
+    /// <param name="className">窗口类名，可为空</param>
+    /// <returns>包含进程和主窗口句柄的元组，如果未找到匹配进程则进程为 null 且句柄为 IntPtr.Zero</returns>
     public static ValueTuple<Process?, IntPtr> GetProcessAndWindowHandleByNameAndSession(string processName, int? sessionId = null, string? className = null)
     {
         Process? process2 = GetProcessesByNameAndSession(processName, sessionId).LastOrDefault(a => !a.HasExited);
@@ -447,12 +395,8 @@ public class ProcessHelper
     /// <summary>
     /// 获取父进程及其主窗口句柄
     /// </summary>
-    /// <param name="className">
-    /// 窗口类名，可为空
-    /// </param>
-    /// <returns>
-    /// 包含父进程和主窗口句柄的元组，如果父进程为空则进程为 null 且句柄为 IntPtr.Zero
-    /// </returns>
+    /// <param name="className">窗口类名，可为空</param>
+    /// <returns>包含父进程和主窗口句柄的元组，如果父进程为空则进程为 null 且句柄为 IntPtr.Zero</returns>
     public static ValueTuple<Process, IntPtr> GetParentProcessAndWindowsHandle(string? className = null)
     {
         Process currentProcess = Process.GetCurrentProcess();
@@ -463,15 +407,9 @@ public class ProcessHelper
     /// <summary>
     /// 获取指定进程的主窗口句柄
     /// </summary>
-    /// <param name="process">
-    /// 进程对象
-    /// </param>
-    /// <param name="className">
-    /// 窗口类名，可为空
-    /// </param>
-    /// <returns>
-    /// 进程的主窗口句柄，如果未找到则为 IntPtr.Zero
-    /// </returns>
+    /// <param name="process">进程对象</param>
+    /// <param name="className">窗口类名，可为空</param>
+    /// <returns>进程的主窗口句柄，如果未找到则为 IntPtr.Zero</returns>
     public static IntPtr GetMainWindowsHandle(Process process, string? className = null)
     {
         IntPtr mainWindowHandle = process.MainWindowHandle;

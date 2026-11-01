@@ -1,3 +1,10 @@
+<!--
+  工具：Vite 项目搭建（菜单：其他工具）
+  路由：/utility/vite-scaffold
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file、@/api/bridge、@/api/messages
+-->
+
 <script setup lang="ts">
 /**
  * Vite 项目一键搭建（#60）—— 向导参数全部在宿主侧落地，页面只负责收集与展示。
@@ -33,9 +40,13 @@ type Manager = 'npm' | 'pnpm' | 'yarn'
 
 /** 一条日志 */
 interface LogLine {
+  /** 行序号（自增，仅用于列表 key） */
   id: number
+  /** 时间戳文本 `HH:mm:ss` */
   time: string
+  /** 行级别（宿主下发）：`warn` 显示为黄色、`error` 为红色，其它值按普通文字色 */
   level: string
+  /** 正文（自家步骤已按词条渲染；包管理器原始输出原样展示） */
   text: string
 }
 

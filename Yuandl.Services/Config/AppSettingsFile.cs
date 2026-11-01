@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services/Config/AppSettingsFile.cs
+// 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.IO;
 using System.Text.Json;
 
@@ -59,6 +61,10 @@ internal static class AppSettingsFile
     /// </remarks>
     public static string? OverrideDirectory { get; } = ResolveOverrideDirectory();
 
+    /// <summary>
+    /// 读取环境变量 <c>YUANDL_CONFIG_DIR</c> 作为隔离覆盖目录。
+    /// </summary>
+    /// <returns>去掉首尾空白后的目录；未设置或空白时返回 <see langword="null"/>。</returns>
     private static string? ResolveOverrideDirectory()
     {
         string? overrideDir = Environment.GetEnvironmentVariable("YUANDL_CONFIG_DIR");
@@ -71,6 +77,10 @@ internal static class AppSettingsFile
     /// </summary>
     public static string? ProjectDirectory { get; } = ResolveProjectDirectory();
 
+    /// <summary>
+    /// 从 exe 目录向上查找项目根目录（见 <see cref="ProjectDirectory"/>）。
+    /// </summary>
+    /// <returns>带项目标记文件的目录绝对路径；已启用隔离覆盖或找不到时返回 <see langword="null"/>。</returns>
     private static string? ResolveProjectDirectory()
     {
         if (OverrideDirectory is not null)
@@ -104,6 +114,10 @@ internal static class AppSettingsFile
     /// </summary>
     public static string LiveDirectory { get; } = ResolveLiveDirectory();
 
+    /// <summary>
+    /// 决定配置的唯一可写落点（见 <see cref="LiveDirectory"/>）。
+    /// </summary>
+    /// <returns>隔离覆盖目录 &gt; 项目根目录 &gt; exe 目录，按优先级取第一个可用值。</returns>
     private static string ResolveLiveDirectory()
     {
         if (OverrideDirectory is not null)
@@ -122,6 +136,7 @@ internal static class AppSettingsFile
     /// <summary>
     /// 依次给出可能存放配置的目录（可写落点优先，exe 目录/工作目录兜底且去重）。
     /// </summary>
+    /// <returns>按优先级排列的目录序列，已去重；通常为 1–3 项。</returns>
     public static IEnumerable<string> CandidateDirectories()
     {
         // 🔴 可写落点排第一：读写同源，读到它说明这就是用户正在改的那份
@@ -146,6 +161,12 @@ internal static class AppSettingsFile
         }
     }
 
+    /// <summary>
+    /// 判断两个目录是否为同一个目录（按规范化绝对路径、忽略大小写比较）。
+    /// </summary>
+    /// <param name="left">左侧目录。</param>
+    /// <param name="right">右侧目录，可为 <see langword="null"/>。</param>
+    /// <returns>指向同一目录返回 <c>true</c>；任一为空或路径非法返回 <c>false</c>。</returns>
     private static bool IsSameDirectory(string left, string? right)
     {
         if (string.IsNullOrEmpty(right))
@@ -166,6 +187,7 @@ internal static class AppSettingsFile
     /// <summary>
     /// 可写落点之外、第一个已存在的配置文件 —— 即"随包分发的默认值/种子"。
     /// </summary>
+    /// <returns>种子配置文件的绝对路径；全部候选目录都没有该文件时返回 <see langword="null"/>。</returns>
     public static string? FindSeedFile()
     {
         foreach (string dir in CandidateDirectories())
@@ -200,12 +222,9 @@ internal static class AppSettingsFile
     /// 却另外挂了个同名标量"的怪配置被简写分支抢走。
     /// </para>
     /// </remarks>
-    /// <param name="sectionName">
-    /// 根段名（如 <c>Ffmpeg</c> / <c>Adb</c>）。
-    /// </param>
-    /// <param name="key">
-    /// 对象形态里的属性名，默认 <c>Path</c>。
-    /// </param>
+    /// <param name="sectionName">根段名（如 <c>Ffmpeg</c> / <c>Adb</c>）。</param>
+    /// <param name="key">对象形态里的属性名，默认 <c>Path</c>。</param>
+    /// <returns>去掉首尾空白的路径；两种写法都没取到时返回 <see langword="null"/>。</returns>
     public static string? ReadPathValue(string sectionName, string key = "Path")
     {
         // ① 标准形态：{ "Ffmpeg": { "Path": "…" } }
@@ -229,9 +248,8 @@ internal static class AppSettingsFile
     /// 配置缺失**不是异常**：调用方据此降级（数据库回 <c>DbNotConfigured</c>，
     /// AI 平台回"未配置密钥"），应用照常启动。
     /// </remarks>
-    /// <param name="path">
-    /// 属性路径，至少一段。
-    /// </param>
+    /// <param name="path">属性路径，至少一段。</param>
+    /// <returns>读到的字符串值；路径缺失、值非字符串、文件不存在或解析失败均返回 <see langword="null"/>。</returns>
     public static string? ReadString(params string[] path)
     {
         if (path.Length == 0)

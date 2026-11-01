@@ -1,3 +1,9 @@
+<!--
+  工具：URL 解析与构建（菜单：其他工具）
+  路由：/utility/url-parser
+  前后端链路：@/api/bridge、@/api/web
+-->
+
 <script setup lang="ts">
 
 import { formatHostError } from '@/api/bridge'
@@ -21,7 +27,6 @@ defineOptions({ name: "utility-url-parser" });
 
 /**
  * URL 解析与构建器
- * ----------------------------------------------------------------------------
  * 与「URL 编码/解码」的区别：那个只管 `encodeURIComponent` 来回，本页管**结构**。
  *
  * 三块：
@@ -132,9 +137,7 @@ async function copyText(text: string, label?: string): Promise<void> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 输入动作                                                                     */
-/* -------------------------------------------------------------------------- */
 
 function loadDemo(value: string): void {
   input.value = value
@@ -213,9 +216,7 @@ const dropLoad = computed<DropLoadOptions>(() => ({
   hintKey: 'pages.urlParser.dropHint',
 }))
 
-/* -------------------------------------------------------------------------- */
 /* 参数表操作                                                                   */
-/* -------------------------------------------------------------------------- */
 
 function addPair(): void {
   pairs.value.push({ key: '', value: '', enabled: true })

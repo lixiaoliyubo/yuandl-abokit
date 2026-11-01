@@ -1,3 +1,10 @@
+<!--
+  工具：域名 Whois 查询（菜单：网络与调试）
+  路由：/debugging/whois
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：@/api/host
+-->
+
 <script setup lang="ts">
 
 /**
@@ -19,8 +26,11 @@ const elapsed = ref(0)
 const viewMode = ref<'parsed' | 'raw'>('parsed')
 
 interface Row {
+  /** 字段名，取冒号前原文；判定关键字段时临时转小写比对 */
   key: string
+  /** 字段值，冒号后内容 trim 所得；单行超过 300 字符的会被丢弃 */
   value: string
+  /** 是否属于关键字段（命中 IMPORTANT_KEYS，卡片上方单独展示） */
   important: boolean
 }
 

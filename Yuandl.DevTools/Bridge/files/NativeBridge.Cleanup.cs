@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.Cleanup.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.IO;
 using Yuandl.Services.Cleanup;
 
@@ -28,6 +31,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 清理页签解析失败原因（🔴 文案归前端：词条键 + 参数）。
     /// </summary>
+    /// <param name="MessageKey">前端词条键。</param>
+    /// <param name="MessageParams">词条占位符参数。</param>
+    /// <param name="Detail">诊断原文（仅作数据透出）。</param>
     private sealed record CleanupTabFailure(
         string MessageKey,
         Dictionary<string, string>? MessageParams = null,
@@ -36,6 +42,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 按「错误码 + 词条键 + 参数」产出失败回复。
     /// </summary>
+    /// <param name="code">回给前端的错误码。</param>
+    /// <param name="failure">词条键、参数与诊断原文。</param>
+    /// <returns>失败契约的桥接 JSON。</returns>
     private static string FailWith(string code, CleanupTabFailure failure) =>
         BridgeResult.FailJson(code, failure.Detail ?? string.Empty, failure.MessageKey, failure.MessageParams);
 
@@ -69,16 +78,13 @@ public sealed partial class NativeBridge
     /// </summary>
     private static readonly RegistryCleanupService s_registryCleanup = new();
 
-    // ---------------------------------------------------------------------
     // 清理命令清单
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 取指定页签的清理命令清单（同时重置会话状态）。
     /// </summary>
-    /// <param name="tab">
-    /// 页签：<c>file</c> 或 <c>registry</c>。
-    /// </param>
+    /// <param name="tab">页签：<c>file</c> 或 <c>registry</c>。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ commands: [{ index, key, group, selected }] }</c>，页签非法回 <c>InvalidParams</c>。</returns>
     public Task<string> CleanupListCommands(string tab)
     {
         if (!TryParseCleanupTab(tab, out int tabIndex, out CleanupTabFailure? error))
@@ -109,12 +115,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 切换"全选/反选"（纯状态操作；返回切换后的勾选下标）。
     /// </summary>
-    /// <param name="tab">
-    /// 页签。
-    /// </param>
-    /// <param name="selectedJson">
-    /// 当前勾选的下标数组。
-    /// </param>
+    /// <param name="tab">页签。</param>
+    /// <param name="selectedJson">当前勾选的下标数组。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ selected }</c>（切换后的下标数组），JSON 非法回 <c>InvalidParams</c>。</returns>
     public Task<string> CleanupToggleSelectAll(string tab, string selectedJson)
     {
         if (!TryParseCleanupTab(tab, out int tabIndex, out CleanupTabFailure? error))
@@ -150,20 +153,15 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { selected = result }));
     }
 
-    // ---------------------------------------------------------------------
     // 扫描
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 开始扫描垃圾。结果经 <c>junkcleaner.item</c> 回推（每个有结果的类别一条），
     /// 进度经 <c>junkcleaner.progress</c>，结束经 <c>junkcleaner.done</c>。
     /// </summary>
-    /// <param name="tab">
-    /// 页签。
-    /// </param>
-    /// <param name="selectedJson">
-    /// 勾选的类别下标数组，如 <c>[0,1,3]</c>。
-    /// </param>
+    /// <param name="tab">页签。</param>
+    /// <param name="selectedJson">勾选的类别下标数组，如 <c>[0,1,3]</c>。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ taskId }</c>；已有任务在跑回 <c>Busy</c>，文件页签未勾选回 <c>NothingSelected</c>。</returns>
     public Task<string> CleanupScanStart(string tab, string selectedJson)
     {
         if (!TryParseCleanupTab(tab, out int tabIndex, out CleanupTabFailure? error))
@@ -234,6 +232,11 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 后台执行扫描，并把进度/结果回推给前端。
     /// </summary>
+    /// <param name="tabIndex">页签下标：0=文件清理，1=注册表清理。</param>
+    /// <param name="taskId">本次任务 id，随进度与结果一起回推。</param>
+    /// <param name="all">该页签的完整命令列表，用于回推时反查类别下标。</param>
+    /// <param name="commands">本次要扫描的命令子集。</param>
+    /// <param name="cts">取消源，取消时以 <see cref="OperationCanceledException"/> 结束扫描。</param>
     private void RunCleanupScan(int tabIndex, string taskId, List<CleanupCommand> all, List<CleanupCommand> commands, CancellationTokenSource cts)
     {
         ICleanupService service = tabIndex == 0 ? s_fileCleanup : s_registryCleanup;
@@ -323,20 +326,15 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 清理
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 开始清理。入参为"要清理的类别及其勾选的明细下标"，
     /// 形如 <c>[{"index":0,"details":[0,2]},{"index":5,"details":[]}]</c>。
     /// </summary>
-    /// <param name="tab">
-    /// 页签。
-    /// </param>
-    /// <param name="selectionJson">
-    /// 选择 JSON。
-    /// </param>
+    /// <param name="tab">页签。</param>
+    /// <param name="selectionJson">选择 JSON。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ taskId }</c>；已有任务在跑回 <c>Busy</c>，未扫描回 <c>NotScanned</c>，无可清理项回 <c>NothingSelected</c>。</returns>
     public Task<string> CleanupCleanStart(string tab, string selectionJson)
     {
         if (!TryParseCleanupTab(tab, out int tabIndex, out CleanupTabFailure? error))
@@ -413,6 +411,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 后台执行清理，并把进度与剩余明细回推给前端。
     /// </summary>
+    /// <param name="tabIndex">页签下标：0=文件清理，1=注册表清理。</param>
+    /// <param name="taskId">本次任务 id，随进度与结果一起回推。</param>
+    /// <param name="commands">本次要清理的命令（明细已按用户勾选置好 <c>IsSelected</c>）。</param>
+    /// <param name="cts">取消源，取消时以 <see cref="OperationCanceledException"/> 结束清理。</param>
     private async Task RunCleanupCleanAsync(int tabIndex, string taskId, List<CleanupCommand> commands, CancellationTokenSource cts)
     {
         ICleanupService service = tabIndex == 0 ? s_fileCleanup : s_registryCleanup;
@@ -511,9 +513,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 取消正在进行的扫描/清理任务。
     /// </summary>
-    /// <param name="taskId">
-    /// 任务 id（与启动时返回的一致）。
-    /// </param>
+    /// <param name="taskId">任务 id（与启动时返回的一致）。</param>
+    /// <returns>桥接 JSON：<c>{ canceled }</c>；任务 id 不匹配或已结束时为 <c>false</c>。</returns>
     public Task<string> CleanupCancel(string taskId)
     {
         lock (_cleanupGate)
@@ -529,19 +530,14 @@ public sealed partial class NativeBridge
         return Task.FromResult(BridgeResult.OkJson(new { canceled = true }));
     }
 
-    // ---------------------------------------------------------------------
     // 打开位置
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 打开扫描项的位置：文件/文件夹走资源管理器，注册表项定位到 regedit。
     /// </summary>
-    /// <param name="itemType">
-    /// 项类型：<c>File</c> 或 <c>Registry</c>。
-    /// </param>
-    /// <param name="path">
-    /// 完整路径 / 注册表地址。
-    /// </param>
+    /// <param name="itemType">项类型：<c>File</c> 或 <c>Registry</c>。</param>
+    /// <param name="path">完整路径 / 注册表地址。</param>
+    /// <returns>桥接 JSON：成功为 <c>{ opened: true }</c>；路径为空回 <c>InvalidPath</c>，不存在回 <c>NotFound</c>，打开失败回 <c>OpenFailed</c>。</returns>
     public Task<string> CleanupOpenLocation(string itemType, string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -603,13 +599,13 @@ public sealed partial class NativeBridge
         }
     }
 
-    // ---------------------------------------------------------------------
     // 内部辅助
-    // ---------------------------------------------------------------------
 
     /// <summary>
     /// 把明细投影为前端可直接渲染的形状（字段名与 payload 契约一致）。
     /// </summary>
+    /// <param name="detail">扫描得到的明细项。</param>
+    /// <returns>匿名对象，字段为 <c>name / nameKey / fullPath / size / itemType / fileType</c>。</returns>
     private static object MapDetail(ScanResultDetailItem detail) => new
     {
         name = detail.Name,
@@ -623,6 +619,10 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 解析页签参数。
     /// </summary>
+    /// <param name="tab">前端传来的页签值（<c>file</c>/<c>registry</c> 或 <c>0</c>/<c>1</c>，大小写不敏感）。</param>
+    /// <param name="tabIndex">解析出的页签下标：0=文件清理，1=注册表清理。</param>
+    /// <param name="error">解析失败时的词条键与诊断原文；成功为 <c>null</c>。</param>
+    /// <returns><see langword="true"/> 表示页签合法。</returns>
     private static bool TryParseCleanupTab(string tab, out int tabIndex, out CleanupTabFailure? error)
     {
         error = null;
@@ -649,12 +649,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 新建指定页签的清理命令列表。
     /// </summary>
+    /// <param name="tabIndex">页签下标：0=文件清理，1=注册表清理。</param>
+    /// <returns>该页签新建的清理命令列表。</returns>
     private static List<CleanupCommand> CreateCleanupCommands(int tabIndex)
         => tabIndex == 0 ? s_fileCleanup.InitializeCommands() : s_registryCleanup.InitializeCommands();
 
     /// <summary>
     /// 释放当前任务的取消源。
     /// </summary>
+    /// <param name="cts">本次任务的取消源；仅当它仍是当前任务时才清空状态，最后总是释放。</param>
     private void ReleaseCleanupTask(CancellationTokenSource cts)
     {
         lock (_cleanupGate)

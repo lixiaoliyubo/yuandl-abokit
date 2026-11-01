@@ -9,7 +9,6 @@ import { nowLocalIso } from '@/api/appData'
 
 /**
  * API 客户端页面的前端领域模型
- * ----------------------------------------------------------------------------
  * 为什么要多这一层（而不是直接用 `Request_info` 的 DTO）：
  *   1. 库里四个 JSON 列（Headers/Params/FormData/XFormData）在宿主侧由 SqlSugar
  *      以 Newtonsoft 默认规则序列化 —— 进库是 PascalCase + 枚举整数，
@@ -97,9 +96,13 @@ export const HTTP_METHODS = [
  * 工具层不碰语言，由视图 `t(item.hintKey)` 翻译（切换语言立即生效）。
  */
 export const PROTOCOLS: Array<{
+  /** 页面协议名，与 `ApiProtocol` 一致，落库进 `ApiSendRequest.Protocol` 字符串 */
   value: ApiProtocol
+  /** 下拉里显示的协议名（产品名，无需翻译，故不建词条） */
   label: string
+  /** 对应的枚举序号，用于读写旧数据时的 `Protocol` 列 */
   code: number
+  /** 提示文案的词条 key（`pages.apiClientRequest.protocolHint*`），由视图 `t()` 翻译 */
   hintKey: string
 }> = [
   {
@@ -184,10 +187,15 @@ export const DEFAULT_ENGINE_OPTIONS: Required<
 
 /** 资源树节点（前端模型） */
 export interface ApiNodeModel {
+  /** 节点主键；新建未保存的草稿为 `0` */
   id: number
+  /** 节点显示名（文件夹 / 集合 / 工作区名，用户可改） */
   name: string
+  /** 父节点主键；根节点为 `0` */
   parentId: number
+  /** 节点类型序号，取值见 `NodeTypeCode`（0 文件夹 / 1 集合 / 2 工作区 / 3 全局） */
   nodeType: number
+  /** 同级排序序号，升序展示；同值时的先后不做保证 */
   sort: number
   /** 历史遗留的只写不读列，原样透传 */
   childrenRaw: string
@@ -208,16 +216,19 @@ export interface ApiNodeModel {
   cookies: ApiCookieRow[]
   /** 请求历史（已解析） */
   history: ApiHistoryEntry[]
+  /** 节点说明文档（Markdown 文本，Bruno 的 Docs 页签） */
   doc: string
   /** 原始 JSON 串（未在页面上编辑的列原样回传，避免误解构） */
   raw: Pick<RequestGroupDto, 'authJson'>
   /** 子节点与请求由 `buildTree` 装配 */
   children: ApiNodeModel[]
+  /** 该分组下挂的请求（叶子节点为空数组） */
   requests: ApiRequestModel[]
 }
 
 /** 环境（清单 ③.3：多套环境 + 支持继承父环境） */
 export interface ApiEnvironmentModel {
+  /** 环境名，作为作用域解析时的查找键，集合内需唯一 */
   name: string
   /** 继承的父环境名；空串表示不继承 */
   inherits: string
@@ -227,21 +238,31 @@ export interface ApiEnvironmentModel {
 
 /** Typed 变量（清单 ③.4） */
 export interface ApiVariableModel {
+  /** 变量名，`{{名称}}` 插值时的匹配键 */
   name: string
+  /** 变量原始值（一律按字符串存，`type` 只决定插值时的解释方式） */
   value: string
   /** `string` / `number` / `boolean` / `secret` */
   type: 'string' | 'number' | 'boolean' | 'secret'
+  /** 是否参与作用域解析；关闭的行在界面上保留但不生效 */
   enabled: boolean
 }
 
 /** 集合级 Cookie */
 export interface ApiCookieRow {
+  /** 行内唯一标识（前端生成，仅用于列表 key 与增删定位，不落库） */
   id: string
+  /** Cookie 名 */
   name: string
+  /** Cookie 值（明文保存，`secret` 变量需在引用处自行插值） */
   value: string
+  /** 生效域名，如 `example.com`；空表示不限域名 */
   domain: string
+  /** 生效路径，如 `/api`；空表示不限路径 */
   path: string
+  /** 是否仅经 HTTPS 发送 */
   secure: boolean
+  /** 是否禁止 JavaScript 读取（仅影响宿主回传，前端无法真正施加） */
   httpOnly: boolean
   /** UTC ISO8601；空为会话 Cookie */
   expires: string
@@ -249,14 +270,23 @@ export interface ApiCookieRow {
 
 /** 请求历史一条（清单 ①.9：单集合独立请求历史） */
 export interface ApiHistoryEntry {
+  /** 行内唯一标识（前端生成，仅用于列表 key 与删除定位） */
   id: string
+  /** 发送时间（本地 ISO8601 字符串，用于按时间倒序排列） */
   at: string
+  /** HTTP 方法名（如 `GET`），已归一化成字符串而非枚举序号 */
   method: string
+  /** 实际请求的完整 URL（已做变量插值，便于回看时直接复制） */
   url: string
+  /** 协议名，取值见 `ApiProtocol` */
   protocol: ApiProtocol
+  /** HTTP 响应状态码；网络层失败（未拿到响应）时为 `0` */
   statusCode: number
+  /** 是否视为成功（宿主侧判据：状态码 2xx 且无传输错误） */
   ok: boolean
+  /** 总耗时（毫秒，含 DNS / 连接 / 传输全过程） */
   totalMs: number
+  /** 响应体字节数（解压后的长度） */
   sizeBytes: number
   /** 出错时的错误码 */
   errorCode?: string
@@ -264,19 +294,33 @@ export interface ApiHistoryEntry {
 
 /** 请求（前端模型） */
 export interface ApiRequestModel {
+  /** 请求主键；新建未保存的草稿为 `0` */
   id: number
+  /** 所属节点主键（对应 `ApiNodeModel.id`） */
   groupId: number
+  /** 请求显示名（保存时落在 `Request_info.Name`） */
   name: string
+  /** 请求地址，可含 `{{变量}}`，发送前由作用域解析插值 */
   url: string
+  /** HTTP 方法序号，取值见 `HttpMethodCode`（0 GET / 1 POST / 2 PATCH / 3 DELETE / 4 PUT / 5 OPTIONS / 7 HEAD） */
   method: number
+  /** 请求体形态序号，取值见 `BodyKindCode`（0 none / 1 formdata / 2 urlencoded / 3 raw / 4 binary） */
   dataFormat: number
+  /** 协议序号，取值见 `ProtocolCode`（0 rest / 1 graphql / 2 soap / 3 websocket / 4 grpc） */
   protocol: number
+  /** 请求在所属节点内的排序序号，升序展示 */
   sort: number
+  /** 请求头行；`isCheck` 为 false 的行不发送 */
   headers: HeaderParamsDto[]
+  /** URL 查询参数行；发送前由前端拼到 `url` 之后 */
   params: HeaderParamsDto[]
+  /** `multipart/form-data` 行（`valueType` 决定是文本还是文件路径） */
   formData: HeaderParamsDto[]
+  /** `application/x-www-form-urlencoded` 行 */
   xFormData: HeaderParamsDto[]
+  /** 原始请求体文本（`dataFormat` 为 raw 时生效，可含 `{{变量}}`） */
   raw: string
+  /** 二进制请求体：待上传文件的绝对路径（`dataFormat` 为 binary 时生效） */
   binaryFile: string
   /** 请求体 Content-Type（raw / binary 用；空则由页面按协议推默认） */
   contentType: string
@@ -286,26 +330,28 @@ export interface ApiRequestModel {
   vars: ApiVariableModel[]
   /** 认证方案（Bruno 的 Auth 页签；发送时翻译成请求头 / 查询参数） */
   auth: ApiAuthModel
+  /** 请求说明文档（Markdown 文本，Bruno 的 Docs 页签） */
   doc: string
   /** 未在页面上编辑的列原样回传 */
   rawExtra: Pick<RequestInfoDto, 'mockJson'>
 }
 
-// ---------------------------------------------------------------------------
 // 认证（Bruno 的 Auth 页签）
-// ---------------------------------------------------------------------------
 /** 认证方案形态。Phase A 先支持四种最常用的，够覆盖绝大多数真实接口 */
 export type AuthKind = 'none' | 'bearer' | 'basic' | 'apikey'
 
 export interface ApiAuthModel {
+  /** 认证方案，取值见 `AuthKind`；`none` 表示不加任何认证信息 */
   kind: AuthKind
   /** bearer：令牌（不发 `Bearer ` 前缀，发送时自动补） */
   token: string
   /** basic：用户名 / 口令，发送时 `Base64(用户名:口令)` */
   username: string
+  /** basic：口令部分，与 `username` 拼成 `用户名:口令` 后做 UTF-8 Base64 */
   password: string
   /** apikey：参数名 / 值 */
   key: string
+  /** apikey：参数值，允许含 `{{变量}}`，发送前由调用方插值 */
   value: string
   /** apikey 放哪：请求头 / 查询参数（Bruno 两种都给） */
   addTo: 'header' | 'query'
@@ -470,9 +516,7 @@ export function statusTone(response: ApiHttpResponse | null): 'ok' | 'warn' | 'f
   return 'fail'
 }
 
-// ---------------------------------------------------------------------------
 // 认证的解析 / 序列化 / 应用
-// ---------------------------------------------------------------------------
 
 /**
  * 解析 `authJson`。

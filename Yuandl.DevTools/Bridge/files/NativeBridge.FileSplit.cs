@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/files/NativeBridge.FileSplit.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -35,9 +38,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 探测文件信息（大小、可切分份数预估）。
     /// </summary>
-    /// <param name="path">
-    /// 源文件绝对路径
-    /// </param>
+    /// <param name="path">源文件绝对路径</param>
+    /// <returns>成功时为含文件大小、可切分份数预估的 JSON；读取失败时为 <c>ok=false</c> 的错误 JSON（错误码 <c>ProbeFailed</c>）。</returns>
     public string FileSplitProbe(string path)
     {
         try
@@ -54,21 +56,12 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 切分文件。
     /// </summary>
-    /// <param name="path">
-    /// 源文件绝对路径
-    /// </param>
-    /// <param name="mode">
-    /// 切分模式：<c>size</c>（按块大小）或 <c>count</c>（按份数均分）
-    /// </param>
-    /// <param name="value">
-    /// size 模式为每块 MB；count 模式为份数
-    /// </param>
-    /// <param name="outDir">
-    /// 输出目录；空串则与源文件同目录
-    /// </param>
-    /// <param name="computeHash">
-    /// 是否计算并记录 SHA-256（合并校验用，大文件较慢）
-    /// </param>
+    /// <param name="path">源文件绝对路径</param>
+    /// <param name="mode">切分模式：<c>size</c>（按块大小）或 <c>count</c>（按份数均分）</param>
+    /// <param name="value">size 模式为每块 MB；count 模式为份数</param>
+    /// <param name="outDir">输出目录；空串则与源文件同目录</param>
+    /// <param name="computeHash">是否计算并记录 SHA-256（合并校验用，大文件较慢）</param>
+    /// <returns>成功时为分片清单 JSON；失败时 <c>ok=false</c>，携带服务层词条键与参数（错误码 <c>SplitFailed</c>）。</returns>
     public async Task<string> FileSplitStart(string path, string mode, string value, string outDir, string computeHash)
     {
         _ = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric);
@@ -98,12 +91,9 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 合并分片。
     /// </summary>
-    /// <param name="firstPartPath">
-    /// 任一已存在的分片路径（据此定位同目录下的清单与全部分片）
-    /// </param>
-    /// <param name="outputPath">
-    /// 合并后的输出路径；空串则以清单记录的原始文件名落到同目录
-    /// </param>
+    /// <param name="firstPartPath">任一已存在的分片路径（据此定位同目录下的清单与全部分片）</param>
+    /// <param name="outputPath">合并后的输出路径；空串则以清单记录的原始文件名落到同目录</param>
+    /// <returns>成功时为合并结果 JSON（含输出路径与哈希校验结论）；失败时 <c>ok=false</c> 并带词条键（错误码 <c>MergeFailed</c>）。</returns>
     public async Task<string> FileSplitMerge(string firstPartPath, string outputPath)
     {
         try
@@ -132,9 +122,8 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 读取清单，列出可合并的分片组（供页面展示"待合成分片"）。
     /// </summary>
-    /// <param name="directory">
-    /// 要扫描的目录
-    /// </param>
+    /// <param name="directory">要扫描的目录</param>
+    /// <returns>形如 <c>{ groups: [...] }</c> 的 JSON，每项为一组待合并分片；扫描异常时为 <c>ok=false</c>（错误码 <c>ListFailed</c>）。</returns>
     public string FileSplitList(string directory)
     {
         try

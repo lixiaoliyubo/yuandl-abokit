@@ -1,6 +1,5 @@
 /**
  * SQL 方言互转 + Mongo 查询生成
- * ----------------------------------------------------------------------------
  * 不是 SQL 解析器，是**改写器**：认得住 SELECT/INSERT/UPDATE/DELETE 的骨架与常见子句，
  * 把"换个数据库就得手改"的那几处差异照规则换掉：
  *
@@ -119,6 +118,7 @@ export const DEFAULT_OPTIONS: ConvertOptions = {
 }
 
 export interface ConvertResult {
+  /** 转换后的 SQL */
   output: string
   /** 改动了什么（逐条，便于核对） */
   changes: string[]
@@ -141,7 +141,9 @@ const KEYWORDS = [
  * 这是所有改写操作的前提 —— 直接对整段做正则替换会改坏 `'select from'` 这种字面量。
  */
 interface Token {
+  /** 片段类型，决定后续改写是否允许触碰 */
   type: 'string' | 'comment' | 'ident' | 'word' | 'other'
+  /** 片段原文（末段可能不足一个词，原样保留） */
   text: string
 }
 
@@ -438,12 +440,13 @@ export function convertSql(sql: string, from: SqlDialect, options: ConvertOption
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* SQL WHERE → Mongo 查询                                                       */
-/* -------------------------------------------------------------------------- */
 
+/** WHERE → Mongo 查询的产出 */
 export interface MongoResult {
+  /** 生成的 Mongo 查询片段（形如 `{ "a": 1 }`） */
   output: string
+  /** 无法等价转换的条件说明 */
   warnings: string[]
 }
 
@@ -595,9 +598,7 @@ function compareLiteral(raw: string): string {
   return text
 }
 
-/* -------------------------------------------------------------------------- */
 /* 示例                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export const DEMO_SQL = `SELECT \`u\`.\`id\`, \`u\`.\`name\`, CONCAT(\`u\`.\`city\`, '-', \`u\`.\`district\`) AS region,
        IFNULL(\`u\`.\`phone\`, '未填') AS phone, NOW() AS queried_at

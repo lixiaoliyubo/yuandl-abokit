@@ -1,3 +1,10 @@
+<!--
+  工具：九宫格切图（菜单：多媒体）
+  路由：/mediaing/nine-slice
+  形态：桌面专属（浏览器不可用，需宿主 WebView2）
+  前后端链路：hostApi.file
+-->
+
 <script setup lang="ts">
 
 /**
@@ -94,11 +101,17 @@ onBeforeUnmount(() => {
 })
 
 interface Cell {
+  /** 方格标识（`cell-1` … `cell-9`），同时用作导出文件名 */
   name: string
+  /** 方格名称的本地化文案（已由 `t()` 翻译，来自 `pages.nineSlice.cell*` 词条） */
   label: string
+  /** 截取区域左上角在原图中的 x 坐标（像素） */
   x: number
+  /** 截取区域左上角在原图中的 y 坐标（像素） */
   y: number
+  /** 截取宽度（像素），已扣除左右裁切与偏移 */
   w: number
+  /** 截取高度（像素），已扣除上下裁切与偏移 */
   h: number
 }
 

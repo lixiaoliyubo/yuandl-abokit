@@ -1,6 +1,5 @@
 /**
  * HTTP 头诊断（纯函数）
- * ----------------------------------------------------------------------------
  * 解决的是联调里最高频的那三个问题：
  *   1. **CORS 为什么不通** —— 不是"有 Access-Control-Allow-Origin 就行"，
  *      预检（OPTIONS）与实际请求的判定规则不同，凭据请求还不许 `*`；
@@ -19,9 +18,7 @@
 
 import { translate } from '@/locales'
 
-/* -------------------------------------------------------------------------- */
 /* 解析                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 一条头 */
 export interface HeaderEntry {
@@ -29,11 +26,13 @@ export interface HeaderEntry {
   name: string
   /** 小写名称（判定用） */
   lower: string
+  /** 头值（已去掉首尾空白，折行已合并为一行） */
   value: string
 }
 
 /** 解析结果 */
 export interface ParsedHeaders {
+  /** 按出现顺序排列的头条目（折行已并回同一条） */
   entries: HeaderEntry[]
   /** 小写名 → 值数组（同名多条） */
   map: Map<string, string[]>
@@ -104,16 +103,16 @@ export function headerValue(parsed: ParsedHeaders, name: string): string | undef
   return parsed.map.get(name.toLowerCase())?.[0]
 }
 
-/* -------------------------------------------------------------------------- */
 /* 诊断项                                                                      */
-/* -------------------------------------------------------------------------- */
 
+/** 严重级别：`error` 会导致功能不可用、`warn` 有风险、`info` 提示、`ok` 通过 */
 export type Severity = 'error' | 'warn' | 'info' | 'ok'
 
 /** 一条诊断结论 */
 export interface Diagnosis {
   /** 分组：cors / cache / security / general */
   group: 'cors' | 'cache' | 'security' | 'general'
+  /** 该结论的严重级别，决定卡片配色与汇总计数 */
   severity: Severity
   /** 标题（一句话结论） */
   title: string
@@ -123,9 +122,7 @@ export interface Diagnosis {
   headers: string[]
 }
 
-/* -------------------------------------------------------------------------- */
 /* CORS                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /**
  * CORS 判定。
@@ -291,9 +288,7 @@ export function diagnoseCors(parsed: ParsedHeaders, requestOrigin: string, crede
   return out
 }
 
-/* -------------------------------------------------------------------------- */
 /* 缓存                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 缓存诊断 */
 export function diagnoseCache(parsed: ParsedHeaders): Diagnosis[] {
@@ -447,11 +442,10 @@ export function diagnoseCache(parsed: ParsedHeaders): Diagnosis[] {
   return out
 }
 
-/* -------------------------------------------------------------------------- */
 /* 安全头                                                                      */
-/* -------------------------------------------------------------------------- */
 
 interface SecurityRule {
+  /** 安全头的小写名称，如 `content-security-policy` */
   header: string
   /** 缺失时的严重级别 */
   missing: Severity
@@ -650,9 +644,7 @@ export function diagnoseSecurity(parsed: ParsedHeaders): Diagnosis[] {
   return out
 }
 
-/* -------------------------------------------------------------------------- */
 /* 通用 / 内容协商                                                              */
-/* -------------------------------------------------------------------------- */
 
 export function diagnoseGeneral(parsed: ParsedHeaders): Diagnosis[] {
   const out: Diagnosis[] = []
@@ -750,18 +742,19 @@ export function diagnoseGeneral(parsed: ParsedHeaders): Diagnosis[] {
   return out
 }
 
-/* -------------------------------------------------------------------------- */
 /* 汇总                                                                        */
-/* -------------------------------------------------------------------------- */
 
 /** 一次诊断的全部结论 */
 export interface DiagnoseResult {
+  /** 被诊断的那份解析结果（诊断同时需要条目与索引两视图） */
   parsed: ParsedHeaders
+  /** 全部诊断结论，按分组与严重级别排序后的列表 */
   diagnoses: Diagnosis[]
   /** 各严重级别计数 */
   counts: Record<Severity, number>
   /** 用到的头名集合（用于"已识别 N / 共 M 条"） */
   knownHeaders: string[]
+  /** 常见头名清单之外的头（多为自定义头或拼错，用于提示复查） */
   unknownHeaders: string[]
 }
 
@@ -809,9 +802,7 @@ export function diagnose(text: string, requestOrigin = '', credentials = false):
   return { parsed, diagnoses, counts, knownHeaders, unknownHeaders }
 }
 
-/* -------------------------------------------------------------------------- */
 /* 示例                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export const DEMO_HEADERS_CORS_FAIL = `HTTP/1.1 200 OK
 Content-Type: application/json

@@ -1,3 +1,6 @@
+// 【宿主桥接】Yuandl.DevTools/Bridge/system/NativeBridge.Handles.cs
+// 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.native.*
+// 【调用链】页面 .vue → hostApi.<域>.<方法> → invokeDomain → 本文件方法 → Yuandl.Platform / Yuandl.Services 服务层
 using Yuandl.Common.Bridge;
 using Yuandl.Services.SystemInfo;
 
@@ -8,7 +11,7 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// 三个方法都是**秒级**操作（全系统句柄表动辄三十万条），一律
-/// <see cref="Task.Run(Func{object})"/>：
+/// <see cref="Task.Run(Action)"/>：
 /// <list type="bullet">
 /// <item><description><see cref="HandlesOverview"/>：只读句柄表计数，最快（&lt;1s）。</description></item>
 /// <item><description><see cref="HandlesListProcess"/>：单进程逐个复制句柄问路径。</description></item>

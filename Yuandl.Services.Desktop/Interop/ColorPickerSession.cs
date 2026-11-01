@@ -1,3 +1,5 @@
+// 【模块】Yuandl.Services.Desktop/Interop/ColorPickerSession.cs
+// 【性质】桌面辅助服务（宿主 WPF 侧专用）
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Media.Imaging;
@@ -128,9 +130,7 @@ internal sealed class ColorPickerSession : IDisposable
     /// <summary>
     /// 开始取色：装钩子、换光标、显示浮窗、启动采样线程，并**立即采一次当前光标下的颜色**。
     /// </summary>
-    /// <returns>
-    /// 是否成功进入取色状态。
-    /// </returns>
+    /// <returns>是否成功进入取色状态。</returns>
     /// <remarks>
     /// 必须在 UI 线程调用（窗口 + 钩子都归 UI 线程）。
     /// </remarks>
@@ -180,9 +180,7 @@ internal sealed class ColorPickerSession : IDisposable
     /// <summary>
     /// 左键点选：把当前像素作为结果回推，然后收尾。
     /// </summary>
-    /// <returns>
-    /// 是否确实结束了一次会话。
-    /// </returns>
+    /// <returns>是否确实结束了一次会话。</returns>
     /// <remarks>
     /// 必须在 UI 线程调用。
     /// </remarks>
@@ -204,9 +202,7 @@ internal sealed class ColorPickerSession : IDisposable
     /// <summary>
     /// 取消取色（右键等）：不产生结果，只收尾。
     /// </summary>
-    /// <returns>
-    /// 是否确实结束了一次会话。
-    /// </returns>
+    /// <returns>是否确实结束了一次会话。</returns>
     /// <remarks>
     /// 必须在 UI 线程调用。
     /// </remarks>
@@ -228,6 +224,8 @@ internal sealed class ColorPickerSession : IDisposable
     /// <remarks>
     /// 必须在 UI 线程调用。
     /// </remarks>
+    /// <param name="hex">十六进制颜色文本（如 <c>#FF8800</c>）；<see langword="null"/> 按空串处理。</param>
+    /// <param name="name">中文色名（如 <c>橙色</c>）；<see langword="null"/> 按空串处理。</param>
     public void ApplyOverlayText(string? hex, string? name)
     {
         if (!IsActive)
@@ -240,10 +238,13 @@ internal sealed class ColorPickerSession : IDisposable
         PickerPerf.OverlayBack(ElapsedUs(start, Stopwatch.GetTimestamp()));
     }
 
-    // ------------------------------------------------------------------
     // 钩子事件（UI 线程、且系统正在等待返回 —— 只做纳秒级的事）
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 全局鼠标钩子回调：只记录位置/投递动作，**绝不读屏**（读屏放采样线程）。
+    /// </summary>
+    /// <param name="sender">事件源（钩子服务，未使用）。</param>
+    /// <param name="e">鼠标事件参数：按键类型、屏幕坐标与滚轮增量。</param>
     private void OnMouseEvent(object? sender, GlobalMouseHookEventArgs e)
     {
         long hookStart = Stopwatch.GetTimestamp();
@@ -283,6 +284,9 @@ internal sealed class ColorPickerSession : IDisposable
     /// <summary>
     /// 滚轮：进入/退出放大镜（在 UI 线程上跑 —— 它会挪分层窗口）。
     /// </summary>
+    /// <param name="delta">滚轮增量：大于 0 逐级放大，小于 0 逐级缩小，0 不动作。</param>
+    /// <param name="x">滚轮发生时鼠标的屏幕 X 坐标（物理像素）。</param>
+    /// <param name="y">滚轮发生时鼠标的屏幕 Y 坐标（物理像素）。</param>
     private void OnWheel(int delta, int x, int y)
     {
         if (!IsActive)
@@ -311,9 +315,7 @@ internal sealed class ColorPickerSession : IDisposable
         _magnifierOpen = _magnifier.Level > ColorPickerZoomWindow.MinZoomLevel;
     }
 
-    // ------------------------------------------------------------------
     // 采样线程：唯一读屏的地方
-    // ------------------------------------------------------------------
 
     private void StartSampler()
     {
@@ -415,6 +417,7 @@ internal sealed class ColorPickerSession : IDisposable
     /// <summary>
     /// 把采样结果丢回 UI 线程应用（不等待 —— 采样节奏不该被 UI 拖慢）。
     /// </summary>
+    /// <param name="snapshot">本次采样得到的坐标、颜色与截帧。</param>
     private void PostToUi(SampleSnapshot snapshot)
     {
         try
@@ -430,6 +433,7 @@ internal sealed class ColorPickerSession : IDisposable
     /// <summary>
     /// 把两次采样之间的间隔补到 <see cref="MinSampleIntervalMs"/>（只对高刷屏有意义）。
     /// </summary>
+    /// <param name="started">本轮采样开始的 <c>Stopwatch</c> 时间戳。</param>
     private static void PauseToMinInterval(long started)
     {
         long spentMs = ElapsedUs(started, Stopwatch.GetTimestamp()) / 1000;
@@ -441,10 +445,12 @@ internal sealed class ColorPickerSession : IDisposable
         }
     }
 
-    // ------------------------------------------------------------------
     // UI 线程：应用一帧采样
-    // ------------------------------------------------------------------
 
+    /// <summary>
+    /// 在 UI 线程上应用一帧采样：挪浮窗/放大镜、颜色变化时才推事件。
+    /// </summary>
+    /// <param name="snapshot">采样线程产出的一帧结果（坐标、颜色、截帧）。</param>
     private void ApplySnapshot(SampleSnapshot snapshot)
     {
         if (!IsActive)
@@ -502,9 +508,7 @@ internal sealed class ColorPickerSession : IDisposable
         PickerPerf.Apply(ElapsedUs(applyStart, Stopwatch.GetTimestamp()), hudUs, magnifierUs, publishUs, positionChanged, colorChanged);
     }
 
-    // ------------------------------------------------------------------
     // 收尾
-    // ------------------------------------------------------------------
 
     /// <summary>
     /// 停钩子、还原光标、收浮窗（UI 线程）。
@@ -549,6 +553,13 @@ internal sealed class ColorPickerSession : IDisposable
         _samplerThread = null;
     }
 
+    /// <summary>
+    /// 向前端推一条颜色事件（ARGB + 屏幕坐标）。
+    /// </summary>
+    /// <param name="x">取色点的屏幕 X 坐标（物理像素）。</param>
+    /// <param name="y">取色点的屏幕 Y 坐标（物理像素）。</param>
+    /// <param name="color">取到的颜色（含 Alpha）。</param>
+    /// <param name="messageName">事件名，取 <see cref="HostMessageNames.ColorPickerColor"/> 或 <see cref="HostMessageNames.ColorPickerDone"/>。</param>
     private void PublishColor(int x, int y, Rgba32 color, string messageName) =>
         _eventHub.Publish(messageName, new
         {
@@ -560,20 +571,36 @@ internal sealed class ColorPickerSession : IDisposable
             y,
         });
 
+    /// <summary>
+    /// 判断两色是否完全相同（含 Alpha，逐通道比较）。
+    /// </summary>
+    /// <param name="left">左值颜色。</param>
+    /// <param name="right">右值颜色。</param>
+    /// <returns><c>true</c> = ARGB 四个通道全部相等。</returns>
     private static bool SameColor(Rgba32 left, Rgba32 right) =>
         left.A == right.A && left.R == right.R && left.G == right.G && left.B == right.B;
 
+    /// <summary>
+    /// 读当前鼠标的屏幕坐标。
+    /// </summary>
+    /// <returns>光标位置（物理像素）；<c>GetCursorPos</c> 失败时返回 (0,0)。</returns>
     private static POINT GetCursor() =>
         NativeMethods.GetCursorPos(out POINT point) ? point : default;
 
     /// <summary>
     /// 把 x/y 打包进一个 <c>long</c>（见 <see cref="_latestPoint"/> 的注释）。
     /// </summary>
+    /// <param name="x">屏幕 X 坐标（32 位有符号）。</param>
+    /// <param name="y">屏幕 Y 坐标，写入低 32 位。</param>
+    /// <returns>高位为 X、低位为 Y 的 64 位值，可被 <see cref="Volatile"/> 原子读写。</returns>
     private static long PackPoint(int x, int y) => ((long)x << 32) | (uint)y;
 
     /// <summary>
     /// 两个时间戳之间的微秒数（<c>Stopwatch.Frequency</c> 换算，无分配）。
     /// </summary>
+    /// <param name="from">起始 <c>Stopwatch</c> 时间戳。</param>
+    /// <param name="to">结束 <c>Stopwatch</c> 时间戳。</param>
+    /// <returns>时间间隔的微秒数（整数截断，可能为负若 <paramref name="to"/> 早于 <paramref name="from"/>）。</returns>
     private static long ElapsedUs(long from, long to) =>
         (to - from) * 1_000_000L / Stopwatch.Frequency;
 
