@@ -5,13 +5,18 @@ using Yuandl.Platform.Shell;
 namespace Yuandl.DevTools;
 
 /// <summary>
-/// 启动加载动画窗口。
+/// 启动加载动画窗口（圆形加载器）。
 /// </summary>
 /// <remarks>
 /// <para>
 /// 生命周期由 <see cref="App.OnStartup"/> 掌管：主窗口创建时被挪到屏幕外，
 /// 加载动画显示在最前；主窗口内容就绪（
 /// <see cref="MainWindow.ContentReady"/>）后调用 <see cref="FadeOutAndClose"/> 收尾。
+/// </para>
+/// <para>
+/// <b>动画分工</b>：圆环旋转是**纯 XAML Storyboard**（<c>Loaded</c> 触发器里启动，
+/// 每 1.15s 一圈匀速），本类只负责淡入与收尾 —— 上一次改版把进度条动画写在 code-behind，
+/// 结果 XAML 与代码各管一半、改版时两边都要改（首版进度条就是因此留下的死引用）。
 /// </para>
 /// <para>
 /// 🔴 文案复用前端推送的原生壳文案快照（<see cref="NativeShellText"/>），不在 XAML 里写死：
@@ -22,7 +27,7 @@ namespace Yuandl.DevTools;
 public partial class StartupSplash : Window
 {
     /// <summary>
-    /// 构造并填好文案（动画在 <see cref="Window.Loaded"/> 后开始，此时布局尺寸才是真实的）。
+    /// 构造并填好文案（淡入在 <see cref="Window.Loaded"/> 后开始，此时窗口已真正上屏）。
     /// </summary>
     public StartupSplash()
     {
@@ -36,40 +41,12 @@ public partial class StartupSplash : Window
     }
 
     /// <summary>
-    /// 首次显示：淡入 + 启动进度条动画。
+    /// 首次显示：淡入。
     /// </summary>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        // 圆环旋转由 XAML 的 Loaded 触发器启动（见 StartupSplash.xaml），此处只管淡入
         BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(160)));
-        StartProgressAnimation();
-    }
-
-    /// <summary>
-    /// 进度条往返滑动。
-    /// </summary>
-    /// <remarks>
-    /// 🔴 滑动距离按**实测宽度**算（轨道宽 − 光条宽），不写死像素：
-    /// 窗口宽度是 DIP 固定的，但字体缩放会改变内边距，静态值会让光条半途停住或冲出轨道。
-    /// </remarks>
-    private void StartProgressAnimation()
-    {
-        double distance = Math.Max(0, ProgressTrack.ActualWidth - ProgressGlow.Width);
-        if (distance <= 0)
-        {
-            return;
-        }
-
-        ProgressTranslate.BeginAnimation(
-            System.Windows.Media.TranslateTransform.XProperty,
-            new DoubleAnimation
-            {
-                From = 0,
-                To = distance,
-                Duration = TimeSpan.FromMilliseconds(1100),
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            });
     }
 
     /// <summary>
