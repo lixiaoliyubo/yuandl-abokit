@@ -36,14 +36,19 @@ const canParse = computed(() => url.value.trim().length > 0 && !parsing.value)
 
 /* 解析                                                                        */
 
-/** 解析直链：自填路径时跳过依赖引导，否则先确保 yt-dlp 可用 */
+/** 抖音域名判定：抖音走宿主原生分享页解析，不依赖 yt-dlp，跳过依赖引导 */
+function isDouyinLink(link: string): boolean {
+  return /^https?:\/\/(?:[\w-]+\.)*(?:iesdouyin|douyin)\.com(?:[/:?#]|$)/i.test(link)
+}
+
+/** 解析直链：抖音走原生解析；其他站点自填路径时跳过依赖引导，否则先确保 yt-dlp 可用 */
 async function parse(): Promise<void> {
   if (!canParse.value) {
     return
   }
 
-  // yt-dlp 路径在设置页「工具路径」配置；未配置时先走 #12 依赖引导
-  if (!(await ensureDependencies(['yt-dlp']))) {
+  // yt-dlp 路径在设置页「工具路径」配置；未配置时先走 #12 依赖引导（抖音不需要）
+  if (!isDouyinLink(url.value.trim()) && !(await ensureDependencies(['yt-dlp']))) {
     return
   }
 

@@ -112,6 +112,48 @@ public static class VideoLinkService
             throw new InvalidOperationException("链接格式不正确：需要 http/https 开头的完整地址");
         }
 
+        // 抖音系优先走原生分享页解析：yt-dlp 的抖音提取器固定要求「新鲜 cookie」，
+        // 而浏览器 cookie 抽取在新版 Chrome（App-Bound 加密）与运行中的 Edge（库被占用）上
+        // 基本拿不到，直接跑 yt-dlp 只会稳定失败。原生路径失败时才回落 yt-dlp。
+        string? douyinError = null;
+        if (DouyinLinkService.IsDouyinUrl(url))
+        {
+            try
+            {
+                return await DouyinLinkService.ParseAsync(url.Trim(), token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                douyinError = ex.Message;
+            }
+        }
+
+        try
+        {
+            return await ParseWithYtDlpAsync(url, ytDlpPathOverride, token).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (douyinError is not null)
+        {
+            throw new InvalidOperationException(
+                $"抖音解析失败：{douyinError}；yt-dlp 兜底也失败：{ex.Message}",
+                ex);
+        }
+    }
+
+    /// <summary>
+    /// 用 yt-dlp 子进程解析（非抖音站点的通用路径，也是抖音原生解析失败后的兜底）。
+    /// </summary>
+    /// <param name="url">已校验过的视频页面链接。</param>
+    /// <param name="ytDlpPathOverride">用户自填的 yt-dlp.exe 完整路径（空则走依赖注册表）。</param>
+    /// <param name="token">取消令牌。</param>
+    /// <returns>标题 / 封面 / 全部格式直链。</returns>
+    /// <exception cref="InvalidOperationException">yt-dlp 未安装、解析失败或超时。</exception>
+    private static async Task<VideoLinkInfo> ParseWithYtDlpAsync(string url, string? ytDlpPathOverride, CancellationToken token)
+    {
         string exePath = ResolveExe(ytDlpPathOverride);
 
         var psi = new System.Diagnostics.ProcessStartInfo

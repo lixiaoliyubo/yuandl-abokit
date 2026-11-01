@@ -27,6 +27,7 @@
       HotkeyCode 在 Platform 层；后续若测服务逻辑，在这里追加 Yuandl.Services 引用。
     -->
     <ProjectReference Include="..\..\Yuandl.Platform\Yuandl.Platform.csproj" />
+    <ProjectReference Include="..\..\Yuandl.Services\Yuandl.Services.csproj" />
   </ItemGroup>
 
 </Project>
