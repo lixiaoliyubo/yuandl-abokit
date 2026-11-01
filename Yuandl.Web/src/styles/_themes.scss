@@ -147,8 +147,40 @@
   //    hover 抬起 1px（基座增到 5px），按下整键下沉 4px 且基座收为 0 —— 真实「按进去」。
   // 🔴 用户明确：**不要上下渐变**（原 --ydl-btn-gloss 已删），表面保持纯色。
   --ydl-btn-edge: 4px;
-  // 基座色（各按钮类型在 _fluent.scss 里按色型覆盖：实色=dark-2 / plain=light-7）
-  --ydl-btn-base: var(--el-fill-color-darker);
+  // 基座色 = **永远比按钮自身当前底色更深一档**（用户 2026-11-01：基座要比按钮
+  // 背景更深，且任何状态下都成立）。默认型底 = 输入井 #f6f7f9 → 基座取再深两档
+  // 的中性灰（原来用 --el-fill-color-darker #e6e8eb，与井色只差一丁点，立体感弱）。
+  --ydl-btn-base: #d5d9e0;
+  // 实色按钮基座：dark-2 再混 30% 黑（EP 没有 dark-3 档）。🔴 必须比 hover 底色
+  // （dark-2）还深，否则 hover 时按钮底色与基座同色，立体感当场消失。
+  --ydl-btn-base-primary: #1a3c81;
+  --ydl-btn-base-success: #23572f;
+  --ydl-btn-base-warning: #66420f;
+  --ydl-btn-base-danger: #762424;
+  --ydl-btn-base-info: #4b505a;
+  // plain 按钮基座：底是 light-9 浅色 chip，基座取 light-7 与 light-5 的中间档
+  // （原 light-7 偏浅）；hover 时 EP 把整块填成实色，_fluent.scss 里 hover 态
+  // 会把基座切到上面的实色深基座，保证「基座 ≤ 按钮底色」恒成立。
+  --ydl-btn-base-plain-primary: #b0c6f5;
+  --ydl-btn-base-plain-success: #b8dbc0;
+  --ydl-btn-base-plain-warning: #e4caa8;
+  --ydl-btn-base-plain-danger: #f0bfbf;
+  --ydl-btn-base-plain-info: #c8cbd1;
+  // 🔴 禁用态基座**与非禁用态不共用**（用户 2026-11-01）：禁用底比常态浅一截
+  //    （默认型 = 输入井、实色 = light-5、plain = light-9），套用常态基座会「一跳两档」，
+  //    禁用按钮看着比正常按钮还厚。这里按各自的禁用底色再加深一档。
+  --ydl-btn-base-disabled: #d6d7d9;
+  --ydl-btn-base-primary-disabled: #839dd3;
+  --ydl-btn-base-success-disabled: #8ab493;
+  --ydl-btn-base-warning-disabled: #bfa37f;
+  --ydl-btn-base-danger-disabled: #cc9090;
+  --ydl-btn-base-info-disabled: #9da1a8;
+  --ydl-btn-base-plain-primary-disabled: #ccd1dc;
+  --ydl-btn-base-plain-success-disabled: #d0d7d2;
+  --ydl-btn-base-plain-warning-disabled: #d8d3ca;
+  --ydl-btn-base-plain-danger-disabled: #dbd1d1;
+  --ydl-btn-base-plain-info-disabled: #d1d2d3;
+  // 玻璃质感 token 已删除（用户 2026-11-01 第 7 版：按钮玻璃太难看，撤销回纯色）
   // 涟漪色（WPF Ripple 的 Feedback 笔刷：实色按钮用白，浅底按钮用正文色）
   --ydl-ripple-color: var(--el-text-color-primary);
 
@@ -348,6 +380,27 @@
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 62%) 1px, transparent 1.4px) 0 0 / 26px 26px,
     linear-gradient(158deg, #f4f5f8 0%, #eceef3 46%, #f1f2f6 100%);
 
+  // 背景点缀（用户 2026-11-01：给底纹加一点动画）：三团低透明度的柔光云，
+  // 由 _base.scss 的 body::before 承载，只做 transform 长周期漂移 ——
+  // 🔴 必须用 transform 而不是 background-position：后者每帧重绘整屏渐变，
+  //    而 transform 走合成器，与静态 Mica 底纹叠加后 CPU 占用可忽略。
+  --ydl-mica-aurora:
+    radial-gradient(46vw 40vh at 22% 18%, rgb(46 107 230 / 9%) 0%, transparent 68%),
+    radial-gradient(42vw 36vh at 82% 76%, rgb(96 140 205 / 8%) 0%, transparent 70%),
+    radial-gradient(38vw 32vh at 62% 10%, rgb(122 160 230 / 7%) 0%, transparent 72%);
+
+  // 背景动效（2026-11-01 第 2 版：星点 / 光环 / 流星，见 _bgfx.scss）。
+  // 🔴 浅色主题不能撒白点（看不见，还会脏），走「淡蓝尘埃」；亮星稍深一档才读得出层次。
+  // 背景视差星空（见 styles/_bgfx.scss）：浅色底上白点看不见，走「蓝尘 + 冷光」路线。
+  // 🔴 star = 远层细星 / bright = 中层 / core+halo = 近景大星的「亮核 + 光晕」两段色标
+  --ydl-bg-star: rgb(46 107 230 / 24%);
+  --ydl-bg-star-bright: rgb(46 107 230 / 40%);
+  --ydl-bg-star-core: rgb(37 95 210 / 62%);
+  --ydl-bg-star-halo: rgb(46 107 230 / 20%);
+  --ydl-bg-meteor: rgb(46 107 230 / 34%);
+  --ydl-bg-meteor-head: rgb(46 107 230 / 55%);
+  --ydl-bg-ring: rgb(46 107 230 / 14%);
+
   // 页眉（顶部全宽亚克力面板）
   // 🔴 灰白底上「中央高光」只靠白色叠加是看不出来的（都接近纯白），
   //    所以改成三层：两端压一档冷灰（--ydl-header-edge）+ 中央纯白柔光 + 底色。
@@ -480,6 +533,47 @@ html.dark {
   --ydl-seg-shadow: 0 1px 2px rgb(0 0 0 / 35%);
   --ydl-seg-hover: #2b2e33;
   --el-mask-color: rgb(0 0 0 / 62%);
+
+  // 键帽基座（同 :root 段规则）：🔴 暗色下基座必须比按钮底**更暗**而不是更亮。
+  // 默认型底 = 输入井 #24262a；原来继承 EP 暗色的 fill-color-darker #424243，
+  // 比按钮底还亮，基座变成了「发光条」—— 这里显式压暗到接近页底。
+  --ydl-btn-base: #17191d;
+  --ydl-btn-base-primary: #294f8b;
+  --ydl-btn-base-success: #2c623c;
+  --ydl-btn-base-warning: #7a5a22;
+  --ydl-btn-base-danger: #86403c;
+  --ydl-btn-base-info: #61676d;
+  --ydl-btn-base-plain-primary: #acc7fb;
+  --ydl-btn-base-plain-success: #aad9b7;
+  --ydl-btn-base-plain-warning: #eccea7;
+  --ydl-btn-base-plain-danger: #f8c1bd;
+  --ydl-btn-base-plain-info: #bdc2c7;
+  // 禁用态基座（同 :root 段说明，按暗色禁用底色另算）
+  --ydl-btn-base-disabled: #18191c;
+  --ydl-btn-base-primary-disabled: #647ba6;
+  --ydl-btn-base-success-disabled: #648a6e;
+  --ydl-btn-base-warning-disabled: #998260;
+  --ydl-btn-base-danger-disabled: #a27572;
+  --ydl-btn-base-info-disabled: #878b8f;
+  --ydl-btn-base-plain-primary-disabled: #1b212c;
+  --ydl-btn-base-plain-success-disabled: #1b2421;
+  --ydl-btn-base-plain-warning-disabled: #28241d;
+  --ydl-btn-base-plain-danger-disabled: #281f21;
+  --ydl-btn-base-plain-info-disabled: #202225;
+  // 背景点缀（同 :root 段说明）
+  --ydl-mica-aurora:
+    radial-gradient(46vw 40vh at 20% 16%, rgb(76 141 247 / 15%) 0%, transparent 68%),
+    radial-gradient(44vw 38vh at 84% 78%, rgb(58 113 198 / 13%) 0%, transparent 70%),
+    radial-gradient(36vw 30vh at 60% 8%, rgb(120 160 230 / 8%) 0%, transparent 72%);
+
+  // 背景视差星空（见 styles/_bgfx.scss）：暗色下星点用冷白 + 少量亮星，光环偏蓝
+  --ydl-bg-star: rgb(255 255 255 / 60%);
+  --ydl-bg-star-bright: rgb(150 205 255 / 88%);
+  --ydl-bg-star-core: rgb(232 243 255 / 96%);
+  --ydl-bg-star-halo: rgb(150 205 255 / 26%);
+  --ydl-bg-meteor: rgb(190 220 255 / 62%);
+  --ydl-bg-meteor-head: rgb(230 242 255 / 92%);
+  --ydl-bg-ring: rgb(120 170 255 / 22%);
 
   // 描边 / 分隔
   --el-border-color: #2e3135;
@@ -691,6 +785,45 @@ html[data-yd-theme='custom'] {
   --ydl-seg-shadow: 0 1px 2px rgb(0 0 0 / 35%);
   --ydl-seg-hover: #2a343c;
   --el-mask-color: rgb(6 12 16 / 66%);
+
+  // 键帽基座（同 Dark 段规则）：默认型底 = 输入井 #232b31
+  --ydl-btn-base: #161c21;
+  --ydl-btn-base-primary: #315a8f;
+  --ydl-btn-base-success: #316c4d;
+  --ydl-btn-base-warning: #7d5f29;
+  --ydl-btn-base-danger: #8f4d45;
+  --ydl-btn-base-info: #4e565c;
+  --ydl-btn-base-plain-primary: #bbd4fe;
+  --ydl-btn-base-plain-success: #ade3c7;
+  --ydl-btn-base-plain-warning: #efd1af;
+  --ydl-btn-base-plain-danger: #ffc7c1;
+  --ydl-btn-base-plain-info: #c5ced4;
+  // 禁用态基座（同 :root 段说明，按青灰夜景的禁用底色另算）
+  --ydl-btn-base-disabled: #171c20;
+  --ydl-btn-base-primary-disabled: #6e85a8;
+  --ydl-btn-base-success-disabled: #66917b;
+  --ydl-btn-base-warning-disabled: #9c8567;
+  --ydl-btn-base-danger-disabled: #a87b75;
+  --ydl-btn-base-info-disabled: #8d9194;
+  --ydl-btn-base-plain-primary-disabled: #1b2631;
+  --ydl-btn-base-plain-success-disabled: #1b2827;
+  --ydl-btn-base-plain-warning-disabled: #292823;
+  --ydl-btn-base-plain-danger-disabled: #292426;
+  --ydl-btn-base-plain-info-disabled: #21272b;
+  // 背景点缀（同 :root 段说明；青灰夜景）
+  --ydl-mica-aurora:
+    radial-gradient(46vw 40vh at 20% 16%, rgb(88 160 255 / 15%) 0%, transparent 68%),
+    radial-gradient(44vw 38vh at 84% 78%, rgb(70 128 204 / 12%) 0%, transparent 70%),
+    radial-gradient(36vw 30vh at 60% 8%, rgb(120 180 230 / 8%) 0%, transparent 72%);
+
+  // 背景视差星空（见 styles/_bgfx.scss）：青灰夜景 → 冷白星点 + 偏青亮星
+  --ydl-bg-star: rgb(255 255 255 / 56%);
+  --ydl-bg-star-bright: rgb(150 225 240 / 86%);
+  --ydl-bg-star-core: rgb(236 252 255 / 95%);
+  --ydl-bg-star-halo: rgb(150 225 240 / 25%);
+  --ydl-bg-meteor: rgb(180 235 245 / 58%);
+  --ydl-bg-meteor-head: rgb(220 248 255 / 88%);
+  --ydl-bg-ring: rgb(120 205 220 / 20%);
 
   // 描边 / 分隔
   --el-border-color: #2c353c;
@@ -929,6 +1062,45 @@ html[data-yd-theme='jinqiu'] {
   --ydl-seg-active-bg: #ffffff;
   --ydl-seg-shadow: 0 1px 2px rgb(0 0 0 / 10%);
   --ydl-seg-hover: #e6efff;
+
+  // 键帽基座（同 :root 段规则，蓝调皮肤）：默认型底 = 输入井 #f3f7fc
+  --ydl-btn-base: #d9e3f0;
+  --ydl-btn-base-primary: #203961;
+  --ydl-btn-base-success: #1a462e;
+  --ydl-btn-base-warning: #564504;
+  --ydl-btn-base-danger: #7a201d;
+  --ydl-btn-base-info: #353c42;
+  --ydl-btn-base-plain-primary: #b0c2de;
+  --ydl-btn-base-plain-success: #abcbba;
+  --ydl-btn-base-plain-warning: #d7ca9b;
+  --ydl-btn-base-plain-danger: #f0b0ad;
+  --ydl-btn-base-plain-info: #bfc3c8;
+  // 禁用态基座（同 :root 段说明，按蓝调皮肤的禁用底色另算）
+  --ydl-btn-base-disabled: #d3d7db;
+  --ydl-btn-base-primary-disabled: #889cba;
+  --ydl-btn-base-success-disabled: #83a593;
+  --ydl-btn-base-warning-disabled: #b2a472;
+  --ydl-btn-base-danger-disabled: #cd8985;
+  --ydl-btn-base-info-disabled: #989da2;
+  --ydl-btn-base-plain-primary-disabled: #ccd1d7;
+  --ydl-btn-base-plain-success-disabled: #ccd3cf;
+  --ydl-btn-base-plain-warning-disabled: #dad2af;
+  --ydl-btn-base-plain-danger-disabled: #dacccc;
+  --ydl-btn-base-plain-info-disabled: #d0d1d2;
+  // 背景点缀（同 :root 段说明；浅蓝金秋皮肤）
+  --ydl-mica-aurora:
+    radial-gradient(46vw 40vh at 22% 16%, rgb(57 102 172 / 9%) 0%, transparent 68%),
+    radial-gradient(44vw 38vh at 84% 78%, rgb(110 150 200 / 8%) 0%, transparent 70%),
+    radial-gradient(36vw 30vh at 60% 8%, rgb(140 175 220 / 7%) 0%, transparent 72%);
+
+  // 背景视差星空（见 styles/_bgfx.scss）：浅蓝金秋 → 藏蓝尘埃 + 金色弱化（不抢主色）
+  --ydl-bg-star: rgb(57 102 172 / 22%);
+  --ydl-bg-star-bright: rgb(57 102 172 / 38%);
+  --ydl-bg-star-core: rgb(48 92 158 / 58%);
+  --ydl-bg-star-halo: rgb(57 102 172 / 18%);
+  --ydl-bg-meteor-head: rgb(57 102 172 / 50%);
+  --ydl-bg-meteor: rgb(57 102 172 / 30%);
+  --ydl-bg-ring: rgb(57 102 172 / 13%);
   // 输入井 / 斑马纹：蓝调井色（白卡上能读出"可输入的下陷面"），同段注释见 :root
   --el-fill-color-blank: var(--ydl-input-well);
   --ydl-input-well: #f3f7fc;

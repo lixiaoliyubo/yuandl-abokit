@@ -1,0 +1,279 @@
+// ===========================================================================
+// 全站背景：视差星空（第 3 版，2026-11-01）
+// ===========================================================================
+// 用户反馈「第 2 版看不到效果」→ 重做为**可见**的视差星空。看不到的三条原因都处理了：
+//   ① 星点太小太淡（1~1.7px、浅色 15% 蓝）→ 放大到 1.2~4.5px，亮度整体提一档，
+//      近景星带「亮核 + 光晕」两段色标（单条 gradient 内做出来，不额外加层）；
+//   ② 170s/260s 几乎静止 → 四层速度拉开到 160/96/52/30s，近层肉眼可见地在流动；
+//   ③ 玻璃卡遮挡（侧栏 blur(26px)、内容卡 ~72% 不透明）→ 只有大而亮的星能透出来，
+//      所以近景/远景的尺寸和亮度差距必须够大，否则透过卡面全是灰。
+//
+// 视差怎么来的（两层 transform 分离，别合并）：
+//   .app-bgfx__depth  外层：鼠标位移（JS 写 --ydl-par-x/y，每层自己的 --ydl-par-k 系数）
+//   .app-bgfx__sky    内层：CSS 下落动画
+//   同一个元素上既做动画又写 transform 会打架，所以必须拆成父子两层。
+//   鼠标视差系数：远 0.4 → 中 0.85 → 近 1.35 → 近景 2（越近跟手越大 = 纵深）。
+//
+// 🔴 纪律：
+//   - 只动 transform / opacity（合成器完成），**不要**动 background-position（整屏重绘）；
+//   - tile 高度统一 240px：下落位移取 240 的整数倍，循环点才不跳；
+//   - 星点层 `inset: -260px 0 0`：下落 240px 过程中顶部不露空；
+//   - pointer-events: none + aria-hidden，纯装饰；
+//   - prefers-reduced-motion 由 _base.scss 全局压停动画，JS 侧自己也跳过挂载。
+//
+// 层级：`.app-bgfx` 在 #app 层叠上下文取 z-index:-1 —— 内容之下、body 底纹之上。
+// ===========================================================================
+
+.app-bgfx {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+
+  // 鼠标视差位移（px）：由 utils/backgroundParallax.ts 写入，默认 0（未挂载/已静止）
+  --ydl-par-x: 0px;
+  --ydl-par-y: 0px;
+}
+
+// ---- 视差容器：只负责鼠标位移 ----------------------------------------------
+.app-bgfx__depth {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transform: translate3d(
+    calc(var(--ydl-par-x) * var(--ydl-par-k, 1)),
+    calc(var(--ydl-par-y) * var(--ydl-par-k, 1)),
+    0
+  );
+
+  &--far {
+    --ydl-par-k: 0.4;
+  }
+
+  &--mid {
+    --ydl-par-k: 0.85;
+  }
+
+  &--near {
+    --ydl-par-k: 1.35;
+  }
+
+  &--hero {
+    --ydl-par-k: 2;
+  }
+}
+
+// ---- 星点层：只负责下落 ----------------------------------------------------
+.app-bgfx__sky {
+  position: absolute;
+  inset: -260px 0 0;
+  display: block;
+  background-repeat: repeat;
+  will-change: transform;
+}
+
+// ① 远层：细密、很暗、最慢（150s / 240px ≈ 1.6px/s，够慢但有缓慢流动感）
+.app-bgfx__sky--far {
+  background-image:
+    radial-gradient(1.2px 1.2px at 28px 34px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1px 1px at 96px 108px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1.3px 1.3px at 164px 62px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1px 1px at 214px 186px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1.1px 1.1px at 62px 210px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1.2px 1.2px at 130px 156px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1px 1px at 186px 128px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1.1px 1.1px at 16px 148px, var(--ydl-bg-star), transparent 100%);
+  background-size:
+    232px 240px,
+    268px 240px,
+    208px 240px,
+    250px 240px,
+    222px 240px,
+    276px 240px,
+    214px 240px,
+    242px 240px;
+  opacity: 0.75;
+  animation: ydl-sky-fall 150s linear infinite;
+}
+
+// ② 中层：稍大稍亮，速度翻倍（96s）
+.app-bgfx__sky--mid {
+  background-image:
+    radial-gradient(1.7px 1.7px at 54px 46px, var(--ydl-bg-star-bright), transparent 100%),
+    radial-gradient(1.5px 1.5px at 178px 132px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1.8px 1.8px at 268px 88px, var(--ydl-bg-star-bright), transparent 100%),
+    radial-gradient(1.4px 1.4px at 118px 202px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1.6px 1.6px at 342px 190px, var(--ydl-bg-star-bright), transparent 100%),
+    radial-gradient(1.5px 1.5px at 226px 224px, var(--ydl-bg-star), transparent 100%),
+    radial-gradient(1.7px 1.7px at 392px 30px, var(--ydl-bg-star-bright), transparent 100%);
+  background-size:
+    318px 240px,
+    274px 240px,
+    336px 240px,
+    292px 240px,
+    358px 240px,
+    306px 240px,
+    388px 240px;
+  animation: ydl-sky-fall 96s linear infinite;
+}
+
+// ③ 近层：带光晕的中大星（52s），透过玻璃卡是模糊的亮点 —— 这才是「星空透过毛玻璃」的观感
+.app-bgfx__sky--near {
+  background-image:
+    radial-gradient(circle 7px at 86px 58px, var(--ydl-bg-star-core) 0 22%, var(--ydl-bg-star-halo) 44%, transparent 100%),
+    radial-gradient(circle 5px at 264px 172px, var(--ydl-bg-star-core) 0 26%, var(--ydl-bg-star-halo) 50%, transparent 100%),
+    radial-gradient(circle 6px at 402px 96px, var(--ydl-bg-star-core) 0 24%, var(--ydl-bg-star-halo) 46%, transparent 100%),
+    radial-gradient(circle 5px at 186px 226px, var(--ydl-bg-star-core) 0 26%, var(--ydl-bg-star-halo) 50%, transparent 100%),
+    radial-gradient(circle 6px at 486px 208px, var(--ydl-bg-star-core) 0 24%, var(--ydl-bg-star-halo) 46%, transparent 100%);
+  background-size:
+    462px 240px,
+    418px 240px,
+    508px 240px,
+    436px 240px,
+    524px 240px;
+  animation: ydl-sky-fall 52s linear infinite;
+}
+
+// ④ 近景：少量大星（30s），最亮最大 —— 明显在动，是「看得到效果」的主力
+.app-bgfx__sky--hero {
+  background-image:
+    radial-gradient(circle 11px at 148px 62px, var(--ydl-bg-star-core) 0 16%, var(--ydl-bg-star-halo) 32%, transparent 100%),
+    radial-gradient(circle 9px at 452px 214px, var(--ydl-bg-star-core) 0 18%, var(--ydl-bg-star-halo) 36%, transparent 100%),
+    radial-gradient(circle 8px at 712px 118px, var(--ydl-bg-star-core) 0 20%, var(--ydl-bg-star-halo) 40%, transparent 100%);
+  background-size:
+    620px 240px,
+    688px 240px,
+    748px 240px;
+  animation: ydl-sky-fall 30s linear infinite;
+}
+
+@keyframes ydl-sky-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    // 240px = tile 高度，循环点无缝
+    transform: translate3d(0, 240px, 0);
+  }
+}
+
+// ---- ⑤ 旋转光环：两条渐隐长弧，反向慢转 ------------------------------------
+// conic-gradient + 环形 mask 得到「渐隐的弧」（border 只能给 4 段硬边）。
+// 🔴 mask 里的颜色只当透明度模板，借用正文色是为了不写死色值。
+.app-bgfx__ring {
+  position: absolute;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0%,
+    var(--ydl-bg-ring) 14%,
+    var(--ydl-bg-ring) 22%,
+    transparent 40%,
+    transparent 58%,
+    var(--ydl-bg-ring) 74%,
+    var(--ydl-bg-ring) 82%,
+    transparent 96%
+  );
+  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 2px), var(--el-text-color-primary) 0);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 2px), var(--el-text-color-primary) 0);
+  will-change: transform;
+}
+
+.app-bgfx__ring--outer {
+  width: 96vmax;
+  height: 96vmax;
+  top: -30vmax;
+  left: -24vmax;
+  animation: ydl-ring-spin 120s linear infinite;
+}
+
+.app-bgfx__ring--inner {
+  width: 62vmax;
+  height: 62vmax;
+  right: -18vmax;
+  bottom: -22vmax;
+  animation: ydl-ring-spin 78s linear infinite reverse;
+}
+
+@keyframes ydl-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ---- ⑥ 流星：偶发划过（大部分时间不可见）----------------------------------
+// 🔴 外壳玻璃卡带 backdrop-filter: blur(26px)，1.5px 细线经过会被完全抹平
+//    （实测 2026-11-01）—— 流星必须带 5px「亮核头」：卡后是移动的模糊光斑，
+//    卡缝里则是清晰的亮线拖尾。
+.app-bgfx__meteor {
+  position: absolute;
+  width: 170px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--ydl-bg-meteor));
+  transform-origin: 0 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: ydl-meteor-fly 19s linear infinite;
+
+  // 亮核头：流星最前端的小光点（blur 后仍可辨认的移动光斑）
+  &::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    background: var(--ydl-bg-meteor-head);
+  }
+
+  // 🔴 用修饰类定位而不是 :nth-of-type —— 同层还有光环/星点，序号会漂
+  &--a {
+    top: 7%;
+    left: -8%;
+  }
+
+  &--b {
+    top: 30%;
+    left: 16%;
+    width: 130px;
+    animation-duration: 27s;
+    animation-delay: 7.5s;
+  }
+
+  &--c {
+    top: 2%;
+    left: 46%;
+    width: 110px;
+    animation-duration: 34s;
+    animation-delay: 15s;
+  }
+}
+
+@keyframes ydl-meteor-fly {
+  0% {
+    opacity: 0;
+    transform: rotate(26deg) translate3d(0, 0, 0) scaleX(0.35);
+  }
+
+  2% {
+    opacity: 0.85;
+  }
+
+  9% {
+    opacity: 0;
+    transform: rotate(26deg) translate3d(155vmax, 0, 0) scaleX(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(26deg) translate3d(0, 0, 0) scaleX(0.35);
+  }
+}

@@ -82,6 +82,38 @@ body {
 // 根容器透明：让 body 的 Mica 底纹一路透到外壳玻璃卡
 #app {
   background: transparent;
+  // 🔴 与 body::before 的柔光层配合：柔光 z-index 0、内容 z-index 1 ——
+  //    否则绝对定位的伪元素会盖在内容之上（正文被几团光晕糊住）。
+  position: relative;
+  z-index: 1;
+}
+
+// 背景点缀：三团柔光云极缓慢漂移（用户 2026-11-01 需求）。
+//  - 只动 transform：交给合成器，不重绘底纹（background-position 动画会整屏重绘）；
+//  - inset 负向外扩：漂移/放大时边缘不会露出光斑边界；
+//  - pointer-events: none：纯装饰，不吃点击；
+//  - 「减少动态效果」由本文件开头的全局兜底压停（animation-duration 0.01ms）。
+body::before {
+  content: '';
+  position: fixed;
+  inset: -12vmax;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--ydl-mica-aurora);
+  animation: ydl-aurora-drift 52s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes ydl-aurora-drift {
+  0% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.8%, 1.4%, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(-1%, 1.8%, 0) scale(1.02);
+  }
 }
 
 // 富文本 / 代码类内容使用等宽字体

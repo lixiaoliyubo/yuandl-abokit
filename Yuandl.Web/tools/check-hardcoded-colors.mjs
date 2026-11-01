@@ -65,6 +65,10 @@ const ALLOW = new Map([
   ],
   // — 运行时算色 —
   [
+    'composables/useTitlebarParticles.ts',
+    '页眉点阵 canvas 兜底色：正常路径取 getComputedStyle(host).color 与 --el-color-primary（换肤自动跟随），字面量只是「CSS 变量读不到」时的防御性初值，不参与界面主题',
+  ],
+  [
     'utils/imageCompress.ts',
     '画布像素色（水印描边/默认白底）：写入导出图片的像素值，与页面 UI 主题无关。白底是 JPEG 无透明通道时的**图片内容**，不是界面配色',
   ],

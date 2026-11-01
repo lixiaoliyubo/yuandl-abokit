@@ -21,6 +21,7 @@ import { HostMessageNames, type WindowStatePayload } from "@/api/messages";
 import { useThemeStore, type ThemeName } from "@/stores/theme";
 import { useFontStore, FONT_SCALES, type FontScale } from "@/stores/font";
 import { setLocale } from "@/locales";
+import { mountTitlebarParticles } from "@/composables/useTitlebarParticles";
 
 const props = defineProps<{
   /** 居中显示的标题（当前页面标题，由 App.vue 传入） */
@@ -232,6 +233,20 @@ function onTitlebarMouseDown(event: MouseEvent): void {
 /** 订阅宿主推送的窗口状态；返回取消函数 */
 let unsubscribe: (() => void) | null = null;
 
+/**
+ * 背景点阵的卸载函数（见 composables/useTitlebarParticles.ts）。
+ *
+ * 🔴 页眉背景点阵是纯装饰：随机分布、极慢呼吸、鼠标靠近时被推开并拉出细线。
+ *    点画在 canvas 上而不是 CSS 伪元素 —— 位置/位移/连线每帧都在变，CSS 表达不了。
+ */
+let disposeTitlebarFx: (() => void) | null = null;
+
+/** 页眉根元素（点阵的尺寸与配色都从它身上取） */
+const titlebarRoot = ref<HTMLElement | null>(null);
+
+/** 背景点阵画布 */
+const fxCanvas = ref<HTMLCanvasElement | null>(null);
+
 onMounted(async () => {
   // 窗口状态只对宿主有意义（浏览器没有窗口按钮），连桥接调用都省掉
   if (nativeShell) {
@@ -253,9 +268,20 @@ onMounted(async () => {
 
   // Esc 关闭页眉下拉（字号 / 主题面板）
   window.addEventListener("keydown", onGlobalKeydown);
+
+  // 背景点阵：画布与页眉都在位才挂（纯装饰，失败不影响功能）
+  if (titlebarRoot.value && fxCanvas.value) {
+    disposeTitlebarFx = mountTitlebarParticles(
+      titlebarRoot.value,
+      fxCanvas.value,
+    );
+  }
 });
 
 onBeforeUnmount(() => {
+  disposeTitlebarFx?.();
+  disposeTitlebarFx = null;
+
   unsubscribe?.();
   unsubscribe = null;
 
@@ -271,7 +297,18 @@ onBeforeUnmount(() => {
        所以投影必须由外层用 filter: drop-shadow 生成，凹槽边缘才看得清。
   -->
   <div class="titlebar-shell">
-    <header class="titlebar" @mousedown="onTitlebarMouseDown">
+    <header
+      ref="titlebarRoot"
+      class="titlebar"
+      @mousedown="onTitlebarMouseDown"
+    >
+      <!--
+        背景点阵（用户 2026-11-01）：随机分布的淡点 + 鼠标邻近响应（推开 / 提亮 / 拉细线）。
+        🔴 铺满页眉、z-index: 0，被 .titlebar 的 clip-path 一并裁出底边凹槽轮廓；
+           pointer-events: none —— 按下仍落在 header 上，拖窗行为完全不受影响。
+      -->
+      <canvas ref="fxCanvas" class="titlebar__fx" aria-hidden="true"></canvas>
+
       <div class="titlebar__brand">
         <span class="yd-glyph titlebar__logo">&#xE7B8;</span>
         <!-- 品牌名（参考图左上的产品标识）：复用 shell.native.appTitle 词条，不新增文案 -->
@@ -593,6 +630,22 @@ onBeforeUnmount(() => {
   gap: var(--ydl-space-2);
   // 允许收缩：网格列的 min-width 默认是 min-content，长品牌名会把居中标题挤偏
   min-width: 0;
+}
+
+// 背景点阵画布：铺满页眉、在内容之下（z-index 见下），不吃鼠标事件
+.titlebar__fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+// 三列内容抬到点阵之上（点阵是绝对定位，会盖在静态定位的 grid 子项上面）
+.titlebar__brand,
+.titlebar__title-wrap,
+.titlebar__actions {
+  position: relative;
+  z-index: 1;
 }
 
 .titlebar__logo {

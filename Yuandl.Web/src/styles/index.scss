@@ -20,4 +20,5 @@
 @use './palette';
 @use './themes';
 @use './base';
+@use './bgfx'; // 全站背景动效层（星点 / 光环 / 流星，纯装饰）
 @use './fluent'; // Fluent Design 现代化覆盖层（依赖 base 的 token 消费原则）

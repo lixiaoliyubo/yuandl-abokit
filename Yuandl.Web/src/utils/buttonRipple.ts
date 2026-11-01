@@ -63,11 +63,14 @@ function dispose(immediate = false): void {
   const { el, grow, fadeTimer } = active
   window.clearTimeout(fadeTimer)
   active = null
-  grow.cancel()
   if (immediate) {
+    grow.cancel()
     el.remove()
     return
   }
+  // 🔴 不要在这里 cancel 生长动画：它是 fill:'forwards'，cancel 会让涟漪瞬间
+  //    缩回 scale(0)，松手那一刻整片光「啪」地消失 —— 用户 2026-11-01 反馈的
+  //    「按下去放手会闪一下」有一半来自这里。让它自然跑完，透明度交给淡出接管。
   const out = el.animate([{ opacity: PEAK_OPACITY }, { opacity: 0 }], {
     duration: FADE_MS,
     easing: 'cubic-bezier(0.1, 0.9, 0.2, 1)', // SineEase EaseOut

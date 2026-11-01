@@ -36,6 +36,7 @@ import { routeLoading } from "@/router";
 import { skeletonVariant } from "@/router/skeletons";
 import { requestReload } from "@/composables/desktopShell";
 import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
+import { mountBackgroundParallax } from "@/utils/backgroundParallax";
 import { usePageTasksStore } from "@/stores/pageTasks";
 import type { HomePageStateResult } from "@/types/host";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
@@ -1288,7 +1289,11 @@ function onUpdateAvailable(payload: UpdateAvailablePayload): void {
 // 与左右箭头一起保证「标签多到放不下」时可以滑动查看而不会被截断。
 useTabsWheelScroll();
 
+// 背景星空的鼠标视差（纯视觉，见 utils/backgroundParallax.ts）；卸载函数见 onBeforeUnmount
+let disposeBackgroundParallax: (() => void) | null = null;
+
 onMounted(() => {
+  disposeBackgroundParallax = mountBackgroundParallax();
   void app.connectHost();
   reportRoute(route.path);
   // 宿主可能在我们挂载前就绪（或 WebView2 重连过），补报一次当前主题，
@@ -1311,6 +1316,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  disposeBackgroundParallax?.();
+  disposeBackgroundParallax = null;
   unsubscribeHomeHotkey?.();
   unsubscribeHomeHotkey = null;
   unsubscribeUpdateAvailable?.();
@@ -1573,6 +1580,35 @@ async function onToggleFavorite(): Promise<void> {
 
 <template>
   <el-config-provider :locale="epLocale">
+    <!--
+      全站背景：视差星空（纯装饰，样式见 styles/_bgfx.scss）。
+      🔴 层级：.app-bgfx 在 #app 的层叠上下文里取 z-index:-1 —— 排在内容之下、body 背景之上；
+         玻璃卡是半透明的，所以动效只会「隐约透出」，不会糊住正文。
+      🔴 结构：__depth 只吃鼠标位移（JS 写 --ydl-par-x/y，每层 --ydl-par-k 决定放大倍数），
+         __sky 只吃 CSS 下落动画 —— transform 必须拆到父子两层，写在一个元素上会互相覆盖。
+         层级从远到近：far(0.4) → mid(0.85) → near(1.35) → hero(2)。
+      🔴 纯装饰：aria-hidden + pointer-events:none，不吃点击、不进朗读。
+    -->
+    <div class="app-bgfx" aria-hidden="true">
+      <div class="app-bgfx__depth app-bgfx__depth--far">
+        <span class="app-bgfx__sky app-bgfx__sky--far"></span>
+        <span class="app-bgfx__ring app-bgfx__ring--outer"></span>
+      </div>
+      <div class="app-bgfx__depth app-bgfx__depth--mid">
+        <span class="app-bgfx__sky app-bgfx__sky--mid"></span>
+        <span class="app-bgfx__meteor app-bgfx__meteor--a"></span>
+        <span class="app-bgfx__meteor app-bgfx__meteor--b"></span>
+        <span class="app-bgfx__meteor app-bgfx__meteor--c"></span>
+      </div>
+      <div class="app-bgfx__depth app-bgfx__depth--near">
+        <span class="app-bgfx__sky app-bgfx__sky--near"></span>
+      </div>
+      <div class="app-bgfx__depth app-bgfx__depth--hero">
+        <span class="app-bgfx__sky app-bgfx__sky--hero"></span>
+        <span class="app-bgfx__ring app-bgfx__ring--inner"></span>
+      </div>
+    </div>
+
     <el-container class="shell" direction="vertical">
       <!--
       前端自绘标题栏（宿主 WindowChrome.CaptionHeight=0，客户区全部归 WebView2）。
