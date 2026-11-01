@@ -51,6 +51,45 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool ReleaseCapture();
 
+    /// <summary>
+    /// <c>VK_LBUTTON</c> —— 鼠标左键虚拟键码（边缘缩放的"带内按下"检测用）。
+    /// </summary>
+    internal const int VkLButton = 0x01;
+
+    /// <summary>
+    /// <c>IDC_ARROW</c> —— 默认箭头光标的资源常量。
+    /// </summary>
+    internal const int IdcArrow = 32512;
+
+    /// <summary>
+    /// 查询物理按键当前状态（最高位为 1 表示按下；返回值 <see langword="short"/> 转换后 &lt; 0 即按下）。
+    /// </summary>
+    /// <remarks>
+    /// 用途：边缘缩放控制器在轮询里检测"光标在边缘带内且左键刚按下"，
+    /// 以复用 <see cref="WmNcLButtonDown"/> 进入系统缩放模态循环。
+    /// </remarks>
+    /// <param name="vKey">虚拟键码。</param>
+    /// <returns>短整数，最高位 = 按下，最低位 = 自上次调用以来按过。</returns>
+    [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int vKey);
+
+    /// <summary>
+    /// 加载标准系统光标（<paramref name="cursorId"/> 传 <c>IDC_*</c> 资源常量，句柄无需销毁）。
+    /// </summary>
+    /// <param name="hInstance">传 <see cref="IntPtr.Zero"/> 表示加载系统标准光标。</param>
+    /// <param name="cursorId"><c>IDC_*</c> 资源常量。</param>
+    /// <returns>光标句柄；失败返回 <see cref="IntPtr.Zero"/>。</returns>
+    [DllImport("user32.dll", EntryPoint = "LoadCursorW")]
+    public static extern IntPtr LoadCursor(IntPtr hInstance, int cursorId);
+
+    /// <summary>
+    /// 设置当前线程的光标形状（与全局热键/子窗口设置光标相互覆盖，后设者生效）。
+    /// </summary>
+    /// <param name="hCursor">光标句柄（一般来自 <see cref="LoadCursor"/>）。</param>
+    /// <returns>上一个光标句柄。</returns>
+    [DllImport("user32.dll")]
+    public static extern IntPtr SetCursor(IntPtr hCursor);
+
     // ------------------------------------------------------------------
     // 全局热键（GlobalHotkeyService）
     // ------------------------------------------------------------------
@@ -393,24 +432,6 @@ internal static class NativeMethods
     /// <inheritdoc cref="GetWindowLongPtr(IntPtr, int)"/>
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     public static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
-
-    /// <summary>
-    /// 取子窗口句柄（<paramref name="className"/> 为 <see langword="null"/> 表示任意类名）。
-    /// </summary>
-    /// <remarks>
-    /// 用途：主窗口客户区只有 WebView2 一个子 HWND，用它拿句柄后挂窗口过程子类化，
-    /// 把「边缘缩放」的命中测试交还顶层窗口（见 <c>ChildResizeBorder</c>）。
-    /// </remarks>
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    public static extern IntPtr FindWindowEx(
-        IntPtr hWndParent, IntPtr hWndChildAfter, string? className, string? windowName);
-
-    /// <summary>
-    /// 把消息转交给原始窗口过程 —— 子类化链必须逐级回传，否则子窗口原有行为全部丢失。
-    /// </summary>
-    [DllImport("user32.dll", EntryPoint = "CallWindowProcW")]
-    public static extern IntPtr CallWindowProc(
-        IntPtr lpPrevWndFunc, IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
     /// <summary>
     /// 按关系取窗口（本工程用 <c>GW_OWNER</c> 过滤掉对话框/属主窗口）。

@@ -661,114 +661,46 @@ public partial class MainWindow : Window, IShellWindowActions
     private HwndSource? _hwndSource;
 
     /// <summary>
-    /// WebView2 子窗口的「边缘缩放」代理（关闭时还原）。
-    /// </summary>
-    private ChildResizeBorder? _resizeBorder;
-
-    /// <summary>
-    /// 代理所附着的子窗口句柄（用于检测子窗口是否被 WebView2 重建）。
-    /// </summary>
-    private IntPtr _resizeBorderChild;
-
-    /// <summary>
-    /// 定时校验代理是否仍挂在当前 WebView2 子窗口上的计时器。
+    /// 无边框窗口的「边缘缩放」控制器（关闭时停止）。
     /// </summary>
     /// <remarks>
-    /// WebView2 在浏览器进程崩溃恢复或控制器重建时可能换掉子 HWND，
-    /// 旧代理就失效了（拖不动边）。每 5 秒核对一次子窗口句柄，变了就重装。
+    /// 🔴 客户区被 WebView2 子窗口链占满后，顶层 <c>WindowChrome.ResizeBorderThickness</c>
+    ///    收不到边缘命中测试（Evergreen 156 起命中测试由浏览器进程的
+    ///    <c>Chrome_RenderWidgetHostHWND</c> 应答，跨进程无法子类化），
+    ///    改由控制器轮询边缘 + <c>WM_NCLBUTTONDOWN(HT*)</c> 进入系统缩放循环。
     /// </remarks>
-    private DispatcherTimer? _resizeBorderWatchdog;
+    private WindowEdgeResizeController? _edgeResize;
 
     /// <summary>
-    /// 给 WebView2 的子窗口安装边缘缩放代理（幂等，且能检测子窗口句柄变化后重装）。
+    /// 启用边缘缩放控制器（幂等；内容就绪后调用）。
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 客户区已整块交给 WebView2，边缘缩放原本会被子窗口的 <c>WM_NCHITTEST</c> 吃掉；
-    /// 代理在边缘像素返回 <c>HTTRANSPARENT</c>，让顶层 WindowChrome 接管缩放。
+    /// 🔴 客户区已整块交给 WebView2，边缘缩放原本会被 Chrome 子窗口链的
+    ///    <c>WM_NCHITTEST</c> 吃掉；控制器在光标进入边缘带时以
+    ///    <c>ReleaseCapture + WM_NCLBUTTONDOWN(HT*)</c> 进入系统缩放模态循环。
     /// </para>
     /// <para>
-    /// 🔴 <b>重装兜底</b>：若发现当前顶层子窗口句柄与代理附着的句柄不一致
-    /// （WebView2 重建了子 HWND），先 Dispose 旧代理再重新 Attach。
-    /// </para>
-    /// <para>
-    /// 安装失败只影响「拖边改大小」，不影响其余功能，因此失败仅记日志。
+    /// 启用失败只影响「拖边改大小」，不影响其余功能，因此失败仅记日志。
     /// </para>
     /// </remarks>
     private void EnsureResizeBorder()
     {
         try
         {
-            IntPtr top = new WindowInteropHelper(this).Handle;
-            if (top == IntPtr.Zero)
+            if (_edgeResize is not null)
             {
                 return;
             }
 
-            IntPtr child = NativeMethods.FindWindowEx(top, IntPtr.Zero, null, null);
-
-            if (child == IntPtr.Zero)
-            {
-                AppLog.Warn("[窗口] 未找到 WebView2 子窗口，边缘缩放代理未安装");
-                return;
-            }
-
-            // 句柄未变且代理仍有效 → 幂等跳过
-            if (_resizeBorder is { IsValid: true } && _resizeBorderChild == child)
-            {
-                return;
-            }
-
-            // 句柄变了或代理已失效 → 先卸掉旧的
-            if (_resizeBorder is not null)
-            {
-                _resizeBorder.Dispose();
-                _resizeBorder = null;
-                AppLog.Info("[窗口] 检测到 WebView2 子窗口句柄变化，已卸载旧边缘缩放代理");
-            }
-
-            // 6 = WindowChrome.ResizeBorderThickness，单位 DIP，两边必须一致
-            ChildResizeBorder? border = ChildResizeBorder.Attach(this, child, 6);
-            if (border is null)
-            {
-                return;
-            }
-
-            _resizeBorder = border;
-            _resizeBorderChild = child;
-            AppLog.Info($"[窗口] 边缘缩放代理已安装（子窗口句柄 0x{child.ToInt64():X}）");
-
-            // 首次安装成功后启动看门狗：定时核对子窗口句柄是否仍一致
-            StartResizeBorderWatchdog();
+            var controller = new WindowEdgeResizeController(this, 6);
+            controller.Start();
+            _edgeResize = controller;
+            AppLog.Info("[窗口] 边缘缩放控制器已启用（轮询边缘 + 系统缩放循环）");
         }
         catch (Exception ex)
         {
-            AppLog.Warn($"[窗口] 安装边缘缩放代理失败（已忽略）：{ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// 启动边缘缩放代理的看门狗定时器（每 5 秒核对一次子窗口句柄）。
-    /// </summary>
-    private void StartResizeBorderWatchdog()
-    {
-        try
-        {
-            if (_resizeBorderWatchdog is not null)
-            {
-                return;
-            }
-
-            _resizeBorderWatchdog = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(5),
-            };
-            _resizeBorderWatchdog.Tick += (_, _) => EnsureResizeBorder();
-            _resizeBorderWatchdog.Start();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn($"[窗口] 启动边缘缩放看门狗失败（已忽略）：{ex.Message}");
+            AppLog.Warn($"[窗口] 启用边缘缩放控制器失败（已忽略）：{ex.Message}");
         }
     }
 
@@ -1556,9 +1488,9 @@ public partial class MainWindow : Window, IShellWindowActions
 
     protected override void OnClosed(EventArgs e)
     {
-        // 停止看门狗，避免窗口销毁后还在轮询子窗口句柄
-        _resizeBorderWatchdog?.Stop();
-        _resizeBorderWatchdog = null;
+        // 停止边缘缩放控制器（轮询计时器）
+        _edgeResize?.Dispose();
+        _edgeResize = null;
 
         // 解绑消息通道，避免窗口关闭后 WebView2 仍在回调
         _eventHub.Detach();
@@ -1568,10 +1500,6 @@ public partial class MainWindow : Window, IShellWindowActions
 
         _hwndSource?.RemoveHook(OnWindowMessage);
         _hwndSource = null;
-
-        // 还原 WebView2 子窗口的窗口过程（必须在窗口销毁前解绑）
-        _resizeBorder?.Dispose();
-        _resizeBorder = null;
 
         // 🔴 显式释放 WebView2 控件：CoreWebView2Controller 持有浏览器进程句柄与
         //    用户数据目录锁，WPF 窗口关闭**不会**自动 Dispose 它 —— 全靠 GC 终结的话
