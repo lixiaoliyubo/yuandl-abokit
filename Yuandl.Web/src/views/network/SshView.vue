@@ -90,9 +90,26 @@ const termTheme = {
   brightWhite: "#e5e5e5",
 };
 
-/** 初始化 Terminal。 */
+/**
+ * 初始化 Terminal。
+ * 容器在「未连接 / 已连接」之间是 v-if 切换的，断开重连会换一个新 div，
+ * 所以这里以「当前容器是否就是 terminal 已挂载的父节点」为准：
+ * 相同则复用（重复调用不重建），不同则销毁旧的重新挂载。
+ */
 function initTerminal() {
-  if (!termHost.value || term) return;
+  const host = termHost.value;
+  if (!host) return;
+  if (term && term.element?.parentElement === host) return;
+  if (term) {
+    term.dispose();
+    term = null;
+    fitAddon = null;
+  }
+  initTerminalCore(host);
+}
+
+/** 在指定容器上创建 Terminal 并绑定输入。 */
+function initTerminalCore(host: HTMLDivElement) {
   term = new Terminal({
     fontFamily: "Cascadia Mono, Consolas, Menlo, monospace",
     fontSize: 13,
@@ -104,14 +121,14 @@ function initTerminal() {
   });
   fitAddon = new FitAddon();
   term.loadAddon(fitAddon);
-  term.open(termHost.value);
+  term.open(host);
   fitTerminal();
   term.onData((data) => {
     const s = session.value;
     if (!s || !shellReady.value) return;
     void ssh.writeShell(s.sessionId, data);
   });
-  resizeObserver?.observe(termHost.value);
+  resizeObserver?.observe(host);
 }
 
 /** 适配 Terminal。 */
@@ -136,6 +153,8 @@ async function openShell() {
   await ssh.openShell(s.sessionId, cols, rows);
   shellReady.value = true;
   startPolling();
+  // 立刻拉一次，别让用户对着空屏等 500ms 才看到提示符
+  void pumpOnce();
   term.focus();
 }
 
@@ -247,7 +266,10 @@ async function disconnect(silent = false) {
   session.value = null;
   entries.value = [];
   remotePath.value = "";
-  term?.reset();
+  // 容器随 v-if 一起销毁，xterm 也一并释放；重连时 initTerminal 会在新节点上重建
+  term?.dispose();
+  term = null;
+  fitAddon = null;
   if (!silent) ElMessage.info(t("pages.ssh.msg.disconnected"));
 }
 
@@ -522,6 +544,15 @@ watch(session, async (s) => {
   fitTerminal();
 });
 
+// 从 SFTP 切回终端时容器尺寸才可用，重新 fit 并把焦点交还 xterm（否则键盘输入无效）
+watch(activeTab, async (tab) => {
+  if (tab !== "term") return;
+  await nextTick();
+  initTerminal();
+  fitTerminal();
+  term?.focus();
+});
+
 onBeforeUnmount(async () => {
   stopPolling();
   resizeObserver?.disconnect();
@@ -698,7 +729,7 @@ usePageTask({
 
       <el-tabs v-model="activeTab" class="ws-tabs">
         <el-tab-pane :label="t('pages.ssh.tabTerm')" name="term">
-          
+          <div ref="termHost" class="term-host"></div>
         </el-tab-pane>
 
         <el-tab-pane :label="t('pages.ssh.tabSftp')" name="sftp">

@@ -100,8 +100,6 @@ const zh = {
     shellOpenFailed: "打开终端失败：{msg}",
     shellNotOpen: "终端未打开",
     writeFailed: "写入失败：{msg}",
-    resizeUnsupported:
-      "当前 SSH 库不支持会话中调整终端尺寸，请断开后以新尺寸重新连接",
     sftpUnavailable: "SFTP 不可用：{msg}（服务端可能未开启 sftp 子系统）",
     listFailed: "列目录失败：{msg}",
     downloadFailed: "下载失败：{msg}",
@@ -214,8 +212,6 @@ const en: PageMessages<typeof zh> = {
     shellOpenFailed: "Failed to open the terminal: {msg}",
     shellNotOpen: "The terminal is not open",
     writeFailed: "Failed to write: {msg}",
-    resizeUnsupported:
-      "The current SSH library cannot resize a live terminal — disconnect and reconnect with the new size",
     sftpUnavailable:
       "SFTP is unavailable: {msg} (the server may not enable the sftp subsystem)",
     listFailed: "Failed to list the directory: {msg}",
