@@ -832,10 +832,13 @@ const supportsWebp = (() => {
   min-height: 0;
   overflow: auto;
   background: var(--el-fill-color-lighter);
-  border-radius: 4px;
+  // 预览台：与卡片同档圆角 12px（2026-11-02 圆角排查；原 4px 太方）
+  border-radius: var(--ydl-radius-xl);
 }
 
 .preview-image {
+  // 图片自身也带一层小圆角：预览台是 overflow:auto，贴边时裁不到角
+  border-radius: var(--ydl-radius-sm);
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;

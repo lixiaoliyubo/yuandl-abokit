@@ -475,6 +475,8 @@ async function exportToHost(): Promise<void> {
     img {
       max-width: 100%;
       display: block;
+      // 带阴影的拼接结果图：方角会让阴影在四角断开（2026-11-02 圆角排查）
+      border-radius: var(--ydl-radius-sm);
       box-shadow: 0 2px 12px color-mix(in srgb, var(--el-text-color-primary) 12%, transparent);
     }
   }

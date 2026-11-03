@@ -1359,6 +1359,8 @@ async function onAppAction(
     max-height: 260px;
     object-fit: contain;
     align-self: center;
+    // 截屏图四角随截图卡圆角（2026-11-02 圆角排查）
+    border-radius: var(--ydl-radius-md);
   }
 }
 .apk-icon {

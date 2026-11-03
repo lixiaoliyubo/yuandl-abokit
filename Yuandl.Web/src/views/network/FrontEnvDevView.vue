@@ -654,6 +654,8 @@ onUnmounted(() => {
   overflow: auto;
   padding: 8px var(--ydl-pad);
   background: var(--ydl-surface-sunken);
+  // 日志井：与输入井同档圆角（2026-11-02 圆角排查）
+  border-radius: var(--ydl-radius-md);
   font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
   font-size: var(--ydl-font-xs);
   line-height: 1.5;

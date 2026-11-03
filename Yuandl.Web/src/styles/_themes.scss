@@ -82,6 +82,8 @@
   --ydl-radius-sm: 4px;
   --ydl-radius-md: 6px;
   --ydl-radius-lg: 8px;
+  // 页面级卡片档（用户 2026-11-02 定：页面圆角 = 卡片圆角 = 12px，参考 .el-card 实际值）
+  --ydl-radius-xl: 12px;
   --ydl-radius-full: 9999px;
 
   // — 描边（01-视觉方向 §5.3）—
@@ -255,9 +257,9 @@
   --el-text-color-disabled: #c7ccd3;
   --el-text-color-inverted: #ffffff;
 
-  // 圆角 / 阴影桥接（Fluent 档：控件 6px、卡片 8px）
+  // 圆角 / 阴影桥接（Fluent 档：控件 6px、卡片 12px）
   --el-border-radius-base: 6px;
-  --el-card-border-radius: 8px;
+  --el-card-border-radius: var(--ydl-radius-xl);
   --el-tag-border-radius: 4px;
   --el-box-shadow: var(--ydl-shadow-2);
   --el-box-shadow-light: var(--ydl-shadow-1);

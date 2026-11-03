@@ -1077,6 +1077,12 @@ const qrBackground = bindColor(qrModel.value, "background");
 .qrcode-tabs {
   flex: 1;
   min-height: 0;
+  // 🔴 2026-11-02：EL 的 border-card 默认是**直角**白面板 + 1px 边框，
+  //    整页看过去就是一块方角大白块（用户反馈「二维码页没有圆角」的根因在这里，
+  //    不是预览区）。overflow:hidden 同步裁掉内部页签头的直角背景。
+  //    圆角取卡片档 12px（用户口径：页面圆角 = 卡片圆角 = 12px）。
+  border-radius: var(--ydl-radius-xl);
+  overflow: hidden;
 
   :deep(.el-tabs__content) {
     height: calc(100% - 40px);
@@ -1146,7 +1152,7 @@ const qrBackground = bindColor(qrModel.value, "background");
   width: 44px;
   height: 44px;
   border: 1px dashed var(--el-border-color);
-  border-radius: 4px;
+  border-radius: var(--ydl-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1176,7 +1182,9 @@ const qrBackground = bindColor(qrModel.value, "background");
   overflow: hidden;
   position: relative;
   border: 1px solid var(--el-border-color);
-  border-radius: 4px;
+  // 🔴 2026-11-02：圆角口径与页面卡片一致（12px，参考「Base 家族编码」页的 el-card）。
+  //    容器 overflow:hidden 会同步裁掉贴边图片的角。
+  border-radius: var(--ydl-radius-xl);
   background-image:
     linear-gradient(45deg, var(--el-fill-color-lighter) 25%, transparent 25%),
     linear-gradient(-45deg, var(--el-fill-color-lighter) 25%, transparent 25%),
@@ -1196,6 +1204,8 @@ const qrBackground = bindColor(qrModel.value, "background");
   left: 0;
   max-width: 300px;
   max-height: 300px;
+  // 生成的码图白底四角取 8px（与 12px 容器协调）：只裁静区白边，不影响识别
+  border-radius: var(--ydl-radius-lg);
   cursor: all-scroll;
   touch-action: none;
   user-select: none;
@@ -1239,6 +1249,8 @@ const qrBackground = bindColor(qrModel.value, "background");
   max-height: 50px;
   display: block;
   margin: 4px auto;
+  // 历史记录行内的小图（150×50）：4px 让白底不再顶成直角
+  border-radius: var(--ydl-radius-sm);
 }
 
 .row-thumb-empty {
@@ -1283,7 +1295,8 @@ const qrBackground = bindColor(qrModel.value, "background");
   min-height: 0;
   position: relative;
   border: 1px solid var(--el-border-color);
-  border-radius: 4px;
+  // 与 .preview-canvas 同档（2026-11-02：统一为页面卡片圆角 12px，识别页预览区同步）
+  border-radius: var(--ydl-radius-xl);
   display: flex;
   align-items: center;
   justify-content: center;

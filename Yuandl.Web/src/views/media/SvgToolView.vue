@@ -1220,6 +1220,8 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
   .preview-img {
     display: block;
     height: auto;
+    // 预览台是 overflow:auto，图放大后贴边裁不到角 → 图片自带小圆角
+    border-radius: var(--ydl-radius-sm);
   }
 
   .inline-box :deep(svg) {

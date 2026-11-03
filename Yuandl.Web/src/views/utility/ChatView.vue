@@ -807,6 +807,8 @@ onBeforeUnmount(async () => {
   padding-right: 4px;
   background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
+  // 消息滚动区：方形大白块改成与卡片同档圆角 12px（2026-11-02 圆角排查）
+  border-radius: var(--ydl-radius-xl);
 }
 
 .message-row {

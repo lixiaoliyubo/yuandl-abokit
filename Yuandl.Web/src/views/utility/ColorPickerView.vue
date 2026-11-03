@@ -516,6 +516,8 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
   overflow: auto;
   background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
+  // 页面级卡片面：与 el-card 同档圆角 12px（2026-11-02 圆角排查）
+  border-radius: var(--ydl-radius-xl);
 }
 
 .toolbar {

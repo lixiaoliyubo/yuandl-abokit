@@ -1311,6 +1311,8 @@ usePageTask({
   min-height: 0;
   background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
+  // 侧栏任务面板：与卡片同档圆角 12px（2026-11-02 圆角排查）
+  border-radius: var(--ydl-radius-xl);
 }
 
 .toolbar {

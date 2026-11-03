@@ -349,6 +349,8 @@ async function exportAll(): Promise<void> {
   height: 48px;
   object-fit: contain;
   cursor: zoom-in;
+  // 表格里的码图缩略：直角白块在斑马纹上很扎眼（2026-11-02 圆角排查）
+  border-radius: var(--ydl-radius-md);
 }
 
 .no-img {

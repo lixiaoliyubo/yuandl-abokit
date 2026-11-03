@@ -497,6 +497,8 @@ async function doHash() {
      暗色下会被 EP 默认值拖成不带主题色调的纯黑，见 _themes.scss html.dark 段注释） */
   background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
+  // 页面级卡片面：与 el-card 同档圆角 12px（2026-11-02 圆角排查）
+  border-radius: var(--ydl-radius-xl);
   .safe-tip {
     border-radius: 8px;
     flex-shrink: 0;
