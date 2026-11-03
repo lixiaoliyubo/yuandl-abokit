@@ -386,6 +386,44 @@ public static class HostMessageNames
     public const string FFConverterDone = "ffconverter.done";
 
     /// <summary>
+    /// 宿主回推：VideoTranscript（视频文案提取）过程进度。
+    /// payload: <c>{ taskId, phase, percent, segmentIndex?, text?, bytesDone?, bytesTotal? }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <c>phase</c>：<c>extract</c>（ffmpeg 抽音）/ <c>transcribe</c>（Whisper 转写）/ <c>download</c>（模型下载，
+    /// 此时 taskId 为 <c>model:&lt;id&gt;</c>）。节流后约 300~400ms 一条，页面按 <c>taskId</c> 对行。
+    /// </remarks>
+    public const string VideoTranscriptProgress = "videoTranscript.progress";
+
+    /// <summary>
+    /// 宿主回推：VideoTranscript 终态（转写完成 / 取消 / 失败；模型下载完成）。
+    /// payload: <c>{ taskId, status, segments?, plainText?, durationSeconds?, messageKey?, error? }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <c>segments</c> 为 <c>{ start, end, text }[]</c>（时间戳秒）；<c>plainText</c> 为去时间戳合并文案。
+    /// 这条<b>只发一次</b>，页面以它为准收尾。
+    /// </remarks>
+    public const string VideoTranscriptDone = "videoTranscript.done";
+
+    /// <summary>
+    /// 宿主回推：视频直链下载进度（视频直链解析页的「下载」操作）。
+    /// payload: <c>{ taskId, percent, bytesDone, bytesTotal, speedBytesPerSec }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <c>bytesTotal</c> 为 -1 表示总大小未知（yt-dlp 回落路径只有百分比）；节流后约 200ms 一条。
+    /// </remarks>
+    public const string VideoLinkDownloadProgress = "videoLink.downloadProgress";
+
+    /// <summary>
+    /// 宿主回推：视频直链下载终态（完成 / 取消 / 失败）。
+    /// payload: <c>{ taskId, status, filePath?, error? }</c>。
+    /// </summary>
+    /// <remarks>
+    /// 这条<b>只发一次</b>，页面以它为准收尾并清下载状态。
+    /// </remarks>
+    public const string VideoLinkDownloadDone = "videoLink.downloadDone";
+
+    /// <summary>
     /// 宿主回推：一键环境部署日志一行（FrontEnvDev 页）。
     /// payload: <c>{ text }</c>（<c>text</c> 已含换行与 emoji 前缀，前端直接追加）。
     /// </summary>

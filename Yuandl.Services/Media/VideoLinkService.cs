@@ -368,6 +368,14 @@ public static class VideoLinkService
     }
 
     /// <summary>
+    /// 给兄弟服务（<see cref="VideoLinkDownloadService"/> 的 yt-dlp 回落下载）复用的 yt-dlp 路径解析。
+    /// </summary>
+    /// <param name="overridePath">用户自填路径（可空）。</param>
+    /// <returns>完整路径。</returns>
+    /// <exception cref="InvalidOperationException">路径不存在或依赖未安装。</exception>
+    internal static string ResolveYtDlpPath(string? overridePath) => ResolveExe(overridePath);
+
+    /// <summary>
     /// 流式读取流内容（UTF-8），带 32MB 上限与取消支持。
     /// </summary>
     /// <param name="stream">目标流。</param>

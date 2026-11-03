@@ -1,0 +1,148 @@
+/**
+ * videoTranscript 页的词条（中文 / English 成对）。
+ * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *
+ *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *
+ * 结构说明：
+ * - 命名空间用 `videoTranscript` —— `tools/check-migrated-pages.cjs` 的推导规则是
+ *   「视图文件名去 `View` 后缀 + 首字母小写」，`VideoTranscriptView` → `videoTranscript`；
+ * - 模型名（base / small / medium）、错误 detail 属**数据**，不翻译；
+ * - 状态文案放 `status.*` / `phase.*` 下，用 `computed` 随语言刷新。
+ */
+
+import type { PageMessages } from "../../catalog-types/types";
+
+const zh = {
+  pickFile: "选择视频 / 音频",
+  changeFile: "更换文件",
+  noFile: "尚未选择文件",
+  start: "开始提取",
+  cancel: "取消",
+  ffmpegMissing: "未检测到 ffmpeg.exe，无法抽取音频。请将 ffmpeg.exe 放入程序目录或 PATH 后重启。",
+  hostUnavailable: "此工具为桌面专属功能，需在宿主内使用。",
+  modelLabel: "转写模型",
+  modelBase: "Base · 更快，中文一般（148MB）",
+  modelSmall: "Small · 推荐，中文可用（466MB）",
+  modelMedium: "Medium · 最准，速度慢（1.5GB）",
+  modelNotDownloaded: "未下载",
+  btnDownloadModel: "下载模型",
+  btnDeleteModel: "删除模型",
+  downloadTip: "模型仅首次使用需要下载，落盘在本机数据目录，全程离线使用。",
+  languageLabel: "识别语言",
+  langAuto: "自动检测",
+  langZh: "中文",
+  langEn: "英语",
+  phaseExtract: "正在抽取音频",
+  phaseTranscribe: "正在转写",
+  phaseDownload: "正在下载模型",
+  liveSegmentLabel: "当前分段",
+  resultTitle: "提取结果",
+  resultEmpty: "提取完成后，带时间戳的分段文案会显示在这里",
+  segIndex: "#",
+  segTime: "时间",
+  segText: "文案（可直接编辑）",
+  segDelete: "删除",
+  plainTitle: "纯文案（去时间戳）",
+  btnCopy: "复制文案",
+  copied: "已复制到剪贴板",
+  btnRegen: "按分段重新生成",
+  btnExportSrt: "导出 SRT",
+  btnExportTxt: "导出 TXT",
+  pickSrtTitle: "保存字幕文件",
+  pickTxtTitle: "保存文案文件",
+  exported: "已导出：{file}",
+  copyFailed: "复制失败：{detail}",
+  exportFailed: "导出失败：{detail}",
+  saveCanceled: "已取消保存",
+  startFailed: "启动失败",
+  canceled: "已取消",
+  completed: "提取完成",
+  modelReady: "模型已就绪",
+  modelDeleted: "模型已删除",
+  downloadDone: "模型下载完成",
+  durationLabel: "时长 {duration}",
+  segmentsCount: "{count} 段",
+  errors: {
+    invalidParams: "参数无效。",
+    inputNotFound: "文件不存在：{file}",
+    busy: "已有任务在进行中，请先取消当前任务。",
+    modelUnknown: "未知模型。",
+    modelMissing: "所选模型尚未下载，请先下载模型。",
+    extractFailed: "音频抽取失败（ffmpeg 非零退出），请确认文件是有效的视频/音频。",
+    transcribeFailed: "转写失败",
+    downloadCanceled: "模型下载已取消。",
+    downloadFailed: "模型下载失败：{detail}",
+    downloadTruncated: "模型下载不完整，请重试（支持断点续传）。",
+  },
+};
+
+const en: PageMessages<typeof zh> = {
+  pickFile: "Pick Video / Audio",
+  changeFile: "Change File",
+  noFile: "No file selected",
+  start: "Extract",
+  cancel: "Cancel",
+  ffmpegMissing:
+    "ffmpeg.exe not found. Put ffmpeg.exe into the app directory or PATH and restart.",
+  hostUnavailable: "This tool is desktop-only and requires the host app.",
+  modelLabel: "Model",
+  modelBase: "Base · faster, fair Chinese (148MB)",
+  modelSmall: "Small · recommended, good Chinese (466MB)",
+  modelMedium: "Medium · most accurate, slow (1.5GB)",
+  modelNotDownloaded: "not downloaded",
+  btnDownloadModel: "Download Model",
+  btnDeleteModel: "Delete Model",
+  downloadTip:
+    "The model is downloaded once, stored locally, and used fully offline.",
+  languageLabel: "Language",
+  langAuto: "Auto detect",
+  langZh: "Chinese",
+  langEn: "English",
+  phaseExtract: "Extracting audio",
+  phaseTranscribe: "Transcribing",
+  phaseDownload: "Downloading model",
+  liveSegmentLabel: "Current segment",
+  resultTitle: "Result",
+  resultEmpty:
+    "Timestamped segments will appear here after extraction",
+  segIndex: "#",
+  segTime: "Time",
+  segText: "Text (editable)",
+  segDelete: "Delete",
+  plainTitle: "Plain text (no timestamps)",
+  btnCopy: "Copy Text",
+  copied: "Copied to clipboard",
+  btnRegen: "Rebuild from segments",
+  btnExportSrt: "Export SRT",
+  btnExportTxt: "Export TXT",
+  pickSrtTitle: "Save subtitle file",
+  pickTxtTitle: "Save text file",
+  exported: "Exported: {file}",
+  copyFailed: "Copy failed: {detail}",
+  exportFailed: "Export failed: {detail}",
+  saveCanceled: "Save canceled",
+  startFailed: "Start failed",
+  canceled: "Canceled",
+  completed: "Extraction completed",
+  modelReady: "Model ready",
+  modelDeleted: "Model deleted",
+  downloadDone: "Model download completed",
+  durationLabel: "Duration {duration}",
+  segmentsCount: "{count} segments",
+  errors: {
+    invalidParams: "Invalid parameters.",
+    inputNotFound: "File not found: {file}",
+    busy: "A task is already running. Cancel it first.",
+    modelUnknown: "Unknown model.",
+    modelMissing: "The selected model is not downloaded yet.",
+    extractFailed:
+      "Audio extraction failed (ffmpeg exited non-zero). Make sure the file is a valid video/audio.",
+    transcribeFailed: "Transcription failed",
+    downloadCanceled: "Model download canceled.",
+    downloadFailed: "Model download failed: {detail}",
+    downloadTruncated: "Model download incomplete. Retry to resume.",
+  },
+};
+
+export default { zh, en };

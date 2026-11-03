@@ -37,6 +37,10 @@ Yuandl.Web/docs/shots/
 __pycache__/
 *.pyc
 
+# 本地第三方二进制工具（ffmpeg/ffprobe 各 80MB，经 npmmirror 下载，见 2026-11-03 日志；
+# appsettings.json 的 Ffmpeg 段指向这里，不入库、换机重新下载）
+/tools/ffmpeg/
+
 # ---- IDE / OS ----
 .idea/
 Thumbs.db

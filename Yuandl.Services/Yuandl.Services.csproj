@@ -27,6 +27,9 @@
     <PackageReference Include="System.Diagnostics.EventLog" Version="8.0.1" />
     <PackageReference Include="SqlSugarCore" Version="5.1.4.217" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <!-- 视频文案提取（VideoTranscript）：whisper.cpp 的 .NET 绑定，宿主进程内离线转写 -->
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
     <!-- #44 Redis 调试客户端：连接 / SCAN / 命令台 -->
     <PackageReference Include="StackExchange.Redis" Version="2.9.32" />

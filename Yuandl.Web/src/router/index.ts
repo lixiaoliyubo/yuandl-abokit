@@ -1084,6 +1084,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'mediaingVideoLink', icon: 'VideoPlay' },
   },
   {
+    // 视频文案提取（ffmpeg 抽音 + Whisper.net 进程内转写 + 模型下载落盘全在宿主 Services/VideoTranscript）
+    path: '/mediaing/video-transcript',
+    name: 'mediaing-video-transcript',
+    component: () => import('@/views/media/VideoTranscriptView.vue'),
+    meta: { titleKey: 'mediaingVideoTranscript', icon: 'VideoPlay' },
+  },
+  {
     // 图片压缩/格式转换/水印（Canvas 全本机，不上传），多张打包为 zip
     path: '/mediaing/image-compress',
     name: 'mediaing-image-compress',

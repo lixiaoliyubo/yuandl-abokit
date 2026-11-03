@@ -57,6 +57,14 @@ export const HostMessageNames = {
   FFConverterProgress: "ffconverter.progress",
   /** 宿主回推：FFConverter 单任务终态（完成/取消/失败）。payload: `FFConverterDonePayload` */
   FFConverterDone: "ffconverter.done",
+  /** 宿主回推：VideoTranscript 转写/模型下载进度。payload: `VideoTranscriptProgressPayload` */
+  VideoTranscriptProgress: "videoTranscript.progress",
+  /** 宿主回推：VideoTranscript 终态（只发一次）。payload: `VideoTranscriptDonePayload` */
+  VideoTranscriptDone: "videoTranscript.done",
+  /** 宿主回推：视频直链下载进度。payload: `VideoLinkDownloadProgressPayload` */
+  VideoLinkDownloadProgress: "videoLink.downloadProgress",
+  /** 宿主回推：视频直链下载终态（只发一次）。payload: `VideoLinkDownloadDonePayload` */
+  VideoLinkDownloadDone: "videoLink.downloadDone",
   /** 宿主回推：一键环境部署日志一行。payload: `FrontEnvDevLogPayload` */
   FrontEnvDevLog: "frontenvdev.log",
   /** 宿主回推：一键环境部署进度。payload: `FrontEnvDevProgressPayload` */
@@ -388,6 +396,75 @@ export interface FFConverterDonePayload {
   outputSizeBytes: number;
   /** 输出文件绝对路径 */
   outputPath: string;
+}
+
+/** `videoTranscript.progress` 的负载 —— 转写 / 模型下载过程进度 */
+export interface VideoTranscriptProgressPayload {
+  /** 任务 Id（模型下载为 `model:<id>`） */
+  taskId: string;
+  /** extract（ffmpeg 抽音）/ transcribe（Whisper 转写）/ download（模型下载） */
+  phase: "extract" | "transcribe" | "download";
+  /** 0~99（终态由 done 表达） */
+  percent: number;
+  /** 转写阶段：当前分段序号（1 起） */
+  segmentIndex?: number;
+  /** 转写阶段：当前分段文本（实时滚动展示） */
+  text?: string;
+  /** 下载阶段：已下字节 */
+  bytesDone?: number;
+  /** 下载阶段：总字节（可能为 0 = 未知） */
+  bytesTotal?: number;
+}
+
+/** `videoTranscript.done` 的负载 —— 终态（只发一次） */
+export interface VideoTranscriptDonePayload {
+  /** 任务 Id（与进度消息配对；模型下载为 `model:<id>`） */
+  taskId: string;
+  /** 终态：Completed / Canceled / Failed */
+  status: "Completed" | "Canceled" | "Failed";
+  /** 转写完成：全部分段（时间戳秒） */
+  segments?: VideoTranscriptSegmentDto[];
+  /** 转写完成：去时间戳合并的纯文案 */
+  plainText?: string;
+  /** 转写完成：媒体总时长（秒） */
+  durationSeconds?: number;
+  /** 失败：词条键（前端按当前语言渲染） */
+  messageKey?: string;
+  /** 失败：原始错误信息（仅展示） */
+  error?: string;
+}
+
+/** 单个转写分段（时间戳秒） */
+export interface VideoTranscriptSegmentDto {
+  start: number;
+  end: number;
+  text: string;
+}
+
+/** `videoLink.downloadProgress` 的负载 —— 视频直链下载过程进度 */
+export interface VideoLinkDownloadProgressPayload {
+  /** 任务 Id（与 `video.download` 返回值配对） */
+  taskId: string;
+  /** 0~99（yt-dlp 路径来自 [download] 行解析；直链路径按字节比） */
+  percent: number;
+  /** 已下字节（yt-dlp 路径为 0 = 未知） */
+  bytesDone: number;
+  /** 总字节（-1 = 未知） */
+  bytesTotal: number;
+  /** 字节 / 秒（未知为 0） */
+  speedBytesPerSec: number;
+}
+
+/** `videoLink.downloadDone` 的负载 —— 下载终态（只发一次） */
+export interface VideoLinkDownloadDonePayload {
+  /** 任务 Id（与进度消息配对） */
+  taskId: string;
+  /** 终态：Completed / Canceled / Failed */
+  status: "Completed" | "Canceled" | "Failed";
+  /** 完成：最终文件绝对路径（yt-dlp 合并后扩展名可能与预期不同） */
+  filePath?: string;
+  /** 失败：原始错误信息（仅展示） */
+  error?: string;
 }
 
 /** `frontenvdev.log` 的负载 */

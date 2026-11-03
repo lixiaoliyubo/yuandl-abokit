@@ -101,6 +101,7 @@ const zh = {
   mediaingScreencut: "快速捕捉屏幕内容，支持全屏、窗口和区域截图，并可进行简单的编辑和标注",
   mediaingRecorder: "录制屏幕活动，支持音频录制，便于制作教程和演示",
   mediaingVideoCrop: "裁剪与剪辑视频片段",
+  mediaingVideoTranscript: "从视频/音频中离线提取口播文案，支持时间戳分段与 SRT 导出",
 
   // Node（2）
   home: "快捷页面",
@@ -234,6 +235,8 @@ const en: PageMessages<typeof zh> = {
     "Capture the screen — full screen, window or region — then annotate and save in several formats",
   mediaingRecorder: "Record the screen with audio for tutorials and demos",
   mediaingVideoCrop: "Trim and edit video clips",
+  mediaingVideoTranscript:
+    "Extract spoken text from video/audio fully offline, with timestamped segments and SRT export",
 
   // Node
   home: "Quick access to all tools",

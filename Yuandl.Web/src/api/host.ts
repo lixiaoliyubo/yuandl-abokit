@@ -119,6 +119,9 @@ import type {
   FFConverterFormatsResult,
   FFConverterStartInput,
   FFConverterStartResult,
+  VideoTranscriptProbeResult,
+  VideoTranscriptStartInput,
+  VideoTranscriptStartResult,
   FrontEnvDevStateResult,
   FrontEnvDevIsAdminResult,
   FrontEnvDevStartInput,
@@ -221,6 +224,8 @@ import type {
   GitReviewListChangesDto,
   VideoLinkInfoDto,
   VideoParseCanceledDto,
+  VideoDownloadStartInput,
+  VideoDownloadStartResult,
 } from "@/types/host";
 import type {
   AdbApkPayload,
@@ -4336,6 +4341,61 @@ export const hostApi = {
   },
 
   /**
+   * 视频文案提取（VideoTranscript 页）
+   * ffmpeg 抽音 + Whisper.net 进程内离线转写，全在宿主。长视频转几分钟 →
+   * 发起立即返回，进度/终态走 `videoTranscript.progress` / `videoTranscript.done` 回推；
+   * 模型下载同通道（taskId 为 `model:<id>`）。
+   */
+  videoTranscript: {
+    /** 探测 ffmpeg 与模型落盘状态（页面挂载时调） */
+    async probe(): Promise<VideoTranscriptProbeResult> {
+      return invokeDomain<VideoTranscriptProbeResult>(
+        "native",
+        "VideoTranscriptProbe",
+      );
+    },
+
+    /** 启动一次转写（校验失败 / 已有任务在跑会 reject） */
+    async start(
+      input: VideoTranscriptStartInput,
+    ): Promise<VideoTranscriptStartResult> {
+      return invokeDomain<VideoTranscriptStartResult>(
+        "native",
+        "VideoTranscriptStart",
+        [JSON.stringify(input)],
+      );
+    },
+
+    /** 下载（断点续传）一个 Whisper 模型；进度/完成走消息回推 */
+    async downloadModel(modelId: string): Promise<{ started: boolean }> {
+      return invokeDomain<{ started: boolean }>(
+        "native",
+        "VideoTranscriptDownloadModel",
+        [JSON.stringify({ modelId })],
+      );
+    },
+
+    /** 删除已下载的模型文件 */
+    async deleteModel(modelId: string): Promise<{ deleted: boolean }> {
+      return invokeDomain<{ deleted: boolean }>(
+        "native",
+        "VideoTranscriptDeleteModel",
+        [JSON.stringify({ modelId })],
+      );
+    },
+
+    /** 取消当前转写任务 */
+    async cancel(): Promise<void> {
+      await invokeDomain("native", "VideoTranscriptCancel", undefined, 15_000);
+    },
+
+    /** 页面卸载时取消并丢弃会话 */
+    async reset(): Promise<void> {
+      await invokeDomain("native", "VideoTranscriptReset", undefined, 15_000);
+    },
+  },
+
+  /**
    * 一键前端开发环境部署（旧 FrontEnvDev 页）
    * 建目录 / 装 pnpm / 配源 / 写机器级环境变量与系统 Path，全在宿主（都要管理员）。
    * 步骤耗时长且要逐行展示输出 → 发起立即返回，日志/进度/终态走
@@ -4848,5 +4908,23 @@ export const video = {
   /** 停止当前解析（杀 yt-dlp 进程树） */
   async stop(): Promise<{ cancelled: boolean }> {
     return invokeDomain("native", "VideoParseStop", [], 10_000);
+  },
+
+  /**
+   * 下载一条直链到「下载」目录（操作列「下载」）。发起立即返回，
+   * 进度/终态走 `videoLink.downloadProgress` / `videoLink.downloadDone` 回推。
+   */
+  async download(input: VideoDownloadStartInput): Promise<VideoDownloadStartResult> {
+    return invokeDomain<VideoDownloadStartResult>(
+      "native",
+      "VideoDownloadStart",
+      [JSON.stringify(input)],
+      20_000,
+    );
+  },
+
+  /** 取消当前下载（.part 半成品保留，同一直链再点下载会续传） */
+  async downloadStop(): Promise<{ cancelled: boolean }> {
+    return invokeDomain("native", "VideoDownloadStop", [], 10_000);
   },
 };

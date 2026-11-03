@@ -1,7 +1,9 @@
 // 【模块】Yuandl.Services/Media/DouyinLinkService.cs
 // 【前端入口】经宿主桥接 NativeBridge.Video 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -41,6 +43,21 @@ public static class DouyinLinkService
     /// 单页请求超时（毫秒）—— 分享页正常 1s 内返回，超时视为网络异常。
     /// </summary>
     private const int RequestTimeoutMs = 20_000;
+
+    /// <summary>
+    /// 清晰度探测单条超时（毫秒）—— 只拿响应头，正常几百毫秒内返回。
+    /// </summary>
+    private const int ProbeTimeoutMs = 6_000;
+
+    /// <summary>
+    /// 档位扩展探测的清晰度清单（高到低；CDN 不认的档位会被探测淘汰）。
+    /// </summary>
+    private static readonly string[] ProbeRatios = { "1080p", "720p", "540p" };
+
+    /// <summary>
+    /// 直链里 <c>ratio</c> 参数的定位替换（保留前导 <c>?ratio=</c> / <c>&amp;ratio=</c>）。
+    /// </summary>
+    private static readonly Regex RatioParamPattern = new(@"([?&]ratio=)[^&]*", RegexOptions.Compiled);
 
     /// <summary>
     /// 短链最多跟随跳转层数（v.douyin.com → iesdouyin → www.douyin.com 实测 2 跳）。
@@ -122,7 +139,7 @@ public static class DouyinLinkService
             string ttwid = await GetTtwidAsync(forceRefresh: attempt > 0, token).ConfigureAwait(false);
             string html = await FetchSharePageAsync(awemeId, ttwid, token).ConfigureAwait(false);
             string routerJson = ExtractRouterData(html);
-            VideoLinkInfo? info = TryBuildResult(routerJson, url, awemeId, start);
+            VideoLinkInfo? info = await TryBuildResultAsync(routerJson, url, awemeId, start, token).ConfigureAwait(false);
             if (info is not null)
             {
                 return info;
@@ -375,8 +392,9 @@ public static class DouyinLinkService
     /// <param name="requestedUrl">用户原始链接（回显用）。</param>
     /// <param name="awemeId">作品 ID。</param>
     /// <param name="startTick">解析起始时刻（<see cref="Environment.TickCount64"/>）。</param>
+    /// <param name="token">取消令牌（清晰度探测的网络请求用）。</param>
     /// <returns>解析结果；数据缺失时为 <see langword="null"/>。</returns>
-    private static VideoLinkInfo? TryBuildResult(string routerJson, string requestedUrl, string awemeId, long startTick)
+    private static async Task<VideoLinkInfo?> TryBuildResultAsync(string routerJson, string requestedUrl, string awemeId, long startTick, CancellationToken token)
     {
         using JsonDocument doc = JsonDocument.Parse(routerJson);
         if (!doc.RootElement.TryGetProperty("loaderData", out JsonElement loader) || loader.ValueKind != JsonValueKind.Object)
@@ -419,7 +437,7 @@ public static class DouyinLinkService
         double? durationSeconds = GetDouble(video, "duration") is double ms ? ms / 1000d : null;
         string cover = FirstUrl(video, "cover", 0);
 
-        List<VideoLinkFormat> formats = BuildFormats(video);
+        List<VideoLinkFormat> formats = await BuildFormatsAsync(video, token).ConfigureAwait(false);
         if (formats.Count == 0)
         {
             return null;
@@ -439,11 +457,13 @@ public static class DouyinLinkService
     }
 
     /// <summary>
-    /// 汇总全部可用清晰度：<c>bit_rate[]</c> 优先（多档码率），并补一条默认播放地址。
+    /// 汇总全部可用清晰度：<c>bit_rate[]</c> 优先（多档码率），补默认播放地址，
+    /// 再对含 <c>ratio=</c> 参数的直链做 1080p/720p/540p 档位扩展。
     /// </summary>
     /// <param name="video">作品 JSON 里的 <c>video</c> 节点。</param>
+    /// <param name="token">取消令牌。</param>
     /// <returns>按清晰度降序排列的格式列表（可能为空）。</returns>
-    private static List<VideoLinkFormat> BuildFormats(JsonElement video)
+    private static async Task<List<VideoLinkFormat>> BuildFormatsAsync(JsonElement video, CancellationToken token)
     {
         var formats = new List<VideoLinkFormat>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -498,12 +518,146 @@ public static class DouyinLinkService
                 Protocol: "https"));
         }
 
-        formats.Sort((x, y) =>
+        List<VideoLinkFormat> expanded = await ExpandRatioVariantsAsync(formats, token).ConfigureAwait(false);
+        expanded.Sort((x, y) =>
         {
             int byHeight = (y.Height ?? 0).CompareTo(x.Height ?? 0);
             return byHeight != 0 ? byHeight : (y.Tbr ?? 0).CompareTo(x.Tbr ?? 0);
         });
-        return formats;
+        return expanded;
+    }
+
+    /// <summary>
+    /// 对含 <c>ratio=</c> 参数的直链做清晰度档位扩展并探测可用性。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>原理</b>：抖音播放直链的 <c>ratio</c> 参数（<c>1080p</c>/<c>720p</c>/<c>540p</c>）
+    /// 由 CDN 端选择转码档位；分享页未登录时常只给一档，替换参数即可取其他档位。
+    /// </para>
+    /// <para>
+    /// <b>探测</b>：每个候选发 <c>Range: bytes=0-0</c> 请求，从 <c>Content-Range</c> 读真实总字节数；
+    /// 探测失败（CDN 不认该参数 / 网络异常）的档位直接丢弃。
+    /// </para>
+    /// <para>
+    /// <b>去重</b>：CDN 忽略 <c>ratio</c> 时不同参数会返回同一文件 —— 以总字节数为准去重，
+    /// 只保留首个（高清晰度优先）。
+    /// </para>
+    /// </remarks>
+    /// <param name="formats">基础格式列表（原条目全部保留，探测失败不丢）。</param>
+    /// <param name="token">取消令牌。</param>
+    /// <returns>扩展后的格式列表。</returns>
+    private static async Task<List<VideoLinkFormat>> ExpandRatioVariantsAsync(List<VideoLinkFormat> formats, CancellationToken token)
+    {
+        var result = new List<VideoLinkFormat>(formats.Count);
+        var probedTotals = new HashSet<long>();
+        foreach (VideoLinkFormat fmt in formats)
+        {
+            if (!fmt.Url.Contains("ratio=", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add(fmt);
+                continue;
+            }
+
+            // 候选：原条目在前（保证任何情况下至少保留原始档），其后是替换 ratio 的三个档位
+            var candidates = new List<(int? Height, string Note, string Url)> { (fmt.Height, fmt.FormatNote, fmt.Url) };
+            foreach (string ratio in ProbeRatios)
+            {
+                string candidate = RatioParamPattern.Replace(fmt.Url, "$1" + ratio, 1);
+                if (candidate != fmt.Url && candidates.All(c => c.Url != candidate))
+                {
+                    candidates.Add((int.TryParse(ratio[..^1], out int height) ? height : null, ratio, candidate));
+                }
+            }
+
+            long?[] totals = await ProbeContentLengthsAsync(candidates.Select(c => c.Url), token).ConfigureAwait(false);
+
+            // 原条目先落位：探测出的真实大小比页面里的 data_size 更可靠，但探测失败也不丢条目
+            result.Add(fmt.Filesize is null && totals[0] is long baseTotal ? fmt with { Filesize = baseTotal } : fmt);
+            if (totals[0] is long knownBase)
+            {
+                probedTotals.Add(knownBase);
+            }
+
+            for (int i = 1; i < candidates.Count; i++)
+            {
+                if (totals[i] is not long total || total <= 0 || !probedTotals.Add(total))
+                {
+                    // 探测失败，或与已有档位同字节（CDN 忽略了 ratio，同一文件）—— 跳过
+                    continue;
+                }
+
+                (int? height, string note, string url) = candidates[i];
+                result.Add(new VideoLinkFormat(
+                    FormatId: $"{fmt.FormatId}-{note}",
+                    Ext: fmt.Ext,
+                    Url: url,
+                    Width: null,
+                    Height: height,
+                    Fps: null,
+                    Vcodec: fmt.Vcodec,
+                    Acodec: fmt.Acodec,
+                    Filesize: total,
+                    FilesizeApprox: null,
+                    Tbr: null,
+                    FormatNote: note,
+                    Protocol: "https"));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 并发探测一批直链的真实总字节数（<c>Range: bytes=0-0</c>，读 <c>Content-Range</c>）。
+    /// </summary>
+    /// <param name="urls">候选直链（顺序与返回值一一对应）。</param>
+    /// <param name="token">取消令牌（任务级取消要上抛；单条超时/失败按 <see langword="null"/> 计）。</param>
+    /// <returns>每条的总字节数；探测失败为 <see langword="null"/>。</returns>
+    private static async Task<long?[]> ProbeContentLengthsAsync(IEnumerable<string> urls, CancellationToken token)
+    {
+        var tasks = urls.Select(async url =>
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeoutCts.CancelAfter(ProbeTimeoutMs);
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.TryAddWithoutValidation("User-Agent", MobileUserAgent);
+                request.Headers.Range = new RangeHeaderValue(0, 0);
+                using HttpResponseMessage response = await Http
+                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token)
+                    .ConfigureAwait(false);
+
+                if (response.StatusCode == HttpStatusCode.PartialContent)
+                {
+                    return response.Content.Headers.ContentRange?.Length is long total && total > 0 ? total : (long?)null;
+                }
+
+                // 不认 Range 的 CDN：回 200 带完整 Content-Length 也能用
+                if (response.IsSuccessStatusCode)
+                {
+                    return response.Content.Headers.ContentLength is long full && full > 0 ? full : (long?)null;
+                }
+
+                return null;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                // 单条探测超时 —— 该档位放弃
+                return null;
+            }
+            catch (Exception)
+            {
+                // 网络/协议异常 —— 该档位放弃
+                return null;
+            }
+        });
+        return await Task.WhenAll(tasks).ConfigureAwait(false);
     }
 
     /// <summary>

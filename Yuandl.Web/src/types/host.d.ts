@@ -3278,6 +3278,48 @@ export interface FFmpegJobDto {
   error: string;
 }
 
+/** `native.VideoTranscriptProbe` 的结果 */
+export interface VideoTranscriptProbeResult {
+  /** 是否探测到可用的 `ffmpeg.exe`（抽音依赖） */
+  ffmpegAvailable: boolean;
+  /** 模型落盘目录（`%LOCALAPPDATA%\Yuandl.DevTools\WhisperModels`） */
+  modelsDir: string;
+  /** 模型清单与本地落盘状态 */
+  models: VideoTranscriptModelDto[];
+}
+
+/** 单个 Whisper 模型的状态 */
+export interface VideoTranscriptModelDto {
+  /** 模型 Id（base / small / medium） */
+  id: string;
+  /** ggml 文件名 */
+  fileName: string;
+  /** 完整文件字节数 */
+  sizeBytes: number;
+  /** 本地是否已有完整文件 */
+  available: boolean;
+}
+
+/** `native.VideoTranscriptStart` 的入参 */
+export interface VideoTranscriptStartInput {
+  /** 输入媒体文件绝对路径（视频 / 音频均可；`downloadUrl` 非空时忽略） */
+  input: string;
+  /** Whisper 模型 Id */
+  modelId: string;
+  /** 识别语言（空串 = zh；auto = 自动检测） */
+  language?: string;
+  /** 媒体直链（视频直链解析页「提取文案」入口）：非空时宿主先下载到临时目录再转写 */
+  downloadUrl?: string;
+  /** 直链容器扩展名（决定临时文件后缀，异常输入回退 mp4） */
+  downloadExt?: string;
+}
+
+/** `native.VideoTranscriptStart` 的结果 */
+export interface VideoTranscriptStartResult {
+  /** 任务 Id（进度/终态消息据此对行） */
+  taskId: string;
+}
+
 /** `native.FrontEnvDevState` 的结果 */
 export interface FrontEnvDevStateResult {
   /** 可用固定盘（`C:\` 形式） */
@@ -4438,4 +4480,32 @@ export interface VideoLinkInfoDto {
 /** `native.VideoParse` 被取消时的部分结果 */
 export interface VideoParseCanceledDto {
   canceled: true;
+}
+
+/** `native.VideoDownloadStart` 的入参（解析页操作列「下载」） */
+export interface VideoDownloadStartInput {
+  /** 媒体直链（direct 模式必需） */
+  url: string;
+  /** 容器扩展名（mp4 / webm / m4a …） */
+  ext: string;
+  /** 视频标题（用于命名保存文件） */
+  title: string;
+  /** 清晰度标签（拼进文件名） */
+  formatNote?: string;
+  /** 视频页面地址（ytdlp 模式必需） */
+  webpageUrl?: string;
+  /** yt-dlp 格式 Id（ytdlp 模式必需） */
+  formatId?: string;
+  /** 下载模式：direct = 直链流式；ytdlp = yt-dlp 子进程（m3u8/DASH/分离流） */
+  mode: "direct" | "ytdlp";
+  /** 用户自填的 yt-dlp.exe 路径（空则走配置/依赖注册表） */
+  ytDlpPath?: string;
+}
+
+/** `native.VideoDownloadStart` 的结果 */
+export interface VideoDownloadStartResult {
+  /** 任务 Id（进度/终态消息据此对行） */
+  taskId: string;
+  /** 预计算的保存路径（最终扩展名可能因 yt-dlp 合并而不同） */
+  savePath: string;
 }

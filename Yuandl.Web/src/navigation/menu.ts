@@ -408,6 +408,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/mediaing/favicon", icon: "E8B9", hostOnly: true },
       // E714 = Video：音视频转码本质是媒体处理，放在本组
       { route: "/converters/ffmpeg", icon: "E714", hostOnly: true },
+      // E714 复用（Video）：从视频里提取口播文案，同为视频处理语义
+      { route: "/mediaing/video-transcript", icon: "E714", hostOnly: true },
     ],
   },
   {
