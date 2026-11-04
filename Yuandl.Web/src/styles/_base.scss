@@ -326,16 +326,36 @@ html.yd-theme-switching *::after {
   padding: 6px 10px;
 }
 
-// 🔴 斑马纹：偶数行差异背景（用户要求）。用 EP 官方 striped 同款 token。
-//    🔴 选择器按 `tr.el-table__row` 锚定（与 EP 官方 striped 的
-//    `tr.el-table__row--striped td.el-table__cell` 同一模式）；着色点必须落在
-//    `td.el-table__cell` 上而不是 tr 本身 —— EP 给每个 cell 显式设了背景
-//    （--el-table-tr-bg-color），只给 tr 上色会被 cell 背景盖住，斑马纹不显示。
-//    🔴 `:not(:hover):not(.current-row)` 不能省：本选择器特异性高于 EP 自己的
-//    hover 与当前行高亮 —— 不排除的话**偶数行点上去毫无反应**（悬停色被斑马纹
-//    盖死），而奇数行有反应，观感像是"一半的行坏了"。
-.el-table__body tr.el-table__row:nth-child(even):not(:hover):not(.current-row) > td.el-table__cell:not(.el-table__expanded-cell) {
+// 🔴 表格行着色体系（2026-11-05 用户定）：颜色全部由 **tr（.el-table__row）** 承担，
+//    cell（td.el-table__cell）一律 `inherit` 行背景。原因：EP 把行色消费在每个
+//    cell 上（background: var(--el-table-tr-bg-color)），不接管的话 tr 上的
+//    斑马/hover 色全被 cell 盖住。
+//    🔴 tr 的基础底必须**始终不透明**（井色兜底），不能 transparent：
+//    固定列（fixed）cell 跟着 inherit，奇数行若透明，横向滚动时下层内容
+//    会从固定列底下穿透。井色同时满足「表体底与卡片底可区分」的要求。
+//    🔴 展开单元格（.el-table__expanded-cell）排除在 inherit 外，保留 EP 自己的底。
+.el-table .el-table__body .el-table__cell:not(.el-table__expanded-cell) {
+  background-color: inherit;
+}
+
+.el-table .el-table__body tr.el-table__row {
+  background-color: var(--el-table-tr-bg-color);
+}
+
+// 🔴 斑马纹：偶数行差异背景（行着色，用 EP 官方 striped 同款 token）。
+//    🔴 `:not(:hover):not(.current-row)` 不能省：不排除的话 hover 有行规则接管
+//    没问题，但**当前行高亮**会被斑马纹盖死（本选择器特异性高于 EP 的
+//    current-row cell 规则对 tr 的映射），观感像"一半的行坏了"。
+.el-table .el-table__body tr.el-table__row:nth-child(even):not(:hover):not(.current-row) {
   background-color: var(--ydl-table-stripe);
+}
+
+// 🔴 悬停行（行着色）：`--el-fill-color-dark` 比井底再深/亮一档，四套主题下都保持
+//    「底 < 斑马纹/表头 < 悬停」的层次。与下方 .el-table 里桥接的
+//    --el-table-row-hover-bg-color 同色：EP 自己在 cell 上的 hover 规则特异性
+//    更高会同步涂色（含固定列 cell），二者颜色一致不冲突。
+.el-table .el-table__body tr.el-table__row:hover {
+  background-color: var(--el-fill-color-dark);
 }
 
 // 🔴 表格悬停色统一为 `--el-fill-color-dark`（比输入井底再深/亮一档）。
