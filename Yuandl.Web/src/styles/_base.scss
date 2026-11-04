@@ -326,11 +326,15 @@ html.yd-theme-switching *::after {
   padding: 6px 10px;
 }
 
-// 🔴 斑马纹：偶数行差异背景（用户要求）。用 EP 官方 striped 同款 token，
-//    🔴 `:not(:hover):not(.current-row)` 不能省：本选择器特异性(0,4,3) 高于 EP 自己的
-//    hover(0,3,2) 与当前行高亮 —— 不排除的话**偶数行点上去毫无反应**（悬停色被斑马纹
+// 🔴 斑马纹：偶数行差异背景（用户要求）。用 EP 官方 striped 同款 token。
+//    🔴 选择器按 `tr.el-table__row` 锚定（与 EP 官方 striped 的
+//    `tr.el-table__row--striped td.el-table__cell` 同一模式）；着色点必须落在
+//    `td.el-table__cell` 上而不是 tr 本身 —— EP 给每个 cell 显式设了背景
+//    （--el-table-tr-bg-color），只给 tr 上色会被 cell 背景盖住，斑马纹不显示。
+//    🔴 `:not(:hover):not(.current-row)` 不能省：本选择器特异性高于 EP 自己的
+//    hover 与当前行高亮 —— 不排除的话**偶数行点上去毫无反应**（悬停色被斑马纹
 //    盖死），而奇数行有反应，观感像是"一半的行坏了"。
-.el-table__body tbody tr:nth-child(even):not(:hover):not(.current-row) > td.el-table__cell:not(.el-table__expanded-cell) {
+.el-table__body tr.el-table__row:nth-child(even):not(:hover):not(.current-row) > td.el-table__cell:not(.el-table__expanded-cell) {
   background-color: var(--ydl-table-stripe);
 }
 
