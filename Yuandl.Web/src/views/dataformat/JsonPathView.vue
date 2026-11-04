@@ -279,7 +279,7 @@ const dropLoad: DropLoadOptions = {
               </span>
             </div>
           </template>
-          <div class="hit-list">
+          <div class="hit-list yd-zebra">
             <el-empty v-if="!hits.length" :description="t('pages.jsonPath.noHit')" :image-size="60" />
             <div
               v-for="(hit, index) in hits"

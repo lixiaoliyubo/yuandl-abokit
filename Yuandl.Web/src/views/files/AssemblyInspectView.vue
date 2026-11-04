@@ -293,7 +293,7 @@ async function copy(text: string): Promise<void> {
               </template>
 
               <div v-if="!data.references.length" class="empty-hint">{{ t('pages.asmInspect.refsEmpty') }}</div>
-              <div v-else class="ref-list">
+              <div v-else class="ref-list yd-zebra">
                 <div v-for="ref in data.references" :key="ref.name" class="ref-row">
                   <span class="mono ref-name" :title="ref.name">{{ ref.name }}</span>
                   <span class="mono dim">{{ ref.version }}</span>

@@ -338,7 +338,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
           </template>
 
           <div v-if="ruleStats.length === 0" class="empty-line">{{ t('pages.secretScan.ruleEmpty') }}</div>
-          <div v-else class="rule-list">
+          <div v-else class="rule-list yd-zebra">
             <div v-for="item in ruleStats" :key="item.ruleId" class="rule-row">
               <el-tag size="small" :type="item.type" disable-transitions class="rule-tag">{{ item.matches }}</el-tag>
               <span class="rule-name">{{ item.name }}</span>

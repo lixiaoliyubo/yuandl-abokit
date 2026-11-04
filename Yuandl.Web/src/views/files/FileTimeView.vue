@@ -305,7 +305,7 @@ function formatSize(bytes: number): string {
           </template>
 
           <div v-if="paths.length === 0" class="empty-line">{{ t('pages.fileTime.pathEmpty') }}</div>
-          <div v-else class="path-list">
+          <div v-else class="path-list yd-zebra">
             <div v-for="path in paths" :key="path" class="path-item">
               <span class="path-text mono" :title="path">{{ path }}</span>
               <el-button link size="small" :icon="Delete" @click="removePath(path)">{{ t('pages.fileTime.remove') }}</el-button>

@@ -153,7 +153,7 @@ function reload(): void {
             <span class="g-title">{{ t('pages.cssVars.groupYd') }}</span>
             <span class="g-count">{{ filteredYd.length }}</span>
           </div>
-          <div class="v-list">
+          <div class="v-list yd-zebra">
             <div v-for="v in filteredYd" :key="v.name" class="v-row" @click="copyOne(v)">
               <span v-if="v.isColor" class="swatch" :style="{ background: v.value }" />
               <span class="v-name mono">{{ v.name }}</span>
@@ -169,7 +169,7 @@ function reload(): void {
             <span class="g-title">{{ t('pages.cssVars.groupEl') }}</span>
             <span class="g-count">{{ filteredEl.length }}</span>
           </div>
-          <div class="v-list">
+          <div class="v-list yd-zebra">
             <div v-for="v in filteredEl" :key="v.name" class="v-row" @click="copyOne(v)">
               <span v-if="v.isColor" class="swatch" :style="{ background: v.value }" />
               <span class="v-name mono">{{ v.name }}</span>
