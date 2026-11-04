@@ -303,6 +303,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'convertersCssUnits', icon: 'Switch' },
   },
   {
+    // Word / PDF / 图片互转：PDF 与图片方向纯前端（pdf.js / pdf-lib / docx），Word 方向走宿主 LibreOffice
+    path: '/converters/doc-convert',
+    name: 'converters-doc-convert',
+    component: () => import('@/views/converters/DocConvertView.vue'),
+    meta: { titleKey: 'convertersDocConvert', icon: 'DocumentCopy' },
+  },
+  {
     // 两 Tab：JSON 转代码（7 种语言）/ SQL 转实体（四种方言 CREATE TABLE → 五种语言）
     path: '/converters/json-to-code',
     name: 'converters-json-to-code',

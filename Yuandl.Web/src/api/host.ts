@@ -226,6 +226,8 @@ import type {
   VideoParseCanceledDto,
   VideoDownloadStartInput,
   VideoDownloadStartResult,
+  DocumentEngineDto,
+  DocumentWordToPdfResult,
 } from "@/types/host";
 import type {
   AdbApkPayload,
@@ -4392,6 +4394,32 @@ export const hostApi = {
     /** 页面卸载时取消并丢弃会话 */
     async reset(): Promise<void> {
       await invokeDomain("native", "VideoTranscriptReset", undefined, 15_000);
+    },
+  },
+
+  /**
+   * Word/PDF/图片互转 —— 宿主只承担 Word→PDF 渲染（LibreOffice headless），
+   * 其余方向在页面内用 pdf.js / pdf-lib / docx 完成。
+   */
+  document: {
+    /** 探测 LibreOffice 引擎（路径 + 版本） */
+    async probe(): Promise<DocumentEngineDto> {
+      return invokeDomain<DocumentEngineDto>("native", "DocumentProbe");
+    },
+
+    /** 把 Word 文档转成 PDF（单文件，阻塞到转换结束；取消走 stopWordToPdf） */
+    async wordToPdf(inputPath: string, outputDir?: string): Promise<DocumentWordToPdfResult> {
+      return invokeDomain<DocumentWordToPdfResult>(
+        "native",
+        "DocumentWordToPdf",
+        [JSON.stringify({ inputPath, outputDir })],
+        NO_TIMEOUT,
+      );
+    },
+
+    /** 取消当前 Word→PDF 转换（杀 soffice 进程树） */
+    async stopWordToPdf(): Promise<{ cancelled: boolean }> {
+      return invokeDomain("native", "DocumentWordToPdfStop", [], 10_000);
     },
   },
 

@@ -41,6 +41,9 @@ __pycache__/
 # appsettings.json 的 Ffmpeg 段指向这里，不入库、换机重新下载）
 /tools/ffmpeg/
 
+# LibreOffice 免安装解包（Word→PDF 渲染引擎，1.6GB，清华镜像 MSI 管理安装解包，见 2026-11-04 日志）
+/tools/libreoffice/
+
 # ---- IDE / OS ----
 .idea/
 Thumbs.db

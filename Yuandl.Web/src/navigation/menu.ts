@@ -251,6 +251,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/utility/base64-image", icon: "EB9F" },
       // E8E5 = 文件+上箭头：图片格式转换"换一种文件格式"
       { route: "/mediaing/image-convert", icon: "E8E5", hostOnly: true },
+      // E8A5 = Document：Word/PDF/图片 互转的"文档"语义
+      { route: "/converters/doc-convert", icon: "E8A5", hostOnly: true },
     ],
   },
   {

@@ -133,6 +133,10 @@ public static class DependencyRegistry
         new("yt-dlp", "yt-dlp",
             ["yt-dlp.exe"], ["%LOCALAPPDATA%\\Microsoft\\WinGet\\Links", "%LOCALAPPDATA%\\Yuandl.DevTools\\bin"], "--version", null,
             "https://github.com/yt-dlp/yt-dlp#installation", "yt-dlp.yt-dlp"),
+        new("libreoffice", "LibreOffice",
+            ["soffice.exe", "soffice.com"],
+            ["%ProgramFiles%\\LibreOffice\\program", "%ProgramFiles(x86)%\\LibreOffice\\program"], "--version", null,
+            "https://zh-cn.libreoffice.org/download/libreoffice/", "TheDocumentFoundation.LibreOffice"),
     ];
 
     /// <summary>

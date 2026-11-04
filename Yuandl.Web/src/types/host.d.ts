@@ -3300,9 +3300,23 @@ export interface VideoTranscriptModelDto {
   available: boolean;
 }
 
+/** `native.DocumentProbe` 的结果（Word→PDF 渲染引擎 LibreOffice） */
+export interface DocumentEngineDto {
+  /** 引擎是否可用 */
+  available: boolean;
+  /** soffice 可执行文件完整路径（不可用时为空串） */
+  path: string;
+  /** 版本首行（可能为空） */
+  version: string;
+  /** 引擎缺失时给用户的官方下载页 */
+  downloadUrl: string;
+}
+
+/** `native.DocumentWordToPdf` 的结果：成功给输出路径，取消给 canceled */
+export type DocumentWordToPdfResult = { outputPath: string } | { canceled: true };
+
 /** `native.VideoTranscriptStart` 的入参 */
-export interface VideoTranscriptStartInput {
-  /** 输入媒体文件绝对路径（视频 / 音频均可；`downloadUrl` 非空时忽略） */
+export interface VideoTranscriptStartInput {  /** 输入媒体文件绝对路径（视频 / 音频均可；`downloadUrl` 非空时忽略） */
   input: string;
   /** Whisper 模型 Id */
   modelId: string;

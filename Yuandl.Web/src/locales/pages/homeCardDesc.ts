@@ -52,6 +52,8 @@ const zh = {
   convertersJsonYaml: "在 JSON 和 YAML 格式之间进行转换，便于不同格式的数据处理和存储",
   convertersIco: "将图像文件转换为 ICO 格式，便于创建图标文件，支持多种图像格式的输入",
   convertersFfmpeg: "支持多种音频和视频格式之间的转换，便于媒体文件的使用和播放",
+  convertersDocConvert:
+    "Word、PDF、图片互相转换：PDF 转图片、图片转 PDF/Word、Word 转 PDF/图片，全部在本机完成",
 
   // Utility（9）
   utilityUuid: "通用唯一识别码（UUID）生成工具",
@@ -168,6 +170,8 @@ const en: PageMessages<typeof zh> = {
     "Convert images to ICO to create icon files, with support for many input formats",
   convertersFfmpeg:
     "Convert between audio and video formats for easier playback and reuse",
+  convertersDocConvert:
+    "Convert between Word, PDF and images: PDF to images, images to PDF/Word, Word to PDF/images — all processed locally",
 
   // Utility
   utilityUuid: "Generate universally unique identifiers (UUID)",
