@@ -232,7 +232,6 @@ function probabilityLabel(level: string): string {
             <pre class="patch">{{ parsed.value.patch }}</pre>
           </div>
 
-          <!-- 追问 -->
           <div class="ask-block">
             <div class="block-title">{{ t('pages.aiDiagnose.followUpLabel') }}</div>
             <div class="ask-row">

@@ -600,7 +600,6 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 
 <template>
   <div class="json-format" :class="{ 'is-fullscreen': fullscreen }" v-drop-load="dropLoad">
-    <!-- ===== 顶部统计条（不设页面标题，标题由外壳承担） ===== -->
     <div class="json-format__stats">
       <el-tag size="small" effect="plain">{{ t('pages.jsonFormat.stats.chars', { count: inputChars.toLocaleString() }) }}</el-tag>
       <el-tag size="small" effect="plain">{{ t('pages.jsonFormat.stats.lines', { count: inputLines.toLocaleString() }) }}</el-tag>
@@ -617,9 +616,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
       </el-button>
     </div>
 
-    <!-- ===== 主体：左输入 / 分隔条 / 右输出 ===== -->
     <main ref="workspace" class="json-format__workspace">
-      <!-- 左：输入 -->
       <section class="json-format__pane json-format__pane--input" :style="{ flexBasis: leftPercent + '%' }">
         <div class="json-format__pane-head">
           <span class="json-format__pane-title">{{ t('pages.jsonFormat.inputPane') }}</span>
@@ -645,7 +642,6 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
         />
       </section>
 
-      <!-- 分隔条 -->
       <div
         class="json-format__divider"
         :title="t('pages.jsonFormat.dividerTitle')"
@@ -655,7 +651,6 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
         @pointercancel="onPointerUp"
       ></div>
 
-      <!-- 右：输出 -->
       <section class="json-format__pane json-format__pane--output">
         <div class="json-format__pane-head">
           <span class="json-format__pane-title">{{ t('pages.jsonFormat.outputPane') }}</span>
@@ -704,7 +699,6 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
           </el-button>
         </div>
 
-        <!-- 状态条 -->
         <div class="json-format__statusbar" :class="`is-${statusKind}`">
           <span class="dot"></span>
           <span class="msg">{{ statusMessage }}</span>
@@ -715,7 +709,6 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
           >{{ statusDetailText }}</span>
         </div>
 
-        <!-- 结果区 -->
         <div class="json-format__out-body">
           <div v-if="resultMode === 'tree'" :key="treeRevision" class="json-format__tree">
             <template v-if="treeModel">

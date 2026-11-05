@@ -814,11 +814,9 @@ usePageTask({
 
 <template>
   <div class="junk-cleaner">
-    <!-- 🔴 首屏拉取清理类别清单期间显示骨架屏（扫描/清理阶段仍用原进度条） -->
     <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
 
     <template v-else>
-    <!-- 顶栏：页签 + 说明 -->
     <div class="head">
       <el-radio-group
         :model-value="tab"
@@ -841,7 +839,6 @@ usePageTask({
       </span>
     </div>
 
-    <!-- ======================== idle：类别选择 + 一键扫描 ======================== -->
     <template v-if="phase === 'idle'">
       <div class="idle-grid">
         <el-card class="categories" shadow="never" body-class="category-body">
@@ -969,7 +966,6 @@ usePageTask({
       </div>
     </template>
 
-    <!-- ======================== scanning / cleaning：环形进度 + 实时动态 ======================== -->
     <template v-else-if="isProcessing">
       <div class="run-grid">
         <el-card class="run-hero" shadow="never">
@@ -1032,8 +1028,6 @@ usePageTask({
               }}</span>
             </div>
           </template>
-          <!-- 🔴 data-i18n-allow-zh：这里是宿主运行日志（执行环境语言），
-               按约定不参与界面 i18n 验收 -->
           <div ref="logBox" class="log-box" data-i18n-allow-zh>
             <div v-if="logLines.length === 0" class="log-empty">
               {{ t("pages.junkCleaner.logWaiting") }}
@@ -1062,7 +1056,6 @@ usePageTask({
       </el-card>
     </template>
 
-    <!-- ======================== scanned：分组结果树 + 汇总栏 ======================== -->
     <template v-else-if="phase === 'scanned'">
       <div class="result-grid">
         <el-card class="result-tree" shadow="never" body-class="tree-body">
@@ -1234,7 +1227,6 @@ usePageTask({
       </div>
     </template>
 
-    <!-- ======================== done：清理报告 ======================== -->
     <template v-else-if="phase === 'done' && report">
       <div class="done-grid">
         <el-card class="done-hero" shadow="never">
@@ -1297,7 +1289,6 @@ usePageTask({
       </div>
     </template>
 
-    <!-- ======================== 固定底部操作条 ======================== -->
     <div class="action-bar">
       <div v-if="isProcessing" class="bar-progress">
         <el-progress

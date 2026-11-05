@@ -315,12 +315,6 @@ defineExpose({ focus, gotoLine, getValue })
 </script>
 
 <template>
-  <!--
-    🔴 `data-i18n-allow-zh` —— 标记「此处允许出现中文」。
-    代码编辑器里装的是**用户数据 / 工具数据**（要解析的 JSON、要转换的代码、
-    演示用的 spec…），不是界面文案 —— 翻译它们反而会破坏数据本身。
-    自动化验证脚本据此把编辑器内的中文排除在「残留文案」之外。
-  -->
   <div
     ref="host"
     class="code-editor"

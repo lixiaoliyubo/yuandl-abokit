@@ -157,7 +157,6 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
         </el-tag>
 
         <div class="option-actions">
-          <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
           <el-button text :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">{{ t('pages.gzipCodec.resultToInput') }}</el-button>
           <el-button text :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.gzipCodec.clear') }}</el-button>
         </div>

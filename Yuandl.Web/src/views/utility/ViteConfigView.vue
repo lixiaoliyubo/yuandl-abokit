@@ -135,7 +135,6 @@ async function save(): Promise<void> {
 <template>
   <div class="vite-config-page">
     <el-card shadow="never" class="panel">
-      <!-- 服务器 -->
       <div class="section">
         <div class="section-title">{{ t('pages.viteConfig.sectionServer') }}</div>
         <div class="field-row">
@@ -147,7 +146,6 @@ async function save(): Promise<void> {
         <div class="hint">{{ t('pages.viteConfig.hostHint') }}</div>
       </div>
 
-      <!-- 别名 -->
       <div class="section">
         <div class="section-title">{{ t('pages.viteConfig.sectionResolve') }}</div>
         <div class="field-row">
@@ -158,7 +156,6 @@ async function save(): Promise<void> {
         <div class="hint">{{ t('pages.viteConfig.aliasHint') }}</div>
       </div>
 
-      <!-- 代理 -->
       <div class="section">
         <div class="section-title">
           {{ t('pages.viteConfig.sectionProxy') }}
@@ -203,7 +200,6 @@ async function save(): Promise<void> {
         </el-table>
       </div>
 
-      <!-- 构建 -->
       <div class="section">
         <div class="section-title">{{ t('pages.viteConfig.sectionBuild') }}</div>
         <div class="field-row">
@@ -224,7 +220,6 @@ async function save(): Promise<void> {
         </div>
       </div>
 
-      <!-- 插件 -->
       <div class="section">
         <div class="section-title">{{ t('pages.viteConfig.sectionPlugins') }}</div>
         <div class="field-row">
@@ -236,7 +231,6 @@ async function save(): Promise<void> {
         <div class="hint">{{ t('pages.viteConfig.pluginComponentsHint') }}</div>
       </div>
 
-      <!-- 环境变量 -->
       <div class="section">
         <div class="section-title">{{ t('pages.viteConfig.sectionEnv') }}</div>
         <div class="field-row">

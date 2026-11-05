@@ -260,7 +260,6 @@ const sortedErrors = computed(() => {
       </div>
     </el-card>
 
-    <!-- 生成模式 -->
     <div v-if="mode === 'generate'" class="panes">
       <el-card shadow="never" class="pane">
         <template #header>
@@ -291,7 +290,6 @@ const sortedErrors = computed(() => {
       </el-card>
     </div>
 
-    <!-- 校验模式 -->
     <div v-else class="validate-layout">
       <div class="panes">
         <el-card shadow="never" class="pane">

@@ -463,7 +463,6 @@ const apiMissing = computed(() => engine.value === 'api' && !apiConfigured.value
           </div>
         </template>
 
-        <!-- 自定义 API 是「服务端点」级配置，统一收在设置页（那里带协议格式说明） -->
         <div class="config-section">
           <div class="config-section-title">
             {{ t('pages.translate.engine.api') }}

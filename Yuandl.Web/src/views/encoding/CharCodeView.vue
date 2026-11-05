@@ -257,7 +257,6 @@ function onDropLoad(content: string): void {
       :title="gbkWarning"
     />
 
-    <!-- ==================== 逐字符对照 ==================== -->
     <template v-if="activeTab === 'chars'">
       <el-card shadow="never" class="input-card">
         <template #header>
@@ -352,7 +351,6 @@ function onDropLoad(content: string): void {
       </el-card>
     </template>
 
-    <!-- ==================== 整串转换 ==================== -->
     <template v-else-if="activeTab === 'escape'">
       <el-card shadow="never" class="escape-card">
         <template #header>
@@ -484,7 +482,6 @@ function onDropLoad(content: string): void {
       </el-card>
     </template>
 
-    <!-- ==================== ASCII 表 ==================== -->
     <template v-else>
       <el-card shadow="never" class="toolbar">
         <div class="toolbar-row">

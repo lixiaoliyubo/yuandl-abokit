@@ -432,7 +432,6 @@ const headerFacts = computed(() => {
           :placeholder="t('pages.jwtVerify.tokenPlaceholder')"
         />
       </div>
-      <!-- 三段异色：肉眼就能看出 header / payload / signature 的分界 -->
       <div v-if="tokenSegments.length > 0" class="segments">
         <template v-for="(segment, index) in tokenSegments" :key="index">
           <span class="segment" :style="{ color: SEGMENT_COLORS[index] ?? 'inherit' }">{{ segment }}</span>
@@ -460,7 +459,6 @@ const headerFacts = computed(() => {
     </el-card>
 
     <el-tabs v-model="activeTab" class="jwt-tabs">
-      <!-- ============================ 验签 ============================ -->
       <el-tab-pane :label="t('pages.jwtVerify.tabVerify')" name="verify">
         <div class="tab-body">
           <el-card shadow="never" class="action-card">
@@ -588,7 +586,6 @@ const headerFacts = computed(() => {
         </div>
       </el-tab-pane>
 
-      <!-- ============================ 签发 ============================ -->
       <el-tab-pane :label="t('pages.jwtVerify.tabSign')" name="sign">
         <div class="tab-body">
           <el-card shadow="never" class="action-card">

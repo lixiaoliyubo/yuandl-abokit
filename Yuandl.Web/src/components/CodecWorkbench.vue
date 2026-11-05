@@ -148,8 +148,6 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
         </el-radio-group>
 
         <div class="actions">
-          <!-- 页面级动作条统一用默认尺寸（与其它页头部一致）；
-               子面板头部（.pane-actions）的次级按钮才用 size="small" -->
           <el-button :disabled="!hasOutput" :icon="CopyDocument" @click="copyOutput">
             {{ $t('pages.codecWorkbench.copyResult') }}
           </el-button>

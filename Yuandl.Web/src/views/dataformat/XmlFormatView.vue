@@ -152,7 +152,6 @@ function clearAll(): void {
           <el-checkbox v-model="newLineOnAttributes">{{ t('pages.xmlFormat.attributeNewLine') }}</el-checkbox>
         </div>
 
-        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <div class="group">
           <el-button text :icon="DocumentCopy" @click="pasteInput">{{ t('pages.xmlFormat.paste') }}</el-button>
           <el-button text :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="openFile">{{ t('pages.xmlFormat.openFile') }}</el-button>

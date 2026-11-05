@@ -454,7 +454,6 @@ function pickClientCertFile(): void {
 
 <template>
   <div class="request-panel">
-    <!-- 协议 + 方法 + URL + 发送（Bruno：方法名用方法色，Send 是唯一实心主按钮） -->
     <div class="url-bar">
       <el-select
         v-model="request.protocol"
@@ -536,7 +535,6 @@ function pickClientCertFile(): void {
     />
 
     <el-tabs v-model="activeTab" class="editor-tabs">
-      <!-- Params（Bruno：Query 段 + Bulk Edit；Path 参数用 URL 里的 {{变量}} 表达，不单设一段） -->
       <el-tab-pane name="params">
         <template #label>Params<el-badge v-if="request.params.length" :value="request.params.filter((r) => r.isCheck).length" class="tab-badge" /></template>
         <template v-if="!bulkEdit">
@@ -611,7 +609,6 @@ function pickClientCertFile(): void {
         </template>
       </el-tab-pane>
 
-      <!-- Body -->
       <el-tab-pane name="body">
         <template #label>Body</template>
         <el-radio-group
@@ -632,7 +629,6 @@ function pickClientCertFile(): void {
           :title="t('pages.apiClientRequest.bodyNoBody')"
         />
 
-        <!-- raw -->
         <div v-if="activeRequestBodyKind === 'raw'" class="raw-block">
           <div class="grid-head">
             <el-input v-model="request.contentType" class="content-type" placeholder="Content-Type" @input="emit('dirty')" />
@@ -660,7 +656,6 @@ function pickClientCertFile(): void {
           />
         </div>
 
-        <!-- form-data -->
         <div v-else-if="activeRequestBodyKind === 'formdata'" class="grid-block">
           <div class="grid-head">
             <el-checkbox
@@ -716,7 +711,6 @@ function pickClientCertFile(): void {
           </div>
         </div>
 
-        <!-- x-www-form-urlencoded -->
         <div v-else-if="activeRequestBodyKind === 'urlencoded'" class="grid-block">
           <div class="grid-head">
             <el-checkbox
@@ -760,7 +754,6 @@ function pickClientCertFile(): void {
           </div>
         </div>
 
-        <!-- binary -->
         <div v-else-if="activeRequestBodyKind === 'binary'" class="binary-block">
           <div
             class="dropzone"
@@ -789,7 +782,6 @@ function pickClientCertFile(): void {
         </div>
       </el-tab-pane>
 
-      <!-- Headers -->
       <el-tab-pane name="headers">
         <template #label>Headers<el-badge v-if="request.headers.length" :value="request.headers.filter((r) => r.isCheck).length" class="tab-badge" /></template>
         <div class="grid-block">
@@ -844,7 +836,6 @@ function pickClientCertFile(): void {
         </div>
       </el-tab-pane>
 
-      <!-- Auth（Bruno 的 Auth 页签；发送时由页面把方案翻译成请求头 / 查询参数） -->
       <el-tab-pane name="auth">
         <template #label>Auth</template>
         <div class="auth-block">
@@ -856,7 +847,6 @@ function pickClientCertFile(): void {
           </el-radio-group>
           <p class="auth-hint">{{ AUTH_KINDS.find((k) => k.value === authKind) ? t(AUTH_KINDS.find((k) => k.value === authKind)!.hintKey) : '' }}</p>
 
-          <!-- Bearer -->
           <div v-if="authKind === 'bearer'" class="auth-fields">
             <label class="field">
               <span>{{ t('pages.apiClientRequest.authToken') }}</span>
@@ -869,7 +859,6 @@ function pickClientCertFile(): void {
             </label>
           </div>
 
-          <!-- Basic -->
           <div v-else-if="authKind === 'basic'" class="auth-fields">
             <label class="field">
               <span>{{ t('pages.apiClientRequest.authUsername') }}</span>
@@ -882,7 +871,6 @@ function pickClientCertFile(): void {
             <p class="auth-hint">{{ t('pages.apiClientRequest.authBasicHint') }}</p>
           </div>
 
-          <!-- API Key -->
           <div v-else-if="authKind === 'apikey'" class="auth-fields">
             <label class="field">
               <span>{{ t('pages.apiClientRequest.authKeyName') }}</span>
@@ -912,7 +900,6 @@ function pickClientCertFile(): void {
         </div>
       </el-tab-pane>
 
-      <!-- 请求级变量 -->
       <el-tab-pane name="vars">
         <template #label>{{ t('pages.apiClientRequest.tabVars') }}</template>
         <div class="grid-block">
@@ -960,7 +947,6 @@ function pickClientCertFile(): void {
         </div>
       </el-tab-pane>
 
-      <!-- 引擎选项（清单 ①.8） -->
       <el-tab-pane name="options">
         <template #label>{{ t('pages.apiClientRequest.tabOptions') }}</template>
         <div class="options-grid">
@@ -1042,7 +1028,6 @@ function pickClientCertFile(): void {
         </div>
       </el-tab-pane>
 
-      <!-- 文档（清单 ⑨.1 的请求级部分） -->
       <el-tab-pane name="doc">
         <template #label>{{ t('pages.apiClientRequest.tabDoc') }}</template>
         <el-input

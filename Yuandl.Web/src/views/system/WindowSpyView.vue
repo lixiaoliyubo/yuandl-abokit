@@ -214,7 +214,6 @@ onMounted(() => {
     </el-card>
 
     <div class="body">
-      <!-- 顶层窗口 -->
       <el-card shadow="never" class="list-card" v-loading="loadingList">
         <template #header>
           <div class="card-head">
@@ -258,7 +257,6 @@ onMounted(() => {
         </el-table>
       </el-card>
 
-      <!-- 详情 + 控件树 -->
       <div class="detail-col" v-loading="loadingDetail">
         <el-card shadow="never" class="detail-card">
           <template #header>

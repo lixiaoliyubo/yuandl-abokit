@@ -113,7 +113,6 @@ async function onStart(): Promise<void> {
 <template>
   <div class="ping-page">
     <el-tabs v-model="activeTab" class="ping-tabs">
-      <!-- Tab 1：单次 Ping -->
       <el-tab-pane :label="$t('pages.ping.singleTab')" name="single">
         <el-card shadow="never">
           <div class="options">
@@ -146,12 +145,10 @@ async function onStart(): Promise<void> {
         />
       </el-tab-pane>
 
-      <!-- Tab 2：持续监控 -->
       <el-tab-pane :label="$t('pages.ping.monitorTab')" name="monitor" lazy>
         <PingMonitorPanel />
       </el-tab-pane>
 
-      <!-- Tab 3：网速测试 -->
       <el-tab-pane :label="$t('pages.ping.speedTab')" name="speed" lazy>
         <SpeedTestPanel />
       </el-tab-pane>

@@ -1563,15 +1563,6 @@ async function onToggleFavorite(): Promise<void> {
 
 <template>
   <el-config-provider :locale="epLocale">
-    <!--
-      全站背景：视差星空（纯装饰，样式见 styles/_bgfx.scss）。
-      🔴 层级：.app-bgfx 在 #app 的层叠上下文里取 z-index:-1 —— 排在内容之下、body 背景之上；
-         玻璃卡是半透明的，所以动效只会「隐约透出」，不会糊住正文。
-      🔴 结构：__depth 只吃鼠标位移（JS 写 --ydl-par-x/y，每层 --ydl-par-k 决定放大倍数），
-         __sky 只吃 CSS 下落动画 —— transform 必须拆到父子两层，写在一个元素上会互相覆盖。
-         层级从远到近：far(0.4) → mid(0.85) → near(1.35) → hero(2)。
-      🔴 纯装饰：aria-hidden + pointer-events:none，不吃点击、不进朗读。
-    -->
     <div class="app-bgfx" aria-hidden="true">
       <div class="app-bgfx__depth app-bgfx__depth--far">
         <span class="app-bgfx__sky app-bgfx__sky--far"></span>
@@ -1593,10 +1584,6 @@ async function onToggleFavorite(): Promise<void> {
     </div>
 
     <el-container class="shell" direction="vertical">
-      <!--
-      前端自绘标题栏（宿主 WindowChrome.CaptionHeight=0，客户区全部归 WebView2）。
-      🔴 标题与页签同源（routeTitle）；页面说明作为 hover tooltip 挂在标题上。
-      -->
       <TitleBar
         :title="routeTitle(route.path)"
         :description="pageDescription"
@@ -1607,13 +1594,7 @@ async function onToggleFavorite(): Promise<void> {
         @toggle-favorite="onToggleFavorite"
       />
 
-      <!-- 工作区：侧栏 + 内容（标题栏之下） -->
       <el-container class="shell__workspace">
-        <!--
-      侧边菜单（原为宿主 WPF TreeView，现由前端接管）。
-      🔴 宽度消费 --ydl-aside-width（220px）—— 该 token 曾长期"无消费方"，
-         正是为这次接管预留的。
-    -->
         <el-aside
           class="shell__aside"
           :class="{ 'is-collapsed': asideCollapsed }"
@@ -1623,12 +1604,6 @@ async function onToggleFavorite(): Promise<void> {
               : 'var(--ydl-aside-width)'
           "
         >
-          <!--
-        侧栏顶部：搜索框（取代原「YD / Yuandl 工具箱」品牌区）。
-        🔴 品牌字样已移除 —— 窗口标题栏与「关于」页已是更强的品牌落点，
-           侧栏顶部是**最高价值的操作位**，用于菜单检索比重复品牌名更有用。
-        🔴 折叠态整个搜索区隐藏 —— 64px 放不下输入框，硬塞会变成一条不可用的缝。
-      -->
           <div v-show="!asideCollapsed" class="shell__search">
             <el-input
               ref="searchInputRef"
@@ -1646,12 +1621,10 @@ async function onToggleFavorite(): Promise<void> {
           </div>
 
           <el-scrollbar class="shell__nav-scroll">
-            <!-- 菜单结构来自前端常量，不会加载失败；只剩「空」与「搜索无结果」两种提示 -->
             <div v-if="nav.groups.length === 0" class="shell__nav-hint">
               {{ t("shell.nav.empty") }}
             </div>
 
-            <!-- 搜索无结果（区别于「菜单本身为空」） -->
             <div v-else-if="searchMissed" class="shell__nav-hint">
               <p class="shell__nav-hint-line">
                 {{ t("shell.searchEmpty", { keyword: searchKeyword.trim() }) }}
@@ -1661,14 +1634,6 @@ async function onToggleFavorite(): Promise<void> {
               }}</el-button>
             </div>
 
-            <!--
-          🔴 `unique-opened`（手风琴）：同时至多一个分组展开，点开 A 时 B 自动收起。
-             EP 的 `openMenu` 会把不在同一路径上的分组直接过滤掉，无需自己实现互斥。
-             搜索态临时关掉互斥（结果横跨多组，互斥会让命中项莫名消失）。
-
-          🔴 `:key` 用 `menuKey` 而不是单纯的折叠态：`default-openeds` 在 EP 里
-             没有 watch，只有重建组件才会被重新读取（详见 `menuKey` 的注释）。
-        -->
             <el-menu
               v-else
               :key="menuKey"
@@ -1682,12 +1647,6 @@ async function onToggleFavorite(): Promise<void> {
               @open="onGroupOpen"
               @close="onGroupClose"
             >
-              <!--
-                🔴 首页：**置顶的一级菜单项**（用户 2026-11-01）。
-                   原先是「常用」分组里的第一个子项，而应用启动即落在首页 ——
-                   分组只是多出一层折叠动作，故提为一级项、并删掉「常用」分组。
-                   分组模式 / 平铺模式都复用它，所以写在 `v-if="menuFlat"` 之外。
-              -->
               <el-menu-item
                 v-if="homeNavVisible"
                 :index="HOME_MENU_ITEM.route"
@@ -1715,7 +1674,6 @@ async function onToggleFavorite(): Promise<void> {
                 }}</span>
               </el-menu-item>
 
-              <!-- 平铺模式：不分分类，所有工具直接列成一级菜单 -->
               <template v-if="menuFlat">
                 <el-menu-item
                   v-for="item in flatItems"
@@ -1731,10 +1689,6 @@ async function onToggleFavorite(): Promise<void> {
                   <span class="yd-glyph shell__menu-glyph">{{
                     glyphByRoute.get(item.route)
                   }}</span>
-                  <!--
-                🔴 描述 Tooltip（2026-10-30 全站约定）：页面里不渲染标题/描述，
-                   移入菜单项时才显示。未登记描述的页面不包 tooltip。
-              -->
                   <el-tooltip
                     v-if="menuDescription(item.route)"
                     :content="menuDescription(item.route)"
@@ -1751,7 +1705,6 @@ async function onToggleFavorite(): Promise<void> {
                 </el-menu-item>
               </template>
 
-              <!-- 分组模式（默认）：手风琴分组 + 组内按需排序 -->
               <template v-else>
                 <el-sub-menu
                   v-for="group in displayGroups"
@@ -1762,7 +1715,6 @@ async function onToggleFavorite(): Promise<void> {
                     <span class="yd-glyph shell__menu-glyph">{{
                       glyphByGroup.get(group.groupKey)
                     }}</span>
-                    <!-- 分组标题按当前语言解析，切换语言即时生效 -->
                     <span class="shell__menu-group">{{
                       groupTitle(group.groupKey)
                     }}</span>
@@ -1783,8 +1735,6 @@ async function onToggleFavorite(): Promise<void> {
                     <span class="yd-glyph shell__menu-glyph">{{
                       glyphByRoute.get(item.route)
                     }}</span>
-                    <!-- 菜单项标题取路由 meta.titleKey 的词条，与标签页同源 -->
-                    <!-- 描述 Tooltip 与平铺模式同款（页面里不渲染标题/描述） -->
                     <el-tooltip
                       v-if="menuDescription(item.route)"
                       :content="menuDescription(item.route)"
@@ -1803,7 +1753,6 @@ async function onToggleFavorite(): Promise<void> {
               </template>
             </el-menu>
           </el-scrollbar>
-          <!-- 桥接状态（原宿主底部状态点的前端等价物） -->
           <div class="shell__status">
             <span
               class="shell__status-dot"
@@ -1812,11 +1761,6 @@ async function onToggleFavorite(): Promise<void> {
             <span class="shell__status-text">
               {{ hostStatusText }}
             </span>
-            <!--
-          菜单显示开关：平铺（不分分类） / 按名称 A-Z 排序。
-          🔴 放在底部状态栏（用户 2026-10-30：原位置在搜索框下方太显眼），
-             右对齐收在「已连接宿主」旁 —— 低频设置不与导航争注意力。
-        -->
             <span class="shell__nav-tools">
               <el-tooltip :content="flatToggleLabel" placement="top">
                 <button
@@ -1845,12 +1789,6 @@ async function onToggleFavorite(): Promise<void> {
             </span>
           </div>
         </el-aside>
-        <!--
-      侧栏折叠/展开悬浮按钮。
-      🔴 放在 el-aside **之外**（与内容区同级）—— 这样它不会被侧栏的 overflow:hidden
-         裁掉、也不会随侧栏宽度变化而位移。用绝对定位钉在交界线上。
-      🔴 触控目标 24×24 视觉 / 32×32 命中区（移动端逻辑同 44px，见媒体查询）。
-    -->
         <button
           type="button"
           class="shell__aside-toggle"
@@ -1867,7 +1805,6 @@ async function onToggleFavorite(): Promise<void> {
 
         <el-container class="shell__body" direction="vertical">
           <el-header class="shell__header">
-            <!-- 已打开页面的标签页（类浏览器多标签：点击切换、可关闭） -->
             <el-tabs
               ref="pageTabsRef"
               class="shell__page-tabs"
@@ -1886,13 +1823,6 @@ async function onToggleFavorite(): Promise<void> {
                 :label="tab.title"
                 :closable="tab.path !== '/' && !tab.pinned"
               >
-                <!--
-              钉住图标（2026-10-30 用户需求）：非首页 tab 都显示图钉，
-              未钉时悬停才显形（不打扰常态），钉住后常显主色。
-              🔴 @click.stop 阻止冒泡 —— 否则点图钉会同时把 tab 切为激活。
-              🔴 首页 tab 走同一个 #label（Home 图标 + 文字）；不能给空
-                 label 或漏 label —— 否则文字图标都消失（用户 2026-10-30 反馈）。
-            -->
                 <template #label>
                   <span class="shell__tab-label">
                     <span
@@ -1918,7 +1848,6 @@ async function onToggleFavorite(): Promise<void> {
               </el-tab-pane>
             </el-tabs>
 
-            <!-- 标签页右键菜单（自绘浮层；点击别处 / Esc 关闭） -->
             <teleport to="body">
               <div
                 v-if="tabMenu.visible"
@@ -1979,16 +1908,7 @@ async function onToggleFavorite(): Promise<void> {
               </div>
             </teleport>
 
-            <!--
-          页头操作区：重试连接。
-          🔴 收藏按钮已上移到窗口页眉（TitleBar.vue）操作区第一位
-             （用户 2026-10-30），与主题/字号/语言开关同区。
-        -->
             <div class="shell__header-actions">
-              <!--
-                「重试连接」只在 WebView2 壳里才有意义：纯浏览器永远连不上，
-                渲染出来只会让用户以为坏了（状态文案同理，见 hostStatusText）。
-              -->
               <el-button
                 v-if="!app.hostConnected && inWebView2"
                 size="small"
@@ -2001,64 +1921,15 @@ async function onToggleFavorite(): Promise<void> {
             </div>
           </el-header>
 
-          <!--
-        内容区。
-        🔴 错误兜底层**不能放进 <transition> 里**（曾经的写法）：
-           `<transition mode="out-in">` 的插槽里出现两个 v-if/v-else 分支时，
-           Vue 会在离场动画结束回调里再切换分支。而 Markdown 编辑器的离场
-           要销毁 Vditor（异步解析 + 全局 SVG 注入 + MutationObserver），
-           离场动画的 after-leave 一旦被打断，out-in 队列就永久卡住 ——
-           插槽不再求值，之后所有路由都渲染成注释占位节点 → 全站白屏。
-           （⚠️ HTML 注释里绝不能再出现字面量的「注释结束符」示例代码：
-            它会被浏览器当成外层注释的终点，后半段注释直接变成渲染到
-            每个页面上的正文 —— 用户看到的就是「）→ 全站白屏」飘在
-            所有页面。此处曾踩坑，示例代码一律改用文字描述。）
-        现在：兜底层与路由视图是**同级兄弟**，过渡只包路由视图本身。
-      -->
           <el-main class="shell__main">
-            <!--
-            🔴 页面标题与说明已上移到窗口标题栏（TitleBar）：
-               标题居中显示、说明在 hover 标题时以 tooltip 给出。
-               内容区不再有独立标题条，省下一整行高度给正文。
-          -->
             <div ref="pageScrollRef" class="shell__page">
-              <!--
-            🔴 2026-10-30（UX 方案 #2）：路由视图**恒在**（只随错误态隐藏）。
-               此前的 v-if 互斥写法会在懒加载期间把 router-view 整棵子树
-               （连同 keep-alive 缓存）卸载，keep-alive 从未真正生效 ——
-               「A→B→回A」时 A 页状态全丢（CDP 实测：输入值清空、DOM 重建）。
-               现在加载期间旧页保持挂载，由 el-main 里的半透明覆盖层盖住。
-            -->
-              <!--
-            🔴 v-show 不能直接挂在 <router-view> 上：RouterView 的渲染根是
-               KeepAlive 组件 vnode（非元素），运行时指令无处落地，控制台每次
-               渲染都报「Runtime directive used on component with non-element
-               root node」。包一层 display:contents 的普通 div 承载指令 ——
-               可见时不生成盒子（布局与原先完全一致），隐藏时内联 display:none
-               照常生效。
-            -->
               <div v-show="!routeError && !refreshing" class="shell__page-view">
                 <router-view v-slot="{ Component }">
-                <!--
-            :key="route.path" 显式指定身份 —— 不依赖 vnode type 推断。
-            🔴 为什么不加 mode="out-in"：并存的旧页会在新页挂载后再卸载，
-               避免「等旧页动画」造成的空窗与卡死；Vditor 的销毁链很长，
-               它的离场回调绝不能被下游等待。
-            🔴 keep-alive include=已打开 tab 的路由名：tab 内切页不重新挂载，
-               关闭 tab 缓存自动释放（见 tabCacheNames 注释）。
-            🔴 2026-10-27 曾改为「只做入场、不做离场」的 80ms 淡入；
-               2026-10-30 用户反馈切 tab 仍「闪一下」——入场 opacity 0.85→1
-               在新旧页同帧交换时依然露宿主底色，桌面软件的正确做法是
-               **硬切**（VS Code / Chrome 的 tab 均无过渡），故彻底去掉
-               <transition>，keep-alive 直接包路由组件。离场链本就不存在，
-               不触碰 Vditor 的离场销毁问题。
-            -->
                 <keep-alive :include="tabCacheNames">
                   <component :is="Component" :key="route.path" />
                 </keep-alive>
                 </router-view>
               </div>
-              <!-- 路由级错误兜底：与路由视图同级，出错时盖住旧页 -->
               <div v-if="routeError" class="shell__route-error">
                 <el-result
                   icon="error"
@@ -2076,27 +1947,14 @@ async function onToggleFavorite(): Promise<void> {
                 </el-result>
               </div>
             </div>
-            <!--
-          半透明加载覆盖层（UX 方案 #2）。
-          🔴 与滚动容器同级兄弟（el-main 定位），不放 .shell__page 内部 ——
-             放进滚动容器会跟随内容滚动，页面滚下去覆盖层就露馅。
-          🔴 半透明底 + 磨砂：加载期间旧页保持可见（轮廓可辨），PageSkeleton
-             居中提供进度感；chunk 加载完成（routeLoading=false）即消失。
-        -->
             <div v-if="routeLoading" class="shell__page-loading">
-              <!-- 🔴 骨架形态跟目标路由走（router/skeletons.ts）：骨架 → 内容布局不变 -->
               <PageSkeleton :variant="skeletonVariant(String(route.name))" :rows="4" />
             </div>
           </el-main>
         </el-container>
       </el-container>
 
-      <!--
-      缺依赖引导弹窗（B3 #12）：全局单例，任何页面 ensureDependencies 都复用它。
-      状态在 composables/useDependencyGuard.ts（模块级单例），这里只挂组件。
-    -->
       <DependencyGuard />
-      <!-- 全局菜单搜索（Ctrl+F 唤起的命令面板，见组件注释） -->
       <MenuSearchOverlay />
     </el-container>
   </el-config-provider>

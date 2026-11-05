@@ -217,7 +217,6 @@ function onSheetChange(): void {
 <template>
   <div class="excel-page">
     <div class="columns-wrap">
-      <!-- 左：加载 + 选项 -->
       <div class="col">
         <el-card shadow="never" class="panel">
           <template #header>
@@ -272,7 +271,6 @@ function onSheetChange(): void {
         </el-card>
       </div>
 
-      <!-- 右：输出 -->
       <div class="col">
         <el-card shadow="never" class="panel output-panel">
           <template #header>

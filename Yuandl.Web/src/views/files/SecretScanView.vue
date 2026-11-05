@@ -298,7 +298,6 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
       </div>
 
       <div v-else class="grid">
-        <!-- 概览 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -328,7 +327,6 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
           </div>
         </el-card>
 
-        <!-- 按规则统计 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -349,7 +347,6 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
           </div>
         </el-card>
 
-        <!-- 命中明细 -->
         <el-card shadow="never" class="panel wide-card">
           <template #header>
             <div class="card-head">

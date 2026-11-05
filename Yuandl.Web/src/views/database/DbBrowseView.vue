@@ -672,7 +672,6 @@ function exportQueryResult(f: ExportFormat) {
 
 <template>
   <div class="dbb-page">
-    <!-- 连接卡 -->
     <el-card v-if="!sessionId" shadow="never" class="conn-card">
       <template #header>
         <div class="head">
@@ -712,7 +711,6 @@ function exportQueryResult(f: ExportFormat) {
       </div>
     </el-card>
 
-    <!-- 已连接 -->
     <div v-else class="workspace">
       <div class="status-bar">
         <div class="left">
@@ -745,7 +743,6 @@ function exportQueryResult(f: ExportFormat) {
       </div>
 
       <div class="split">
-        <!-- 左：表列表（可折叠，白底+边框区域） -->
         <div v-show="!sideCollapsed" class="side">
           <el-input
             v-model="tableFilter"
@@ -793,7 +790,6 @@ function exportQueryResult(f: ExportFormat) {
           </div>
         </div>
 
-        <!-- 右：三个标签 -->
         <div class="main">
           <el-tabs v-model="activeTab" class="fill-tabs">
             <el-tab-pane :label="t('pages.dbBrowse.tabData')" name="data">
@@ -1080,7 +1076,6 @@ function exportQueryResult(f: ExportFormat) {
       </div>
     </div>
 
-    <!-- 表行右键菜单 -->
     <teleport to="body">
       <div
         v-if="menuVisible && menuTable"

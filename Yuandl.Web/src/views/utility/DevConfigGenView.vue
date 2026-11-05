@@ -137,7 +137,6 @@ async function save(): Promise<void> {
   <div class="dev-config-page">
     <el-card shadow="never" class="panel">
       <div class="panel-grid">
-        <!-- .gitignore 参数 -->
         <div class="col">
           <div class="section-title">{{ t('pages.devConfigGen.sectionGitignore') }}</div>
 
@@ -165,7 +164,6 @@ async function save(): Promise<void> {
           <div class="hint">{{ t('pages.devConfigGen.customHint') }}</div>
         </div>
 
-        <!-- .editorconfig 参数 -->
         <div class="col">
           <div class="section-title">{{ t('pages.devConfigGen.sectionEditor') }}</div>
 

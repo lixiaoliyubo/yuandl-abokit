@@ -882,7 +882,6 @@ function messageOf(cause: unknown): string {
 
 <template>
   <div class="mousekey">
-    <!-- 顶部状态条 -->
     <el-card shadow="never" class="mousekey__bar">
       <div class="mousekey__bar-inner">
         <el-tag :type="statusLabel.type" size="small" effect="dark">{{
@@ -898,7 +897,6 @@ function messageOf(cause: unknown): string {
           >
         </span>
         <span class="mousekey__spacer" />
-        <!-- 页面级状态条统一用默认尺寸：与其它页头部按钮一致 -->
         <el-button :loading="loading" :icon="Refresh" @click="loadItems">{{
           t("pages.mouseKey.refresh")
         }}</el-button>
@@ -906,7 +904,6 @@ function messageOf(cause: unknown): string {
     </el-card>
 
     <div class="mousekey__body">
-      <!-- 左栏：录制 + 脚本列表 -->
       <div class="mousekey__col">
         <el-card shadow="never" class="mousekey__card">
           <template #header>
@@ -1000,7 +997,6 @@ function messageOf(cause: unknown): string {
         </el-card>
       </div>
 
-      <!-- 右栏：添加 / 修改 -->
       <el-card shadow="never" class="mousekey__card mousekey__card--editor">
         <template #header>
           <span class="mousekey__card-title">{{
@@ -1008,8 +1004,6 @@ function messageOf(cause: unknown): string {
           }}</span>
         </template>
 
-        <!-- 🔴 未选中行时整块不渲染：v-model="selectedItem!.xxx" 的 `!` 只是 TS 断言，
-             运行时 selectedItem 为 null 会在渲染期抛 TypeError，令本卡片挂载失败（e2e 实测）。 -->
         <el-empty
           v-if="selectedItem === null"
           :description="t('pages.mouseKey.noScriptSelected')"
@@ -1095,7 +1089,6 @@ function messageOf(cause: unknown): string {
             </el-tooltip>
           </div>
 
-          <!-- 剩余时间 -->
           <div v-if="isRun" class="mousekey__remaining">
             <span class="mousekey__field-label">{{
               t("pages.mouseKey.remainingLabel")
@@ -1134,7 +1127,6 @@ function messageOf(cause: unknown): string {
       </el-card>
     </div>
 
-    <!-- 快捷键对话框（对应旧 `ShortcutControl` + `ShortcutDialogContentControl`） -->
     <el-dialog
       v-model="shortcutDialogVisible"
       :title="

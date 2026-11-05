@@ -168,7 +168,6 @@ function toggleEnvGroup(id: string): void {
 
     <el-alert v-if="error" class="warn" type="warning" :closable="false" show-icon :title="error" />
 
-    <!-- ==================== .gitignore ==================== -->
     <div v-if="activeTab === 'gitignore'" class="layout">
       <el-card shadow="never" class="picker">
         <template #header>
@@ -229,7 +228,6 @@ function toggleEnvGroup(id: string): void {
       </el-card>
     </div>
 
-    <!-- ==================== .env ==================== -->
     <div v-else class="layout">
       <el-card shadow="never" class="picker">
         <template #header>

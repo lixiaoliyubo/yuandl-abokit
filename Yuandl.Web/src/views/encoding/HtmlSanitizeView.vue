@@ -226,8 +226,6 @@ function clearAll(): void {
           <pre class="out mono selectable">{{ output }}</pre>
           <el-divider>{{ t('pages.htmlSanitize.renderPreview') }}</el-divider>
           <!-- eslint-disable-next-line vue/no-v-html -->
-          <!-- 🔴 `row-value` 是校验器登记的「数据区」类名（tools/verify-i18n-migration.mjs 的
-               DATA_SELECTORS）：这里渲染的是**被清洗的内容本身**，属被展示的数据，不翻译。 -->
           <div class="render selectable row-value" v-html="output"></div>
         </template>
       </el-card>

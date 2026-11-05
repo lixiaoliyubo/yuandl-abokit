@@ -359,7 +359,6 @@ function formatSize(bytes: number): string {
       </div>
     </el-card>
 
-    <!-- ============ 快速模式 ============ -->
     <el-card v-if="!compareMode" shadow="never">
       <div v-for="alg in ALGORITHMS" :key="alg.key" class="result-row">
         <span class="alg-label">{{ alg.label }}</span>
@@ -368,7 +367,6 @@ function formatSize(bytes: number): string {
       </div>
     </el-card>
 
-    <!-- ============ 对比表模式 ============ -->
     <template v-else>
       <el-card shadow="never" class="compare-card">
         <template #header>

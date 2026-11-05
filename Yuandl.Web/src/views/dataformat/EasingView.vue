@@ -245,7 +245,6 @@ onBeforeUnmount(() => {
           @pointerup="onPointerUp"
           @pointercancel="onPointerUp"
         >
-          <!-- 绘图区边框与 0/1 基准线：回弹曲线超出时靠它们对照 -->
           <rect
             :x="xPix(0)"
             :y="yPix(1)"
@@ -256,21 +255,16 @@ onBeforeUnmount(() => {
           <line :x1="xPix(0)" :y1="yPix(1)" :x2="xPix(1)" :y2="yPix(1)" class="guide" />
           <line :x1="xPix(0)" :y1="yPix(0)" :x2="xPix(1)" :y2="yPix(0)" class="guide" />
 
-          <!-- 对角线：线性参照 -->
           <line :x1="xPix(0)" :y1="yPix(0)" :x2="xPix(1)" :y2="yPix(1)" class="diagonal" />
 
-          <!-- 控制臂 -->
           <line :x1="xPix(0)" :y1="yPix(0)" :x2="xPix(x1)" :y2="yPix(y1)" class="arm" />
           <line :x1="xPix(1)" :y1="yPix(1)" :x2="xPix(x2)" :y2="yPix(y2)" class="arm" />
 
-          <!-- 曲线本体 -->
           <polyline :points="curvePoints" class="curve" />
 
-          <!-- 端点 -->
           <circle :cx="xPix(0)" :cy="yPix(0)" r="3" class="anchor" />
           <circle :cx="xPix(1)" :cy="yPix(1)" r="3" class="anchor" />
 
-          <!-- 控制点：area 加大命中范围，方便鼠标抓取 -->
           <g class="handle" @pointerdown="onHandleDown(1, $event)">
             <circle :cx="xPix(x1)" :cy="yPix(y1)" r="14" class="hit" />
             <circle :cx="xPix(x1)" :cy="yPix(y1)" r="6" class="knob" />

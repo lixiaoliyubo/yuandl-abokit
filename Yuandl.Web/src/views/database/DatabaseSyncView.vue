@@ -872,7 +872,6 @@ usePageTask({
 
 <template>
   <div class="dbsync-page">
-    <!-- 🔴 首屏拉取同步任务列表期间显示骨架屏 -->
     <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
 
     <template v-else>
@@ -885,7 +884,6 @@ usePageTask({
     />
 
     <div class="layout">
-      <!-- 左列：任务列表 -->
       <aside class="task-pane">
         <div class="toolbar">
           <el-button type="success" size="small" :icon="Plus" @click="addTask">
@@ -930,9 +928,7 @@ usePageTask({
         </ul>
       </aside>
 
-      <!-- 右列：配置区 -->
       <section class="config-pane">
-        <!-- 基本信息 -->
         <el-card class="block" shadow="never">
           <template #header>
             <span class="block-title">{{
@@ -1014,7 +1010,6 @@ usePageTask({
           </div>
         </el-card>
 
-        <!-- 数据库配置：源 | 目标 -->
         <el-card class="block" shadow="never">
           <template #header>
             <span class="block-title">{{
@@ -1132,7 +1127,6 @@ usePageTask({
           </div>
         </el-card>
 
-        <!-- 同步进度 -->
         <el-card class="block" shadow="never">
           <template #header>
             <span class="block-title">{{
@@ -1208,7 +1202,6 @@ usePageTask({
       </section>
     </div>
 
-    <!-- 差异对比对话框 -->
     <el-dialog
       v-model="state.compare.visible"
       :title="t('pages.databaseSync.dialogCompare')"

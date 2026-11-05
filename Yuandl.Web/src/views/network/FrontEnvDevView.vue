@@ -399,7 +399,6 @@ onUnmounted(() => {
 
 <template>
   <div v-loading="pageLoading" class="frontenv">
-    <!-- 顶部：根目录 + 操作 -->
     <section class="toolbar">
       <div class="field">
         <label id="yd-root-dir-label" class="label" for="yd-root-dir">{{
@@ -454,7 +453,6 @@ onUnmounted(() => {
       />
     </section>
 
-    <!-- 进度 -->
     <section class="progress-card">
       <el-progress
         :percentage="progressValue"
@@ -473,7 +471,6 @@ onUnmounted(() => {
       </p>
     </section>
 
-    <!-- 步骤勾选 -->
     <section class="steps-card">
       <div class="steps-head">
         <span>{{ t("pages.frontEnvDev.stepsTitle") }}</span>
@@ -508,7 +505,6 @@ onUnmounted(() => {
       <p class="warn">{{ t("pages.frontEnvDev.warnText") }}</p>
     </section>
 
-    <!-- 日志 -->
     <section class="pane-log">
       <div ref="logBox" class="log-box">
         <p v-for="(line, index) in logLines" :key="index" class="log-line">

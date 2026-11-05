@@ -347,7 +347,6 @@ onUnmounted(() => {
 <template>
   <div v-loading="pageLoading" class="tts-page">
     <div class="tts-columns" :style="{ '--tts-label-w': labelWidth }">
-      <!-- 左栏：基本设置 + 批量操作 -->
       <div class="tts-left">
         <el-card shadow="never" class="tts-card">
           <template #header>{{
@@ -473,7 +472,6 @@ onUnmounted(() => {
         </el-card>
       </div>
 
-      <!-- 右栏：输入 -->
       <el-card shadow="never" class="tts-right">
         <div class="input-header">
           <span class="input-title">{{ t("pages.textToSpeech.input") }}</span>

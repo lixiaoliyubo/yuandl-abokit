@@ -250,7 +250,6 @@ async function onKill(process: ProcessInfo): Promise<void> {
 
         <div class="spacer" />
 
-        <!-- 列设置：排查类列默认不显示，勾选后记住 -->
         <el-popover placement="bottom-end" :width="180" trigger="click">
           <template #reference>
             <el-button size="small" :icon="Setting" class="col-btn">
@@ -267,7 +266,6 @@ async function onKill(process: ProcessInfo): Promise<void> {
         </el-popover>
       </div>
 
-      <!-- 筛选 / 定位提示条：有状态时才出现，避免常态占位 -->
       <div v-if="childOf || focusPid" class="banner">
         <span v-if="childOf" class="banner-item">
           {{ t('pages.process.filterChildOf', { name: childOfName }) }}
@@ -280,10 +278,8 @@ async function onKill(process: ProcessInfo): Promise<void> {
       </div>
     </el-card>
 
-    <!-- 🔴 首屏用骨架屏占位；内部刷新保留表格遮罩，不清空结构 -->
     <PageSkeleton v-if="firstLoad" variant="list" :rows="10" />
 
-    <!-- 列表默认由宿主按内存降序返回，故 default-sort 指向内存列（箭头与数据一致） -->
     <el-table
       v-else
       ref="tableRef"
@@ -293,18 +289,12 @@ async function onKill(process: ProcessInfo): Promise<void> {
       :row-class-name="rowClassName"
       :default-sort="{ prop: 'memory', order: 'descending' }"
     >
-      <!-- 图标列 56px：与 AdbView 的应用列表同宽（项目内既有先例） -->
       <el-table-column :label="t('pages.process.colIcon')" width="56" align="center">
         <template #default="{ row }">
           <FileIcon :source="row.path" />
         </template>
       </el-table-column>
-      <!-- ID / 名称 / 内存可点表头排序（el-table 内置客户端排序，不改动 processes 源数组）。
-           🔴 `sort-orders` 砍掉第三态「取消排序」：默认值是 升→降→取消，
-           而本表默认就按内存降序（见 default-sort），三态会让**第一次点击**变成"箭头消失、
-           顺序不变"（用户以为没反应）。限制成两态后，点一次就是明确的一次方向切换。 -->
       <el-table-column :label="t('pages.process.colId')" prop="id" width="90" sortable :sort-orders="SORT_ORDERS" />
-      <!-- 数据列用 min-width：窄窗口按比例收缩，不会互相挤压 -->
       <el-table-column
         :label="t('pages.process.colName')"
         prop="name"
@@ -318,7 +308,6 @@ async function onKill(process: ProcessInfo): Promise<void> {
         <template #default="{ row }">{{ formatMemory(row.memory) }}</template>
       </el-table-column>
 
-      <!-- 父进程列：点一下只看它的子进程（排查"谁拉起的"） -->
       <el-table-column
         v-if="extraColumns.parent"
         :label="t('pages.process.colParent')"
@@ -336,7 +325,6 @@ async function onKill(process: ProcessInfo): Promise<void> {
         </template>
       </el-table-column>
 
-      <!-- 启动时间列：悬停看已运行时长 -->
       <el-table-column
         v-if="extraColumns.startTime"
         :label="t('pages.process.colStartTime')"
@@ -354,7 +342,6 @@ async function onKill(process: ProcessInfo): Promise<void> {
       </el-table-column>
 
       <el-table-column :label="t('pages.process.colPath')" prop="path" min-width="200" show-overflow-tooltip />
-      <!-- 命令行通常很长：给较大权重 + 溢出用 tooltip 看全文 -->
       <el-table-column :label="t('pages.process.colCommandLine')" prop="commandLine" min-width="240" show-overflow-tooltip>
         <template #default="{ row }">
           <span :class="{ 'cmdline--empty': !row.commandLine }">

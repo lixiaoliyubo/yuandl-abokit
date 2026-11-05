@@ -250,7 +250,6 @@ async function saveConfig(): Promise<void> {
 <template>
   <div class="page">
     <div class="columns">
-      <!-- 表单 -->
       <el-card shadow="never" class="panel col">
         <template #header>
           <div class="toolbar">
@@ -301,7 +300,6 @@ async function saveConfig(): Promise<void> {
         </div>
       </el-card>
 
-      <!-- 输出 + 校验 -->
       <el-card shadow="never" class="panel col">
         <template #header>
           <div class="toolbar">

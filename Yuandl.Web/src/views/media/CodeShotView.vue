@@ -179,7 +179,6 @@ async function exportImage(mode: 'download' | 'clipboard'): Promise<void> {
           <span class="pane-title">{{ t('pages.codeShot.previewPane', { count: lineCount }) }}</span>
         </div>
         <div class="preview-scroll">
-          <!-- 固定深色卡片：导出 PNG 的内容配色，非页面主题 -->
           <div ref="cardRef" class="shot-card" :style="{ padding: `${padding}px` }">
             <div class="shot-titlebar">
               <span class="dot dot-red" />

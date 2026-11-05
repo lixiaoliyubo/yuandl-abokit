@@ -380,7 +380,6 @@ function cellAlign(index: number): 'left' | 'center' | 'right' {
               <el-tag v-if="output && resultView === 'result'" size="small" effect="plain">
                 {{ t('pages.mdTable.lineCount', { count: output.split('\n').length }) }}
               </el-tag>
-              <!-- UX 方案 #6：结果 / 预览切换（预览从独立卡片并入结果栏） -->
               <el-radio-group v-model="resultView">
                 <el-radio-button value="result">{{ t('pages.mdTable.viewResult') }}</el-radio-button>
                 <el-radio-button value="preview" :disabled="!hasOutput">{{ t('pages.mdTable.viewPreview') }}</el-radio-button>

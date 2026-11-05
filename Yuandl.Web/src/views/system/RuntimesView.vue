@@ -170,7 +170,6 @@ onMounted(() => {
 
     <div class="scroll">
       <div class="grid">
-        <!-- .NET -->
         <el-card shadow="never" class="panel dotnet-card">
           <template #header>
             <div class="card-head">
@@ -220,7 +219,6 @@ onMounted(() => {
           </div>
         </el-card>
 
-        <!-- Node -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -256,7 +254,6 @@ onMounted(() => {
           </div>
         </el-card>
 
-        <!-- PATH -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -287,7 +284,6 @@ onMounted(() => {
           </el-table>
         </el-card>
 
-        <!-- 冲突 + 环境变量 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -309,7 +305,6 @@ onMounted(() => {
           </div>
         </el-card>
 
-        <!-- 生成锁定文件 -->
         <el-card shadow="never" class="panel generate-card">
           <template #header>
             <div class="card-head">

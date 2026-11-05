@@ -229,7 +229,6 @@ onUnmounted(() => {
 
 <template>
   <div class="screencut">
-    <!-- 图片显示区（原始像素 1:1 + 可滚动 + 按住拖动平移） -->
     <section class="pane-image">
       <div ref="imageStage" class="image-stage" @mousedown="onImageMouseDown">
         <el-empty v-if="!imageUrl" class="empty" :description="t('pages.screenCut.emptyTitle')">
@@ -249,8 +248,6 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- 底部按钮（旧 80px 行）：OCR 识别按钮已随 PaddleOCRSharp 裁掉；
-         右侧文本区已按用户授权整段移除（只做截图） -->
     <div class="screencut-actions">
       <el-button type="warning" :loading="imageLoading" :icon="FolderOpened" @click="onSelectImage">{{ t('pages.screenCut.pickFile') }}</el-button>
       <el-button type="danger" :icon="DocumentChecked" @click="onSaveImage">{{ t('pages.screenCut.saveFile') }}</el-button>

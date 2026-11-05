@@ -331,7 +331,6 @@ function formatSize(size: number): string {
 
 <template>
   <div class="hex-page">
-    <!-- 工具条 -->
     <el-card shadow="never" class="panel toolbar">
       <div class="toolbar-rows">
         <div class="row">
@@ -386,7 +385,6 @@ function formatSize(size: number): string {
       </div>
     </el-card>
 
-    <!-- 十六进制主体 -->
     <el-card shadow="never" class="panel view-panel">
       <div ref="scrollerRef" class="hex-scroller" @scroll.passive="onScroll">
         <div class="hex-inner" :style="{ height: `${Math.max(totalRows, 1) * ROW_HEIGHT}px` }">

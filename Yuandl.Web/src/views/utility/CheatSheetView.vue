@@ -180,7 +180,6 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
     </el-card>
 
     <div class="body">
-      <!-- ============ 状态码 ============ -->
       <template v-if="activeTab === 'status'">
         <el-empty v-if="!filteredGroups.length" :description="t('pages.cheatSheet.emptyStatus')" :image-size="80" />
         <el-card v-for="group in filteredGroups" :key="group.title" shadow="never" class="group">
@@ -204,7 +203,6 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
         </el-card>
       </template>
 
-      <!-- ============ User-Agent ============ -->
       <el-card v-else-if="activeTab === 'ua'" shadow="never" class="group">
         <el-empty v-if="!filteredUas.length" :description="t('pages.cheatSheet.emptyUa')" :image-size="80" />
         <div v-else class="rows yd-zebra">
@@ -222,7 +220,6 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
         </div>
       </el-card>
 
-      <!-- ============ Content-Type ============ -->
       <el-card v-else-if="activeTab === 'content'" shadow="never" class="group">
         <el-empty v-if="!filteredContentTypes.length" :description="t('pages.cheatSheet.emptyContent')" :image-size="80" />
         <div v-else class="rows yd-zebra">
@@ -240,7 +237,6 @@ function toneOf(code: number): 'success' | 'info' | 'warning' | 'danger' | 'prim
         </div>
       </el-card>
 
-      <!-- ============ MIME 类型（原独立页面并入） ============ -->
       <el-card v-else shadow="never" class="group">
         <el-empty v-if="!filteredMimes.length" :description="t('pages.cheatSheet.emptyMime')" :image-size="80" />
         <div v-else class="rows yd-zebra">

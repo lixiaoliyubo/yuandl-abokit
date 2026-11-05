@@ -285,12 +285,6 @@ const dropLoad: DropLoadOptions = {
           <el-option value="all" :label="t('pages.jsFormat.trailingCommaAll')" />
         </el-select>
 
-        <!--
-          页面级动作条统一用默认尺寸：与其它页头部按钮一致。
-          🔴 「格式化」放进 `.option-actions` 而不是单独当兄弟节点 ——
-             英文的文案更长，选项行放不下时 flex 会换行；
-             单独放的话主按钮会被甩到下一行的**最左边**，和右对齐的动作组脱节。
-        -->
         <div class="option-actions">
           <el-button type="primary" :disabled="!hasInput" :loading="formatting" :icon="MagicStick" @click="run">
             {{ t('pages.jsFormat.format') }}
@@ -343,7 +337,6 @@ const dropLoad: DropLoadOptions = {
           </div>
         </template>
 
-        <!-- 语法错误：行列 + 代码帧就地展示，比一次性 toast 更有用 -->
         <el-alert
           v-if="errorInfo"
           class="error-box"

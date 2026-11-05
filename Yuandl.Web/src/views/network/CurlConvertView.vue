@@ -629,7 +629,6 @@ async function copyCode(): Promise<void> {
 <template>
   <div class="curl-convert">
     <div class="panes">
-      <!-- 左：cURL 输入 + 请求预览（可改） -->
       <div class="column">
         <el-card shadow="never" class="pane input-pane">
           <template #header>
@@ -734,7 +733,6 @@ async function copyCode(): Promise<void> {
         </el-card>
       </div>
 
-      <!-- 右：生成代码 -->
       <el-card shadow="never" class="pane output-pane">
         <template #header>
           <div class="pane-header">

@@ -1722,7 +1722,6 @@ async function flushSidePanelSave(): Promise<void> {
 
 <template>
   <div class="apiclient">
-    <!-- ── 左：资源树（Bruno 的 Collections 侧栏）────────────────── -->
     <div class="apiclient__tree">
       <ApiTreePanel
         :tree="tree"
@@ -1744,7 +1743,6 @@ async function flushSidePanelSave(): Promise<void> {
       />
     </div>
 
-    <!-- ── 右：工作区 ─────────────────────────────────────────── -->
     <div class="apiclient__main">
       <el-alert
         v-if="!nativeBridgeAvailable"
@@ -1755,7 +1753,6 @@ async function flushSidePanelSave(): Promise<void> {
         :title="t('pages.apiClient.alertNoHost')"
       />
 
-      <!-- 页签栏：已打开的请求（Bruno 的多页签）+ 右侧工具图标 -->
       <div class="apiclient__tabbar">
         <div class="apiclient__tabs">
           <div
@@ -1870,14 +1867,12 @@ async function flushSidePanelSave(): Promise<void> {
         </el-empty>
       </div>
 
-      <!-- 可拖分隔条（Bruno 拖它调请求/响应的高度比） -->
       <div
         class="apiclient__splitter"
         :title="t('pages.apiClient.titleSplitter')"
         @mousedown="startSplitDrag"
       />
 
-      <!-- 响应区：WebSocket 会话换成消息流控制台 -->
       <div class="apiclient__response">
         <template
           v-if="
@@ -1953,7 +1948,6 @@ async function flushSidePanelSave(): Promise<void> {
         <ApiResponsePanel v-else :response="response" :sending="sending" />
       </div>
 
-      <!-- 底部状态栏（Bruno 的底部信息条） -->
       <div class="apiclient__statusbar">
         <template v-if="selectedRequest">
           <span
@@ -1991,7 +1985,6 @@ async function flushSidePanelSave(): Promise<void> {
       </div>
     </div>
 
-    <!-- ── 抽屉：变量 / 代码 / 历史（Bruno 把这类工具放侧栏/弹层，不常驻占宽）── -->
     <el-drawer
       v-model="drawerVisible"
       :title="drawerTitle"
@@ -2024,7 +2017,6 @@ async function flushSidePanelSave(): Promise<void> {
       </div>
     </el-drawer>
 
-    <!-- ── 导入 cURL：粘贴 → 解析 → 覆盖当前请求或新建（清单 ⑧.64）── -->
     <ApiCurlImportDialog
       v-model="curlVisible"
       :has-request="selectedRequest !== null"

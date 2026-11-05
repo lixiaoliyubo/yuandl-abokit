@@ -263,7 +263,6 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
           <el-radio-button value="search">{{ t('pages.regexMatch.searchMode') }}</el-radio-button>
           <el-radio-button value="replace">{{ t('pages.regexMatch.replaceMode') }}</el-radio-button>
         </el-radio-group>
-        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <el-button @click="doMatch">{{ t('pages.regexMatch.match') }}</el-button>
         <el-button @click="doReplace">{{ t('pages.regexMatch.matchAll') }}</el-button>
         <el-button :icon="RefreshLeft" @click="doReset">{{ t('pages.regexMatch.reset') }}</el-button>

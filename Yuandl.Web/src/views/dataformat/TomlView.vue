@@ -143,7 +143,6 @@ function outputTitle(format: SourceFormat): string {
 <template>
   <div class="toml-page">
     <div class="columns-wrap">
-      <!-- 左：源 -->
       <div class="col">
         <el-card shadow="never" class="panel source-panel">
           <template #header>
@@ -183,7 +182,6 @@ function outputTitle(format: SourceFormat): string {
         </el-card>
       </div>
 
-      <!-- 右：两种目标输出 -->
       <div class="col">
         <el-card v-for="format in FORMATS" v-show="hasResult && format !== sourceFormat" :key="format" shadow="never" class="panel">
           <template #header>

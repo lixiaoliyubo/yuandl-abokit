@@ -104,7 +104,6 @@ async function copy(text: string): Promise<void> {
       </div>
     </el-card>
 
-    <!-- 邮编反查结果 -->
     <el-card v-if="mode === 'code' && searched" shadow="never">
       <template #header>
         <div class="hdr">
@@ -142,7 +141,6 @@ async function copy(text: string): Promise<void> {
       </el-table>
     </el-card>
 
-    <!-- 地区名正查 -->
     <el-card v-if="mode === 'area' && searched" shadow="never">
       <template #header>{{ t('pages.postalCode.areaQueryHits') }} {{ areaHits.length }}{{ t('pages.postalCode.hitsCount') }}</template>
       <el-table :data="areaHits" max-height="480">
@@ -160,7 +158,6 @@ async function copy(text: string): Promise<void> {
       </el-table>
     </el-card>
 
-    <!-- 省份浏览 -->
     <el-card shadow="never">
       <template #header>{{ t('pages.postalCode.browseByProvince') }}</template>
       <div class="prov-row">

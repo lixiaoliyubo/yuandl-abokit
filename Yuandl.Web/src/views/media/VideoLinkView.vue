@@ -615,7 +615,6 @@ onBeforeUnmount(() => {
         class="notice"
       />
 
-      <!-- 输入行 -->
       <div class="row">
         <el-input
           v-model="url"
@@ -636,7 +635,6 @@ onBeforeUnmount(() => {
         </el-button>
       </div>
 
-      <!-- 结果 -->
       <template v-if="info">
         <el-alert
           :title="t('pages.videoLink.expiryWarn')"
@@ -698,13 +696,11 @@ onBeforeUnmount(() => {
         </el-table>
       </template>
 
-      <!-- 空态 -->
       <div v-else-if="!parsing" class="empty">
         <span>{{ t('pages.videoLink.emptyState') }}</span>
       </div>
     </el-card>
 
-    <!-- 下载进度弹窗 -->
     <el-dialog
       v-model="dlVisible"
       :title="t('pages.videoLink.dlTitle')"
@@ -740,7 +736,6 @@ onBeforeUnmount(() => {
       </template>
     </el-dialog>
 
-    <!-- 提取文案弹窗 -->
     <el-dialog
       v-model="trVisible"
       :title="t('pages.videoLink.trTitle')"
@@ -750,7 +745,6 @@ onBeforeUnmount(() => {
       :show-close="!trRunning"
     >
       <div class="tr-body">
-        <!-- 配置区（未在跑时可见） -->
         <div v-if="!trRunning && trSegments.length === 0" class="tr-config">
           <el-select v-model="trModelId" class="tr-model">
             <el-option
@@ -783,14 +777,12 @@ onBeforeUnmount(() => {
           </el-button>
         </div>
 
-        <!-- 进度区 -->
         <template v-if="trRunning">
           <div class="tr-phase">{{ trPhaseLabel }}</div>
           <el-progress :percentage="trPercent" :stroke-width="10" />
           <div v-if="trLiveText" class="tr-live">{{ trLiveText }}</div>
         </template>
 
-        <!-- 结果区 -->
         <template v-if="trSegments.length > 0">
           <div class="tr-result-head">
             <span class="tr-text-title">{{ t('pages.videoLink.trPlainText') }}</span>

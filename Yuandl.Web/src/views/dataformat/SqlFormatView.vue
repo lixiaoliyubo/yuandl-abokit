@@ -180,7 +180,6 @@ const dropLoad: DropLoadOptions = { exts: ['.sql', '.txt'], onLoad: (content) =>
         </el-radio-group>
 
         <div class="option-actions">
-          <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
           <el-button type="primary" :disabled="!hasInput" :icon="MagicStick" @click="runFormat">{{ t('pages.sqlFormat.format') }}</el-button>
           <el-button text :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">{{ t('pages.sqlFormat.resultToInput') }}</el-button>
           <el-button text :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.sqlFormat.clear') }}</el-button>

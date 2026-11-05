@@ -516,7 +516,6 @@ function onAutoSendChange(checked: boolean): void {
     />
 
     <div class="layout">
-      <!-- 左列：参数 / 接收选项 / 发送选项 -->
       <aside class="side">
         <el-card class="config" shadow="never">
           <template #header>
@@ -693,7 +692,6 @@ function onAutoSendChange(checked: boolean): void {
         </el-card>
       </aside>
 
-      <!-- 右列：接收区 + 发送区（el-input type=textarea，根节点即 .el-textarea） -->
       <section class="main">
         <el-input
           ref="rxBox"

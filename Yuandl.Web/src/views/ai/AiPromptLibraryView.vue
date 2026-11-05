@@ -376,7 +376,6 @@ onMounted(() => {
       </el-table>
     </el-card>
 
-    <!-- 编辑 -->
     <el-dialog
       v-model="editorVisible"
       :title="editingId ? t('pages.aiPromptLibrary.editTitle') : t('pages.aiPromptLibrary.createTitle')"
@@ -435,7 +434,6 @@ onMounted(() => {
       </template>
     </el-dialog>
 
-    <!-- 占位符填写 -->
     <el-dialog v-model="fillVisible" :title="t('pages.aiPromptLibrary.fillTitle')" width="480px" append-to-body>
       <div class="fill-hint">{{ t('pages.aiPromptLibrary.fillHint') }}</div>
       <el-form label-width="120px" label-position="right">

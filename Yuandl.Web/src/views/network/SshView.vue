@@ -580,7 +580,6 @@ usePageTask({
 
 <template>
   <div class="ssh-page">
-    <!-- 未连接：连接表单 -->
     <el-card v-if="!session" shadow="never" class="conn-card">
       <template #header>
         <div class="card-head">
@@ -705,7 +704,6 @@ usePageTask({
       </el-alert>
     </el-card>
 
-    <!-- 已连接：终端 + SFTP -->
     <div v-else class="workspace">
       <div class="status-bar">
         <div class="conn-info">

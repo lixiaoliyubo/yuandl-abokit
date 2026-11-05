@@ -588,10 +588,8 @@ onMounted(loadData)
 <template>
   <div class="bookmark-page">
     <el-tabs v-model="activeTab" class="main-tabs">
-      <!-- ================= Tab 1：我的书签 ================= -->
       <el-tab-pane :label="t('pages.bookmark.tabMine')" name="mine">
         <div class="layout">
-          <!-- 分类树 -->
           <el-card shadow="never" class="cat-panel">
             <div class="cat-header">
               <span>{{ t('pages.bookmark.category') }}</span>
@@ -609,12 +607,9 @@ onMounted(loadData)
             </el-tree>
           </el-card>
 
-          <!-- 书签区 -->
           <div class="right">
             <el-card shadow="never">
               <div class="toolbar">
-                <!-- 头部工具条统一用默认尺寸按钮：与其它页面一致。
-                     表格行内的操作按钮才用 size="small"（项目 UI 规范） -->
                 <el-button type="primary" :icon="Plus" @click="openAddBookmark">{{ t('pages.bookmark.add') }}</el-button>
                 <el-button :loading="loading" :icon="Refresh" @click="loadData">{{ t('pages.bookmark.refresh') }}</el-button>
                 <el-button @click="openCategoryDialog">{{ t('pages.bookmark.manageCategories') }}</el-button>
@@ -656,14 +651,11 @@ onMounted(loadData)
         </div>
       </el-tab-pane>
 
-      <!-- ================= Tab 2：浏览器书签 ================= -->
       <el-tab-pane :label="t('pages.bookmark.tabBrowser')" name="browser">
         <div class="bb">
           <el-card shadow="never">
             <div class="toolbar-wrap">
             <el-select v-model="browserId" class="browser-select" @change="onBrowserChange">
-              <!-- 🔴 浏览器产品名是**数据**：「360 极速浏览器」「QQ 浏览器」
-                   是官方中文名，翻译反而不准确。 -->
               <el-option v-for="b in BROWSER_PROFILES" :key="b.id" :label="b.label" :value="b.id" />
             </el-select>
               <el-select
@@ -783,7 +775,6 @@ onMounted(loadData)
       </el-tab-pane>
     </el-tabs>
 
-    <!-- 书签编辑对话框 -->
     <el-dialog v-model="bookmarkDialogVisible" :title="bookmarkDialogTitle" width="480px">
       <el-form label-width="60px">
         <el-form-item :label="t('pages.bookmark.colName')"><el-input v-model="bookmarkForm.name" :placeholder="t('pages.bookmark.namePlaceholder')" /></el-form-item>
@@ -807,7 +798,6 @@ onMounted(loadData)
       </template>
     </el-dialog>
 
-    <!-- 分类管理对话框 -->
     <el-dialog v-model="categoryDialogVisible" :title="t('pages.bookmark.manageCategories')" width="520px">
       <div class="cat-toolbar">
         <el-button size="small" type="primary" :icon="Plus" @click="addCategoryRow">{{ t('pages.bookmark.addCategory') }}</el-button>

@@ -474,14 +474,9 @@ function detailRows(d: FileDetails): Array<[string, string]> {
       </div>
     </el-card>
 
-    <!-- 两组启动项：注册表 Run 键 / 登录触发的计划任务。
-         🔴 计划任务只读：启停、删除统一去「服务与计划任务」页，
-            两处都能改会让状态互相打架。 -->
     <el-tabs v-model="activeTab" class="startup-tabs">
       <el-tab-pane name="registry" :label="t('pages.winStartup.tabRegistry')">
         <el-table :data="items" border height="100%">
-      <!-- 图标列 56px：与进程管理/软件管理同宽（项目内既有先例）。
-           图标来源 = 启动程序 exe 的图标（旧的 Image Source="{Binding Icon}"） -->
       <el-table-column
         :label="t('pages.winStartup.colIcon')"
         width="56"
@@ -565,7 +560,6 @@ function detailRows(d: FileDetails): Array<[string, string]> {
         </el-table>
       </el-tab-pane>
 
-      <!-- 登录触发的计划任务（只读 + 跳转管理） -->
       <el-tab-pane name="tasks">
         <template #label>
           <span class="tab-label">
@@ -719,7 +713,6 @@ function detailRows(d: FileDetails): Array<[string, string]> {
       :title="t('pages.winStartup.detailsTitle')"
       width="620px"
     >
-      <!-- 程序图标 + 名称 -->
       <div v-if="detailsItem" class="details-head">
         <FileIcon :source="detailsItem.path" :size="40" />
         <div class="details-head-text">

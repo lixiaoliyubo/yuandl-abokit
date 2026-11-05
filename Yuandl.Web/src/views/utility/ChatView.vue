@@ -590,7 +590,6 @@ onBeforeUnmount(async () => {
     @click="closeContextMenu"
     @contextmenu="closeContextMenu"
   >
-    <!-- 左侧：会话列表（旧 250px 定宽 Border） -->
     <aside class="session-panel">
       <el-button
         class="new-session"
@@ -621,7 +620,6 @@ onBeforeUnmount(async () => {
       </div>
     </aside>
 
-    <!-- 右侧：消息流 + 输入区 -->
     <section class="chat-panel">
       <div
         ref="scrollerRef"
@@ -629,7 +627,6 @@ onBeforeUnmount(async () => {
         class="message-scroll"
         @scroll="closeContextMenu"
       >
-        <!-- 会话内的消息顺序只增不改，用下标作 key 足够且能让流式期就地更新 -->
         <div
           v-for="(m, index) in messages"
           :key="index"
@@ -655,7 +652,6 @@ onBeforeUnmount(async () => {
 
       <div class="input-area">
         <div class="selectors">
-          <!-- 下拉文案就是枚举成员名：`AIPlatformType` 四个成员都没有 `[Description]` -->
           <el-select v-model="platform" class="platform-select">
             <el-option
               v-for="p in CHAT_PLATFORMS"
@@ -701,7 +697,6 @@ onBeforeUnmount(async () => {
       </div>
     </section>
 
-    <!-- 消息右键菜单（旧 `ui:Card.ContextMenu`，只有一项） -->
     <teleport to="body">
       <div
         v-if="contextMenu.visible"

@@ -615,7 +615,6 @@ function statusLabel(status: ConvertFile['status']): string {
 
 <template>
   <div class="page">
-    <!-- 模式与参数 -->
     <el-card shadow="never" class="panel">
       <div class="mode-row">
         <span class="field-label">{{ t('pages.docConvert.modeLabel') }}</span>
@@ -690,7 +689,6 @@ function statusLabel(status: ConvertFile['status']): string {
       </el-alert>
     </el-card>
 
-    <!-- 文件与执行 -->
     <el-card shadow="never" class="panel panel-grow">
       <div class="panel-head">
         <span class="panel-title">{{ t('pages.docConvert.filesTitle') }}</span>

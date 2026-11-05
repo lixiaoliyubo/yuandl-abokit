@@ -157,18 +157,13 @@ defineExpose({ flash })
     :class="[`is-${tone}`, { 'is-active': active }]"
     :style="{ width: `${size}px`, height: `${size}px` }"
   >
-    <!-- 外层发光边框：缓慢闪烁 -->
     <span class="er-frame" />
-    <!-- 背景能量光晕（呼吸，垫在白盘之下） -->
     <div class="er-glow" />
 
-    <!-- 内圆：白色渐变盘面 -->
     <span class="er-inner" />
 
     <svg class="er-svg" viewBox="0 0 200 200">
       <defs>
-        <!-- 🔴 渐变色标不能写 var() 进 attribute（SVG 表现属性不解析 CSS 变量），
-             必须用 class + CSS 的 stop-color 属性才吃得到主题 token -->
         <linearGradient :id="`${uid}-g`" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" class="er-stop-hi" />
           <stop offset="100%" class="er-stop-lo" />
@@ -180,9 +175,7 @@ defineExpose({ flash })
         </linearGradient>
       </defs>
 
-      <!-- 细轨道 -->
       <circle class="er-track" cx="100" cy="100" :r="R" />
-      <!-- 进度拖尾（加宽模糊光带，与进度同弧） -->
       <circle
         class="er-trail"
         cx="100"
@@ -193,7 +186,6 @@ defineExpose({ flash })
         :opacity="pct > 0 ? 1 : 0"
         transform="rotate(-90 100 100)"
       />
-      <!-- 主进度弧 -->
       <circle
         class="er-progress"
         cx="100"
@@ -204,13 +196,10 @@ defineExpose({ flash })
         :stroke-dashoffset="offset"
         transform="rotate(-90 100 100)"
       />
-      <!-- 扫光：短亮弧沿轨道巡游 -->
       <g class="er-sweep">
         <circle cx="100" cy="100" :r="R" class="er-sweep-arc" :stroke-dasharray="`${C * 0.055} ${C}`" transform="rotate(-90 100 100)" />
       </g>
-      <!-- 能量头（进度端点白点） -->
       <circle v-if="active" class="er-head" :cx="headPos.x" :cy="headPos.y" r="4.5" />
-      <!-- 能量粒子：严格沿圆环轨迹运动 -->
       <circle
         v-for="p in particles"
         :key="p.id"
@@ -222,13 +211,11 @@ defineExpose({ flash })
       />
     </svg>
 
-    <!-- 完成爆闪：冲击波环 + 中心闪光 -->
     <div v-if="shocks.length > 0" class="er-shocks">
       <span v-for="s in shocks" :key="s" class="er-shockwave" />
       <span v-for="s in shocks" :key="'f' + s" class="er-flashlight" />
     </div>
 
-    <!-- 圆心内容插槽 -->
     <div class="er-center">
       <slot />
     </div>

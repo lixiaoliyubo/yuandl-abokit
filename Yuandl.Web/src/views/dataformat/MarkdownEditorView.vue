@@ -799,10 +799,6 @@ watch(locale, () => {
 </script>
 
 <template>
-  <!--
-    拖拽事件全部挂 capture 阶段：抢在 Vditor 内部拖放逻辑之前接管文件投放。
-    只拦 .md / .markdown / .txt，图片等其它文件照常放行。
-  -->
   <div
     class="markdown-editor"
     :class="{ 'markdown-editor--drop-active': dropActive }"
@@ -811,15 +807,10 @@ watch(locale, () => {
     @dragleave.capture="onDragLeaveCapture"
     @drop.capture="onDropCapture"
   >
-    <!-- 拖入文件悬停提示层（不参与命中测试，drop 仍落在容器上） -->
     <div v-if="dropActive" class="markdown-editor__drop-overlay">{{ t('pages.markdownEditor.dropOverlay') }}</div>
-    <!-- 顶栏 -->
     <div class="markdown-editor__bar">
       <div class="markdown-editor__bar-left">
         
-        <!-- 不用 v-model：v-model 会先改 mode 再触发 change，导致 switchMode 的
-             "同模式"守卫永远命中而直接返回（选项形同虚设）。改为受控绑定，
-             mode 只在 switchMode 内部更新。 -->
         <el-select :model-value="mode" class="markdown-editor__mode" @change="switchMode">
           <el-option :label="t('pages.markdownEditor.modeWysiwyg')" value="wysiwyg" />
           <el-option :label="t('pages.markdownEditor.modeIr')" value="ir" />
@@ -836,11 +827,6 @@ watch(locale, () => {
       </div>
     </div>
 
-    <!--
-      编辑器主体：:key 随模式/语言变化，保证每次切换都在全新容器上初始化 Vditor。
-      初始化失败时不显示空白 —— 覆盖一层可重试的提示，并保留「导出/复制」等
-      不依赖 Vditor 实例的按钮可用性由顶栏自己兜（见 reportInitFailure）。
-    -->
     <div class="markdown-editor__main">
       <div :key="editorKey" ref="editorRef" class="markdown-editor__body" />
       <div v-if="initFailed" class="markdown-editor__fallback">

@@ -324,7 +324,6 @@ watch(algorithm, (next) => {
 <template>
   <div class="page">
     <div class="layout">
-      <!-- 左：配置 -->
       <el-card shadow="never" class="panel">
         
 
@@ -439,7 +438,6 @@ watch(algorithm, (next) => {
         </div>
       </el-card>
 
-      <!-- 右：结果 -->
       <el-card shadow="never" class="panel result-panel">
         <template #header>
           <div class="toolbar">

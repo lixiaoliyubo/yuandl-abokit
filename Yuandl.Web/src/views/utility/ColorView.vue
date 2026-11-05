@@ -239,7 +239,6 @@ onMounted(() => {
 
 <template>
   <div v-loading="pageLoading" class="color-page">
-    <!-- 当前颜色面板 -->
     <el-card shadow="never" class="cur-panel">
       <div class="cur-grid">
         <div class="cur-left">
@@ -304,7 +303,6 @@ onMounted(() => {
       </div>
     </el-card>
 
-    <!-- 搜索 -->
     <el-card shadow="never" class="search-card">
       <div class="toolbar">
         <el-input v-model="searchText" :placeholder="t('pages.color.searchPlaceholder')" clearable class="search" />
@@ -312,7 +310,6 @@ onMounted(() => {
       </div>
     </el-card>
 
-    <!-- 颜色网格 -->
     <div class="grid">
       <div v-for="c in filtered" :key="c.colorValue" class="color-card" :title="colorNameOf(c)" @click="selectColor(c)">
         <div class="color-swatch" :style="{ background: c.colorValue }">

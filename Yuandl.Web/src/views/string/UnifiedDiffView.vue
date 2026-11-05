@@ -361,7 +361,6 @@ function offsetText(offset: number): string {
       </div>
     </el-card>
 
-    <!-- ───────────────────────── 生成补丁 ───────────────────────── -->
     <template v-if="activeTab === 'create'">
       <el-card shadow="never" class="options">
         <div class="option-row">
@@ -419,7 +418,6 @@ function offsetText(offset: number): string {
       </el-card>
     </template>
 
-    <!-- ───────────────────────── 应用补丁 ───────────────────────── -->
     <template v-else-if="activeTab === 'apply'">
       <el-card shadow="never" class="options">
         <div class="option-row">
@@ -488,7 +486,6 @@ function offsetText(offset: number): string {
       </el-card>
     </template>
 
-    <!-- ───────────────────────── 解析补丁 ───────────────────────── -->
     <template v-else-if="activeTab === 'inspect'">
       <el-card shadow="never" class="pane" :class="{ dragging: dragTarget === 'inspect' }" @dragover="onDragOver('inspect', $event)" @dragleave="dragTarget = null" @drop="onDrop('inspect', $event)">
         <template #header>
@@ -551,7 +548,6 @@ function offsetText(offset: number): string {
       </el-card>
     </template>
 
-    <!-- ───────────────────────── 反向补丁 ───────────────────────── -->
     <template v-else>
       <el-card shadow="never" class="pane" :class="{ dragging: dragTarget === 'reverse' }" @dragover="onDragOver('reverse', $event)" @dragleave="dragTarget = null" @drop="onDrop('reverse', $event)">
         <template #header>

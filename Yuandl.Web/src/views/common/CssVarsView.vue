@@ -157,7 +157,6 @@ function reload(): void {
             <div v-for="v in filteredYd" :key="v.name" class="v-row" @click="copyOne(v)">
               <span v-if="v.isColor" class="swatch" :style="{ background: v.value }" />
               <span class="v-name mono">{{ v.name }}</span>
-              <!-- 🔴 title：长值（如字体栈）会被 ellipsis 截断，悬停可见完整值 -->
               <span class="v-value mono" :class="{ color: v.isColor }" :title="v.value">{{ v.value }}</span>
             </div>
             <el-empty v-if="filteredYd.length === 0" :description="t('pages.cssVars.noMatch')" :image-size="50" />
@@ -173,7 +172,6 @@ function reload(): void {
             <div v-for="v in filteredEl" :key="v.name" class="v-row" @click="copyOne(v)">
               <span v-if="v.isColor" class="swatch" :style="{ background: v.value }" />
               <span class="v-name mono">{{ v.name }}</span>
-              <!-- 🔴 title：长值（如字体栈）会被 ellipsis 截断，悬停可见完整值 -->
               <span class="v-value mono" :class="{ color: v.isColor }" :title="v.value">{{ v.value }}</span>
             </div>
             <el-empty v-if="filteredEl.length === 0" :description="t('pages.cssVars.noMatch')" :image-size="50" />

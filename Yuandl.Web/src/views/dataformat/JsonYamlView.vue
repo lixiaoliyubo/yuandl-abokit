@@ -237,7 +237,6 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.yaml', '.yml', '.txt'], on
         </el-radio-group>
 
         <div class="option-actions">
-          <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
           <el-button :disabled="!hasOutput" :icon="Top" @click="useOutputAsInput">{{ t('pages.jsonYaml.resultToInput') }}</el-button>
           <el-button :disabled="!input && !output" :icon="Delete" @click="clearAll">{{ t('pages.jsonYaml.clear') }}</el-button>
         </div>

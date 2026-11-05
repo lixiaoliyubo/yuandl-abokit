@@ -354,7 +354,6 @@ function ttlLabel(seconds: number): string {
 
 <template>
   <div class="page">
-    <!-- 连接条 -->
     <el-card shadow="never" class="conn-card">
       <div class="conn-row">
         <span class="label">{{ t('pages.redis.host') }}</span>
@@ -408,7 +407,6 @@ function ttlLabel(seconds: number): string {
     </el-card>
 
     <div class="layout">
-      <!-- 键列表 -->
       <el-card shadow="never" class="panel key-panel">
         <template #header>
           <div class="pane-head">
@@ -451,7 +449,6 @@ function ttlLabel(seconds: number): string {
         </div>
       </el-card>
 
-      <!-- 详情 / 编辑 / 命令台 -->
       <el-card v-loading="detailLoading" shadow="never" class="panel detail-panel">
         <template #header>
           <div class="pane-head">

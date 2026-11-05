@@ -331,7 +331,6 @@ function reset(): void {
           <div class="section">
             <label class="field">
               <span class="field-label">{{ t('pages.palette.mainTitle') }}</span>
-              <!-- 不开 show-alpha：调色板产物是纯色 hex，开了会把 v-model 变成 rgba() 串 -->
               <el-color-picker v-model="mainColor" size="default" />
               <code class="color-value">{{ normalizeHex(mainColor) }}</code>
             </label>

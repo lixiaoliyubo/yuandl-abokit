@@ -468,7 +468,6 @@ onMounted(() => {
 
     <template v-else>
       <div class="layout">
-        <!-- 左栏：根 CA 列表 + 创建 -->
         <section class="panel">
           <header class="panel-head">
             <span class="panel-title">{{ t('pages.devCertCenter.caTitle') }}</span>
@@ -538,7 +537,6 @@ onMounted(() => {
           </el-form>
         </section>
 
-        <!-- 右栏：签发 + 已签发 -->
         <section class="panel">
           <header class="panel-head">
             <span class="panel-title">{{ t('pages.devCertCenter.issueTitle') }}</span>
@@ -621,7 +619,6 @@ onMounted(() => {
         </section>
       </div>
 
-      <!-- 底部：本地 HTTPS 落地步骤 -->
       <section class="usage">
         <div class="usage-title">{{ t('pages.devCertCenter.usageTitle') }}</div>
         <ol class="usage-steps">
@@ -633,7 +630,6 @@ onMounted(() => {
       </section>
     </template>
 
-    <!-- 导出弹窗 -->
     <el-dialog v-model="exportDialog.visible" :title="t('pages.devCertCenter.export')" width="440px">
       <div class="dialog-name mono">{{ exportDialog.name }}</div>
       <el-form label-position="top">
@@ -667,7 +663,6 @@ onMounted(() => {
       </template>
     </el-dialog>
 
-    <!-- 删除确认 -->
     <el-dialog v-model="deleteDialog.visible" :title="t('pages.devCertCenter.deleteConfirmTitle')" width="440px">
       <div class="danger-text dialog-warn">
         {{ t('pages.devCertCenter.deleteConfirm', { name: deleteDialog.name }) }}

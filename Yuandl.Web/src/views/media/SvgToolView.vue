@@ -781,7 +781,6 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
         </div>
       </template>
 
-      <!-- ======================= 绘制 ======================= -->
       <div v-if="activeTab === 'draw'" class="draw-layout">
         <div class="draw-side">
           <div class="side-block">
@@ -886,7 +885,6 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
             @pointerup="onPointerUp"
             @pointerleave="onPointerUp"
           >
-            <!-- 已有图形 -->
             <g
               v-for="s in shapes"
               :key="s.id"
@@ -894,7 +892,6 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
               :class="{ selected: s.id === selectedId }"
               @pointerdown="selectShape(s, $event)"
             >
-              <!-- 🔴 透明命中矩形：细线/无填充图形也能点中选中拖动 -->
               <rect
                 class="hit-area"
                 :x="s.x"
@@ -905,14 +902,12 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
               />
               <path v-if="s.kind === 'path'" v-bind="shapeEl(s)" :d="pathD(s.points)" />
               <text v-else-if="s.kind === 'text'" v-bind="shapeEl(s)">{{ s.text }}</text>
-              <!-- 🔴 不能用 <component :is>：动态字符串在 Vue 中会渲染成 HTML 命名空间元素，SVG 属性/命中全部失效 -->
               <circle v-else-if="s.kind === 'circle'" v-bind="shapeEl(s)" />
               <ellipse v-else-if="s.kind === 'ellipse'" v-bind="shapeEl(s)" />
               <line v-else-if="s.kind === 'line'" v-bind="shapeEl(s)" />
               <rect v-else v-bind="shapeEl(s)" />
             </g>
 
-            <!-- 正在拖出的新图形（半透明预览） -->
             <g v-if="draftShape" class="draft">
               <path v-if="draftShape.kind === 'path'" v-bind="shapeEl(draftShape)" :d="pathD(draftShape.points)" />
               <circle v-else-if="draftShape.kind === 'circle'" v-bind="shapeEl(draftShape)" />
@@ -921,7 +916,6 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
               <rect v-else v-bind="shapeEl(draftShape)" />
             </g>
 
-            <!-- 选中框与控制点 -->
             <g v-if="selected" class="sel-overlay">
               <rect
                 v-if="selected.kind !== 'path'"
@@ -958,7 +952,6 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
         </div>
       </div>
 
-      <!-- ======================= 预览 ======================= -->
       <div v-else-if="activeTab === 'preview'">
         <div class="preview-bar">
           <el-checkbox v-model="checker">{{ i18nT('pages.svgTool.checkerBg') }}</el-checkbox>
@@ -974,7 +967,6 @@ const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [
         <div class="size-info mono dim">{{ i18nT('pages.svgTool.widthLabel') }} {{ svgSize.w }}{{ i18nT('pages.svgTool.heightLabel') }} {{ svgSize.h }} · viewBox {{ svgSize.vb }}</div>
       </div>
 
-      <!-- ======================= 代码 ======================= -->
       <div v-else @dragover.prevent @drop="dropLoad">
         <div class="code-bar">
           <span>{{ i18nT('pages.svgTool.canvas') }}</span>

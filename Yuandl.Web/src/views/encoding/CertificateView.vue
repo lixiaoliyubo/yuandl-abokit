@@ -391,11 +391,9 @@ async function probeDomains(): Promise<void> {
 <template>
   <div class="certificate">
     <el-tabs v-model="activeTab" class="cert-tabs">
-      <!-- ── 解析：原有能力（拖拽 / 粘贴 / 解码展示）────────────────────── -->
       <el-tab-pane :label="$t('pages.certificate.tabParse')" name="parse">
         <div class="pane pane-parse">
           <el-card shadow="never">
-            <!-- 拖拽投放区：虚线矩形 + 整块铺满的按钮 -->
             <div
               class="drop-zone"
               :class="{ 'is-active': dragActive }"
@@ -463,7 +461,6 @@ async function probeDomains(): Promise<void> {
         </div>
       </el-tab-pane>
 
-      <!-- ── 巡检：本机存储 + 域名证书的到期时间（清单 ⑧.71）────────────── -->
       <el-tab-pane :label="$t('pages.certificate.tabInspect')" name="inspect">
         <div class="pane pane-inspect">
           <el-card shadow="never" class="inspect-bar">
@@ -584,7 +581,6 @@ async function probeDomains(): Promise<void> {
           </el-card>
 
           <el-card shadow="never" class="inspect-result">
-            <!-- 本机存储结果 -->
             <template v-if="inspectMode === 'store'">
               <el-empty
                 v-if="!storeEntries.length"
@@ -675,7 +671,6 @@ async function probeDomains(): Promise<void> {
               </el-table>
             </template>
 
-            <!-- 域名巡检结果 -->
             <template v-else>
               <el-empty
                 v-if="!probeEntries.length"

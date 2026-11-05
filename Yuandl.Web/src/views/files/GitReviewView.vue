@@ -811,7 +811,6 @@ watch(viewMode, () => {
 <template>
   <div class="git-review" @click="closeCtxMenu">
     <template v-if="hostAvailable">
-      <!-- 顶栏：左 = 仓库簇（选择 + 管理），右 = 模式徽标 + 统计 + 刷新 -->
       <header class="topbar">
         <div class="topbar__cluster">
           <el-select
@@ -854,7 +853,6 @@ watch(viewMode, () => {
         </el-tooltip>
       </header>
 
-      <!-- 事件提示条（轻量，桌面软件风格） -->
       <div v-if="pendingHeadChange" class="hintbar hintbar--warn">
         <span class="hintbar__text">{{ t('pages.gitReview.headChangedHint') }}</span>
         <span class="hintbar__close" @click="pendingHeadChange = false">×</span>
@@ -864,16 +862,13 @@ watch(viewMode, () => {
         <span class="hintbar__close" @click="pendingTreeChange = false">×</span>
       </div>
 
-      <!-- 空态 -->
       <div v-if="!activeRepo" class="git-review__empty">
         <el-empty :description="t('pages.gitReview.noRepo')">
           <el-button type="primary" :icon="Plus" @click="onAddRepo">{{ t('pages.gitReview.addRepo') }}</el-button>
         </el-empty>
       </div>
 
-      <!-- 主体 -->
       <div v-else class="main">
-        <!-- 左栏：变更 / 历史（分段切换，类似 Git 桌面客户端的 SCM 侧栏） -->
         <aside class="side">
           <div class="seg side__seg">
             <button class="seg__btn" :class="{ 'is-active': leftTab === 'changes' }" @click="leftTab = 'changes'">
@@ -884,7 +879,6 @@ watch(viewMode, () => {
             </button>
           </div>
 
-          <!-- 提交模式条：正在查看某提交，可返回工作区 -->
           <div v-if="commitMode" class="side__modebar">
             <span class="side__modebar-text" :title="t('pages.gitReview.commitModeHint', { short: currentCommit?.short })">
               {{ t('pages.gitReview.commitModeHint', { short: currentCommit?.short }) }}
@@ -967,7 +961,6 @@ watch(viewMode, () => {
           </template>
         </aside>
 
-        <!-- 右栏：文件 tabs（编辑器位）→ 文件头 → diff / 编辑 -->
         <section class="detail">
           <div v-if="openTabs.length > 0 && currentPath" class="filetabs">
             <div
@@ -1013,7 +1006,6 @@ watch(viewMode, () => {
               <span v-if="formattedModified">{{ t('pages.gitReview.modifiedLabel') }}: {{ formattedModified }}</span>
             </div>
 
-            <!-- diff 视图 -->
             <div v-show="rightTab === 'diff'" class="diff-area">
               <div ref="diffHostEl" class="diff-host" @scroll="onDiffScroll">
                 <div v-if="currentData.binary" class="diff-placeholder">{{ t('pages.gitReview.binaryFile') }}</div>
@@ -1043,7 +1035,6 @@ watch(viewMode, () => {
               </div>
             </div>
 
-            <!-- 编辑视图 -->
             <div v-show="rightTab === 'edit'" class="edit-area">
               <div v-if="isDirty" class="edit-area__dirty">{{ t('pages.gitReview.editing') }}</div>
               <CodeEditor
@@ -1060,7 +1051,6 @@ watch(viewMode, () => {
         </section>
       </div>
 
-      <!-- 右键菜单 -->
       <Teleport to="body">
         <div
           v-if="ctxMenu.visible"

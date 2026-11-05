@@ -288,7 +288,6 @@ onBeforeUnmount(() => {
       </template>
       <div v-if="!samples.length" class="chart-empty">{{ t('pages.pingMonitor.chartEmpty') }}</div>
       <svg v-else :viewBox="`0 0 ${CHART_W} ${CHART_H}`" class="chart">
-        <!-- 横向参考线 -->
         <line
           v-for="i in 4"
           :key="i"
@@ -301,14 +300,11 @@ onBeforeUnmount(() => {
         />
         <text :x="PAD - 6" :y="PAD + 4" text-anchor="end" class="axis-text">{{ yMax }}</text>
         <text :x="PAD - 6" :y="CHART_H - PAD + 4" text-anchor="end" class="axis-text">0</text>
-        <!-- 丢包标记 -->
         <g v-for="(mark, i) in lossMarks" :key="`loss-${i}`" class="loss-mark">
           <line :x1="mark.x - 4" :y1="mark.y - 4" :x2="mark.x + 4" :y2="mark.y + 4" />
           <line :x1="mark.x - 4" :y1="mark.y + 4" :x2="mark.x + 4" :y2="mark.y - 4" />
         </g>
-        <!-- 延迟折线 -->
         <polyline :points="polylineD" fill="none" stroke="var(--el-color-primary)" stroke-width="1.6" />
-        <!-- 数据点 -->
         <circle
           v-for="(p, i) in dotPoints"
           :key="i"

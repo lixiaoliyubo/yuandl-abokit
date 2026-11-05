@@ -90,12 +90,6 @@ onMounted(() => {
 
 <template>
   <div class="ai-shell">
-    <!--
-      工具条：平台/模型 + 动作。
-      🔴 页面标题/副标题不再渲染（用户 2026-10-30，全站约定：页面里不得出现
-         菜单标题与描述 —— 见 .workbuddy/memory/MEMORY.md）。title/subtitle
-         props 保留仅为调用方兼容，侧栏菜单 hover 的 Tooltip 会显示描述。
-    -->
     <div class="ai-shell__bar">
       <div class="ai-shell__controls">
         <el-select v-model="platform" class="ai-shell__platform">
@@ -141,12 +135,10 @@ onMounted(() => {
       class="ai-shell__alert"
     />
 
-    <!-- 各页自己的输入面板 -->
     <div class="ai-shell__input">
       <slot />
     </div>
 
-    <!-- 结果区 -->
     <div class="ai-shell__result">
       <div class="ai-shell__result-head">
         <span class="ai-shell__result-title">{{ t('pages.aiPanel.result') }}</span>

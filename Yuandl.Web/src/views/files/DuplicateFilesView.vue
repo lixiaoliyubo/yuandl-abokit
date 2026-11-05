@@ -466,7 +466,6 @@ function copyPaths(): void {
         <el-button :icon="FolderOpened" @click="pickFolder">{{
           t("pages.duplicateFiles.pickFolder")
         }}</el-button>
-        <!-- 🔴 开始/停止二选一：同一按钮二态 —— 空闲主色「开始扫描」，运行中红色「停止」 -->
         <el-button
           :type="scanning ? 'danger' : 'primary'"
           :loading="stopping"
@@ -503,7 +502,6 @@ function copyPaths(): void {
       </div>
     </el-card>
 
-    <!-- 扫描进度：阶段 + 当前目录 + 已扫文件数，用户随时知道"扫到哪了" -->
     <el-card v-if="scanning" shadow="never" class="progress-card">
       <div class="progress-head">
         <span class="progress-phase">{{ phaseText }}</span>

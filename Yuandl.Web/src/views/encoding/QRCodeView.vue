@@ -602,7 +602,6 @@ const qrBackground = bindColor(qrModel.value, "background");
     @contextmenu="closeContextMenu"
   >
     <el-tabs v-model="activeTab" class="qrcode-tabs" type="border-card">
-      <!-- ══════════════════════════ 生成(条形码) ══════════════════════════ -->
       <el-tab-pane :label="t(BARCODE_TAB_LABEL_KEYS[0])" name="bar" lazy>
         <div class="encode-grid">
           <el-card
@@ -763,7 +762,6 @@ const qrBackground = bindColor(qrModel.value, "background");
         </div>
       </el-tab-pane>
 
-      <!-- ══════════════════════════ 生成(二维码) ══════════════════════════ -->
       <el-tab-pane :label="t(BARCODE_TAB_LABEL_KEYS[1])" name="qr" lazy>
         <div class="encode-grid">
           <el-card
@@ -944,7 +942,6 @@ const qrBackground = bindColor(qrModel.value, "background");
         </div>
       </el-tab-pane>
 
-      <!-- ══════════════════════════ 识别(条形码/二维码) ══════════════════════════ -->
       <el-tab-pane :label="t(BARCODE_TAB_LABEL_KEYS[2])" name="az" lazy>
         <div class="decode-grid">
           <div class="decode-right">
@@ -962,7 +959,6 @@ const qrBackground = bindColor(qrModel.value, "background");
                 <el-button type="primary" @click="decode">{{
                   t("pages.qrCode.btnDecode")
                 }}</el-button>
-                <!-- 载入图片是解析的前置步骤（次操作）：降为描边，避免与「解析」抢视觉 -->
                 <el-button type="primary" plain @click="loadDecodeImage">{{
                   t("pages.qrCode.btnLoadImage")
                 }}</el-button>
@@ -1045,7 +1041,6 @@ const qrBackground = bindColor(qrModel.value, "background");
       </el-tab-pane>
     </el-tabs>
 
-    <!-- 右键菜单（旧 ContextMenu 的「删除」） -->
     <teleport to="body">
       <div
         v-if="contextMenu.visible"

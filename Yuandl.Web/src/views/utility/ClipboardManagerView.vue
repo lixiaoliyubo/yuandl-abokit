@@ -360,7 +360,6 @@ onBeforeUnmount(() => {
       <div class="toolbar">
         <el-switch v-model="isListening" :active-text="$t('pages.clipboardManager.listenClipboard')" />
         <el-switch v-model="isImgListening" :active-text="$t('pages.clipboardManager.autoCaptureImage')" />
-        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <el-button :icon="Camera" @click="captureImage">{{ $t('pages.clipboardManager.captureNow') }}</el-button>
         <el-button type="danger" :icon="Delete" @click="clearAll">{{ $t('pages.clipboardManager.clearHistory') }}</el-button>
         <el-button :loading="loading" :icon="Refresh" @click="loadHistory">{{ $t('pages.clipboardManager.refresh') }}</el-button>

@@ -321,7 +321,6 @@ function clearAdvanced(): void {
       :description="error"
     />
 
-    <!-- ------------------------------ 基础模式 ------------------------------ -->
     <el-card v-if="!advancedMode" shadow="never" class="panel">
       <template #header>
         <div class="panel-header">
@@ -355,7 +354,6 @@ function clearAdvanced(): void {
       </div>
     </el-card>
 
-    <!-- ------------------------------ 高级模式 ------------------------------ -->
     <el-card v-else shadow="never" class="panel">
       <template #header>
         <div class="panel-header">

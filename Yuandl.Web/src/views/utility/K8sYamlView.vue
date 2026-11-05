@@ -226,7 +226,6 @@ async function saveYaml(): Promise<void> {
 <template>
   <div class="k8s-page">
     <div class="columns-wrap">
-      <!-- 左：表单 -->
       <div class="col">
         <el-card shadow="never" class="panel">
           <template #header>
@@ -328,7 +327,6 @@ async function saveYaml(): Promise<void> {
         </el-card>
       </div>
 
-      <!-- 右：输出 + 校验 -->
       <div class="col">
         <el-card shadow="never" class="panel output-panel">
           <template #header>

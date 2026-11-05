@@ -349,7 +349,6 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
             </el-radio-group>
           </div>
           <div class="ring-wrap" :class="[`is-${phase}`, { 'is-running': isRunning, 'is-urgent': isUrgent }]">
-            <!-- 呼吸波纹：两个错相位的圆环，运行中缓慢扩散 -->
             <span class="pulse pulse--1" aria-hidden="true" />
             <span class="pulse pulse--2" aria-hidden="true" />
             <svg width="280" height="280" viewBox="0 0 280 280" class="ring-svg">
@@ -359,15 +358,12 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
                   <stop offset="100%" :stop-color="gradientTo" />
                 </linearGradient>
               </defs>
-              <!-- 轨道 -->
               <circle cx="140" cy="140" r="120" fill="none" stroke="var(--el-border-color-lighter)" stroke-width="12" />
-              <!-- 内部极淡刻度：60 段，对应 60 分钟满盘，强化"钟"的感觉 -->
               <circle
                 cx="140" cy="140" r="104" fill="none"
                 stroke="var(--el-border-color-lighter)" stroke-width="6"
                 stroke-dasharray="2 9" stroke-linecap="round" class="ring-ticks"
               />
-              <!-- 进度弧 -->
               <circle
                 cx="140" cy="140" :r="RING_R" fill="none"
                 :stroke="`url(#pomo-grad-${phase})`"
@@ -377,7 +373,6 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
                 transform="rotate(-90 140 140)"
                 class="ring-progress"
               />
-              <!-- 弧头高光点：跟着进度末端走，让"在走"这件事一眼可见 -->
               <circle
                 :cx="140 + RING_R * Math.cos((progress * 360 - 90) * Math.PI / 180)"
                 :cy="140 + RING_R * Math.sin((progress * 360 - 90) * Math.PI / 180)"
@@ -433,7 +428,6 @@ const isUrgent = computed(() => running.value && remaining.value <= 60)
           </div>
           <el-checkbox v-model="soundOn">{{ t('pages.pomodoro.optSound') }}</el-checkbox>
 
-          <!-- 🔴 2026-10-27 按 UI/UX 优化方案新增闹铃设置 -->
           <div class="set-row">
             <span>{{ t('pages.pomodoro.labelAlarm') }}</span>
             <el-switch v-model="alarmEnabled" />

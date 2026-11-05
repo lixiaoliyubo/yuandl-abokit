@@ -7,11 +7,9 @@
 
 <template>
   <div class="music-page">
-    <!-- 🔴 首屏拉取播放状态与本地曲库期间显示骨架屏 -->
     <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
 
     <template v-else>
-    <!-- 顶部：当前播放 -->
     <el-card shadow="never" class="now-playing">
       <div class="now-playing-row">
         <div class="now-info">
@@ -62,7 +60,6 @@
     </el-card>
 
     <div class="main-area">
-      <!-- 左：菜单 -->
       <el-card shadow="never" class="menu-card">
         <el-menu :default-active="String(activeMenu)" @select="onMenuSelect">
           <el-menu-item v-for="m in menus" :key="m.id" :index="String(m.id)">
@@ -73,7 +70,6 @@
         </el-menu>
       </el-card>
 
-      <!-- 右：本地歌单（全部 / 我喜欢 / 本地音乐 / 下载列表 四种筛选视图） -->
       <el-card v-if="!isCloudPanel" shadow="never" class="list-card">
         <template #header>
           <div class="list-header">
@@ -194,14 +190,6 @@
         </el-table>
       </el-card>
 
-      <!--
-        右：云音乐（在线搜索面板）
-        与左边四项不是同一类：那是本地歌库的筛选视图，这里是**在线搜索入口**。
-        🔴 播放/下载两条链路的区别是本页的核心语义（用户 2026-10-12 要求）：
-          · 播放 → 直链缓存到 cache/songs → 直接播，**不写歌库**，本地音乐里看不到；
-          · 下载 → 复用手上的缓存文件（没有才下载）→ 插 Music_Info，从此进本地音乐。
-        全在宿主（本页只发直链 + 歌名歌手），本页负责用「歌名 + 歌手」判断某行是否已下载过。
-      -->
       <el-card v-else shadow="never" class="cloud-card">
         <template #header>
           <div class="cloud-header">
@@ -210,10 +198,6 @@
               <span class="list-sub">{{ cloudSubtitle }}</span>
             </span>
             <div class="cloud-header__actions">
-              <!--
-                「播放全部」只对**当前页**生效（用户 2026-10-12 要求：把当前页加入播放列表）。
-                没搜到歌曲时不可点 —— 对应用户明确说的"只有用户搜索到歌曲列表才可以点击"。
-              -->
               <el-button
                 v-if="cloudConfigured"
                 class="cloud-play-all"
@@ -237,7 +221,6 @@
           </div>
         </template>
 
-        <!-- 未配置：整块换成引导（不给输入框，免得让人以为能搜） -->
         <el-empty
           v-if="!cloudConfigured"
           class="cloud-guide"
@@ -274,7 +257,6 @@
               >
             </div>
 
-            <!-- 分页：服务端固定每页 10 条，翻页只能靠 page；范围以 totalPages 为准 -->
             <div v-if="cloudSearchedKeyword" class="cloud-pager">
               <el-button
                 size="small"
@@ -375,7 +357,6 @@
                     effect="plain"
                     >{{ t("pages.music.tagDownloaded") }}</el-tag
                   >
-                  <!-- 缓存/下载一首要几十秒，期间给出可见的进度（操作列收进下拉后没有按钮 loading 了） -->
                   <el-icon
                     v-if="cloudBusyIndex === $index"
                     class="is-loading cloud-song__busy"
@@ -390,7 +371,6 @@
               min-width="120"
               show-overflow-tooltip
             >
-              <!-- 云搜索结果缺歌手时宿主回空串，界面用词条补「未知歌手」 -->
               <template #default="{ row }">{{
                 row.artist || t("pages.music.unknownArtist")
               }}</template>
@@ -401,11 +381,6 @@
               min-width="130"
               show-overflow-tooltip
             />
-            <!--
-              行内 3 个动作（播放/停止 · 加入待播 · 下载）→ 按项目操作列规范收进 RowActionMenu
-              （与左侧「本地音乐」的操作列同款）。这里原来是 el-button-group，只放得下两个动作。
-              列宽 110 与本地音乐一致：单个「操作」按钮足够。
-            -->
             <el-table-column
               :label="t('pages.music.colActions')"
               width="110"
@@ -424,11 +399,6 @@
       </el-card>
     </div>
 
-    <!--
-      底部控制条：只放播放控制。
-      🔴 这里原来还有一行「正在播放」歌名+歌词 —— 顶部那张卡（.now-playing）已经有同一份信息，
-      重复显示既占高度又让人盯两处（用户 2026-10-12 要求移除）。
-    -->
     <el-card shadow="never" class="control-bar">
       <div class="control-row">
         <div class="control-buttons">
@@ -487,7 +457,6 @@
       </div>
     </el-card>
 
-    <!-- 待播列表抽屉 -->
     <el-drawer
       v-model="queueVisible"
       :title="t('pages.music.queueTitle')"
@@ -517,7 +486,6 @@
       </div>
     </el-drawer>
 
-    <!-- 添加歌曲地址（云音乐）对话框 -->
     <el-dialog
       v-model="cloudVisible"
       :title="t('pages.music.dialogAddUrl')"
@@ -571,7 +539,6 @@
         }}</el-button>
       </template>
     </el-dialog>
-    <!-- 歌词编辑对话框 -->
     <el-dialog
       v-model="lyricVisible"
       :title="t('pages.music.dialogLyric', { name: lyricSong?.songName ?? '' })"

@@ -281,7 +281,6 @@ usePageTask({
       <el-alert v-if="errorMsg" type="error" :closable="false" :title="errorMsg" class="mt" />
     </el-card>
 
-    <!-- 运行中 -->
     <el-card v-if="running" shadow="never">
       <template #header>{{ t('pages.stressTest.liveHeader', { elapsed: elapsedText, duration }) }}</template>
       <el-progress :percentage="progress" :stroke-width="14" :text-inside="true" />
@@ -312,7 +311,6 @@ usePageTask({
       </div>
     </el-card>
 
-    <!-- 结果 -->
     <template v-if="report && !running">
       <el-card shadow="never">
         <template #header>

@@ -351,7 +351,6 @@ async function copyMermaid(): Promise<void> {
       </template>
 
       <div class="layout">
-        <!-- 左：输入 -->
         <div class="pane">
           <div class="pane-head">
             <span class="pane-title">{{ t('pages.sqlEr.inputLabel') }}</span>
@@ -363,7 +362,6 @@ async function copyMermaid(): Promise<void> {
           <div v-if="errorText" class="error-line">{{ errorText }}</div>
         </div>
 
-        <!-- 右：结果 -->
         <div class="pane">
           <div class="pane-head">
             <el-radio-group v-model="activeTab">

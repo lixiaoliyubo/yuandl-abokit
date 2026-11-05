@@ -265,7 +265,6 @@ async function reveal(path: string): Promise<void> {
         </div>
       </template>
 
-      <!-- 拆帧 -->
       <div v-if="activeTab === 'split'" v-loading="inspecting || splitting" class="body">
         <div class="row">
           <el-button size="small" type="primary" :icon="FolderOpened" @click="pickGif">{{ t('pages.gifFrames.pickGif') }}</el-button>
@@ -343,7 +342,6 @@ async function reveal(path: string): Promise<void> {
         </el-table>
       </div>
 
-      <!-- 合成 -->
       <div v-else v-loading="composing" class="body">
         <div class="row">
           <el-button size="small" type="primary" :icon="Plus" @click="addImages">{{ t('pages.gifFrames.addImages') }}</el-button>

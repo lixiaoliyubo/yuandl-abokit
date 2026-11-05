@@ -338,7 +338,6 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
 <template>
   <div class="varpanel">
     <el-tabs v-model="tab" class="varpanel__tabs">
-      <!-- ── 变量 ─────────────────────────────────────────────── -->
       <el-tab-pane name="vars">
         <template #label>
           <span>{{ t('pages.apiClientVariable.colVariable') }}<i class="varpanel__badge">{{ effective.length }}</i></span>
@@ -478,7 +477,6 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
           />
         </div>
 
-        <!-- 生效值预览：排错时的关键信息（同名变量到底用了哪一个） -->
         <div class="varpanel__section">
           <div class="varpanel__head">
             <div>
@@ -506,7 +504,6 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
         </div>
       </el-tab-pane>
 
-      <!-- ── 环境 ─────────────────────────────────────────────── -->
       <el-tab-pane name="env">
         <template #label>
           <span>{{ t('pages.apiClientVariable.tabEnv') }}<i class="varpanel__badge">{{ environments.length }}</i></span>
@@ -693,13 +690,11 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
         </template>
       </el-tab-pane>
 
-      <!-- ── Cookie ───────────────────────────────────────────── -->
       <el-tab-pane name="cookie">
         <template #label>
           <span>{{ t('pages.apiClientVariable.tabCookie') }}<i class="varpanel__badge">{{ globalCookies.length + cookies.length }}</i></span>
         </template>
 
-        <!-- 全局 Cookie（清单 八）-->
         <div class="varpanel__section">
           <div class="varpanel__head">
             <div>
@@ -766,7 +761,6 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
           />
         </div>
 
-        <!-- 集合级 Cookie -->
         <div class="varpanel__section">
           <div class="varpanel__head">
             <div>
@@ -839,7 +833,6 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
       </el-tab-pane>
     </el-tabs>
 
-    <!-- 环境批量导入 / 导出（清单 三.7）-->
     <el-dialog
       v-model="ioVisible"
       :title="t('pages.apiClientVariable.dialogIoTitle')"

@@ -166,7 +166,6 @@ onMounted(async () => {
 <template>
   <div class="page-shell iis-page">
     <template v-if="hostReady">
-      <!-- 未安装降级 -->
       <el-empty v-if="notInstalled" :description="t('pages.iis.notInstalledTitle')">
         <div class="not-installed-hint">
           <p>{{ t('pages.iis.notInstalledHint') }}</p>
@@ -175,7 +174,6 @@ onMounted(async () => {
       </el-empty>
 
       <template v-else>
-        <!-- 概要 -->
         <div v-loading="loading" class="summary-row">
           <div class="summary-card">
             <div class="summary-label">{{ t('pages.iis.versionLabel') }}</div>
@@ -202,7 +200,6 @@ onMounted(async () => {
           class="admin-alert"
         />
 
-        <!-- 站点表 -->
         <div class="table-card">
           <div class="card-title">{{ t('pages.iis.sitesCard') }}</div>
           <el-table v-loading="loading" :data="overview?.sites" size="default">
@@ -241,7 +238,6 @@ onMounted(async () => {
           </el-table>
         </div>
 
-        <!-- 应用池表 -->
         <div class="table-card">
           <div class="card-title">{{ t('pages.iis.poolsCard') }}</div>
           <el-table v-loading="loading" :data="overview?.appPools" size="default">

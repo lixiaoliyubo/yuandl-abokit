@@ -200,7 +200,6 @@ onMounted(() => {
       </div>
     </el-card>
 
-    <!-- 概览 -->
     <el-card shadow="never" class="overview-card" v-loading="loadingOverview">
       <div class="stats">
         <div class="stat">
@@ -228,7 +227,6 @@ onMounted(() => {
     </el-card>
 
     <el-tabs v-model="activeTab" class="tabs">
-      <!-- 按进程 -->
       <el-tab-pane :label="t('pages.handles.tabProcess')" name="process">
         <div class="split">
           <el-card shadow="never" class="panel rank-card">
@@ -322,7 +320,6 @@ onMounted(() => {
         </div>
       </el-tab-pane>
 
-      <!-- 按文件 -->
       <el-tab-pane :label="t('pages.handles.tabFile')" name="file">
         <div class="file-pane" v-loading="scanning">
           <el-card shadow="never" class="panel">

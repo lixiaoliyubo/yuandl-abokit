@@ -137,7 +137,6 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
 <template>
   <div class="string-utils" v-drop-load="dropLoad">
     <el-card shadow="never" class="toolbar">
-      <!-- 工具调色板统一用默认尺寸：与系统工具页 .tool-grid 一致 -->
       <div class="button-group">
         <el-button
           v-for="item in TRANSFORM_BUTTONS"

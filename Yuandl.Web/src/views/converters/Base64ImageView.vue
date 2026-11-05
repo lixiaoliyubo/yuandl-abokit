@@ -351,7 +351,6 @@ async function pasteImageFromClipboard(): Promise<void> {
       </div>
     </el-card>
 
-    <!-- ==================== 图片 → Base64 ==================== -->
     <template v-if="direction === 'encode'">
       <el-card shadow="never" class="panel">
         <template #header>
@@ -430,7 +429,6 @@ async function pasteImageFromClipboard(): Promise<void> {
       </el-card>
     </template>
 
-    <!-- ==================== Base64 → 图片 ==================== -->
     <template v-else>
       <el-card shadow="never" class="panel">
         <template #header>

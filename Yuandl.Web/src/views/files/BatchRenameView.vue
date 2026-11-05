@@ -165,7 +165,6 @@ async function runUndo(): Promise<void> {
 <template>
   <div class="rename-page">
     <div class="columns-wrap">
-      <!-- 左：目标 + 规则链 -->
       <div class="col">
         <el-card shadow="never" class="panel">
           <template #header>
@@ -270,7 +269,6 @@ async function runUndo(): Promise<void> {
         </el-card>
       </div>
 
-      <!-- 右：预览结果 -->
       <div class="col">
         <el-card shadow="never" class="panel result-panel">
           <template #header>

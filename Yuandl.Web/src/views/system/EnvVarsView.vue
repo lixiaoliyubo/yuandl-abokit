@@ -678,7 +678,6 @@ async function cleanPath(): Promise<void> {
       </el-alert>
     </el-card>
 
-    <!-- ───────────────────────── PATH 体检 ───────────────────────── -->
     <el-card
       v-if="outcome"
       v-show="activeTab === 'path'"
@@ -730,7 +729,6 @@ async function cleanPath(): Promise<void> {
       </div>
     </el-card>
 
-    <!-- ───────────────────────── 全部变量 ───────────────────────── -->
     <el-card
       v-if="outcome"
       v-show="activeTab === 'vars'"
@@ -799,7 +797,6 @@ async function cleanPath(): Promise<void> {
       </div>
     </el-card>
 
-    <!-- ───────────────────────── 同名命令 ───────────────────────── -->
     <el-card
       v-if="outcome"
       v-show="activeTab === 'conflicts'"
@@ -846,7 +843,6 @@ async function cleanPath(): Promise<void> {
       <el-skeleton :rows="6" animated />
     </el-card>
 
-    <!-- 右键菜单：变量行 / PATH 行通用 -->
     <teleport to="body">
       <div
         v-if="menuVisible"

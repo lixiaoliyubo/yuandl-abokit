@@ -120,8 +120,6 @@ async function copyText(value: string): Promise<void> {
           </div>
         </div>
       </template>
-      <!-- 🔴 `row-value` 是校验器登记的「数据区」类名（tools/verify-i18n-migration.mjs 的
-           DATA_SELECTORS）：这里显示的是**转换结果本身**，属被展示的数据，不翻译。 -->
       <div class="out mono selectable row-value">{{ pinyinOut }}</div>
       <div class="btn-row">
         <el-button size="small" :icon="CopyDocument" @click="copyText(pinyinOut)">{{ t('pages.pinyinConvert.copyPinyin') }}</el-button>

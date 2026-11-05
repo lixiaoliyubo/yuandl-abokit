@@ -253,7 +253,6 @@ function clearAll(): void {
       :title="error"
     />
 
-    <!-- 校验结果：问题清单（有内容且有问题才显示） -->
     <el-card v-if="issues.length > 0" shadow="never" class="issues">
       <template #header>
         <div class="pane-header">

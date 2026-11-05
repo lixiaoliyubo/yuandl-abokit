@@ -30,8 +30,6 @@ withDefaults(
             class="page-skeleton__card"
           />
         </div>
-        <!-- 🔴 v-for 不能与 v-else-if 写在同一元素上（v-if 优先级更高，会先求值 i）
-             —— 必须用 template 包一层，否则编译期报错 -->
         <template v-else-if="variant === 'list'">
           <el-skeleton-item
             v-for="i in rows"

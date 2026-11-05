@@ -290,40 +290,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!--
-    🔴 按下空白处 → 宿主原生拖窗（见 onTitlebarMouseDown）；双击 → 最大化/还原。
-    🔴 标题用 props.title（不自己解析路由），与页签、页面标题区保持同一来源。
-    🔴 外层 .titlebar-shell 只负责「沿轮廓投影」：clip-path 会把自身投影一起裁掉，
-       所以投影必须由外层用 filter: drop-shadow 生成，凹槽边缘才看得清。
-  -->
   <div class="titlebar-shell">
     <header
       ref="titlebarRoot"
       class="titlebar"
       @mousedown="onTitlebarMouseDown"
     >
-      <!--
-        背景点阵（用户 2026-11-01）：随机分布的淡点 + 鼠标邻近响应（推开 / 提亮 / 拉细线）。
-        🔴 铺满页眉、z-index: 0，被 .titlebar 的 clip-path 一并裁出底边凹槽轮廓；
-           pointer-events: none —— 按下仍落在 header 上，拖窗行为完全不受影响。
-      -->
       <canvas ref="fxCanvas" class="titlebar__fx" aria-hidden="true"></canvas>
 
       <div class="titlebar__brand">
         <span class="yd-glyph titlebar__logo">&#xE7B8;</span>
-        <!-- 品牌名（参考图左上的产品标识）：复用 shell.native.appTitle 词条，不新增文案 -->
         <span class="titlebar__brand-name">{{
           t("shell.native.appTitle")
         }}</span>
       </div>
 
-      <!--
-        🔴 页面说明不再单独占一行，改为 hover 标题时的 tooltip：
-           内容区省下整行高度，说明在需要时才出现（见 App.vue 的 pageDescription）。
-        🔴 Fluent 页眉：底边中央向下**凹槽**（照搬参考图 / win-titlebar.html 的
-           clip-path 轮廓）—— 两侧平直、斜切下沉、中间一段下沉到底、再斜切回升。
-           标题就在凹槽正上方的「主体」区域里居中。
-      -->
       <div class="titlebar__title-wrap">
         <el-tooltip
           v-if="props.description"
@@ -337,13 +318,6 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="titlebar__actions">
-        <!--
-          收藏（2026-10-30 用户需求：移到页眉操作区第一位）。
-          🔴 星标字形 = MDL2 E734（FavoriteStar）/ E735（FavoriteStarFill），
-             同一对码位实现「空心/实心」；状态与提交逻辑都在 App.vue。
-          🔴 class 沿用 .titlebar__btn —— 鼠标按下被拖窗逻辑忽略（见
-             onTitlebarMouseDown），点击不会触发拖窗。
-        -->
         <button
           v-if="props.favoriteVisible"
           type="button"
@@ -360,15 +334,7 @@ onBeforeUnmount(() => {
           </span>
         </button>
 
-        <!--
-          全局外观开关（原在内容区页头）：只显示图标，点击开下拉。
-          🔴 按钮沿用 .titlebar__btn，按下事件因此被拖窗逻辑忽略（见 onTitlebarMouseDown）。
-        -->
         <div class="titlebar__tools">
-          <!--
-            主题：点击弹出**卡片面板**（每张卡片带一块缩略图预览）。
-            🔴 不用 dropdown：主题是「挑一套视觉」，需要看得见效果，纯文字菜单表达不了。
-          -->
           <el-popover
             placement="bottom-end"
             :width="252"
@@ -383,7 +349,6 @@ onBeforeUnmount(() => {
                 :title="themeTip"
                 :aria-label="themeTip"
               >
-                <!-- 主题：调色盘（对应参考图里的「颜色」图标） -->
                 <svg
                   class="titlebar__icon titlebar__icon--palette"
                   viewBox="0 0 16 16"
@@ -416,7 +381,6 @@ onBeforeUnmount(() => {
                 :title="t(opt.hint)"
                 @click="onThemeCommand(opt.value)"
               >
-                <!-- 缩略图：一条页眉 + 一块侧栏 + 一块内容，用该主题的三色画出来 -->
                 <span class="yd-theme-card__thumb" aria-hidden="true">
                   <span class="yd-theme-card__thumb-bar" />
                   <span class="yd-theme-card__thumb-body">
@@ -440,7 +404,6 @@ onBeforeUnmount(() => {
               :title="fontTip"
               :aria-label="fontTip"
             >
-              <!-- 字号：大小两个 T（对应参考图里的「字体大小」图标） -->
               <svg
                 class="titlebar__icon"
                 viewBox="0 0 16 16"
@@ -473,7 +436,6 @@ onBeforeUnmount(() => {
             </template>
           </el-dropdown>
 
-          <!-- 语言：点一下直接在中 / 英之间切换（不弹菜单） -->
           <button
             type="button"
             class="titlebar__btn titlebar__btn--tool shell__lang-btn"
@@ -481,11 +443,6 @@ onBeforeUnmount(() => {
             :aria-label="localeTip"
             @click="toggleLocale"
           >
-            <!--
-              语言：「文A」字符标记（对应参考图里的「语言」图标）。
-              🔴 Element Plus / MDL2 都没有这枚语义，用 SVG <text> 直接排字：
-                 「文」走中文字体、「A」走拉丁字形，与系统语言图标观感一致。
-            -->
             <svg
               class="titlebar__icon titlebar__icon--text"
               viewBox="0 0 20 16"
@@ -495,11 +452,6 @@ onBeforeUnmount(() => {
             </svg>
           </button>
 
-          <!--
-            设置（用户 2026-11-01）：从侧栏「常用」分组迁到窗口右上角。
-            🔴 字形用 MDL2 E713（Setting），与原先侧栏里那枚图标同码位，
-               用户不至于"设置不见了"。
-          -->
           <button
             type="button"
             class="titlebar__btn titlebar__btn--tool titlebar__btn--settings"
@@ -513,10 +465,6 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <!--
-          窗口按钮（最小化 / 最大化 / 关闭）是宿主能力：浏览器直开不渲染，
-          否则会出现「有按钮但点了没反应」的假控件。
-        -->
         <template v-if="nativeShell">
           <button
             type="button"

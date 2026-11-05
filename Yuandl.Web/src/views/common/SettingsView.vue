@@ -1248,7 +1248,6 @@ function messageOf(cause: unknown): string {
           }}</code>
         </span>
         <span class="settings__spacer" />
-        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <el-button text :icon="Expand" @click="toggleAll(true)">{{
           t("pages.settings.btn.expandAll")
         }}</el-button>
@@ -1268,7 +1267,6 @@ function messageOf(cause: unknown): string {
     </el-card>
 
     <div class="settings__body">
-      <!-- ============ 通用 ============ -->
       <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('app')">
@@ -1322,12 +1320,6 @@ function messageOf(cause: unknown): string {
             <el-switch v-model="appSettings.enableDiagnostics" />
           </div>
 
-          <!--
-          只给官网链接（B3 #12）：缺依赖引导弹窗隐藏「一键安装（winget）」。
-          🔴 存储与 composables/useDependencyGuard.ts 共用同一份 localStorage 键
-             （yd.deps.websiteOnly.v1，单一真相源）—— 不进 appsettings，
-             弹窗要在任意页面即时生效，走宿主配置往返反而绕。
-        -->
           <div class="settings__row">
             <div class="settings__row-main">
               <span class="settings__row-label">{{
@@ -1342,7 +1334,6 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
-      <!-- ============ 外观（全局字号） ============ -->
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('appearance')">
@@ -1431,7 +1422,6 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
-      <!-- ============ 功能开关 ============ -->
       <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('features')">
@@ -1499,7 +1489,6 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
-      <!-- ============ 工具路径 ============ -->
       <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('tools')">
@@ -1675,7 +1664,6 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
-      <!-- ============ AI 模型配置 ============ -->
       <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('ai')">
@@ -1721,7 +1709,6 @@ function messageOf(cause: unknown): string {
             :description="t('pages.settings.ai.alertDescription')"
           />
 
-          <!-- 内置供应商 -->
           <div class="settings__group-title">
             {{ t("pages.settings.ai.builtInGroup") }}
           </div>
@@ -1807,7 +1794,6 @@ function messageOf(cause: unknown): string {
             </div>
           </div>
 
-          <!-- 自定义供应商 -->
           <div class="settings__group-title">
             {{ t("pages.settings.ai.customGroup") }}
             <span class="settings__group-hint">{{
@@ -1874,11 +1860,6 @@ function messageOf(cause: unknown): string {
               <span class="settings__sub-label">{{
                 t("pages.settings.ai.baseUrlLabel")
               }}</span>
-              <!--
-                🔴 占位符必须写成**绑定表达式**，不能是裸静态属性。
-                Volar 扫描静态属性值时会把字符串里的 `//` 当成行注释，
-                截断后丢掉 `v-for` 作用域，于是本行之后所有 `item` 全部报 TS2304。
-              -->
               <el-input
                 v-model="providerForms[item.name]!.baseUrl"
                 :placeholder="BASE_URL_PLACEHOLDER"
@@ -1929,7 +1910,6 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
-      <!-- ============ 云音乐 ============ -->
       <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('cloud')">
@@ -2014,7 +1994,6 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
-      <!-- ============ 翻译服务（自定义 API） ============ -->
       <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('translate')">
@@ -2112,7 +2091,6 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
-      <!-- ============ 数据库配置 ============ -->
       <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
           <div class="settings__head" @click="toggleCard('database')">
@@ -2218,7 +2196,6 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
-      <!-- ============ 关于 ============ -->
       <el-card shadow="never" class="settings__card">
         <template #header>
           <div class="settings__head" @click="toggleCard('about')">
@@ -2238,7 +2215,6 @@ function messageOf(cause: unknown): string {
         </template>
 
         <div v-show="!collapsed.about" class="settings__rows">
-          <!-- 桌面版：版本 / .NET / WebView2 / 操作系统 -->
           <template v-if="nativeBridgeAvailable">
             <div class="settings__row">
               <span class="settings__row-label">{{
@@ -2266,7 +2242,6 @@ function messageOf(cause: unknown): string {
               }}</span>
               <span class="settings__row-value">{{ about?.os || "—" }}</span>
             </div>
-            <!-- 手动检查更新：现查 Gitee Release，结果就地显示在本行 -->
             <div class="settings__row">
               <span class="settings__row-label">{{
                 t("pages.settings.about.checkUpdate")
@@ -2305,10 +2280,6 @@ function messageOf(cause: unknown): string {
             </div>
           </template>
 
-          <!--
-            浏览器直开：.NET / WebView2 / 操作系统 都是宿主指标，浏览器里只能显示「—」，
-            换成真正有意义的三行 —— 在线版、浏览器、数据边界（方案 §5.3）。
-          -->
           <template v-else>
             <div class="settings__row">
               <span class="settings__row-label">{{
@@ -2383,7 +2354,6 @@ function messageOf(cause: unknown): string {
       }}</el-button>
     </div>
 
-    <!-- ============ 添加供应商对话框 ============ -->
     <el-dialog
       v-model="providerDialogVisible"
       :title="t('pages.settings.dialog.addProviderTitle')"
@@ -2430,11 +2400,6 @@ function messageOf(cause: unknown): string {
           <span class="settings__sub-label">{{
             t("pages.settings.dialog.baseUrlLabel")
           }}</span>
-          <!--
-            🔴 占位符必须写成**绑定表达式**，不能是裸静态属性。
-            Volar 扫描静态属性值时会把字符串里的 `//` 当成行注释，
-            截断后丢掉作用域，于是本行之后的代码全部报 TS2304。
-          -->
           <el-input
             v-model="providerDraft.baseUrl"
             :placeholder="t('pages.settings.dialog.baseUrlPlaceholder')"

@@ -261,7 +261,6 @@ async function copyCss(): Promise<void> {
     </el-card>
 
     <div class="columns-wrap">
-      <!-- 左：容器参数 + 子项参数 -->
       <div class="col">
         <el-card shadow="never" class="panel">
           <template #header>
@@ -435,7 +434,6 @@ async function copyCss(): Promise<void> {
         </el-card>
       </div>
 
-      <!-- 右：预览 + 输出 -->
       <div class="col">
         <el-card shadow="never" class="panel">
           <template #header>

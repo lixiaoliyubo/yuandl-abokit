@@ -313,7 +313,6 @@ onMounted(() => {
       </el-table>
     </el-card>
 
-    <!-- 新增 / 编辑 -->
     <el-dialog
       v-model="editorVisible"
       :title="editingId ? t('pages.vault.editTitle') : t('pages.vault.createTitle')"
@@ -360,7 +359,6 @@ onMounted(() => {
       </template>
     </el-dialog>
 
-    <!-- 查看明文 -->
     <el-dialog v-model="revealVisible" :title="t('pages.vault.revealTitle', { name: revealedName })" width="480px" append-to-body @closed="closeReveal">
       <el-input v-model="revealedValue" type="textarea" :rows="3" readonly class="mono-input" />
       <div class="dialog-hint">{{ t('pages.vault.revealHint') }}</div>

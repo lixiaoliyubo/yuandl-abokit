@@ -821,11 +821,9 @@ async function onAppAction(
       :title="t('pages.adb.bridgeTitle')"
     />
 
-    <!-- 🔴 首屏拉取设备快照期间显示骨架屏，避免「空表格 → 数据」的突兀跳变 -->
     <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
 
     <template v-else>
-    <!-- 顶部工具栏 -->
     <div class="toolbar">
       <el-button type="success" :loading="false" :icon="CircleCheck" @click="onCheckEnvironment">{{
         t("pages.adb.btnCheckEnvironment")
@@ -856,9 +854,7 @@ async function onAppAction(
       }}</el-checkbox>
     </div>
 
-    <!-- 主要内容区域 -->
     <div class="main-area">
-      <!-- 左侧功能区 -->
       <div class="left-panel">
         <div class="panel-box">
           <div class="panel-title">{{ t("pages.adb.panelApk") }}</div>
@@ -940,7 +936,6 @@ async function onAppAction(
         </div>
       </div>
 
-      <!-- 右侧显示区域 -->
       <div class="right-panel">
         <el-table
           class="device-table"
@@ -987,7 +982,6 @@ async function onAppAction(
           </el-table-column>
         </el-table>
 
-        <!-- 截屏预览 -->
         <div v-if="screenshotBase64" class="screenshot-box">
           <div class="screenshot-head">
             <span>{{ t("pages.adb.altScreenshot") }}</span>
@@ -1002,7 +996,6 @@ async function onAppAction(
           />
         </div>
 
-        <!-- 应用列表（查看日志时切换为 logcat 面板，与旧 XAML 的 Visibility 互斥一致） -->
         <template v-if="!state.isOpenLog">
           <el-table
             :data="state.installedApps"
@@ -1065,7 +1058,6 @@ async function onAppAction(
       </div>
     </div>
 
-    <!-- 进度条 -->
     <el-progress
       v-if="state.isOperationInProgress"
       :percentage="50"
@@ -1075,7 +1067,6 @@ async function onAppAction(
       class="progress-bar"
     />
 
-    <!-- 输出日志 -->
     <div class="output-box">
       <div class="panel-title">{{ t("pages.adb.outputTitle") }}</div>
       <el-input
@@ -1089,7 +1080,6 @@ async function onAppAction(
       />
     </div>
 
-    <!-- 设备详情（旧 DeviceDetailWindow 的等价对话框） -->
     <el-dialog
       v-model="deviceDetailVisible"
       :title="t('pages.adb.deviceDialogTitle')"
@@ -1170,7 +1160,6 @@ async function onAppAction(
       </template>
     </el-dialog>
 
-    <!-- 应用详情（旧 DialogContent 同序） -->
     <el-dialog
       v-model="apkDetailVisible"
       :title="t('pages.adb.apkDialogTitle')"

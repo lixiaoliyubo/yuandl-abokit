@@ -505,7 +505,6 @@ function formatMemory(bytes: number | undefined): string {
         />
       </div>
 
-      <!-- 详细参数：默认收起，点「展开配置」出现 -->
       <template v-if="configExpanded">
       <div class="config-row">
         <span class="field-label">{{ t("pages.portScan.portRange") }}</span>
@@ -563,7 +562,6 @@ function formatMemory(bytes: number | undefined): string {
       </template>
 
       <div class="config-row actions-row">
-        <!-- 🔴 开始/停止二选一：同一按钮二态 —— 空闲主色「开始扫描」，扫描中红色「停止」 -->
         <el-button
           :type="scanning ? 'danger' : 'primary'"
           :disabled="!nativeBridgeAvailable"
@@ -593,7 +591,6 @@ function formatMemory(bytes: number | undefined): string {
       :title="errorText"
     />
 
-    <!-- 实时进度：扫的过程中一直在动，用户能看到"扫到哪个端口、发现了几个" -->
     <el-card v-if="scanning || progress" shadow="never" class="progress-card">
       <div class="progress-head">
         <span class="progress-title">
@@ -805,7 +802,6 @@ function formatMemory(bytes: number | undefined): string {
       </div>
     </el-card>
 
-    <!-- 双击行 / 点「详情」：进程画像抽屉（结构复用端口管理页详情） -->
     <el-dialog
       v-model="detailVisible"
       :title="t('pages.portScan.detailTitle', { port: detailHit?.port ?? '' })"

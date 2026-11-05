@@ -374,7 +374,6 @@ const timelineText = computed(() => {
 
 <template>
   <div class="resp">
-    <!-- 概览条：状态 / 耗时 / 大小 + 版本与最终 URL -->
     <div class="resp__bar">
       <span class="resp__dot" :style="{ background: toneColor }" />
       <span class="resp__status" :style="{ color: toneColor }">{{
@@ -430,7 +429,6 @@ const timelineText = computed(() => {
       </el-button>
     </div>
 
-    <!-- 失败态：宿主把网络层失败也包在同一个对象里，这里单独一张告警 -->
     <el-alert
       v-if="failed"
       class="resp__error"
@@ -443,7 +441,6 @@ const timelineText = computed(() => {
       "
     />
 
-    <!-- 未发送 -->
     <el-empty
       v-if="!hasResult && !sending"
       :description="t('pages.apiClientResponse.emptyNotSent')"
@@ -453,7 +450,6 @@ const timelineText = computed(() => {
 
     <template v-else-if="hasResult">
       <el-tabs v-model="view" class="resp__tabs">
-        <!-- ── 正文 ────────────────────────────────────────────── -->
         <el-tab-pane name="body">
           <template #label>
             <span
@@ -487,7 +483,6 @@ const timelineText = computed(() => {
 
           <div v-if="prettyNote" class="resp__note">{{ prettyNote }}</div>
 
-          <!-- 二进制：图片可预览，其余给字节提示 -->
           <div v-if="response?.bodyIsBinary" class="resp__binary">
             <img
               v-if="imagePreviewUrl"
@@ -510,11 +505,6 @@ const timelineText = computed(() => {
             </div>
           </div>
 
-          <!-- 代码视图：行号槽 + 语法着色（Bruno 的正文形态）。
-               🔴 自动换行打开时**隐藏行号**：折行会让第 N 行的视觉位置与行号错位，
-               与其给一个"对不上号"的行号，不如收起来。
-               🔴 JSON 着色与搜索高亮**互斥**：两层 v-html 叠在一起会把 <mark> 标签
-               一起着色/转义，先到先得 —— 搜索时优先高亮（那是用户此刻要找的）。 -->
           <div
             v-else-if="showCodeView"
             class="resp__code"
@@ -545,7 +535,6 @@ const timelineText = computed(() => {
           }}</pre>
         </el-tab-pane>
 
-        <!-- ── 预览 ───────────────────────────────────────────── -->
         <el-tab-pane
           :label="t('pages.apiClientResponse.tabPreview')"
           name="preview"
@@ -555,10 +544,6 @@ const timelineText = computed(() => {
               {{ t("pages.apiClientResponse.previewHint") }}
             </span>
           </div>
-          <!--
-            🔴 sandbox 只给 allow-same-origin（让相对路径的资源能解析），
-            **不给 allow-scripts** —— 响应正文是不可信输入，不能让它执行脚本。
-          -->
           <iframe
             v-if="htmlPreview"
             class="resp__frame"
@@ -573,7 +558,6 @@ const timelineText = computed(() => {
           />
         </el-tab-pane>
 
-        <!-- ── 响应头 ─────────────────────────────────────────── -->
         <el-tab-pane name="headers">
           <template #label>
             <span
@@ -671,7 +655,6 @@ const timelineText = computed(() => {
           </el-table>
         </el-tab-pane>
 
-        <!-- ── Cookie ─────────────────────────────────────────── -->
         <el-tab-pane name="cookies">
           <template #label>
             <span
@@ -773,7 +756,6 @@ const timelineText = computed(() => {
           }}</pre>
         </el-tab-pane>
 
-        <!-- ── 时间线（本版新增）──────────────────────────────── -->
         <el-tab-pane
           :label="t('pages.apiClientResponse.tabTimeline')"
           name="timeline"

@@ -457,7 +457,6 @@ function onDrop(
         clearable
       />
       <div class="tree-actions">
-        <!-- 空库时右键菜单无对象可点，必须有一个显式入口，否则新建不出第一个工作区 -->
         <el-button size="small" type="primary" plain :icon="MagicStick" @click="toolbarAddWorkspace">{{
           t('pages.apiClientTree.btnCreate')
         }}</el-button>
@@ -577,7 +576,6 @@ function onDrop(
       </el-empty>
     </div>
 
-    <!-- 操作菜单：省略号按钮与右键共用一份 -->
     <div
       v-if="menuVisible && menuTarget"
       class="row-menu"

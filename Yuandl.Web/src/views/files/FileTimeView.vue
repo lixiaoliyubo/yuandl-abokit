@@ -289,7 +289,6 @@ function formatSize(bytes: number): string {
 
     <div class="scroll">
       <div class="grid">
-        <!-- 路径 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -319,7 +318,6 @@ function formatSize(bytes: number): string {
           </div>
         </el-card>
 
-        <!-- 时间设置 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -371,7 +369,6 @@ function formatSize(bytes: number): string {
           <div class="hint">{{ t('pages.fileTime.warnIrreversible') }}</div>
         </el-card>
 
-        <!-- 结果 -->
         <el-card shadow="never" class="panel result-card">
           <template #header>
             <div class="card-head">

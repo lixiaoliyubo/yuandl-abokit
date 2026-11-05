@@ -174,7 +174,6 @@ async function copy(text: string): Promise<void> {
 
 <template>
   <div class="anim-page">
-    <!-- 动态注入 keyframes（scoped 样式无法动态生成，这里用非 scoped 的 style 标签） -->
     <component :is="'style'">{{ keyframesCode }}</component>
 
     <el-card shadow="never">

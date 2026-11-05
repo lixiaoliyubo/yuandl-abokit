@@ -396,8 +396,6 @@ onBeforeUnmount(() => {
       <div class="toolbar-row">
         <el-button @click="goUp" :disabled="!outcome && !currentPath">{{ t('pages.diskUsage.up') }}</el-button>
         <el-button :disabled="!fileBridgeAvailable" :icon="FolderOpened" @click="pickFolder">{{ t('pages.diskUsage.pickDir') }}</el-button>
-        <!-- 🔴 扫描/停止二选一：同一按钮二态 —— 空闲主色「刷新」，扫描中红色「停止」。
-             大目录（几十万文件）要扫几十秒，没有停止键用户只能干等或切页（切页也不会真停）。 -->
         <el-button
           :type="loading ? 'danger' : 'primary'"
           :loading="stopping"
@@ -434,8 +432,6 @@ onBeforeUnmount(() => {
       </div>
     </el-card>
 
-    <!-- 扫描中的实时进度：大目录（C:\）要几十秒，光转圈看不出是在干活还是卡死。
-         放在 .body 之外因为 .body 是两列 grid，插进去会把树图挤到第三格。 -->
     <el-card v-if="loading && progress" shadow="never" class="progress-card">
       <div class="progress-head">
         <span class="progress-title">{{ t('pages.diskUsage.scanning') }}</span>
@@ -457,8 +453,6 @@ onBeforeUnmount(() => {
       />
       <div class="progress-foot">
         <div class="progress-dir mono" :title="progress.currentDir">{{ progress.currentDir }}</div>
-        <!-- 🔴 进度卡上的停止入口：扫描时用户视线在进度条上，
-             工具栏那个按钮可能在视野之外。 -->
         <el-button
           class="progress-stop"
           type="danger"
@@ -489,7 +483,6 @@ onBeforeUnmount(() => {
         </template>
 
         <div ref="canvasBox" class="map-canvas">
-          <!-- 🔴 首次扫描（尚无任何结果）时用骨架屏占位，避免一大片空白 -->
           <PageSkeleton v-if="loading && !outcome" variant="editor" class="map-skeleton" />
           <template v-else>
           <div

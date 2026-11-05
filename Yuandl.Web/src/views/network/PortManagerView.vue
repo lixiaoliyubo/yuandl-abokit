@@ -504,7 +504,6 @@ function describeCause(cause: unknown): string {
       :title="t('pages.portManager.bridgeWarning')"
     />
 
-    <!-- 第 1 行：工具栏 -->
     <div class="toolbar">
       <el-button
         type="primary"
@@ -532,7 +531,6 @@ function describeCause(cause: unknown): string {
       </el-radio-group>
     </div>
 
-    <!-- 第 2 行：搜索 + 服务类型筛选 -->
     <div class="filters">
       <el-input
         v-model="state.searchText"
@@ -558,7 +556,6 @@ function describeCause(cause: unknown): string {
       </el-select>
     </div>
 
-    <!-- 第 3 行：端口表格（按端口维度） -->
     <el-table
       v-if="state.viewMode === 'port'"
       class="port-table"
@@ -648,7 +645,6 @@ function describeCause(cause: unknown): string {
       </el-table-column>
     </el-table>
 
-    <!-- 第 3 行：端口表格（按进程维度，一个 PID 一行） -->
     <el-table
       v-else
       class="port-table"
@@ -657,7 +653,6 @@ function describeCause(cause: unknown): string {
       height="100%"
       @row-dblclick="openGroupDetail"
     >
-      <!-- 进程名点一下跳到进程管理页定位该 PID（那边会高亮并滚动到行） -->
       <el-table-column
         :label="t('pages.portManager.colProcessName')"
         prop="processName"
@@ -779,7 +774,6 @@ function describeCause(cause: unknown): string {
       </el-table-column>
     </el-table>
 
-    <!-- 第 4 行：状态栏 -->
     <div class="status-bar">
       <span class="status-message"
         >{{ t("pages.portManager.statusLabel") }}
@@ -792,7 +786,6 @@ function describeCause(cause: unknown): string {
       }}</span>
     </div>
 
-    <!-- 双击行：详情 -->
     <el-dialog
       v-model="state.detailVisible"
       :title="t('pages.portManager.detailTitle')"

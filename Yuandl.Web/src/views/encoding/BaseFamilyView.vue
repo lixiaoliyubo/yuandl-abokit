@@ -366,11 +366,6 @@ function fillSample() {
           />
         </div>
         <div class="mid-col">
-          <!--
-            🔴 方向按钮用**插槽文本**而不是 :icon 属性：
-               :icon 接收的是组件（或已注册的图标名），传 "→" 这种字符串会被当成
-               组件名去解析 → 解析不到就渲染成「一个没有任何图标的蓝色圆钮」。
-          -->
           <el-button type="primary" circle @click="run">{{ direction === 'encode' ? '→' : '←' }}</el-button>
           <el-button circle @click="swap" :title="t('pages.baseFamily.swapTitle')">⇄</el-button>
         </div>

@@ -256,12 +256,10 @@ const METRIC_CARDS = computed(() => [
         <span class="dial-halo" aria-hidden="true" />
         <svg :width="SIZE" :height="SIZE" :viewBox="`0 0 ${SIZE} ${SIZE}`">
           <defs>
-            <!-- 🔴 SVG 渐变色标吃不到 attribute 里的 var()，颜色统一走 class + CSS -->
             <linearGradient id="speed-arc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" class="arc-stop-a" />
               <stop offset="100%" class="arc-stop-b" />
             </linearGradient>
-            <!-- 底盘：跟随主题（浅色=白盘微灰，深色=深盘） -->
             <radialGradient id="speed-dial-bg" cx="50%" cy="45%" r="62%">
               <stop offset="0%" class="dial-stop-a" />
               <stop offset="72%" class="dial-stop-b" />
@@ -269,16 +267,8 @@ const METRIC_CARDS = computed(() => [
             </radialGradient>
           </defs>
 
-          <!-- 底盘：纯白圆。
-               🔴 半径必须 ≤ CENTER（101）：早期写 R_OUTER+14=108，超出 SVG 视窗，
-               底盘上下被平切一刀（这就是「网速盘显示不全」的真正根因 ——
-               第一轮修 overflow 滚动没用，因为裁切发生在 SVG 内部）。 -->
           <circle :cx="CENTER" :cy="CENTER" :r="CENTER - 1" fill="url(#speed-dial-bg)" class="dial-plate" />
 
-          <!-- 海浪翻涌背景。
-               🔴 clip-path 与水位位移必须分两层：同一 <g> 上既 clip 又 transform 时，
-               SVG 的裁剪区域会跟着 transform 一起位移，波浪圆与按钮内圆错位、
-               顶部被平切（实机踩过）。外层只裁剪，内层只位移。 -->
           <clipPath id="speed-dial-clip">
             <circle :cx="CENTER" :cy="CENTER" :r="CENTER - 1" />
           </clipPath>
@@ -296,7 +286,6 @@ const METRIC_CARDS = computed(() => [
             </g>
           </g>
 
-          <!-- 外层：缓慢旋转虚线环 -->
           <circle
             class="outer-ring"
             :cx="CENTER"
@@ -307,7 +296,6 @@ const METRIC_CARDS = computed(() => [
             stroke-dasharray="4 10"
           />
 
-          <!-- 中层：底弧 + 进度弧 -->
           <path :d="fullArcPath" fill="none" class="base-arc" stroke-width="11" stroke-linecap="round" />
           <path
             v-if="totalProgress > 0.002"
@@ -319,7 +307,6 @@ const METRIC_CARDS = computed(() => [
             class="arc-glow"
           />
 
-          <!-- 内层：刻度点环 -->
           <circle
             v-for="(tick, i) in ticks"
             :key="i"

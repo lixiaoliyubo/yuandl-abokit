@@ -76,7 +76,6 @@ function onClosed(): void {
         </li>
       </ul>
 
-      <!-- 安装日志：仅安装中出现 -->
       <div
         v-if="guard.installState.value === 'installing'"
         class="guard__installing"

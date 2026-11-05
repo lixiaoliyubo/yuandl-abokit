@@ -347,7 +347,6 @@ function clearTrace(): void {
       </div>
 
       <div v-else class="stack">
-        <!-- 时间轴 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -388,7 +387,6 @@ function clearTrace(): void {
           </template>
         </el-card>
 
-        <!-- 文件对齐 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -438,7 +436,6 @@ function clearTrace(): void {
           </el-table>
         </el-card>
 
-        <!-- traceId -->
         <el-card v-if="data.traces.length > 0" shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -462,7 +459,6 @@ function clearTrace(): void {
           </div>
         </el-card>
 
-        <!-- 合并列表 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">

@@ -164,7 +164,6 @@ function clearAll(): void {
 
 <template>
   <div class="page">
-    <!-- 密钥区 -->
     <el-card shadow="never" class="panel">
       <template #header>
         <div class="toolbar">
@@ -229,7 +228,6 @@ function clearAll(): void {
       
     </el-card>
 
-    <!-- 签名/验签区 -->
     <div class="columns">
       <el-card shadow="never" class="panel col">
         <template #header>

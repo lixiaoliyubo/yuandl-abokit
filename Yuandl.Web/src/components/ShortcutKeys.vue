@@ -50,7 +50,6 @@ function textOf(key: string | number): string {
 <template>
   <span class="keys" :class="`keys--${size}`">
     <span v-for="(key, index) in keys" :key="`${index}-${String(key)}`" class="keys__item">
-      <!-- Win 键：用同比例的 2×2 色块还原四格 logo（格子 : 间隙 ≈ 683 : 136） -->
       <span v-if="key === WIN_VK" class="keys__win" aria-label="Win">
         <i /><i /><i /><i />
       </span>

@@ -393,7 +393,6 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
       :title="t('pages.portProxy.bridgeUnavailable')"
     />
 
-    <!-- 第 1 行：工具栏 -->
     <div class="toolbar">
       <el-button type="primary" :icon="Plus" @click="openAdd">{{
         t("pages.portProxy.add")
@@ -403,7 +402,6 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
       }}</el-button>
     </div>
 
-    <!-- 第 2 行：规则表格 -->
     <el-table
       class="rule-table"
       :data="state.rules"
@@ -468,7 +466,6 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
       </el-table-column>
     </el-table>
 
-    <!-- 第 3 行：连接日志 -->
     <el-card class="log-card" shadow="never">
       <template #header>
         <div class="log-header">
@@ -489,7 +486,6 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
       />
     </el-card>
 
-    <!-- 添加 / 编辑对话框 -->
     <el-dialog
       v-model="state.dialogVisible"
       :title="

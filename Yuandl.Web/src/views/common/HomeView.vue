@@ -519,7 +519,6 @@ onBeforeUnmount(() => {
       >
     </div>
 
-    <!-- 类型筛选 chips：点击只显示该类工具 -->
     <div class="home__cats">
       <el-check-tag
         v-for="cat in availableCategories"
@@ -543,10 +542,6 @@ onBeforeUnmount(() => {
       "
     />
 
-    <!--
-      空态：说明「为什么空」并给出下一步动作（见 emptyDescription 注释）。
-      🔴 筛选造成的空 → 一键显示全部；整体为空 → 重新读库（首次使用还得去星标收藏）。
-    -->
     <el-empty
       v-else-if="!loading && filteredCards.length === 0"
       class="home__empty-state"
@@ -584,7 +579,6 @@ onBeforeUnmount(() => {
             {{ glyphOf(card) }}
           </span>
           <span class="card__title">{{ titleOf(card) }}</span>
-          <!-- 全局快捷键是桌面能力：浏览器直开不渲染编辑入口 -->
           <el-button
             v-if="nativeBridgeAvailable"
             class="card__edit"
@@ -608,7 +602,6 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- 快捷键设置对话框：标题与按钮文案逐字对齐旧 ContentDialog -->
     <el-dialog
       v-model="dialogVisible"
       :title="t('pages.home.activateShortcut')"

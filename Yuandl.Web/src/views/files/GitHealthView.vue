@@ -193,7 +193,6 @@ function formatTime(iso: string | null | undefined): string {
       </div>
 
       <div v-else class="grid">
-        <!-- 概览 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -233,7 +232,6 @@ function formatTime(iso: string | null | undefined): string {
           </div>
         </el-card>
 
-        <!-- 体积 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -286,7 +284,6 @@ function formatTime(iso: string | null | undefined): string {
           </div>
         </el-card>
 
-        <!-- 大对象 -->
         <el-card shadow="never" class="panel wide-card">
           <template #header>
             <div class="card-head">
@@ -316,7 +313,6 @@ function formatTime(iso: string | null | undefined): string {
           <div v-if="deltaBlobs > 0" class="hint">{{ t('pages.gitHealth.deltaHint', { count: deltaBlobs }) }}</div>
         </el-card>
 
-        <!-- .git 内大文件 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -337,7 +333,6 @@ function formatTime(iso: string | null | undefined): string {
           </el-table>
         </el-card>
 
-        <!-- 分支 / 标签 / 建议 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">

@@ -243,7 +243,6 @@ async function copy(text: string): Promise<void> {
       </div>
 
       <div v-else class="grid">
-        <!-- 左列：概要 + 引用 + 特性 -->
         <div class="side">
           <el-card shadow="never" class="panel">
             <template #header>
@@ -282,7 +281,6 @@ async function copy(text: string): Promise<void> {
             </div>
           </el-card>
 
-          <!-- 引用与特性并排 -->
           <div class="side-duo">
             <el-card shadow="never" class="panel">
               <template #header>
@@ -324,7 +322,6 @@ async function copy(text: string): Promise<void> {
           </div>
         </div>
 
-        <!-- 右列：类型树 -->
         <el-card shadow="never" class="panel types-panel">
           <template #header>
             <div class="card-head">

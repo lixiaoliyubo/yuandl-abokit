@@ -174,14 +174,12 @@ async function saveYaml(): Promise<void> {
 <template>
   <div class="gha-page">
     <div class="columns-wrap">
-      <!-- 左：表单 -->
       <el-card shadow="never" class="panel form-panel">
         <template #header>
           <span class="panel-title">{{ t('pages.ghActions.panelConfig') }}</span>
         </template>
 
         <div class="rows">
-          <!-- 场景 -->
           <div class="row">
             <span class="lb">{{ t('pages.ghActions.scenario') }}</span>
             <el-select v-model="options.scenario" class="sel">
@@ -190,7 +188,6 @@ async function saveYaml(): Promise<void> {
           </div>
           <p class="hint">{{ t(`pages.ghActions.${scene.hintKey}`) }}</p>
 
-          <!-- 平台与仓库 -->
           <div class="group-title">{{ t('pages.ghActions.groupRepo') }}</div>
 
           <div class="row">
@@ -216,7 +213,6 @@ async function saveYaml(): Promise<void> {
             <el-checkbox v-model="options.onManual">{{ t('pages.ghActions.onManual') }}</el-checkbox>
           </div>
 
-          <!-- 构建矩阵 -->
           <div class="group-title">{{ t('pages.ghActions.groupMatrix') }}</div>
 
           <div class="row">
@@ -265,7 +261,6 @@ async function saveYaml(): Promise<void> {
             <el-switch v-model="options.cache" />
           </div>
 
-          <!-- 任务 -->
           <div class="group-title">{{ t('pages.ghActions.tasks') }}</div>
 
           <el-checkbox-group v-model="options.tasks" class="task-group">
@@ -289,7 +284,6 @@ async function saveYaml(): Promise<void> {
             <el-input v-model="options.testCommand" :placeholder="t('pages.ghActions.commandPlaceholder')" />
           </div>
 
-          <!-- 产物 -->
           <template v-if="has('package')">
             <div class="group-title">{{ t('pages.ghActions.artifact') }}</div>
             <div class="row">
@@ -317,7 +311,6 @@ async function saveYaml(): Promise<void> {
             </template>
           </template>
 
-          <!-- 发布渠道 -->
           <div class="group-title">{{ t('pages.ghActions.groupPublish') }}</div>
           <p class="hint">{{ t('pages.ghActions.publishHint') }}</p>
 
@@ -331,7 +324,6 @@ async function saveYaml(): Promise<void> {
               </div>
 
               <div v-if="pubEnabled(item.id)" class="pub-params">
-                <!-- Release -->
                 <template v-if="item.id === 'release'">
                   <div class="row">
                     <span class="lb">{{ t('pages.ghActions.releaseHosts') }}</span>
@@ -346,7 +338,6 @@ async function saveYaml(): Promise<void> {
                   <p class="hint">{{ t('pages.ghActions.releaseHostsHint') }}</p>
                 </template>
 
-                <!-- Docker -->
                 <template v-else-if="item.id === 'docker'">
                   <div class="row">
                     <span class="lb">{{ t('pages.ghActions.registries') }}</span>
@@ -363,7 +354,6 @@ async function saveYaml(): Promise<void> {
                   <p class="hint">{{ t('pages.ghActions.registriesHint') }}</p>
                 </template>
 
-                <!-- Pages -->
                 <template v-else-if="item.id === 'pages'">
                   <div class="row">
                     <span class="lb">{{ t('pages.ghActions.pagesDir') }}</span>
@@ -371,7 +361,6 @@ async function saveYaml(): Promise<void> {
                   </div>
                 </template>
 
-                <!-- OSS -->
                 <template v-else-if="item.id === 'oss'">
                   <div class="row">
                     <span class="lb">{{ t('pages.ghActions.ossBucket') }}</span>
@@ -387,7 +376,6 @@ async function saveYaml(): Promise<void> {
                   </div>
                 </template>
 
-                <!-- SSH -->
                 <template v-else-if="item.id === 'ssh'">
                   <div class="row">
                     <span class="lb">{{ t('pages.ghActions.deployPort') }}</span>
@@ -413,7 +401,6 @@ async function saveYaml(): Promise<void> {
             <el-input v-model="options.versionPrefix" class="sel" />
           </div>
 
-          <!-- Gitee 防坑 -->
           <template v-if="options.platform === 'gitee'">
             <div class="group-title">{{ t('pages.ghActions.giteeTitle') }}</div>
             <div class="row">
@@ -446,7 +433,6 @@ async function saveYaml(): Promise<void> {
         </div>
       </el-card>
 
-      <!-- 右：输出 -->
       <el-card shadow="never" class="panel output-panel">
         <template #header>
           <div class="panel-header">

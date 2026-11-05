@@ -132,7 +132,6 @@ function severityLabel(severity: string): string {
       @run="run"
       @stop="stop"
     >
-      <!-- 输入区 -->
       <el-card shadow="never" class="panel">
         <template #header>
           <div class="bar">
@@ -165,7 +164,6 @@ function severityLabel(severity: string): string {
         />
       </el-card>
 
-      <!-- 结果区（结构化） -->
       <template #result>
         <div class="result">
           <div v-if="parsed?.value.summary" class="summary">

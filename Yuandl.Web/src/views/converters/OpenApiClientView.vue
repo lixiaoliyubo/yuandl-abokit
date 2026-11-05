@@ -149,7 +149,6 @@ watch(source, () => {
     </el-card>
 
     <div class="body">
-      <!-- 左：spec 与选项 -->
       <div class="pane left">
         <div class="pane-head">
           <span class="pane-title">{{ t('pages.openApiClient.specTitle') }}</span>
@@ -205,7 +204,6 @@ watch(source, () => {
         </div>
       </div>
 
-      <!-- 右：生成结果 -->
       <div class="pane right">
         <div class="pane-head">
           <el-radio-group v-model="activeTab">

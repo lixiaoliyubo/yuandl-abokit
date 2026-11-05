@@ -181,7 +181,6 @@ onMounted(async () => {
 <template>
   <div class="page-shell firewall-page">
     <template v-if="hostReady">
-      <!-- 配置文件状态 -->
       <div v-loading="loading" class="profiles">
         <div
           v-for="card in profileCards"
@@ -225,7 +224,6 @@ onMounted(async () => {
         class="admin-alert"
       />
 
-      <!-- 规则列表 -->
       <div class="rules-card">
         <div class="filter-bar">
           <el-input
@@ -321,7 +319,6 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- 新建端口规则 -->
       <el-dialog v-model="createDialog" :title="t('pages.firewall.createTitle')" width="480px">
         <el-form label-position="top">
           <el-form-item :label="t('pages.firewall.fieldName')" required>

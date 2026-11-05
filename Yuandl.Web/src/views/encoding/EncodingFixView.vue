@@ -308,7 +308,6 @@ function onDropLoad(content: string): void {
       :title="error"
     />
 
-    <!-- ==================== 乱码修复 ==================== -->
     <template v-if="activeTab === 'repair'">
       <el-card shadow="never" class="input-card">
         <template #header>
@@ -396,7 +395,6 @@ function onDropLoad(content: string): void {
       </div>
     </template>
 
-    <!-- ==================== 编码互转 ==================== -->
     <template v-else-if="activeTab === 'convert'">
       <el-card shadow="never" class="input-card">
         <template #header>
@@ -478,7 +476,6 @@ function onDropLoad(content: string): void {
       </el-card>
     </template>
 
-    <!-- ==================== BOM ==================== -->
     <template v-else-if="activeTab === 'bom'">
       <el-card shadow="never" class="input-card">
         <template #header>
@@ -539,7 +536,6 @@ function onDropLoad(content: string): void {
       </el-card>
     </template>
 
-    <!-- ==================== 换行符统一（清单 ⑧.68） ==================== -->
     <template v-else-if="activeTab === 'newline'">
       <el-card shadow="never" class="input-card">
         <template #header>
@@ -654,7 +650,6 @@ function onDropLoad(content: string): void {
       </el-card>
     </template>
 
-    <!-- ==================== 字节透视 ==================== -->
     <template v-else>
       <el-card shadow="never" class="input-card">
         <template #header>

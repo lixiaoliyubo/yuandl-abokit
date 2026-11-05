@@ -109,7 +109,6 @@ function openInEditor(): void {
 <template>
   <div class="html-md-page" @dragover.prevent="dropActive = true" @dragleave="dropActive = false" @drop.prevent="onDrop">
     <div class="columns-wrap">
-      <!-- 左：输入 + 选项 -->
       <div class="col">
         <el-card shadow="never" class="panel input-panel">
           <template #header>
@@ -179,7 +178,6 @@ function openInEditor(): void {
         </el-card>
       </div>
 
-      <!-- 右：输出 -->
       <div class="col">
         <el-card shadow="never" class="panel output-panel">
           <template #header>

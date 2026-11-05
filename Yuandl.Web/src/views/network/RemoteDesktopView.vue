@@ -507,7 +507,6 @@ onMounted(() => {
     </el-card>
 
     <div class="body">
-      <!-- 分组列表（原生侧边导航由宿主负责，这里只是本页的筛选维度） -->
       <div class="group-panel">
         <div
           class="group-item"

@@ -200,7 +200,6 @@ async function openLocation(app: InstalledApp): Promise<void> {
       </div>
     </el-card>
 
-    <!-- 🔴 首屏用骨架屏占位；内部刷新保留表格遮罩，不清空结构 -->
     <PageSkeleton v-if="firstLoad" variant="list" :rows="10" />
 
     <el-table
@@ -211,17 +210,11 @@ async function openLocation(app: InstalledApp): Promise<void> {
       height="100%"
       @sort-change="onSortChange"
     >
-      <!-- 图标列 50px：与 AdbView 的应用列表同宽（项目内既有先例） -->
       <el-table-column :label="t('pages.softManage.colIcon')" width="56" align="center">
         <template #default="{ row }">
           <FileIcon :source="iconSourceOf(row)" />
         </template>
       </el-table-column>
-      <!-- 数据列用 min-width 而不是固定 width：窄窗口下按比例收缩，
-           不会把某一列挤成一条细缝（固定 width 会硬占位，超宽就出横向滚动 + 挤压）。
-           可排序列用 sortable="custom"：排序由 filtered 计算属性统一负责。
-           🔴 `sort-orders` 砍掉第三态「取消排序」：默认 升→降→取消，而本表默认按名称降序
-           （见 default-sort），三态会让**第一次点击**变成"箭头消失、顺序不变"。 -->
       <el-table-column
         :label="t('pages.softManage.colName')"
         prop="displayName"

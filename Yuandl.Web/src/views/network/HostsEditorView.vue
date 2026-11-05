@@ -363,7 +363,6 @@ onMounted(() => {
       </div>
     </el-card>
 
-    <!-- ── 方案：把整份 hosts 存成命名快照，一键切回（清单 ⑧.69）── -->
     <el-card shadow="never" class="profiles-card">
       <div class="profiles">
         <span class="profiles-title">{{ t('pages.hostsEditor.profileTitle') }}</span>
@@ -454,15 +453,12 @@ onMounted(() => {
       </el-alert>
     </el-card>
 
-    <!-- 方案预览：只读，确认内容后再决定是否应用（覆盖是不可撤销的） -->
     <el-dialog
       v-model="previewVisible"
       width="680px"
       append-to-body
       :title="t('pages.hostsEditor.profilePreviewTitle', { name: previewName })"
     >
-      <!-- 🔴 样式挂在自渲染的 .preview-body 上：对话框 teleport 到 body，
-           直接给 el-dialog 加类再 :deep() 拿不到本组件的 scope 属性 -->
       <div class="preview-body">
         <el-input
           type="textarea"

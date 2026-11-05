@@ -443,7 +443,6 @@ onUnmounted(() => {
 
 <template>
   <div v-loading="pageLoading" class="ffconverter">
-    <!-- 顶部：路径 + 格式 + 操作 -->
     <section class="toolbar">
       <div class="field">
         <label id="yd-input-folder-label" class="label" for="yd-input-folder">{{
@@ -534,9 +533,6 @@ onUnmounted(() => {
         </el-button>
       </div>
 
-      <!-- 环境检测结果：探测中 → 成功/失败三态。
-           「探测 ffmpeg」是**环境自检**，不是转换任务，故不挂在「开始转换」按钮上
-           （挂上去会让用户误以为转换已启动） -->
       <el-alert
         v-if="probing"
         type="info"
@@ -561,7 +557,6 @@ onUnmounted(() => {
       />
     </section>
 
-    <!-- 任务表格 -->
     <section class="pane-table">
       <div class="table-head">
         <span class="summary">
@@ -667,7 +662,6 @@ onUnmounted(() => {
       </el-table>
     </section>
 
-    <!-- 日志 -->
     <section class="pane-log">
       <div ref="logBox" class="log-box">
         <p v-for="(line, index) in logLines" :key="index" class="log-line">

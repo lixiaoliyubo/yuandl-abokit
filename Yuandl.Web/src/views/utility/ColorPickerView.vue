@@ -413,7 +413,6 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
     @click="closeContextMenu"
     @contextmenu="closeContextMenu"
   >
-    <!-- 顶栏：取色按钮 + 历史色板 + 设置 -->
     <div class="toolbar">
       <el-tooltip :content="t('pages.colorPicker.pickColor')" placement="bottom">
         <el-button
@@ -444,7 +443,6 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
         />
       </div>
 
-      <!-- 旧 OnOpenSettings 空实现 —— 保留按钮、无行为 -->
       <el-tooltip :content="t('pages.colorPicker.openSettings')" placement="bottom">
         <el-button text class="settings-button" @click.stop>
           <span class="settings-icon">⚙</span>
@@ -454,7 +452,6 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
 
     <div class="toolbar-divider" />
 
-    <!-- 主体：调色板竖条 + 格式行 -->
     <div v-if="!isHistoryEmpty" class="body">
       <ColorPaletteEditor :color="selectedColor" @confirm="onColorConfirmed" />
 
@@ -473,13 +470,11 @@ const isHistoryEmpty = computed(() => history.value.length === 0);
       </div>
     </div>
 
-    <!-- 空占位（旧 numberInvertedToVisibilityConverter） -->
     <div v-if="isHistoryEmpty" class="empty-state">
       <span class="empty-icon">◉</span>
       <span class="empty-text">{{ t('pages.colorPicker.noColors') }}</span>
     </div>
 
-    <!-- 右键菜单（旧 ContextMenu） -->
     <teleport to="body">
       <div
         v-if="contextMenu.visible"

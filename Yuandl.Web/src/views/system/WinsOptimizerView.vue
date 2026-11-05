@@ -676,7 +676,6 @@ onMounted(async () => {
     />
 
     <template v-else>
-      <!-- 计算机名 -->
       <el-card shadow="never" body-class="inline-body">
         <template #header
           ><span class="card-title">{{
@@ -701,7 +700,6 @@ onMounted(async () => {
         </div>
       </el-card>
 
-      <!-- 网络（弹层展示：点「系统管理 → 网络」按钮打开；数据进页面已自动枚举） -->
       <el-dialog
         v-model="networkVisible"
         width="760px"
@@ -710,7 +708,6 @@ onMounted(async () => {
         draggable
       >
         <template #header>
-          <!-- 标题与操作按钮合并进弹层头部一行，省掉卡片头部一整行 -->
           <div class="dialog-head">
             <span class="dialog-title">{{
               t("pages.winsOptimizer.btnNetwork")
@@ -726,7 +723,6 @@ onMounted(async () => {
           </div>
         </template>
         <div v-loading="isAdaptersLoading">
-          <!-- 网卡信息总览：进页面即可看到全部网卡的地址，无需先选网卡 -->
           <el-table
             v-if="adapterRows.length > 0"
             :data="adapterRows"
@@ -897,7 +893,6 @@ onMounted(async () => {
         </div>
       </el-dialog>
 
-      <!-- 系统管理 -->
       <el-card shadow="never" body-class="inline-body">
         <template #header
           ><span class="card-title">{{
@@ -998,7 +993,6 @@ onMounted(async () => {
         </div>
       </el-card>
 
-      <!-- 系统信息（弹层展示：点「系统管理 → 系统信息」按钮打开；数据进页面已自动预读） -->
       <el-dialog v-model="systemInfoVisible" width="620px" top="6vh" draggable>
         <template #header>
           <div class="dialog-head">
@@ -1074,7 +1068,6 @@ onMounted(async () => {
         </div>
       </el-dialog>
 
-      <!-- 设置分组 -->
       <el-card
         v-for="group in groupedSettings"
         :key="group.group"

@@ -173,7 +173,6 @@ async function copy(text: string): Promise<void> {
       </div>
 
       <div v-else class="grid">
-        <!-- 概览 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -205,7 +204,6 @@ async function copy(text: string): Promise<void> {
           </div>
         </el-card>
 
-        <!-- 提示 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -237,7 +235,6 @@ async function copy(text: string): Promise<void> {
           <div class="hint">{{ t('pages.depTree.elapsed', { ms: data.elapsedMs }) }}</div>
         </el-card>
 
-        <!-- 重复包 -->
         <el-card shadow="never" class="panel wide-card">
           <template #header>
             <div class="card-head">
@@ -289,7 +286,6 @@ async function copy(text: string): Promise<void> {
           </el-table>
         </el-card>
 
-        <!-- 直接依赖 -->
         <el-card shadow="never" class="panel">
           <template #header>
             <div class="card-head">
@@ -324,7 +320,6 @@ async function copy(text: string): Promise<void> {
           </el-table>
         </el-card>
 
-        <!-- 引入链 -->
         <el-card shadow="never" class="panel" v-loading="explaining">
           <template #header>
             <div class="card-head">

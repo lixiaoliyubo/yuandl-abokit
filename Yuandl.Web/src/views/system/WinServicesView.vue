@@ -541,7 +541,6 @@ function switchTab(name: string | number): void {
         </div>
       </template>
 
-      <!-- 🔴 首屏用骨架屏占位（页面原本是空的）；内部刷新保留表格遮罩，不清空结构 -->
       <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
 
       <el-table v-else-if="tab === 'services'" v-loading="loading" :data="filteredServices" height="100%">
@@ -573,11 +572,6 @@ function switchTab(name: string | number): void {
           </template>
         </el-table-column>
 
-        <!--
-          空表引导：表格按 100% 高度撑满卡片，空数据时下方会留出大片空白。
-          用 #empty 插槽把这片空白变成可操作区（说明 + 下一步），
-          而不是只显示一行"暂无数据"（用户无法判断是没数据还是加载失败）。
-        -->
         <template #empty>
           <div class="table-empty">
             <p class="table-empty__text">{{ t('pages.winServices.emptyServices') }}</p>
@@ -594,8 +588,6 @@ function switchTab(name: string | number): void {
       </el-table>
 
       <el-table v-else v-loading="loading" :data="filteredTasks" height="100%">
-        <!-- 🔴 任务名只显示叶子名（如 DouyinGuard），悬停给出完整路径 + 任务自带描述，
-             否则用户看不出这条任务到底是干什么的（用户已就此反馈过一次）。 -->
         <el-table-column :label="t('pages.winServices.colTaskName')" min-width="240">
           <template #default="{ row }">
             <el-tooltip placement="top-start" :show-after="250" popper-class="svc-task-tip">
@@ -650,7 +642,6 @@ function switchTab(name: string | number): void {
           </template>
         </el-table-column>
 
-        <!-- 空表引导：同服务列表，用说明 + 下一步动作填满空白区 -->
         <template #empty>
           <div class="table-empty">
             <p class="table-empty__text">{{ t('pages.winServices.emptyTasks') }}</p>
@@ -667,7 +658,6 @@ function switchTab(name: string | number): void {
       </el-table>
     </el-card>
 
-    <!-- 新建服务 -->
     <el-dialog
       v-model="createVisible"
       :title="t('pages.winServices.dialogCreateTitle')"
@@ -712,7 +702,6 @@ function switchTab(name: string | number): void {
       </template>
     </el-dialog>
 
-    <!-- 修改启动类型 -->
     <el-dialog
       v-model="startModeVisible"
       :title="t('pages.winServices.dialogSetStartModeTitle')"
@@ -735,7 +724,6 @@ function switchTab(name: string | number): void {
       </template>
     </el-dialog>
 
-    <!-- 修改服务 -->
     <el-dialog
       v-model="editVisible"
       :title="t('pages.winServices.dialogEditTitle')"

@@ -167,7 +167,6 @@ const dropLoad: DropLoadOptions = { exts: ['.css', '.scss', '.less', '.txt'], on
 
         <el-divider direction="vertical" />
 
-        <!-- 页面级动作条统一用默认尺寸：与其它页头部按钮一致 -->
         <el-button type="primary" :disabled="!hasInput" :icon="MagicStick" @click="run('format')">{{ t('pages.cssFormat.format') }}</el-button>
         <el-button type="primary" plain :disabled="!hasInput" @click="run('pack')">{{ t('pages.cssFormat.pack') }}</el-button>
         <el-button type="warning" plain :disabled="!hasInput" @click="run('packAdv')">
