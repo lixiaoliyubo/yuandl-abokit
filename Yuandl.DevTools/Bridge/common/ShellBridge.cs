@@ -77,6 +77,13 @@ public sealed class ShellBridge
     }
 
     /// <summary>
+    /// 前端应用已挂载（首次 <see cref="SetNativeText"/> 到达）。启动揭幕用它作主信号：
+    /// WebView2 的 <c>NavigationCompleted</c> 只表示文档加载完，Vue 那时还没渲染首帧，
+    /// 以它揭幕会出现「主窗已现、页面还白」的窗口期。
+    /// </summary>
+    internal event EventHandler? FrontendMounted;
+
+    /// <summary>
     /// 接收前端推送的**原生壳文案**（标题栏按钮 tooltip / 托盘菜单 / 状态栏）。
     /// </summary>
     /// <param name="json">camelCase 键的 JSON 对象，见 <see cref="NativeShellText"/>。</param>
@@ -100,6 +107,9 @@ public sealed class ShellBridge
         }
 
         NativeShellText.Apply(text);
+        // 首次到达 = Vue 已挂载、首帧已渲染（App.vue 的 onMounted 里调用）；
+        // 之后语言切换还会再调，事件重复触发无妨（订阅方揭幕逻辑幂等）。
+        FrontendMounted?.Invoke(this, EventArgs.Empty);
         return Task.FromResult(BridgeResult.OkJson(new { applied = true }));
     }
 

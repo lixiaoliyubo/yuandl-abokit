@@ -23,12 +23,14 @@ namespace Yuandl.Platform.Interop;
 /// （配上 <c>DWMWA_USE_IMMERSIVE_DARK_MODE</c> 后它与窗体底色同调，肉眼即系统边框线）。
 /// </para>
 /// <para>
-/// 🔴 <b>圆角只在 Windows 11（build ≥ 22000）生效。</b>
-/// <c>DWMWA_WINDOW_CORNER_PREFERENCE</c> 在 Windows 10 上是未知属性，调用返回
-/// <c>E_INVALIDARG</c>，此时<b>保持直角 + 仍有投影</b>。刻意不用 <c>SetWindowRgn</c> 降级：
-/// 区域裁剪没有抗锯齿（角上是台阶状锯齿），且它替换掉窗口区域后会把刚拿到的 DWM 投影
-/// 一起裁掉，还要在每次尺寸/DPI 变化时重算。那是"未经实测的复杂降级"换"一点点观感"，
-/// 不划算 —— 宁可明确地不做。
+/// 🔴 <b>圆角双轨</b>：Windows 11（build ≥ 22000）用
+/// <c>DWMWA_WINDOW_CORNER_PREFERENCE</c>（DWM 画的抗锯齿圆角，与投影共存）；
+/// Windows 10 没有该属性，用户明确要求也要圆角（2026-11-05）→ 降级为
+/// <c>SetWindowRgn</c> 区域裁剪。已知代价（Win10 上二选一，只能这样）：
+/// ① 区域裁剪无抗锯齿，角上有轻微台阶；
+/// ② 窗口区域外的部分不再绘制，DWM 投影会跟着被裁掉 —— Win10 上无系统投影。
+/// 区域按**当时的物理尺寸**算死，尺寸 / DPI 变化后由 MainWindow 的
+/// <c>SizeChanged</c> / <c>DpiChanged</c> 重算，最大化 / 还原走 <see cref="Apply"/>。
 /// </para>
 /// <para>
 /// <b>调用时机。</b>DWM 的这几个属性都是"写一次即生效、并被系统记住"，但两个时刻必须重写：
@@ -47,11 +49,6 @@ internal static class WindowEffects
     /// Windows 11 首个正式版的 build 号。
     /// </summary>
     private const int Windows11Build = 22000;
-
-    /// <summary>
-    /// 「不支持圆角」只提醒一次，避免最大化/主题切换时刷屏。
-    /// </summary>
-    private static bool _reportedNoRoundedCorners;
 
     /// <summary>
     /// 本机是否支持 DWM 圆角（Windows 11 及以上）。
@@ -164,7 +161,12 @@ internal static class WindowEffects
     }
 
     /// <summary>
-    /// 圆角 / 直角切换（Windows 10 上为无操作）。
+    /// Windows 10 圆角降级的视觉半径（DIP，与 Windows 11 的 DWM 圆角观感接近）。
+    /// </summary>
+    private const float RegionRadiusDip = 9f;
+
+    /// <summary>
+    /// 圆角 / 直角切换：Windows 11 走 DWM 属性，Windows 10 降级为 <c>SetWindowRgn</c>。
     /// </summary>
     /// <param name="handle">窗口句柄。</param>
     /// <param name="round">为 <c>true</c> 设圆角，为 <c>false</c> 设直角（最大化时必须直角）。</param>
@@ -172,13 +174,7 @@ internal static class WindowEffects
     {
         if (!SupportsRoundedCorners)
         {
-            if (!_reportedNoRoundedCorners)
-            {
-                _reportedNoRoundedCorners = true;
-                AppLog.Info(
-                    $"[外观] 系统 build {Environment.OSVersion.Version.Build} 不支持 DWM 圆角（需 22000+），保持直角");
-            }
-
+            ApplyRoundedRegion(handle, round);
             return;
         }
 
@@ -193,6 +189,64 @@ internal static class WindowEffects
         {
             AppLog.Info(
                 $"[外观] 设置{(round ? "圆角" : "直角")}失败，hr=0x{hr:X8}");
+        }
+    }
+
+    /// <summary>
+    /// Windows 10 圆角降级：把窗口裁成圆角矩形（或恢复直角）。
+    /// </summary>
+    /// <param name="handle">窗口句柄。</param>
+    /// <param name="round">为 <c>true</c> 裁圆角；为 <c>false</c>（最大化）恢复矩形。</param>
+    /// <remarks>
+    /// <para>
+    /// 🔴 尺寸用 <see cref="NativeMethods.GetWindowRect"/> 的**物理像素**（DWM/区域坐标系），
+    /// 半径按 <see cref="NativeMethods.GetDpiForWindow"/> 从 DIP 换算，高 DPI 不走样。
+    /// </para>
+    /// <para>
+    /// 🔴 右下边界 +1：区域坐标「右 / 下不含」，不减 1 的话会露出 1px 直角边。
+    /// <c>SetWindowRgn</c> 成功后区域归系统所有，句柄不得 <c>DeleteObject</c>；
+    /// 失败时系统不接管，必须自行删除，否则泄漏 GDI 对象。
+    /// </para>
+    /// </remarks>
+    private static void ApplyRoundedRegion(IntPtr handle, bool round)
+    {
+        if (!round)
+        {
+            // 最大化 / 明确要求直角：清区域 = 恢复矩形（也顺带恢复被裁掉的窗口形态）
+            NativeMethods.SetWindowRgn(handle, IntPtr.Zero, redraw: true);
+            return;
+        }
+
+        if (!NativeMethods.GetWindowRect(handle, out RECT rect))
+        {
+            return;
+        }
+
+        int width = rect.Right - rect.Left;
+        int height = rect.Bottom - rect.Top;
+        if (width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        uint dpi = NativeMethods.GetDpiForWindow(handle);
+        if (dpi == 0)
+        {
+            dpi = 96;
+        }
+
+        int radius = Math.Max(6, (int)Math.Round(RegionRadiusDip * dpi / 96f));
+        IntPtr hrgn = NativeMethods.CreateRoundRectRgn(
+            0, 0, width + 1, height + 1, radius, radius);
+        if (hrgn == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (!NativeMethods.SetWindowRgn(handle, hrgn, redraw: true))
+        {
+            // 系统没有接管区域 → 归还，避免 GDI 句柄泄漏
+            NativeMethods.DeleteObject(hrgn);
         }
     }
 }

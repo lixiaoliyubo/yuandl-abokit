@@ -167,7 +167,15 @@ public partial class MainWindow : Window, IShellWindowActions
         _eventHub = new HostEventHub(Dispatcher);
 
         _shellBridge.PingReceived += OnShellPingReceived;
+        // 前端 onMounted 推壳文案 → 即「Vue 首帧已渲染」，启动揭幕以此为主信号
+        //（NavigationCompleted 只是文档加载完，那时页面可能还是白的）
+        _shellBridge.FrontendMounted += (_, _) => RaiseContentReady();
         _eventHub.MessageReceived += OnMessageFromWeb;
+
+        // 🔴 Windows 10 走 SetWindowRgn 圆角降级：region 是按当时窗口物理尺寸算的，
+        //    尺寸 / DPI 变了不重算，圆角就会错位（Win11 的 DWM 属性写一次即生效，无需此步）。
+        SizeChanged += (_, _) => RefreshRoundedRegion();
+        DpiChanged += (_, _) => RefreshRoundedRegion();
 
         // 原生壳文案由前端推送（切换语言后重发），这里订阅并即时应用到控件
         NativeShellText.Changed += OnNativeShellTextChanged;
@@ -466,6 +474,24 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     private void ApplyWindowEffects() =>
         WindowEffects.Apply(this, maximized: WindowState == WindowState.Maximized, dark: _shellThemeIsDark);
+
+    /// <summary>
+    /// Windows 10 上按当前窗口尺寸 / DPI 重算 <c>SetWindowRgn</c> 圆角区域。
+    /// </summary>
+    /// <remarks>
+    /// 仅在 DWM 圆角不可用的系统上有实际动作（Win11 的 DWM 属性写一次即生效，
+    /// region 反而会裁掉投影，不能碰）。最大化 / 还原已由
+    /// <see cref="OnWindowStateChanged"/> → <see cref="ApplyWindowEffects"/> 覆盖。
+    /// </remarks>
+    private void RefreshRoundedRegion()
+    {
+        if (WindowEffects.SupportsRoundedCorners)
+        {
+            return;
+        }
+
+        WindowEffects.Apply(this, maximized: WindowState == WindowState.Maximized, dark: _shellThemeIsDark);
+    }
 
     /// <summary>
     /// 当前壳主题是否暗色系（决定 DWM 边框线明暗）。启动时取恢复出的主题，此后随前端上报对齐。
@@ -1269,8 +1295,22 @@ public partial class MainWindow : Window, IShellWindowActions
             // 这里补发保证「先导航完成、后挂载」的时序下状态也是对的。
             PublishWindowState();
 
-            // 内容已可交互：通知启动加载动画收尾（见 StartupSplash）
-            RaiseContentReady();
+            // 内容已可交互：通知启动加载动画收尾（见 StartupSplash）。
+            // 🔴 揭幕的**主信号**是前端 onMounted 的 setNativeText（ShellBridge.FrontendMounted）；
+            //    这里只作延迟兜底：NavigationCompleted 时 Vue 往往还没渲染首帧，
+            //    立即揭幕就是用户看到的「主窗已现、页面全白」。给前端一小段渲染窗口，
+            //    正常情况下先到的前端信号早已揭幕，此定时器仅在前端信号缺失时兜底
+            //    （如浏览器直开、前端报错未走到 onMounted）。
+            var readyFallback = new DispatcherTimer(
+                TimeSpan.FromMilliseconds(800),
+                DispatcherPriority.Background,
+                (sender, _) =>
+                {
+                    ((DispatcherTimer)sender!).Stop();
+                    RaiseContentReady();
+                },
+                Dispatcher);
+            readyFallback.Start();
         });
     }
 

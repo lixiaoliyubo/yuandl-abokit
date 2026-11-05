@@ -628,6 +628,39 @@ internal static class NativeMethods
     public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
     /// <summary>
+    /// 创建圆角矩形区域（GDI）。
+    /// </summary>
+    /// <param name="left">左边界（含）。</param>
+    /// <param name="top">上边界（含）。</param>
+    /// <param name="right">右边界（不含；圆角外扩 1px 的惯例见调用方）。</param>
+    /// <param name="bottom">下边界（不含）。</param>
+    /// <param name="ellipseWidth">圆角椭圆宽（= 直径视觉半径的 2 倍）。</param>
+    /// <param name="ellipseHeight">圆角椭圆高。</param>
+    /// <returns>区域句柄；用 <see cref="SetWindowRgn"/> 交给系统后归系统所有，不要 <c>DeleteObject</c>。</returns>
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr CreateRoundRectRgn(
+        int left, int top, int right, int bottom, int ellipseWidth, int ellipseHeight);
+
+    /// <summary>
+    /// 设置窗口区域（区域外的部分——含子窗口——不再绘制、不响应鼠标）。
+    /// </summary>
+    /// <param name="hWnd">窗口句柄。</param>
+    /// <param name="hRgn">区域句柄；传 <see cref="IntPtr.Zero"/> 恢复矩形窗口。</param>
+    /// <param name="redraw">是否立即重绘。</param>
+    /// <returns>成功返回非零。</returns>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetWindowRgn(IntPtr hWnd, IntPtr hRgn, [MarshalAs(UnmanagedType.Bool)] bool redraw);
+
+    /// <summary>
+    /// 取窗口当前 DPI（每逻辑英寸点数；用于把 DIP 半径换算成物理像素）。
+    /// </summary>
+    /// <param name="hWnd">窗口句柄。</param>
+    /// <returns>DPI 值；失败（如句柄无效）返回 0，调用方应兜底 96。</returns>
+    [DllImport("user32.dll")]
+    public static extern uint GetDpiForWindow(IntPtr hWnd);
+
+    /// <summary>
     /// 取窗口的一个 32 位属性（本工程只用 <c>GWL_EXSTYLE</c>）。
     /// </summary>
     /// <remarks>
