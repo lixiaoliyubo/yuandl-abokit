@@ -190,22 +190,33 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 把数据访问异常收敛成统一失败结果（与其它桥接方法同一约定）。
+    /// 把数据访问异常收敛成统一失败结果（与其它桥接方法同一约定），并**在线程池执行**。
     /// </summary>
     /// <param name="action">实际动作。</param>
     /// <returns>动作返回的 JSON；动作抛异常时返回 <c>DataError</c> 失败结果。</returns>
-    private static Task<string> Guard(Func<string> action)
-    {
-        try
+    /// <remarks>
+    /// 🔴 <b>必须 <c>Task.Run</c></b>：宿主对象的方法体是在 <b>UI 线程</b>（创建 WebView2 的线程）
+    /// 上同步执行的，而这里的动作是真实的数据库 IO（整表查询 / 批量插入 / DES 加解密）。
+    /// 在 UI 线程跑完会把主窗口连同 WebView 一起冻住 —— 表现为「切换页面时卡一下、
+    /// 有时直接无响应」（用户 2026-11-05 反馈）。同 <c>GetFileIcons</c> 的处理。
+    /// <para>
+    /// 线程安全：数据库客户端是 <c>SqlSugarScope</c>（官方文档明确可单例多线程使用，
+    /// 内部按线程上下文取 client），无需额外加锁。
+    /// </para>
+    /// </remarks>
+    private static Task<string> Guard(Func<string> action) =>
+        Task.Run(() =>
         {
-            return Task.FromResult(action());
-        }
-        catch (Exception ex)
-        {
-            // 业务失败不回异常（跨 COM 会被包成 E_INVALIDARG，前端无法辨识）
-            return Task.FromResult(DataFail(ex));
-        }
-    }
+            try
+            {
+                return action();
+            }
+            catch (Exception ex)
+            {
+                // 业务失败不回异常（跨 COM 会被包成 E_INVALIDARG，前端无法辨识）
+                return DataFail(ex);
+            }
+        });
 
     /// <summary>
     /// 把数据访问异常收敛成统一失败 JSON（<see cref="Guard"/> 与「表缺失特判」共用一份映射）。

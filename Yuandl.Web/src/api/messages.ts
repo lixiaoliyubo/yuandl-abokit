@@ -111,8 +111,15 @@ export const HostMessageNames = {
   RegistryScanResult: "registryscan.result",
   /** 宿主回推：注册表扫描完成。payload: `{ taskId, count }` */
   RegistryScanDone: "registryscan.done",
-  /** 宿主回推：文件搜索到一个匹配。payload: `{ taskId, isDirectory, fileName, filePath, fileSize, lastModified }` */
-  FileSearchResult: "filesearch.result",
+  /**
+   * 宿主回推：文件搜索的**一批**命中。payload: `{ taskId, items: FileSearchHit[] }`
+   *
+   * 🔴 批量而非逐条：整盘搜索命中上万条时，逐条消息 + 逐条响应式数组 push
+   * 会触发上万次 el-table 重排，主线程被占死（搜索时切页面卡到无响应）。
+   */
+  FileSearchResults: "filesearch.results",
+  /** 宿主回推：文件搜索的当前遍历目录（进度）。payload: `{ taskId, dir }` */
+  FileSearchProgress: "filesearch.progress",
   /** 宿主回推：文件搜索完成。payload: `{ taskId, count }` */
   FileSearchDone: "filesearch.done",
   /** 宿主回推：垃圾清理进度。payload: `{ taskId, phase, status, message, messageKey, currentKey, currentIndex, total, percentage }` */
@@ -565,10 +572,8 @@ export interface RegistryScanDonePayload {
   cancelled?: boolean;
 }
 
-/** `filesearch.result` 的负载 */
-export interface FileSearchResultPayload {
-  /** 任务 Id（与 `filesearch.done` 配对，用于丢弃上一轮迟到的结果） */
-  taskId: string;
+/** 一条文件搜索命中（`filesearch.results` 数组元素） */
+export interface FileSearchHit {
   /** 命中的是目录还是文件（决定前端图标与「打开位置」按钮行为） */
   isDirectory: boolean;
   /** 名称（不含路径，含扩展名） */
@@ -579,6 +584,22 @@ export interface FileSearchResultPayload {
   fileSize: string;
   /** 最后修改时间的展示文本（如 `2026-10-12 15:04:05`） */
   lastModified: string;
+}
+
+/** `filesearch.results` 的负载 */
+export interface FileSearchResultsPayload {
+  /** 任务 Id（与 `filesearch.done` 配对，用于丢弃上一轮迟到的结果） */
+  taskId: string;
+  /** 本批命中（宿主攒批后整批下发，见 HostMessageNames.FileSearchResults） */
+  items: FileSearchHit[];
+}
+
+/** `filesearch.progress` 的负载 */
+export interface FileSearchProgressPayload {
+  /** 任务 Id（与 `filesearch.done` 配对） */
+  taskId: string;
+  /** 当前遍历到的目录绝对路径 */
+  dir: string;
 }
 
 /** `filesearch.done` 的负载 */

@@ -330,21 +330,26 @@ public sealed partial class NativeBridge
     /// </remarks>
     /// <param name="action">实际动作</param>
     /// <returns>动作的成功 JSON；表缺失归为 <c>UnknownTable</c>，其它异常归为 <c>DataError</c>。</returns>
-    private static Task<string> GuardProfileTable(Func<string> action)
-    {
-        try
+    /// <remarks>
+    /// 🔴 与 <see cref="Guard"/> 一样走 <c>Task.Run</c>：宿主对象方法体在 UI 线程执行，
+    /// 方案表的读写是真实数据库 IO，不能占住主线程。
+    /// </remarks>
+    private static Task<string> GuardProfileTable(Func<string> action) =>
+        Task.Run(() =>
         {
-            return Task.FromResult(action());
-        }
-        catch (Exception ex) when (IsTableMissing(ex))
-        {
-            return Task.FromResult(BridgeResult.FailJson("UnknownTable", ex.Message));
-        }
-        catch (Exception ex)
-        {
-            return Task.FromResult(DataFail(ex));
-        }
-    }
+            try
+            {
+                return action();
+            }
+            catch (Exception ex) when (IsTableMissing(ex))
+            {
+                return BridgeResult.FailJson("UnknownTable", ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return DataFail(ex);
+            }
+        });
 
     /// <summary>
     /// 判断异常链里是否是「表不存在」（MySQL：Table 'x' doesn't exist；SQLite：no such table）。

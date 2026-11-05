@@ -768,6 +768,33 @@ const asideToggleLabel = computed(() =>
   asideCollapsed.value ? t("shell.nav.expand") : t("shell.nav.collapse"),
 );
 
+/**
+ * 侧栏菜单是否正在滚动（滚动态临时关掉玻璃模糊）。
+ *
+ * 🔴 为什么要这么个开关：侧栏的 `backdrop-filter: blur()` 会随**背景变化**每帧重算，
+ * 而背景是持续动画的星空视差 —— 滚动时侧栏内容自身也在动，模糊重算叠加滚动重绘，
+ * 在集显 / Win10 上表现为「滚轮一顿一顿，不丝滑」（用户 2026-11-05 反馈）。
+ * 滚动期间撤掉模糊，滚停 180ms 后恢复，视觉代价只有滚动那零点几秒的玻璃变淡。
+ */
+const navScrolling = ref(false);
+
+/** 菜单滚动的节流计时器句柄（滚动停下 180ms 就算结束）。 */
+let navScrollTimer: number | null = null;
+
+/** 侧栏菜单滚动：进入滚动态，并延长结束判定。 */
+function onNavScroll(): void {
+  if (!navScrolling.value) {
+    navScrolling.value = true;
+  }
+  if (navScrollTimer !== null) {
+    window.clearTimeout(navScrollTimer);
+  }
+  navScrollTimer = window.setTimeout(() => {
+    navScrolling.value = false;
+    navScrollTimer = null;
+  }, 180);
+}
+
 // 菜单显示模式：平铺（不分分类） / 按名称 A-Z 排序（2026-10-30 用户需求）
 // 两个独立开关，均持久化到 localStorage（与侧栏折叠态同一套读写口径：
 // 初值在 setup 阶段同步读，避免首屏跳动；写失败只影响下次启动的记忆）。
@@ -1597,7 +1624,7 @@ async function onToggleFavorite(): Promise<void> {
       <el-container class="shell__workspace">
         <el-aside
           class="shell__aside"
-          :class="{ 'is-collapsed': asideCollapsed }"
+          :class="{ 'is-collapsed': asideCollapsed, 'is-scrolling': navScrolling }"
           :width="
             asideCollapsed
               ? 'var(--ydl-aside-collapsed-width)'
@@ -1620,7 +1647,7 @@ async function onToggleFavorite(): Promise<void> {
             </el-input>
           </div>
 
-          <el-scrollbar class="shell__nav-scroll">
+          <el-scrollbar class="shell__nav-scroll" @scroll="onNavScroll">
             <div v-if="nav.groups.length === 0" class="shell__nav-hint">
               {{ t("shell.nav.empty") }}
             </div>
@@ -2007,8 +2034,16 @@ async function onToggleFavorite(): Promise<void> {
   border-radius: 15px;
   box-shadow: var(--ydl-glass-panel-shadow);
   // 侧栏自身也做一层磨砂，与外层玻璃叠出「玻璃叠玻璃」的层次
-  backdrop-filter: blur(26px) saturate(1.5);
-  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  // 🔴 半径 18px（原 26px）：模糊成本随半径上升很明显，而背景是柔和星点，
+  //    18px 的观感与 26px 几乎不可分辨，却能把持续动画背景下的每帧重算成本降一档
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+
+  // 滚动态：撤掉磨砂（滚动时每帧重算模糊是"不丝滑"的主因，见 onNavScroll 注释）
+  &.is-scrolling {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   // 折叠动画：只过渡宽度（避免 transition:all 引起子元素重排抖动）
   transition: width var(--ydl-dur-base) var(--ydl-ease-standard);
 
@@ -2128,6 +2163,12 @@ async function onToggleFavorite(): Promise<void> {
   flex: 1;
   min-height: 0;
   padding: var(--ydl-space-2) 0;
+
+  // 🔴 contain: paint —— 滚动内容自成一个绘制边界：滚动时只重绘这块，
+  //    不会连累整块侧栏（及其 backdrop-filter）重新合成。多标签时 DOM 更大，收益更明显。
+  contain: paint;
+  // 滚到边界时不把滚动链传给外层（避免侧栏滚到底后带动整页/背景闪动）
+  overscroll-behavior: contain;
 
   // 侧栏隐藏滚动条但保留滚动能力。
   // 🔴 隐藏的是 el-scrollbar 自绘的滑块轨道（.el-scrollbar__bar），

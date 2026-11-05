@@ -101,6 +101,10 @@ public sealed class FileBridge
     /// </summary>
     /// <param name="path">要读取的文件绝对路径。</param>
     /// <returns>含路径、正文、字符数与实测编码名的 JSON；文件不存在或无权限时返回失败回复。</returns>
+    /// <remarks>
+    /// 🔴 IO 丢线程池：宿主对象方法体在 UI 线程同步执行，读几 MB 文本会把窗口连同
+    /// WebView 一起冻住（用户 2026-11-05 反馈「切换页面卡到无响应」）。
+    /// </remarks>
     public Task<string> ReadText(string path)
     {
         if (!TryNormalizePath(path, out string full, out FileFailure? error))
@@ -113,23 +117,26 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.fileNotExist", new { path = full }));
         }
 
-        try
+        return Task.Run(() =>
         {
-            using StreamReader reader = new(full, detectEncodingFromByteOrderMarks: true);
-            string text = reader.ReadToEnd();
-
-            return Task.FromResult(BridgeResult.OkJson(new
+            try
             {
-                path = full,
-                text,
-                length = text.Length,
-                encoding = reader.CurrentEncoding.WebName,
-            }));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return Task.FromResult(BridgeResult.FailJson("ReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message }));
-        }
+                using StreamReader reader = new(full, detectEncodingFromByteOrderMarks: true);
+                string text = reader.ReadToEnd();
+
+                return BridgeResult.OkJson(new
+                {
+                    path = full,
+                    text,
+                    length = text.Length,
+                    encoding = reader.CurrentEncoding.WebName,
+                });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return BridgeResult.FailJson("ReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message });
+            }
+        });
     }
 
     /// <summary>
@@ -153,22 +160,26 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.fileNotExist", new { path = full }));
         }
 
-        try
+        // 🔴 IO 丢线程池（同 ReadText）：图片可能几十 MB，Base64 编码同样耗时
+        return Task.Run(() =>
         {
-            byte[] bytes = File.ReadAllBytes(full);
-
-            return Task.FromResult(BridgeResult.OkJson(new
+            try
             {
-                path = full,
-                base64 = Convert.ToBase64String(bytes),
-                length = bytes.Length,
-                mimeType = GuessMimeType(full),
-            }));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return Task.FromResult(BridgeResult.FailJson("ReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message }));
-        }
+                byte[] bytes = File.ReadAllBytes(full);
+
+                return BridgeResult.OkJson(new
+                {
+                    path = full,
+                    base64 = Convert.ToBase64String(bytes),
+                    length = bytes.Length,
+                    mimeType = GuessMimeType(full),
+                });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return BridgeResult.FailJson("ReadFailed", ex.Message, "pages.host.detail.readFailed", new { detail = ex.Message });
+            }
+        });
     }
 
     /// <summary>
@@ -186,22 +197,26 @@ public sealed class FileBridge
 
         string value = content ?? string.Empty;
 
-        try
+        // 🔴 IO 丢线程池（同 ReadText）：写大文本同样会占住 UI 线程
+        return Task.Run(() =>
         {
-            string? directory = Path.GetDirectoryName(full);
-            if (!string.IsNullOrEmpty(directory))
+            try
             {
-                Directory.CreateDirectory(directory);
+                string? directory = Path.GetDirectoryName(full);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                File.WriteAllText(full, value, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+                return BridgeResult.OkJson(new { path = full, length = value.Length });
             }
-
-            File.WriteAllText(full, value, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-
-            return Task.FromResult(BridgeResult.OkJson(new { path = full, length = value.Length }));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return Task.FromResult(BridgeResult.FailJson("WriteFailed", ex.Message, "pages.host.detail.writeFailed", new { detail = ex.Message }));
-        }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return BridgeResult.FailJson("WriteFailed", ex.Message, "pages.host.detail.writeFailed", new { detail = ex.Message });
+            }
+        });
     }
 
     /// <summary>
@@ -232,22 +247,26 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.FailJson("InvalidBase64", string.Empty, "pages.host.errors.InvalidBase64"));
         }
 
-        try
+        // 🔴 IO 丢线程池（同 ReadText）
+        return Task.Run(() =>
         {
-            string? directory = Path.GetDirectoryName(full);
-            if (!string.IsNullOrEmpty(directory))
+            try
             {
-                Directory.CreateDirectory(directory);
+                string? directory = Path.GetDirectoryName(full);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                File.WriteAllBytes(full, bytes);
+
+                return BridgeResult.OkJson(new { path = full, length = bytes.Length });
             }
-
-            File.WriteAllBytes(full, bytes);
-
-            return Task.FromResult(BridgeResult.OkJson(new { path = full, length = bytes.Length }));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return Task.FromResult(BridgeResult.FailJson("WriteFailed", ex.Message, "pages.host.detail.writeFailed", new { detail = ex.Message }));
-        }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return BridgeResult.FailJson("WriteFailed", ex.Message, "pages.host.detail.writeFailed", new { detail = ex.Message });
+            }
+        });
     }
 
     /// <summary>
@@ -267,26 +286,30 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.directoryNotExist", new { path = full }));
         }
 
-        try
+        // 🔴 目录枚举丢线程池：网络盘 / 几万条目的目录能枚举几百毫秒
+        return Task.Run(() =>
         {
-            List<FileEntryDto> entries = new DirectoryInfo(full)
-                .EnumerateFileSystemInfos()
-                .OrderByDescending(entry => entry is DirectoryInfo)
-                .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(ToEntryDto)
-                .ToList();
-
-            return Task.FromResult(BridgeResult.OkJson(new
+            try
             {
-                path = full,
-                count = entries.Count,
-                entries,
-            }));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return Task.FromResult(BridgeResult.FailJson("ListFailed", ex.Message, "pages.host.detail.listFailed", new { detail = ex.Message }));
-        }
+                List<FileEntryDto> entries = new DirectoryInfo(full)
+                    .EnumerateFileSystemInfos()
+                    .OrderByDescending(entry => entry is DirectoryInfo)
+                    .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(ToEntryDto)
+                    .ToList();
+
+                return BridgeResult.OkJson(new
+                {
+                    path = full,
+                    count = entries.Count,
+                    entries,
+                });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return BridgeResult.FailJson("ListFailed", ex.Message, "pages.host.detail.listFailed", new { detail = ex.Message });
+            }
+        });
     }
 
     /// <summary>

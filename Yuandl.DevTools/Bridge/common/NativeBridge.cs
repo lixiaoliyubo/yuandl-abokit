@@ -2052,6 +2052,61 @@ public sealed partial class NativeBridge
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _fileSearchTasks = new();
 
     /// <summary>
+    /// 一批命中的最大条数：攒够就立刻推送（不等时间窗）。
+    /// </summary>
+    private const int SearchFlushSize = 200;
+
+    /// <summary>
+    /// 两批命中之间的最小间隔（毫秒）。
+    /// </summary>
+    private const int SearchFlushIntervalMs = 120;
+
+    /// <summary>
+    /// 两条进度之间的最小间隔（毫秒）。
+    /// </summary>
+    private const int SearchProgressIntervalMs = 200;
+
+    /// <summary>
+    /// 一次文件搜索的推送状态：攒批队列 + 命中数 + 节流时间戳。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 只在搜索线程内读写（<c>SearchFilesCore</c> 的递归调用链），无需加锁；
+    /// 别把它做成共享状态 —— 那样就得为节流引入锁，反而把简单问题复杂化。
+    /// </remarks>
+    private sealed class FileSearchSession
+    {
+        /// <summary>
+        /// 任务标识（每条推送都带上，前端据此丢弃上一轮的迟到消息）。
+        /// </summary>
+        public required string TaskId { get; init; }
+
+        /// <summary>
+        /// 攒着还没发的命中（攒够 <see cref="SearchFlushSize"/> 条或超过时间窗整批发）。
+        /// </summary>
+        public List<object> Pending { get; } = new();
+
+        /// <summary>
+        /// 命中总数（收尾时随 <c>filesearch.done</c> 回传）。
+        /// </summary>
+        public int Count { get; set; }
+
+        /// <summary>
+        /// 上次推送命中批的时间戳（<see cref="Environment.TickCount64"/> 毫秒）。
+        /// </summary>
+        public long LastFlushTick { get; set; } = Environment.TickCount64;
+
+        /// <summary>
+        /// 上次推送进度的时间戳（<see cref="Environment.TickCount64"/> 毫秒）。
+        /// </summary>
+        public long LastProgressTick { get; set; } = Environment.TickCount64;
+
+        /// <summary>
+        /// 上次推送进度的目录（同目录不重复推送）。
+        /// </summary>
+        public string LastProgressDir { get; set; } = string.Empty;
+    }
+
+    /// <summary>
     /// 列出可用驱动器（DriveInfo.GetDrives 的已就绪盘符）。
     /// </summary>
     /// <returns>已就绪驱动器的盘符数组，如 <c>["C:\\","D:\\"]</c>；枚举失败时返回错误码。</returns>
@@ -2142,7 +2197,7 @@ public sealed partial class NativeBridge
     /// <param name="token">取消令牌。</param>
     private void SearchFilesCore(string taskId, string pattern, string[] paths, string[] filterDirs, bool exact, CancellationToken token)
     {
-        int count = 0;
+        FileSearchSession session = new() { TaskId = taskId };
         foreach (string path in paths)
         {
             if (token.IsCancellationRequested)
@@ -2153,13 +2208,12 @@ public sealed partial class NativeBridge
             {
                 if (Directory.Exists(path))
                 {
-                    SearchFilesDir(path, pattern, filterDirs, exact, taskId, token, ref count);
+                    SearchFilesDir(path, pattern, filterDirs, exact, session, token);
                 }
                 else if (File.Exists(path) && MatchesFile(Path.GetFileName(path), pattern, exact))
                 {
                     FileInfo fi = new(path);
-                    count++;
-                    PublishFileSearchResult(taskId, false, Path.GetFileName(path), path,
+                    EnqueueSearchHit(session, false, Path.GetFileName(path), path,
                         FormatSize(fi.Length), fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss"));
                 }
             }
@@ -2167,21 +2221,22 @@ public sealed partial class NativeBridge
             {
             }
         }
+        // 收尾前把攒着的最后一批发出去，保证 done 之前前端已收到全部命中
+        FlushSearchResults(session, force: true);
         _fileSearchTasks.TryRemove(taskId, out _);
-        _eventHub.Publish(HostMessageNames.FileSearchDone, new { taskId, count });
+        _eventHub.Publish(HostMessageNames.FileSearchDone, new { taskId, count = session.Count });
     }
 
     /// <summary>
-    /// 递归搜索一个目录：命中自身名称、子目录与文件时逐条回推结果。
+    /// 递归搜索一个目录：命中自身名称、子目录与文件时进攒批队列，并节流回报进度。
     /// </summary>
     /// <param name="dir">当前目录绝对路径。</param>
     /// <param name="pattern">文件名匹配串。</param>
     /// <param name="filterDirs">目录过滤串集合，命中则整棵子树跳过。</param>
     /// <param name="exact">是否全名精确匹配。</param>
-    /// <param name="taskId">任务标识。</param>
+    /// <param name="session">本次搜索的攒批 / 节流状态。</param>
     /// <param name="token">取消令牌。</param>
-    /// <param name="count">命中计数器（引用传递，递归共用）。</param>
-    private void SearchFilesDir(string dir, string pattern, string[] filterDirs, bool exact, string taskId, CancellationToken token, ref int count)
+    private void SearchFilesDir(string dir, string pattern, string[] filterDirs, bool exact, FileSearchSession session, CancellationToken token)
     {
         if (token.IsCancellationRequested)
         {
@@ -2198,12 +2253,13 @@ public sealed partial class NativeBridge
                 }
             }
 
+            ReportSearchProgress(session, dir);
+
             string dirName = Path.GetFileName(dir);
             if (!string.IsNullOrEmpty(dirName) && MatchesFile(dirName, pattern, exact))
             {
-                count++;
                 // 简化：目录大小不递归计算（递归算体积很贵）
-                PublishFileSearchResult(taskId, true, dirName, dir, string.Empty,
+                EnqueueSearchHit(session, true, dirName, dir, string.Empty,
                     Directory.GetCreationTime(dir).ToString("yyyy-MM-dd HH:mm:ss"));
             }
 
@@ -2213,7 +2269,7 @@ public sealed partial class NativeBridge
                 {
                     return;
                 }
-                SearchFilesDir(sub, pattern, filterDirs, exact, taskId, token, ref count);
+                SearchFilesDir(sub, pattern, filterDirs, exact, session, token);
             }
 
             foreach (string file in Directory.GetFiles(dir))
@@ -2230,8 +2286,7 @@ public sealed partial class NativeBridge
                 if (MatchesFile(fileName, pattern, exact))
                 {
                     FileInfo fi = new(file);
-                    count++;
-                    PublishFileSearchResult(taskId, false, fileName, file, FormatSize(fi.Length),
+                    EnqueueSearchHit(session, false, fileName, file, FormatSize(fi.Length),
                         fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss"));
                 }
             }
@@ -2257,25 +2312,85 @@ public sealed partial class NativeBridge
             : fileName.Contains(pattern, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 回推一条文件搜索结果（<c>filesearch.result</c> 事件）。
+    /// 命中一条结果：进攒批队列，够量 / 超时即整批推送。
     /// </summary>
-    /// <param name="taskId">任务标识。</param>
+    /// <param name="session">本次搜索的攒批状态。</param>
     /// <param name="isDirectory">该条是否为目录。</param>
     /// <param name="fileName">名称（不含目录）。</param>
     /// <param name="filePath">完整路径。</param>
     /// <param name="fileSize">已格式化的大小；目录为空串。</param>
     /// <param name="lastModified">最后修改时间，格式 <c>yyyy-MM-dd HH:mm:ss</c>。</param>
-    private void PublishFileSearchResult(string taskId, bool isDirectory, string fileName, string filePath, string fileSize, string lastModified)
+    private void EnqueueSearchHit(
+        FileSearchSession session, bool isDirectory, string fileName, string filePath, string fileSize, string lastModified)
     {
-        _eventHub.Publish(HostMessageNames.FileSearchResult, new
+        session.Count++;
+        session.Pending.Add(new
         {
-            taskId,
             isDirectory,
             fileName,
             filePath,
             fileSize,
             lastModified,
         });
+        FlushSearchResults(session, force: false);
+    }
+
+    /// <summary>
+    /// 把攒着的命中整批发给前端（不到阈值且未超时则什么都不做）。
+    /// </summary>
+    /// <param name="session">本次搜索的攒批状态。</param>
+    /// <param name="force">为 <c>true</c> 时忽略阈值立即发送（收尾用）。</param>
+    /// <remarks>
+    /// 🔴 一次 <c>Publish</c> = 一次 JSON 序列化 + 一次 <c>PostWebMessageAsJson</c> +
+    /// 前端一次响应式数组更新（el-table 重排）。逐条推送在整盘搜索时会把主线程占死，
+    /// 所以按「200 条 / 120ms」两个条件之一触发。
+    /// </remarks>
+    private void FlushSearchResults(FileSearchSession session, bool force)
+    {
+        if (session.Pending.Count == 0)
+        {
+            return;
+        }
+
+        long now = Environment.TickCount64;
+        bool due = session.Pending.Count >= SearchFlushSize
+            || now - session.LastFlushTick >= SearchFlushIntervalMs;
+        if (!force && !due)
+        {
+            return;
+        }
+
+        object[] items = session.Pending.ToArray();
+        session.Pending.Clear();
+        session.LastFlushTick = now;
+        _eventHub.Publish(HostMessageNames.FileSearchResults, new { taskId = session.TaskId, items });
+    }
+
+    /// <summary>
+    /// 回报当前遍历目录（前端状态行显示「正在搜索：…」）。
+    /// </summary>
+    /// <param name="session">本次搜索的攒批状态。</param>
+    /// <param name="dir">当前目录绝对路径。</param>
+    /// <remarks>
+    /// 节流到 200ms：整盘遍历每秒有上千个目录，逐目录推送同样会淹掉主线程。
+    /// </remarks>
+    private void ReportSearchProgress(FileSearchSession session, string dir)
+    {
+        // 同一个目录连续命中（自身 + 子项）只报一次
+        if (string.Equals(dir, session.LastProgressDir, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        long now = Environment.TickCount64;
+        if (now - session.LastProgressTick < SearchProgressIntervalMs)
+        {
+            return;
+        }
+
+        session.LastProgressTick = now;
+        session.LastProgressDir = dir;
+        _eventHub.Publish(HostMessageNames.FileSearchProgress, new { taskId = session.TaskId, dir });
     }
 
     /// <summary>

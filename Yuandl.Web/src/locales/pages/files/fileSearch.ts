@@ -50,6 +50,7 @@ const zh = {
   searchFailed: "搜索失败：{msg}",
   openFailed: "打开失败：{msg}",
   foundCount: "已找到 {count} 项",
+  searchingIn: "正在搜索：{path}",
   searchDoneCount: "搜索完成，共找到 {count} 个文件",
   searchDone: "搜索完成",
   /** 任务注册名：关闭标签页前的确认框里展示 */
@@ -104,6 +105,7 @@ const en: PageMessages<typeof zh> = {
   searchFailed: "Search failed: {msg}",
   openFailed: "Failed to open: {msg}",
   foundCount: "{count} items found so far",
+  searchingIn: "Searching: {path}",
   searchDoneCount: "Search finished, {count} files found",
   searchDone: "Search finished",
   /** Task label shown in the close-confirmation dialog */

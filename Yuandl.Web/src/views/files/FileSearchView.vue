@@ -7,12 +7,25 @@
 
 <script setup lang="ts">
 
-import { Delete, Filter, FolderOpened, Plus, RefreshLeft, VideoPause } from '@element-plus/icons-vue'
+import {
+  Delete,
+  Filter,
+  FolderOpened,
+  Loading,
+  Plus,
+  RefreshLeft,
+  Search,
+} from '@element-plus/icons-vue'
 import { hostApi, isDomainAvailable } from '@/api/host'
 import { HostCallError, onHostEvent, formatHostError } from '@/api/bridge'
 import { APP_TABLES, nowLocalIso } from '@/api/appData'
 import type { CheckedItemDto } from '@/types/host'
-import { HostMessageNames, type FileSearchDonePayload, type FileSearchResultPayload } from '@/api/messages'
+import {
+  HostMessageNames,
+  type FileSearchDonePayload,
+  type FileSearchProgressPayload,
+  type FileSearchResultsPayload,
+} from '@/api/messages'
 import { DEFAULT_FILTER_DIRS } from '@/utils/fileSearchFilterDirs'
 import { usePageLoading } from '@/composables/usePageLoading'
 import { usePageTask } from '@/composables/usePageTask'
@@ -71,6 +84,18 @@ const showFilters = ref(false)
 
 const isRunning = ref(false)
 const statusText = ref('')
+/** 宿主当前正在遍历的目录（进度消息，200ms 节流；空串表示还没收到） */
+const searchingDir = ref('')
+
+/**
+ * 状态行里显示的目录：路径太长时保留尾部（尾部才是"现在在哪"的有效信息），
+ * 完整路径放 `title` 供悬停查看。
+ */
+const searchingDirLabel = computed(() => {
+  const dir = searchingDir.value
+  if (!dir) return ''
+  return dir.length > 64 ? `…${dir.slice(-63)}` : dir
+})
 
 interface SearchEntry {
   /** 是否目录（宿主回传的 `isDirectory`，决定图标与是否可展开） */
@@ -88,7 +113,8 @@ interface SearchEntry {
 const results = ref<SearchEntry[]>([])
 
 let currentTaskId: string | null = null
-let unsubscribeResult: (() => void) | null = null
+let unsubscribeResults: (() => void) | null = null
+let unsubscribeProgress: (() => void) | null = null
 let unsubscribeDone: (() => void) | null = null
 
 /** 生效的过滤目录（仅勾选项；对齐旧 `filterDirsCopy.Any(a => a.IsChecked && …)`） */
@@ -241,6 +267,7 @@ async function onSearch(): Promise<void> {
   }
   results.value = []
   statusText.value = ''
+  searchingDir.value = ''
   isRunning.value = true
   try {
     const r = await hostApi.native.searchFilesStart(
@@ -267,6 +294,7 @@ async function onStop(): Promise<void> {
   }
   currentTaskId = null
   isRunning.value = false
+  searchingDir.value = ''
 }
 
 /** 打开位置。 */
@@ -280,22 +308,24 @@ const { pageLoading, markLoaded } = usePageLoading()
 onMounted(async () => {
   try {
     void loadFilterDirs()
-    unsubscribeResult = onHostEvent<FileSearchResultPayload>(HostMessageNames.FileSearchResult, (payload) => {
-      if (currentTaskId && payload?.taskId === currentTaskId) {
-        results.value.push({
-          isDirectory: payload.isDirectory,
-          fileName: payload.fileName,
-          filePath: payload.filePath,
-          fileSize: payload.fileSize,
-          lastModified: payload.lastModified,
-        })
+    unsubscribeResults = onHostEvent<FileSearchResultsPayload>(HostMessageNames.FileSearchResults, (payload) => {
+      if (currentTaskId && payload?.taskId === currentTaskId && payload.items?.length) {
+        // 🔴 整批一次替换（而不是逐条 push）：一批只触发一次表格更新。
+        //    宿主已按 200 条 / 120ms 攒批，逐条 push 会让 el-table 每批重排 N 次。
+        results.value = results.value.concat(payload.items)
         statusText.value = t('pages.fileSearch.foundCount', { count: results.value.length })
+      }
+    })
+    unsubscribeProgress = onHostEvent<FileSearchProgressPayload>(HostMessageNames.FileSearchProgress, (payload) => {
+      if (currentTaskId && payload?.taskId === currentTaskId) {
+        searchingDir.value = payload.dir
       }
     })
     unsubscribeDone = onHostEvent<FileSearchDonePayload>(HostMessageNames.FileSearchDone, (payload) => {
       if (currentTaskId && payload?.taskId === currentTaskId) {
         currentTaskId = null
         isRunning.value = false
+        searchingDir.value = ''
         statusText.value = t('pages.fileSearch.searchDoneCount', { count: payload.count })
         ElMessage.success(t('pages.fileSearch.searchDone'))
       }
@@ -313,7 +343,8 @@ onMounted(async () => {
   })
 
 onBeforeUnmount(() => {
-  unsubscribeResult?.()
+  unsubscribeResults?.()
+  unsubscribeProgress?.()
   unsubscribeDone?.()
   // 搜索是宿主侧递归遍历：页面没了还继续扫盘，必须取消
   if (isRunning.value) void onStop()
@@ -339,8 +370,19 @@ usePageTask({
           <el-radio-button :value="true">{{ t('pages.fileSearch.exact') }}</el-radio-button>
           <el-radio-button :value="false">{{ t('pages.fileSearch.fuzzy') }}</el-radio-button>
         </el-radio-group>
-        <el-button :type="isRunning ? 'danger' : 'primary'" :icon="VideoPause" @click="onSearch">
-          {{ isRunning ? t('pages.fileSearch.stopSearch') : t('pages.fileSearch.startSearch') }}
+        <el-button
+          class="search-btn"
+          :type="isRunning ? 'danger' : 'primary'"
+          :title="isRunning ? t('pages.fileSearch.stopSearch') : t('pages.fileSearch.startSearch')"
+          @click="onSearch"
+        >
+          <!-- 🔴 不用 el-button 的 loading 属性：loading 会吃掉点击（无法「停止搜索」），
+               这里自己放一个旋转图标 —— 运行中的主按钮既要转圈，又必须可点 -->
+          <el-icon class="search-btn__icon" :class="{ 'is-loading': isRunning }">
+            <Loading v-if="isRunning" />
+            <Search v-else />
+          </el-icon>
+          <span>{{ isRunning ? t('pages.fileSearch.stopSearch') : t('pages.fileSearch.startSearch') }}</span>
         </el-button>
       </div>
 
@@ -360,7 +402,12 @@ usePageTask({
           {{ showFilters ? t('pages.fileSearch.collapseFilters') : t('pages.fileSearch.expandFilters')
           }}{{ t('pages.fileSearch.filterDirsSummary', { enabled: filterDirs.length, total: filterRows.length }) }}
         </el-button>
-        <span v-if="isRunning" class="status">{{ statusText }}</span>
+        <span v-if="isRunning" class="status">
+          <span class="status-dir" :title="searchingDir">
+            {{ t('pages.fileSearch.searchingIn', { path: searchingDirLabel || '…' }) }}
+          </span>
+          <span v-if="statusText" class="status-count">· {{ statusText }}</span>
+        </span>
         <span v-else-if="statusText" class="status">{{ statusText }}</span>
       </div>
 
@@ -465,6 +512,27 @@ usePageTask({
 .status {
   color: var(--el-text-color-secondary);
   font-size: var(--ydl-font-xs);
+}
+
+/* 搜索中：目录路径占主位（长路径截断，完整路径走 title），命中数跟在后面 */
+.status-dir {
+  max-width: 460px;
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--el-text-color-regular);
+}
+
+.status-count {
+  margin-left: 4px;
+}
+
+/* 按钮里的图标：运行中换成旋转的 Loading（自绘，不用 el-button 的 loading 属性） */
+.search-btn__icon {
+  margin-right: 6px;
+  vertical-align: -2px;
 }
 
 .filter-panel {

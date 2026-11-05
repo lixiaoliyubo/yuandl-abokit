@@ -95,9 +95,23 @@ public static class HostMessageNames
     public const string RegistryScanDone = "registryscan.done";
 
     /// <summary>
-    /// 宿主回推：文件搜索到一个匹配。payload: <c>{ taskId, isDirectory, fileName, filePath, fileSize, lastModified }</c>
+    /// 宿主回推：文件搜索的**一批**命中。payload: <c>{ taskId, items: [{ isDirectory, fileName, filePath, fileSize, lastModified }] }</c>
     /// </summary>
-    public const string FileSearchResult = "filesearch.result";
+    /// <remarks>
+    /// 🔴 批量而非逐条：整盘搜索命中上万条时，逐条推送 = 上万次
+    /// <c>PostWebMessageAsJson</c> + 前端上万次响应式数组 push（每次都触发 el-table 重排），
+    /// 主线程会被彻底占死（用户反馈「搜索时切页面卡到无响应」）。宿主侧攒批，
+    /// 满 200 条或距上次推送 ≥120ms 才发一次。
+    /// </remarks>
+    public const string FileSearchResults = "filesearch.results";
+
+    /// <summary>
+    /// 宿主回推：文件搜索的当前遍历目录（进度）。payload: <c>{ taskId, dir }</c>
+    /// </summary>
+    /// <remarks>
+    /// 节流到 200ms 一条：整盘遍历每秒可能有上千个目录，逐目录推送同样是主线程灾难。
+    /// </remarks>
+    public const string FileSearchProgress = "filesearch.progress";
 
     /// <summary>
     /// 宿主回推：文件搜索完成。payload: <c>{ taskId, count }</c>
