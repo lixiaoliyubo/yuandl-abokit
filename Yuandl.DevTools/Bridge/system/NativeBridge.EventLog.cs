@@ -37,7 +37,14 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="logsJson">日志名数组 JSON，如 <c>["Application","System","Security"]</c>；空 = 默认三个。</param>
     /// <returns>成功时返回 <c>{ logs:[{ logName, ok, reason }] }</c>，<c>reason</c> 为稳定原因码。</returns>
-    public Task<string> EventLogProbe(string logsJson)
+    public Task<string> EventLogProbe(string logsJson) => Task.Run(() => EventLogProbeCore(logsJson));
+
+    /// <summary>
+    /// <see cref="EventLogProbe"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <param name="logsJson">日志名数组 JSON。</param>
+    /// <returns>探测结果的桥接 JSON。</returns>
+    private Task<string> EventLogProbeCore(string logsJson)
     {
         try
         {
@@ -62,7 +69,18 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="queryJson">查询参数 JSON：<c>logName / levels[] / source / keywords / since / page / pageSize</c>。</param>
     /// <returns>成功时返回 <c>{ logName, totalHits, page, totalPages, items }</c>；无权限返回 <c>accessDenied</c>。</returns>
-    public Task<string> EventLogQuery(string queryJson)
+    public Task<string> EventLogQuery(string queryJson) => Task.Run(() => EventLogQueryCore(queryJson));
+
+    /// <summary>
+    /// <see cref="EventLogQuery"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <param name="queryJson">查询参数 JSON。</param>
+    /// <returns>查询结果的桥接 JSON。</returns>
+    /// <remarks>
+    /// 🔴 必须在线程池跑：<c>EventLogReader</c> 的 XPath 过滤是逐条扫描，
+    /// 几百 MB 的 System 日志能占住 UI 线程好几秒 —— 那正是「切页面卡住」的来源。
+    /// </remarks>
+    private Task<string> EventLogQueryCore(string queryJson)
     {
         try
         {

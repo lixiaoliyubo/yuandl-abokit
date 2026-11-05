@@ -18,7 +18,8 @@
 
 import { hostApi } from '@/api/host'
 import { formatHostError } from '@/api/bridge'
-import { RefreshLeft } from '@element-plus/icons-vue'
+import { APP_TABLES, describeDataError } from '@/api/appData'
+import { Check, Delete, Plus, RefreshLeft } from '@element-plus/icons-vue'
 import type { ScreenAdjustParamsDto } from '@/types/host'
 
 defineOptions({ name: 'management-screen-adjust' })
@@ -132,6 +133,261 @@ async function saveConfig(): Promise<void> {
   }
 }
 
+/* 快捷场景 */
+
+/** 场景参数（与滑杆同构） */
+type SceneParams = ScreenAdjustParamsDto
+
+/** 场景条目：内置场景没有 id，自定义场景的 key 用 `db-<主键>` */
+interface ScreenScene {
+  key: string
+  /** 数据库主键（内置场景无） */
+  id?: number
+  name: string
+  params: SceneParams
+  /** 内置场景不落库、不可删除 */
+  builtin: boolean
+}
+
+/**
+ * 自定义场景在 `Keyboard_Info` 里的定位标签。
+ *
+ * 🔴 为什么复用这张表而不是新建一张：它是**页面级键值表**
+ * （`PageType` + `ActionType` + `PageTitle` + `Value` 四件套），
+ * 新建表要给远程生产库做 DDL —— 本项目明确规定不对生产库改结构。
+ * 场景参数序列化后约 110 字符，塞得进 `Value`（nvarchar 255）。
+ * 现有消费者只有 MouseKeyPage（按 `PageType='MouseKeyPage'` 过滤），互不干扰。
+ */
+const SCENE_PAGE_TYPE = 'ScreenAdjust'
+const SCENE_ACTION_TYPE = 'scene'
+
+/** `Keyboard_Info` 行（camelCase，与宿主 BridgeJson.Api 一致） */
+interface SceneRow {
+  id: number
+  value: string
+  defaultValue: string
+  pageTitle: string
+  pageType: string
+  actionType: string
+  isSystem: boolean
+  status: boolean
+  keyType: number
+}
+
+/** 内置场景（参数固定，任何环境都可一键套用） */
+const BUILTIN_SCENES: readonly { key: string; nameKey: string; params: SceneParams }[] = [
+  {
+    key: 'day',
+    nameKey: 'sceneDay',
+    params: { brightness: 100, contrast: 0, gamma: 1, kelvin: 6500, saturation: 0, red: 0, green: 0, blue: 0 },
+  },
+  {
+    key: 'office',
+    nameKey: 'sceneOffice',
+    params: { brightness: 92, contrast: 6, gamma: 0.98, kelvin: 6000, saturation: -8, red: 0, green: 0, blue: 0 },
+  },
+  {
+    key: 'night',
+    nameKey: 'sceneNight',
+    params: { brightness: 74, contrast: -6, gamma: 1.06, kelvin: 4500, saturation: -14, red: 0, green: 0, blue: 0 },
+  },
+  {
+    key: 'midnight',
+    nameKey: 'sceneMidnight',
+    params: { brightness: 52, contrast: -12, gamma: 1.14, kelvin: 3400, saturation: -22, red: 0, green: 0, blue: 0 },
+  },
+  {
+    key: 'reading',
+    nameKey: 'sceneReading',
+    params: { brightness: 86, contrast: 12, gamma: 1.02, kelvin: 5600, saturation: -30, red: 0, green: 0, blue: 0 },
+  },
+  {
+    key: 'movie',
+    nameKey: 'sceneMovie',
+    params: { brightness: 100, contrast: 18, gamma: 1.1, kelvin: 7000, saturation: 22, red: 0, green: 0, blue: 0 },
+  },
+]
+
+/** 数据库里的自定义场景 */
+const dbScenes = ref<ScreenScene[]>([])
+
+/** 数据库是否可用（读失败时置 false，页面给出提示并禁用保存） */
+const sceneDbAvailable = ref(true)
+
+/** 保存场景对话框 */
+const sceneDialogVisible = ref(false)
+const sceneName = ref('')
+const savingScene = ref(false)
+
+/** 合并内置 + 自定义场景（名称走 t()，切语言即时生效） */
+const scenes = computed<ScreenScene[]>(() => [
+  ...BUILTIN_SCENES.map((item) => ({
+    key: item.key,
+    name: t(`pages.screenAdjust.${item.nameKey}`),
+    params: item.params,
+    builtin: true,
+  })),
+  ...dbScenes.value,
+])
+
+/** 参数数值兜底（防止库里存了脏数据把滑杆顶飞） */
+function num(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, value))
+    : fallback
+}
+
+/**
+ * 把数据库行还原成场景。
+ *
+ * @param row `Keyboard_Info` 一行。
+ * @returns 解析成功的场景；`Value` 不是合法 JSON 时返回 null（跳过该行，不炸整页）。
+ */
+function parseSceneRow(row: SceneRow): ScreenScene | null {
+  try {
+    const parsed = JSON.parse(row.value) as Partial<SceneParams>
+    if (!parsed || typeof parsed !== 'object') return null
+    return {
+      key: `db-${row.id}`,
+      id: row.id,
+      name: row.pageTitle,
+      builtin: false,
+      params: {
+        brightness: num(parsed.brightness, 20, 100, 100),
+        contrast: num(parsed.contrast, -50, 100, 0),
+        gamma: num(parsed.gamma, 0.2, 3, 1),
+        kelvin: num(parsed.kelvin, 1500, 12000, 6500),
+        saturation: num(parsed.saturation, -100, 100, 0),
+        red: num(parsed.red, -100, 100, 0),
+        green: num(parsed.green, -100, 100, 0),
+        blue: num(parsed.blue, -100, 100, 0),
+      },
+    }
+  } catch {
+    return null
+  }
+}
+
+/** 载入自定义场景；数据库不可用时只保留内置场景并提示 */
+async function loadScenes(): Promise<void> {
+  try {
+    const rows = await hostApi.data.list<SceneRow>(APP_TABLES.keyboardInfo)
+    dbScenes.value = rows
+      .filter((row) => row.pageType === SCENE_PAGE_TYPE && row.actionType === SCENE_ACTION_TYPE && row.status !== false)
+      .map(parseSceneRow)
+      .filter((scene): scene is ScreenScene => scene !== null)
+    sceneDbAvailable.value = true
+  } catch {
+    // 读不到库不是致命错误：内置场景与手动调节照常可用，页面上给一条提示
+    sceneDbAvailable.value = false
+  }
+}
+
+/** 场景摘要文案（明暗 / 对比 / 色温 / 饱和一眼可见） */
+function sceneSummary(p: SceneParams): string {
+  // 正数带 + 号，负数自带 - 号，0 显示 0
+  const signed = (value: number): string => (value > 0 ? `+${value}` : String(value))
+  return `${p.brightness}% · ${t('pages.screenAdjust.contrast')} ${signed(p.contrast)} · ${p.kelvin}K · ${t('pages.screenAdjust.saturation')} ${signed(p.saturation)}`
+}
+
+/** 当前参数是否正好等于该场景 */
+function isSceneActive(scene: ScreenScene): boolean {
+  const keys = ['brightness', 'contrast', 'gamma', 'kelvin', 'saturation', 'red', 'green', 'blue'] as const
+  return keys.every((key) => params.value[key] === scene.params[key])
+}
+
+/**
+ * 一键套用场景。
+ *
+ * @param scene 目标场景。
+ */
+function applyScene(scene: ScreenScene): void {
+  params.value = { ...scene.params }
+  applyNow()
+  ElMessage.success(t('pages.screenAdjust.sceneApplied', { name: scene.name }))
+}
+
+/** 打开「保存为场景」对话框 */
+function openSceneDialog(): void {
+  sceneName.value = ''
+  sceneDialogVisible.value = true
+}
+
+/** 把当前参数存成场景（同名则覆盖） */
+async function confirmSaveScene(): Promise<void> {
+  const name = sceneName.value.trim()
+  if (!name) {
+    ElMessage.warning(t('pages.screenAdjust.sceneNameRequired'))
+    return
+  }
+
+  savingScene.value = true
+  try {
+    const existing = dbScenes.value.find((scene) => scene.name.toLowerCase() === name.toLowerCase())
+    if (existing?.id) {
+      await hostApi.data.update<SceneRow>(APP_TABLES.keyboardInfo, {
+        id: existing.id,
+        value: JSON.stringify(params.value),
+        defaultValue: '',
+        pageTitle: name,
+        pageType: SCENE_PAGE_TYPE,
+        actionType: SCENE_ACTION_TYPE,
+        isSystem: false,
+        status: true,
+        keyType: 0,
+      })
+      existing.name = name
+      existing.params = { ...params.value }
+    } else {
+      const id = await hostApi.data.insert(APP_TABLES.keyboardInfo, {
+        value: JSON.stringify(params.value),
+        defaultValue: '',
+        pageTitle: name,
+        pageType: SCENE_PAGE_TYPE,
+        actionType: SCENE_ACTION_TYPE,
+        isSystem: false,
+        status: true,
+        keyType: 0,
+      })
+      dbScenes.value.push({ key: `db-${id}`, id, name, params: { ...params.value }, builtin: false })
+    }
+
+    sceneDialogVisible.value = false
+    ElMessage.success(t('pages.screenAdjust.sceneSaved', { name }))
+  } catch (cause) {
+    ElMessage.error(describeDataError(cause, t('pages.screenAdjust.sceneSave')))
+  } finally {
+    savingScene.value = false
+  }
+}
+
+/**
+ * 删除自定义场景（内置场景不可删）。
+ *
+ * @param scene 目标场景。
+ */
+async function removeScene(scene: ScreenScene): Promise<void> {
+  if (!scene.id) return
+
+  try {
+    await ElMessageBox.confirm(
+      t('pages.screenAdjust.sceneDeleteConfirm', { name: scene.name }),
+      t('pages.screenAdjust.sceneDeleteTitle'),
+      { type: 'warning', confirmButtonText: t('pages.screenAdjust.dialogSave'), cancelButtonText: t('pages.screenAdjust.dialogCancel') },
+    )
+  } catch {
+    return
+  }
+
+  try {
+    await hostApi.data.remove(APP_TABLES.keyboardInfo, scene.id)
+    dbScenes.value = dbScenes.value.filter((item) => item.id !== scene.id)
+    ElMessage.success(t('pages.screenAdjust.sceneDeleted', { name: scene.name }))
+  } catch (cause) {
+    ElMessage.error(describeDataError(cause, t('pages.screenAdjust.sceneDeleteTitle')))
+  }
+}
+
 // 页面打开时回读持久化配置（若配置非中性且未恢复，提示可一键恢复）
 onMounted(async () => {
   try {
@@ -154,6 +410,9 @@ onMounted(async () => {
   } catch {
     // 读不到配置就用默认中性档
   }
+
+  // 场景与配置互不阻塞：谁先回来先渲染
+  void loadScenes()
 })
 
 // 离开页面不复位：屏幕调节本就该常驻（用户调暗后切走仍要保持）
@@ -179,6 +438,56 @@ const isNeutral = computed(
       show-icon
       class="warn"
     />
+
+    <el-card shadow="never" class="panel">
+      <template #header>
+        <div class="bar">
+          <span class="panel-title">{{ t('pages.screenAdjust.sceneTitle') }}</span>
+          <el-button :icon="Plus" :disabled="!sceneDbAvailable" @click="openSceneDialog">
+            {{ t('pages.screenAdjust.sceneSave') }}
+          </el-button>
+        </div>
+      </template>
+
+      <p class="scene-hint">{{ t('pages.screenAdjust.sceneHint') }}</p>
+
+      <div class="scene-grid">
+        <div
+          v-for="scene in scenes"
+          :key="scene.key"
+          class="scene-chip"
+          :class="{ 'is-active': isSceneActive(scene) }"
+          role="button"
+          tabindex="0"
+          @click="applyScene(scene)"
+          @keydown.enter.prevent="applyScene(scene)"
+          @keydown.space.prevent="applyScene(scene)"
+        >
+          <span class="scene-head">
+            <el-icon v-if="isSceneActive(scene)" class="scene-check"><Check /></el-icon>
+            <span class="scene-name">{{ scene.name }}</span>
+          </span>
+          <span class="scene-meta">{{ sceneSummary(scene.params) }}</span>
+          <el-button
+            v-if="!scene.builtin"
+            class="scene-del"
+            :icon="Delete"
+            text
+            :title="t('pages.screenAdjust.sceneDeleteTitle')"
+            @click.stop="removeScene(scene)"
+          />
+        </div>
+      </div>
+
+      <el-alert
+        v-if="!sceneDbAvailable"
+        type="info"
+        :title="t('pages.screenAdjust.sceneDbHint')"
+        :closable="false"
+        show-icon
+        class="scene-alert"
+      />
+    </el-card>
 
     <el-card shadow="never" class="panel">
       <template #header>
@@ -332,6 +641,33 @@ const isNeutral = computed(
         </div>
       </template>
     </el-card>
+
+    <el-dialog
+      v-model="sceneDialogVisible"
+      :title="t('pages.screenAdjust.sceneSaveTitle')"
+      width="420px"
+      append-to-body
+    >
+      <el-form label-position="top" @submit.prevent>
+        <el-form-item :label="t('pages.screenAdjust.sceneNameLabel')">
+          <el-input
+            v-model="sceneName"
+            maxlength="40"
+            show-word-limit
+            :placeholder="t('pages.screenAdjust.sceneNamePlaceholder')"
+            @keyup.enter="confirmSaveScene"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="sceneDialogVisible = false">
+          {{ t('pages.screenAdjust.dialogCancel') }}
+        </el-button>
+        <el-button type="primary" :loading="savingScene" @click="confirmSaveScene">
+          {{ t('pages.screenAdjust.dialogSave') }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -359,6 +695,84 @@ const isNeutral = computed(
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.scene-hint {
+  margin: 0 0 12px;
+  font-size: var(--ydl-font-sm);
+  color: var(--el-text-color-secondary);
+  line-height: 1.6;
+}
+
+.scene-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.scene-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--ydl-radius-md);
+  background: var(--ydl-seg-bg);
+  color: var(--el-text-color-regular);
+  cursor: pointer;
+  transition:
+    background var(--ydl-dur-fast) var(--ydl-ease-standard),
+    color var(--ydl-dur-fast) var(--ydl-ease-standard);
+
+  &:hover {
+    background: var(--ydl-seg-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ydl-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &.is-active {
+    background: var(--ydl-seg-active-bg);
+    color: var(--el-color-primary);
+    box-shadow: var(--ydl-seg-shadow);
+  }
+}
+
+.scene-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--ydl-font-base);
+  font-weight: 600;
+}
+
+.scene-check {
+  color: var(--el-color-primary);
+}
+
+.scene-meta {
+  font-size: var(--ydl-font-xs);
+  color: var(--el-text-color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-del {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  opacity: 0;
+  transition: opacity var(--ydl-dur-fast) var(--ydl-ease-standard);
+}
+
+.scene-chip:hover .scene-del,
+.scene-chip:focus-within .scene-del {
+  opacity: 1;
+}
+
+.scene-alert {
+  margin-top: 12px;
 }
 
 .panel-title {

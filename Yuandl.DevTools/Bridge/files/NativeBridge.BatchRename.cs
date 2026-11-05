@@ -37,21 +37,34 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="optionsJson">规则链选项 JSON（<see cref="BatchRenameService.RenameOptions"/>，camelCase）。</param>
     /// <returns>桥接 JSON：含 <c>total</c> / <c>changed</c> / <c>entries</c> 等预览字段；目录不存在时为失败结构。</returns>
-    public Task<string> BatchRenamePreview(string optionsJson) => BatchRenameCore(optionsJson, execute: false);
+    public Task<string> BatchRenamePreview(string optionsJson) =>
+        // 预览要递归枚举整个目录并逐条算新名（上万文件时是秒级）→ 线程池
+        Task.Run(() => BatchRenameCore(optionsJson, execute: false));
 
     /// <summary>
     /// 执行改名（两阶段），返回执行结果与撤销清单路径。
     /// </summary>
     /// <param name="optionsJson">规则链选项 JSON，同 <see cref="BatchRenamePreview"/>。</param>
     /// <returns>桥接 JSON：含实际改名条数与 <c>undoFile</c> 撤销清单路径；目录不存在时为失败结构。</returns>
-    public Task<string> BatchRenameExecute(string optionsJson) => BatchRenameCore(optionsJson, execute: true);
+    public Task<string> BatchRenameExecute(string optionsJson) =>
+        // 真正落盘改名（两阶段，含逐条 IO）→ 线程池，绝对不能占 UI 线程
+        Task.Run(() => BatchRenameCore(optionsJson, execute: true));
 
     /// <summary>
     /// 撤销上一次执行（按撤销清单逆序恢复）。
     /// </summary>
     /// <param name="undoFileJson">形如 <c>{"undoFile":"C:\\...\\rename-undo-xxx.json"}</c> 的 JSON。</param>
     /// <returns>桥接 JSON：含恢复条数 <c>restored</c> 与逐条错误 <c>errors</c>；清单缺失或解析失败时为失败结构。</returns>
-    public Task<string> BatchRenameUndo(string undoFileJson)
+    public Task<string> BatchRenameUndo(string undoFileJson) =>
+        // 逆序恢复同样是一次次文件 IO → 线程池
+        Task.Run(() => BatchRenameUndoCore(undoFileJson));
+
+    /// <summary>
+    /// <see cref="BatchRenameUndo"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <param name="undoFileJson">撤销清单路径 JSON。</param>
+    /// <returns>恢复结果的桥接 JSON。</returns>
+    private Task<string> BatchRenameUndoCore(string undoFileJson)
     {
         try
         {

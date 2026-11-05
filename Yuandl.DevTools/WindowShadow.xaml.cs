@@ -27,6 +27,14 @@ namespace Yuandl.DevTools;
 /// <c>SetWindowPos(InsertAfter=主窗口)</c> 钉住。
 /// </para>
 /// <para>
+/// <b>位置同步。</b>🔴 2026-11-05 用户反馈「阴影还是没有」的根因：启动揭幕是**改
+/// <c>Left</c>/<c>Top</c>** 把主窗口从屏幕外挪回屏幕中央，而影子当时只订阅了
+/// <c>SizeChanged</c> / <c>StateChanged</c> —— 位置变了没人通知，影子一直停在
+/// <c>Show()</c> 那一刻的坐标上（用户看到的是"窗口没有阴影"）。
+/// 现在 <c>LocationChanged</c> 也订阅，并且由 <see cref="MainWindow"/> 在
+/// 挪窗 / 揭幕后显式调 <see cref="Refresh"/> 兜底。
+/// </para>
+/// <para>
 /// <b>交互隔离。</b>影子带 <c>WS_EX_TOOLWINDOW</c>（不进 Alt-Tab / 任务视图）、
 /// <c>WS_EX_NOACTIVATE</c>（点不激活）、<c>WS_EX_TRANSPARENT</c>（鼠标穿透 ——
 /// 主窗口圆角外露出的阴影区域，点击要落到下面的桌面/窗口）。
@@ -46,21 +54,41 @@ public partial class WindowShadow : Window
     private readonly Window _owner;
 
     /// <summary>
-    /// 构造并订阅主窗口的尺寸 / 状态 / 关闭事件（位置由 <see cref="SyncToOwner"/> 首次对齐）。
+    /// 影子当前是否处于「已显示」状态（避免重复 <c>Show</c> / <c>Hide</c> 引起闪烁）。
     /// </summary>
+    private bool _shown;
+
+    /// <summary>
+    /// 构造并订阅主窗口的位置 / 尺寸 / 状态 / 可见性事件。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 构造时**不 <c>Show()</c>**：此刻主窗口自己还没显示（<c>Visibility</c> 为
+    /// <c>Hidden</c>），先弹影子会在桌面中心闪一下。等主窗口真正可见时由
+    /// <see cref="SyncToOwner"/> 拉起。
+    /// </remarks>
     /// <param name="owner">要投影的主窗口。</param>
     public WindowShadow(Window owner)
     {
         _owner = owner;
         InitializeComponent();
 
+        // 位置变化必须订阅：启动揭幕就是靠改 Left/Top 完成的（见类注释）
+        owner.LocationChanged += (_, _) => SyncToOwner();
         owner.SizeChanged += (_, _) => SyncToOwner();
         owner.StateChanged += (_, _) => SyncToOwner();
+        owner.IsVisibleChanged += (_, _) => SyncToOwner();
         owner.Closed += (_, _) => Close();
         SourceInitialized += (_, _) => DisableInteraction();
-
-        SyncToOwner();
     }
+
+    /// <summary>
+    /// 立即按主窗口当前状态重新对齐（位置 / 尺寸 / 显隐）。
+    /// </summary>
+    /// <remarks>
+    /// 主窗口挪窗、揭幕、切主题之后显式调用一次 —— 事件订阅已经覆盖了绝大多数场景，
+    /// 这里是「宁可多对齐一次」的兜底（幂等，代价只有一次 <c>SetWindowPos</c>）。
+    /// </remarks>
+    public void Refresh() => SyncToOwner();
 
     /// <summary>
     /// 把影子钉到主窗口正下方（z 序紧跟其后）。
@@ -73,7 +101,7 @@ public partial class WindowShadow : Window
     public void FollowBelow(IntPtr ownerHandle)
     {
         IntPtr handle = new WindowInteropHelper(this).Handle;
-        if (handle == IntPtr.Zero || ownerHandle == IntPtr.Zero)
+        if (handle == IntPtr.Zero || ownerHandle == IntPtr.Zero || !_shown)
         {
             return;
         }
@@ -101,7 +129,10 @@ public partial class WindowShadow : Window
     /// </summary>
     /// <remarks>
     /// 🔴 主窗口 <c>Left</c> 在从未定位过时是 <c>NaN</c>，直接算会抛异常 —— 跳过本次，
-    ///    等 <see cref="Window.LocationChanged"/>（第一次定位必然触发）再来。
+    ///    等 <c>LocationChanged</c>（第一次定位必然触发）再来。
+    /// 🔴 用 <c>Show</c>/<c>Hide</c> 而不是改 <c>Visibility</c>：<c>Show()</c> 之后
+    ///    再赋 <c>Visibility=Hidden</c> 会走 WPF 的隐藏路径，而 <c>Visibility=Visible</c>
+    ///    在分层窗口上恢复显示时偶发不重绘（表现为影子彻底消失）。
     /// </remarks>
     private void SyncToOwner()
     {
@@ -110,21 +141,37 @@ public partial class WindowShadow : Window
             return;
         }
 
-        // 最大化（直角铺满工作区，无投影）/ 最小化 / 整体隐藏（启动揭幕前）时收起
-        bool collapsed = _owner.WindowState != WindowState.Normal
-            || _owner.Visibility != Visibility.Visible;
-        Visibility = collapsed ? Visibility.Hidden : Visibility.Visible;
+        // 最大化（直角铺满工作区，无投影）/ 最小化 / 整体不可见（启动加载动画期间）时收起
+        bool collapsed = _owner.WindowState != WindowState.Normal || !_owner.IsVisible;
         if (collapsed)
         {
+            if (_shown)
+            {
+                Hide();
+                _shown = false;
+            }
+
             return;
         }
 
         double width = _owner.ActualWidth >= 1 ? _owner.ActualWidth : _owner.Width;
         double height = _owner.ActualHeight >= 1 ? _owner.ActualHeight : _owner.Height;
+        if (width < 1 || height < 1)
+        {
+            return;
+        }
 
+        // 先定位再显示：避免影子在旧坐标上闪一帧
         Left = _owner.Left - ShadowMargin;
         Top = _owner.Top - ShadowMargin;
         Width = width + ShadowMargin * 2;
         Height = height + ShadowMargin * 2;
+
+        if (!_shown)
+        {
+            Show();
+            _shown = true;
+            AppLog.Info($"[外观] 影子窗口已显示：{Width:F0}x{Height:F0} @ ({Left:F0},{Top:F0})");
+        }
     }
 }

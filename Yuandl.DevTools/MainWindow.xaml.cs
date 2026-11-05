@@ -436,6 +436,8 @@ public partial class MainWindow : Window, IShellWindowActions
         WindowStartupLocation = WindowStartupLocation.Manual;
         Left = SystemParameters.VirtualScreenLeft - Width - 200;
         Top = SystemParameters.VirtualScreenTop;
+        // 影子跟着一起挪（LocationChanged 已覆盖，这里显式再来一次以保证首帧就在位）
+        _shadowWindow?.Refresh();
     }
 
     /// <summary>
@@ -462,6 +464,10 @@ public partial class MainWindow : Window, IShellWindowActions
 
             ShowInTaskbar = true;
             Activate();
+
+            // 影子对齐必须在摆位之后：揭幕前主窗口在屏幕外，影子的坐标也是屏幕外的，
+            // 晚一帧再对齐用户就能看到「窗口出来了、阴影还留在原处」。
+            _shadowWindow?.Refresh();
         });
     }
 
@@ -536,12 +542,11 @@ public partial class MainWindow : Window, IShellWindowActions
         ApplyWindowEffects();
 
         // 🔴 Windows 10：DWM 不给无框架窗口画投影（区域圆角路径）→ 自绘影子窗口。
-        //    影子此刻随主窗口一起在屏幕外，揭幕（RevealFromStartup）后经
-        //    LocationChanged 对齐；z 序由 OnWindowMessage 的 WM_WINDOWPOSCHANGED 钉住。
+        //    影子自己订阅主窗口的位置/尺寸/状态/可见性变化，并等主窗口真正可见后才显示
+        //    （见 WindowShadow 类注释）；z 序由 OnWindowMessage 的 WM_WINDOWPOSCHANGED 钉住。
         if (WindowEffects.UsesRoundedRegion)
         {
             _shadowWindow = new WindowShadow(this);
-            _shadowWindow.Show();
         }
 
         // 启动时把最小尺寸钳到工作区以内，避免小屏/高 DPI 下窗口超出屏幕

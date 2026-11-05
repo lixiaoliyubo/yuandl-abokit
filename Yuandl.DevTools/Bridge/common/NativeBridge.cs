@@ -521,7 +521,13 @@ public sealed partial class NativeBridge
     /// 另有**过滤**：命令行的可执行路径解析不出来（或文件已不存在）的条目**不列出**。
     /// </para>
     /// </remarks>
-    public Task<string> ListStartupItems()
+    public Task<string> ListStartupItems() => Task.Run(ListStartupItemsCore);
+
+    /// <summary>
+    /// <see cref="ListStartupItems"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <returns>启动项数组的桥接 JSON。</returns>
+    private Task<string> ListStartupItemsCore()
     {
         var items = new List<StartupItemDto>();
         items.AddRange(ReadRunKey(Registry.CurrentUser, StartupRunKey, StartupApprovedKey, allUsers: false));
@@ -800,7 +806,14 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="path">要读取的文件路径。</param>
     /// <returns>文件详情对象（字段见 <see cref="FileDetailsDto"/>）；路径为空或读取异常时返回错误码。</returns>
-    public Task<string> GetFileDetails(string path)
+    public Task<string> GetFileDetails(string path) => Task.Run(() => GetFileDetailsCore(path));
+
+    /// <summary>
+    /// <see cref="GetFileDetails"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <param name="path">要读取的文件路径。</param>
+    /// <returns>文件详情对象的桥接 JSON。</returns>
+    private Task<string> GetFileDetailsCore(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -1539,7 +1552,13 @@ public sealed partial class NativeBridge
     /// 列出已安装软件（HKLM/HKCU × Uninstall/Wow6432Node，去重后按名称排序）。
     /// </summary>
     /// <returns>已安装软件数组（按名称排序、按 Id 去重），元素字段见 <see cref="InstalledAppDto"/>。</returns>
-    public Task<string> ListInstalledApps()
+    public Task<string> ListInstalledApps() => Task.Run(ListInstalledAppsCore);
+
+    /// <summary>
+    /// <see cref="ListInstalledApps"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <returns>已安装软件数组的桥接 JSON。</returns>
+    private Task<string> ListInstalledAppsCore()
     {
         var items = new List<InstalledAppDto>();
         ScanUninstallRoot(Registry.LocalMachine, UninstallSubKey, items);
@@ -1786,7 +1805,13 @@ public sealed partial class NativeBridge
     /// 列出系统时区（displayName + Windows ID），含本地/UTC 显示名。
     /// </summary>
     /// <returns>返回 <c>{ timezones, localDisplayName, utcDisplayName }</c>，<c>timezones</c> 元素为 <c>{ displayName, id }</c>。</returns>
-    public Task<string> ListTimeZones()
+    public Task<string> ListTimeZones() => Task.Run(ListTimeZonesCore);
+
+    /// <summary>
+    /// <see cref="ListTimeZones"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <returns>时区数组与本地/UTC 显示名的桥接 JSON。</returns>
+    private Task<string> ListTimeZonesCore()
     {
         var timezones = new List<object>();
         foreach (TimeZoneInfo tz in TimeZoneInfo.GetSystemTimeZones())
@@ -2110,7 +2135,13 @@ public sealed partial class NativeBridge
     /// 列出可用驱动器（DriveInfo.GetDrives 的已就绪盘符）。
     /// </summary>
     /// <returns>已就绪驱动器的盘符数组，如 <c>["C:\\","D:\\"]</c>；枚举失败时返回错误码。</returns>
-    public Task<string> ListDrives()
+    public Task<string> ListDrives() => Task.Run(ListDrivesCore);
+
+    /// <summary>
+    /// <see cref="ListDrives"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <returns>已就绪盘符数组的桥接 JSON。</returns>
+    private Task<string> ListDrivesCore()
     {
         try
         {
@@ -2677,10 +2708,9 @@ public sealed partial class NativeBridge
     /// 查找 keytool.exe 路径（JAVA_HOME → Path → 默认安装目录）。
     /// </summary>
     /// <returns>返回 <c>{ path }</c>；全部途径都没找到时回退为裸命令名 <c>keytool</c>。</returns>
-    public Task<string> FindKeytoolPath()
-    {
-        return Task.FromResult(BridgeResult.OkJson(new { path = FindKeytoolPathCore() }));
-    }
+    public Task<string> FindKeytoolPath() =>
+        // 要顺着 JAVA_HOME / Path / 常见安装目录挨个 stat，冷机首次可能几十毫秒 → 线程池
+        Task.Run(() => BridgeResult.OkJson(new { path = FindKeytoolPathCore() }));
 
     /// <summary>
     /// 按 JAVA_HOME → Path → 常见安装目录的顺序查找 keytool.exe。

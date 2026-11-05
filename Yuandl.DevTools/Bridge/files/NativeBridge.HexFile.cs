@@ -32,7 +32,14 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="path">文件绝对路径。</param>
     /// <returns>成功为 <c>{ path, size }</c> 的 JSON；文件不存在或探测失败为失败 JSON。</returns>
-    public Task<string> HexFileOpen(string path)
+    public Task<string> HexFileOpen(string path) => Task.Run(() => HexFileOpenCore(path));
+
+    /// <summary>
+    /// <see cref="HexFileOpen"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <param name="path">文件绝对路径。</param>
+    /// <returns>探测结果的桥接 JSON。</returns>
+    private Task<string> HexFileOpenCore(string path)
     {
         try
         {
@@ -56,7 +63,17 @@ public sealed partial class NativeBridge
     /// <param name="offset">起始偏移（十进制字符串）。</param>
     /// <param name="length">长度（十进制字符串）。</param>
     /// <returns>成功为 <c>{ offset, base64, length }</c> 的 JSON；参数非法或读取失败为失败 JSON。</returns>
-    public Task<string> HexFileRead(string path, string offset, string length)
+    public Task<string> HexFileRead(string path, string offset, string length) =>
+        Task.Run(() => HexFileReadCore(path, offset, length));
+
+    /// <summary>
+    /// <see cref="HexFileRead"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <param name="path">文件绝对路径。</param>
+    /// <param name="offset">起始偏移（十进制字符串）。</param>
+    /// <param name="length">长度（十进制字符串）。</param>
+    /// <returns>读取结果的桥接 JSON。</returns>
+    private Task<string> HexFileReadCore(string path, string offset, string length)
     {
         try
         {
@@ -87,7 +104,21 @@ public sealed partial class NativeBridge
     /// <param name="patternHex">模式串，如 <c>50 4B ?? ??</c>。</param>
     /// <param name="fromOffset">起始偏移（十进制字符串，续扫用）。</param>
     /// <returns>成功为 <c>{ offsets, truncated, scanned }</c> 的 JSON；模式串非法或搜索失败为失败 JSON。</returns>
-    public Task<string> HexFileSearch(string path, string patternHex, string fromOffset)
+    public Task<string> HexFileSearch(string path, string patternHex, string fromOffset) =>
+        Task.Run(() => HexFileSearchCore(path, patternHex, fromOffset));
+
+    /// <summary>
+    /// <see cref="HexFileSearch"/> 的实际工作（线程池执行）。
+    /// </summary>
+    /// <param name="path">文件绝对路径。</param>
+    /// <param name="patternHex">模式串。</param>
+    /// <param name="fromOffset">起始偏移（十进制字符串）。</param>
+    /// <returns>搜索结果（命中偏移表）的桥接 JSON。</returns>
+    /// <remarks>
+    /// 🔴 全文件字节搜索是纯 CPU + 顺序读，大文件能跑到秒级 —— 必须在池线程里跑，
+    /// 否则搜索期间整个界面（含切页面）都是卡死的。
+    /// </remarks>
+    private Task<string> HexFileSearchCore(string path, string patternHex, string fromOffset)
     {
         try
         {
