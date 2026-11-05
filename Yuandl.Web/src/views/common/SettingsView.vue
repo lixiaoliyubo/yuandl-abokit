@@ -166,6 +166,7 @@ type CardKey =
   | "features"
   | "tools"
   | "ai"
+  | "translate"
   | "cloud"
   | "database"
   | "about";
@@ -176,6 +177,7 @@ const CARD_KEYS: readonly CardKey[] = [
   "features",
   "tools",
   "ai",
+  "translate",
   "cloud",
   "database",
   "about",
@@ -188,6 +190,7 @@ const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
   features: true,
   tools: true,
   ai: false,
+  translate: true,
   cloud: false,
   database: true,
   about: true,
@@ -495,6 +498,51 @@ const musicForm = ref({
   result: null as CloudProbeResult | null,
 });
 
+/* 翻译服务                                                                     */
+
+/**
+ * 自定义翻译 API 的表单（`Translator:Api` 段）。
+ *
+ * 🔴 为什么只有它进设置页：其余引擎的「密钥」是引擎自身的凭据，配在翻译页的
+ *    「引擎配置」弹窗里刚刚好（离使用场景近）；而自定义 API 是**服务端点**，
+ *    填错的表现是"翻译一直失败"，属于"系统连通性"级别的配置，且需要说清协议格式
+ *    —— 那种长说明放不进弹窗，只能放设置页。
+ */
+const translateApi = ref({
+  /** 接口地址（`Translator:Api:Url`），空串 = 未配置 */
+  url: "",
+  /** Bearer 令牌（`Translator:Api:Token`），空串 = 不带 Authorization 头 */
+  token: "",
+});
+
+/**
+ * 自定义 API 的请求样例（**代码**，不翻译；渲染在 `<pre>` 里）。
+ *
+ * 🔴 用常量而不是写进词条：词条里的 `{` `}` 是 vue-i18n 的占位符语法，
+ *    转义错一处就编译报错；而且这段是协议本身，不该随界面语言变形。
+ */
+const TRANSLATE_API_REQUEST_SAMPLE = [
+  "POST {接口地址}",
+  "Content-Type: application/json",
+  "Authorization: Bearer <令牌>   （配了令牌才发送）",
+  "",
+  "{",
+  '  "text": "你好，世界",',
+  '  "source_lang": "auto",',
+  '  "target_lang": "en"',
+  "}",
+].join("\n");
+
+/** 自定义 API 的响应样例：宿主只读 `data` 字段。 */
+const TRANSLATE_API_RESPONSE_SAMPLE = ["{", '  "data": "Hello, world"', "}"].join("\n");
+
+/**
+ * 接口地址输入框的占位文案。
+ * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释
+ * （与 AI 基地址、云音乐接口地址同一个坑）。
+ */
+const TRANSLATE_API_PLACEHOLDER = "https://your-service.example.com/translate";
+
 /* 数据库 */
 
 /**
@@ -750,6 +798,19 @@ async function loadSettings(): Promise<void> {
     musicForm.value.baseUrl =
       typeof music.CloudApiBaseUrl === "string" ? music.CloudApiBaseUrl : "";
 
+    // 翻译服务：只回读自定义 API 端点（`Translator:Api`）。段/子对象缺失、脏值一律当"未配置"。
+    const translatorApi = sectionObject("Translator").Api;
+    const apiObject =
+      translatorApi != null &&
+      typeof translatorApi === "object" &&
+      !Array.isArray(translatorApi)
+        ? (translatorApi as Record<string, unknown>)
+        : {};
+    translateApi.value.url =
+      typeof apiObject.Url === "string" ? apiObject.Url : "";
+    translateApi.value.token =
+      typeof apiObject.Token === "string" ? apiObject.Token : "";
+
     // 数据库：类型与连接串都以配置段为准（没有 Provider 键时退回宿主推断出的生效类型）。
     // 🔴 连接串回显**原值**（v3）—— 否则用户面对一个空文本框，根本不知道文件里存着什么。
     const configuredProvider = sectionString("Database", "Provider");
@@ -828,6 +889,24 @@ async function save(): Promise<void> {
     patch.Music = {
       ...(settings.value?.sections.Music ?? {}),
       CloudApiBaseUrl: musicForm.value.baseUrl.trim() || null,
+    };
+
+    // 翻译服务：只动 Api 子对象；同段的其它引擎密钥（Microsoft/Baidu/Youdao/DeepL）
+    // 原样带上 —— 合并是**一层**按键合并，不带上就等于整段替换，会把密钥抹掉。
+    const translatorExisting = sectionObject("Translator");
+    const translatorApiExisting =
+      translatorExisting.Api != null &&
+      typeof translatorExisting.Api === "object" &&
+      !Array.isArray(translatorExisting.Api)
+        ? (translatorExisting.Api as Record<string, unknown>)
+        : {};
+    patch.Translator = {
+      ...translatorExisting,
+      Api: {
+        ...translatorApiExisting,
+        Url: translateApi.value.url.trim() || null,
+        Token: translateApi.value.token.trim() || null,
+      },
     };
 
     // AI：Key 与模型名都**按差异写回** —— 与快照相同的键不提交（对象段是按键合并，
@@ -1935,6 +2014,104 @@ function messageOf(cause: unknown): string {
         </div>
       </el-card>
 
+      <!-- ============ 翻译服务（自定义 API） ============ -->
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
+        <template #header>
+          <div class="settings__head" @click="toggleCard('translate')">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.translate }"
+            >
+              <ArrowRight />
+            </el-icon>
+            <span class="settings__card-title">{{
+              t("pages.settings.card.translate")
+            }}</span>
+            <el-tag
+              size="small"
+              :type="translateApi.url.trim() ? 'success' : 'warning'"
+              effect="plain"
+            >
+              {{
+                translateApi.url.trim()
+                  ? t("pages.settings.status.configured")
+                  : t("pages.settings.status.notConfigured")
+              }}
+            </el-tag>
+          </div>
+        </template>
+
+        <div v-show="!collapsed.translate" class="settings__rows">
+          <el-alert
+            type="info"
+            :closable="false"
+            show-icon
+            class="settings__notice"
+            :title="t('pages.settings.translate.alertTitle')"
+            :description="t('pages.settings.translate.alertDescription')"
+          />
+
+          <div class="settings__field-block">
+            <div class="settings__field-head">
+              <span class="settings__row-label">{{
+                t("pages.settings.translate.endpointLabel")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.translate.endpointHint")
+              }}</span>
+            </div>
+            <el-input
+              v-model="translateApi.url"
+              :placeholder="TRANSLATE_API_PLACEHOLDER"
+              clearable
+            />
+          </div>
+
+          <div class="settings__field-block">
+            <div class="settings__field-head">
+              <span class="settings__row-label">{{
+                t("pages.settings.translate.tokenLabel")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.translate.tokenHint")
+              }}</span>
+            </div>
+            <el-input
+              v-model="translateApi.token"
+              type="password"
+              show-password
+              autocomplete="off"
+              :placeholder="t('pages.settings.translate.tokenPlaceholder')"
+              clearable
+            />
+          </div>
+
+          <div class="settings__field-block">
+            <div class="settings__field-head">
+              <span class="settings__row-label">{{
+                t("pages.settings.translate.requestLabel")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.translate.requestHint")
+              }}</span>
+            </div>
+            <pre class="settings__code">{{ TRANSLATE_API_REQUEST_SAMPLE }}</pre>
+          </div>
+
+          <div class="settings__field-block">
+            <div class="settings__field-head">
+              <span class="settings__row-label">{{
+                t("pages.settings.translate.responseLabel")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.translate.responseHint")
+              }}</span>
+            </div>
+            <pre class="settings__code">{{ TRANSLATE_API_RESPONSE_SAMPLE }}</pre>
+          </div>
+        </div>
+      </el-card>
+
       <!-- ============ 数据库配置 ============ -->
       <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable">
         <template #header>
@@ -2435,6 +2612,20 @@ function messageOf(cause: unknown): string {
   font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
   line-height: 1.6;
+}
+
+/* 协议样例（翻译自定义 API 的请求/响应）：内陷区 + 等宽字体，浅色深浅主题都成立 */
+.settings__code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--el-border-radius-base);
+  background: var(--ydl-surface-sunken);
+  color: var(--el-text-color-regular);
+  font-family: var(--ydl-font-mono);
+  font-size: var(--ydl-font-xs);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .settings__row-value {

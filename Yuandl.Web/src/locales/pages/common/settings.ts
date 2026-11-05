@@ -31,6 +31,7 @@ const zh = {
     features: "功能开关",
     tools: "工具路径",
     ai: "AI 模型配置",
+    translate: "翻译服务",
     cloud: "云音乐",
     database: "数据库配置",
     about: "关于",
@@ -114,6 +115,21 @@ const zh = {
     requestFailed: "请求失败",
     requestFailedDetail: "请求失败：{msg}",
     timeout: "连接超时（{seconds} 秒）",
+  },
+  translate: {
+    alertTitle:
+      "这里配「自定义 API」引擎；微软 / 百度 / 有道 / DeepL 的密钥仍在翻译页的「引擎配置」里填",
+    alertDescription:
+      "接口地址留空 = 未配置。保存后立即生效（写入 appsettings.json 的 Translator:Api 段）。",
+    endpointLabel: "接口地址",
+    endpointHint: "POST，接收 JSON 并返回 JSON（格式见下）",
+    tokenLabel: "访问令牌",
+    tokenHint: "填了才带 Authorization 头",
+    tokenPlaceholder: "可留空（服务端不校验时）",
+    requestLabel: "请求格式",
+    requestHint: "源语言为 auto 时，由你的服务自行检测",
+    responseLabel: "响应格式",
+    responseHint: "宿主只取 data 字段，取不到即判为失败",
   },
   cloud: {
     apiLabel: "API 接口地址",
@@ -294,6 +310,7 @@ const en: PageMessages<typeof zh> = {
     features: "Feature flags",
     tools: "Tool paths",
     ai: "AI model configuration",
+    translate: "Translation service",
     cloud: "Cloud music",
     database: "Database configuration",
     about: "About",
@@ -382,6 +399,21 @@ const en: PageMessages<typeof zh> = {
     requestFailed: "The request failed",
     requestFailedDetail: "The request failed: {msg}",
     timeout: "Connection timed out ({seconds} seconds)",
+  },
+  translate: {
+    alertTitle:
+      "Configures the custom API engine; Microsoft / Baidu / Youdao / DeepL keys stay in the translate page's Engine Config",
+    alertDescription:
+      "An empty endpoint means not configured. Changes apply immediately (stored in Translator:Api of appsettings.json).",
+    endpointLabel: "Endpoint",
+    endpointHint: "POST, JSON in and JSON out (format below)",
+    tokenLabel: "Access token",
+    tokenHint: "Sent as an Authorization header when set",
+    tokenPlaceholder: "Optional (when the service does not require it)",
+    requestLabel: "Request format",
+    requestHint: "With source language auto, your service detects it",
+    responseLabel: "Response format",
+    responseHint: "Only the data field is read; missing it counts as a failure",
   },
   cloud: {
     apiLabel: "API address",

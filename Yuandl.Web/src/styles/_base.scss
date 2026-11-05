@@ -349,16 +349,29 @@ html.yd-theme-switching *::after {
 //    cell（td.el-table__cell）一律 `inherit` 行背景。原因：EP 把行色消费在每个
 //    cell 上（background: var(--el-table-tr-bg-color)），不接管的话 tr 上的
 //    斑马/hover 色全被 cell 盖住。
-//    🔴 tr 的基础底必须**始终不透明**（井色兜底），不能 transparent：
-//    固定列（fixed）cell 跟着 inherit，奇数行若透明，横向滚动时下层内容
-//    会从固定列底下穿透。井色同时满足「表体底与卡片底可区分」的要求。
 //    🔴 展开单元格（.el-table__expanded-cell）排除在 inherit 外，保留 EP 自己的底。
 .el-table .el-table__body .el-table__cell:not(.el-table__expanded-cell) {
   background-color: inherit;
 }
 
+// 🔴 只给**偶数行**一个颜色（2026-11-05 用户二次定："淡淡的灰色和无颜色，
+//    只需要指定一个背景色"）：奇数行**不设颜色**，偶数行一层淡灰。
+//    上一版给奇数行也写了 `var(--el-table-tr-bg-color)`，结果是"两层灰"
+//    —— 浅色下 #f6f7f9 与 #eef0f4 只差一档，观感像整张表被染了底还叠了条纹。
+//    `transparent` 是**显式取消** EP 的 `tr { background-color:
+//    var(--el-table-tr-bg-color) }`，让 .el-table 自身的底透上来（= 无额外着色）。
 .el-table .el-table__body tr.el-table__row {
-  background-color: var(--el-table-tr-bg-color);
+  background-color: transparent;
+}
+
+// 🔴 固定列兜底：fixed 列是 position:sticky，必须自带**不透明**底，否则上面那条
+//    透明行会让横向滚动的内容从固定列底下穿过去。奇数行铺表格自身的底色
+//    （= 与周围同色，看不出"又加了一层"），偶数行照旧继承斑马纹。
+.el-table__body-wrapper tr.el-table__row:nth-child(odd) td.el-table-fixed-column--left,
+.el-table__body-wrapper tr.el-table__row:nth-child(odd) td.el-table-fixed-column--right,
+.el-table__body-wrapper tr.el-table__row:nth-child(odd) th.el-table-fixed-column--left,
+.el-table__body-wrapper tr.el-table__row:nth-child(odd) th.el-table-fixed-column--right {
+  background-color: var(--el-table-bg-color);
 }
 
 // 🔴 斑马纹：偶数行差异背景（行着色，用 EP 官方 striped 同款 token）。
@@ -367,6 +380,13 @@ html.yd-theme-switching *::after {
 //    current-row cell 规则对 tr 的映射），观感像"一半的行坏了"。
 .el-table .el-table__body tr.el-table__row:nth-child(even):not(:hover):not(.current-row) {
   background-color: var(--ydl-table-stripe);
+}
+
+// 🔴 当前行高亮必须单独还原：上面那条 `cell { inherit }` 特异性 (0,4,0)，
+//    高于 EP 的 `tr.current-row>td.el-table__cell`(0,3,2) —— 不补这一条的话
+//    `highlight-current-row` 的选中底色会被 inherit 抹成行底色（等于没有高亮）。
+.el-table .el-table__body tr.el-table__row.current-row > .el-table__cell {
+  background-color: var(--el-table-current-row-bg-color);
 }
 
 // 🔴 悬停行（行着色）：`--el-fill-color-dark` 比井底再深/亮一档，四套主题下都保持
@@ -613,7 +633,8 @@ html.yd-theme-switching *::after {
 //    写 `nth-child(even)`。
 .yd-zebra {
   > :nth-child(even):not(:hover) {
-    background-color: var(--el-fill-color-lighter);
+    // 与 el-table 用同一个斑马纹令牌：自绘列表和表格并排出现时底色一致
+    background-color: var(--ydl-table-stripe);
   }
 }
 
