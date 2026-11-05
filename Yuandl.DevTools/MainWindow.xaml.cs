@@ -155,6 +155,11 @@ public partial class MainWindow : Window, IShellWindowActions
     private readonly string? _initialRoute;
 
     /// <summary>
+    /// Windows 10 投影影子窗口（<see langword="null"/> 表示本系统走 DWM 投影，无需影子）。
+    /// </summary>
+    private WindowShadow? _shadowWindow;
+
+    /// <summary>
     /// 构造函数。
     /// </summary>
     /// <param name="route">初始路由（如 <c>/bridge</c>）；<see langword="null"/> 表示默认。</param>
@@ -167,9 +172,14 @@ public partial class MainWindow : Window, IShellWindowActions
         _eventHub = new HostEventHub(Dispatcher);
 
         _shellBridge.PingReceived += OnShellPingReceived;
-        // 前端 onMounted 推壳文案 → 即「Vue 首帧已渲染」，启动揭幕以此为主信号
-        //（NavigationCompleted 只是文档加载完，那时页面可能还是白的）
-        _shellBridge.FrontendMounted += (_, _) => RaiseContentReady();
+        // 前端上报「首屏页面已渲染完成」（main.ts：router.isReady + 双 rAF）→ 揭幕主信号。
+        // 🔴 不用根组件 onMounted 的 setNativeText 当信号：那时懒加载的首屏页面组件
+        //    常常还没渲染，揭幕就是「侧栏有了、内容区空白」。
+        _shellBridge.FrontendReady += (_, _) =>
+        {
+            StartupDiagnostics.Write("[桥接] 前端首屏就绪信号到达");
+            RaiseContentReady();
+        };
         _eventHub.MessageReceived += OnMessageFromWeb;
 
         // 🔴 Windows 10 走 SetWindowRgn 圆角降级：region 是按当时窗口物理尺寸算的，
@@ -479,13 +489,13 @@ public partial class MainWindow : Window, IShellWindowActions
     /// Windows 10 上按当前窗口尺寸 / DPI 重算 <c>SetWindowRgn</c> 圆角区域。
     /// </summary>
     /// <remarks>
-    /// 仅在 DWM 圆角不可用的系统上有实际动作（Win11 的 DWM 属性写一次即生效，
-    /// region 反而会裁掉投影，不能碰）。最大化 / 还原已由
-    /// <see cref="OnWindowStateChanged"/> → <see cref="ApplyWindowEffects"/> 覆盖。
+    /// 仅在区域圆角轨道（Windows 10）上有实际动作：region 按当时物理尺寸算死，
+    /// 尺寸 / DPI 变了不重算圆角就会错位（Win11 的 DWM 属性写一次即生效，无需此步）。
+    /// 最大化 / 还原已由 <see cref="OnWindowStateChanged"/> → <see cref="ApplyWindowEffects"/> 覆盖。
     /// </remarks>
     private void RefreshRoundedRegion()
     {
-        if (WindowEffects.SupportsRoundedCorners)
+        if (!WindowEffects.UsesRoundedRegion)
         {
             return;
         }
@@ -525,6 +535,15 @@ public partial class MainWindow : Window, IShellWindowActions
         base.OnSourceInitialized(e);
         ApplyWindowEffects();
 
+        // 🔴 Windows 10：DWM 不给无框架窗口画投影（区域圆角路径）→ 自绘影子窗口。
+        //    影子此刻随主窗口一起在屏幕外，揭幕（RevealFromStartup）后经
+        //    LocationChanged 对齐；z 序由 OnWindowMessage 的 WM_WINDOWPOSCHANGED 钉住。
+        if (WindowEffects.UsesRoundedRegion)
+        {
+            _shadowWindow = new WindowShadow(this);
+            _shadowWindow.Show();
+        }
+
         // 启动时把最小尺寸钳到工作区以内，避免小屏/高 DPI 下窗口超出屏幕
         ClampMinSizeToWorkArea();
 
@@ -556,6 +575,14 @@ public partial class MainWindow : Window, IShellWindowActions
         const int WmThemeChanged = 0x031A;
         const int WmDwmCompositionChanged = 0x031E;
         const int WmGetMinMaxInfo = 0x0024;
+        const int WmWindowPosChanged = 0x0047;
+
+        // 影子窗口 z 序跟随：本窗口在 z 序中移动（移动 / 缩放 / 激活 / 遮挡变化）时，
+        // 把影子钉到自己正下方（见 WindowShadow 的 z 序约定）
+        if (msg == WmWindowPosChanged && _shadowWindow is not null)
+        {
+            _shadowWindow.FollowBelow(hwnd);
+        }
 
         // 最小尺寸兜底：窗口客户区已全部交给 WebView2，边缘缩放走
         // WindowChrome 的自定义命中路径 —— 显式把 MinWidth/MinHeight 写进
@@ -1296,17 +1323,25 @@ public partial class MainWindow : Window, IShellWindowActions
             PublishWindowState();
 
             // 内容已可交互：通知启动加载动画收尾（见 StartupSplash）。
-            // 🔴 揭幕的**主信号**是前端 onMounted 的 setNativeText（ShellBridge.FrontendMounted）；
-            //    这里只作延迟兜底：NavigationCompleted 时 Vue 往往还没渲染首帧，
-            //    立即揭幕就是用户看到的「主窗已现、页面全白」。给前端一小段渲染窗口，
+            // 🔴 揭幕的**主信号**是前端首屏渲染完成（main.ts 的 setFrontendReady，
+            //    ShellBridge.FrontendReady）；这里只作延迟兜底：NavigationCompleted 时
+            //    首屏页面组件往往还在懒加载，立即揭幕就是「侧栏有了、内容区空白」。
             //    正常情况下先到的前端信号早已揭幕，此定时器仅在前端信号缺失时兜底
-            //    （如浏览器直开、前端报错未走到 onMounted）。
+            //    （如前端报错未走到 main.ts 的上报逻辑）。
             var readyFallback = new DispatcherTimer(
                 TimeSpan.FromMilliseconds(800),
                 DispatcherPriority.Background,
                 (sender, _) =>
                 {
                     ((DispatcherTimer)sender!).Stop();
+                    // 正常路径前端信号先到（实测 <导航完成 + 400ms），这里只在前端
+                    // 信号缺失时才实际兜底；已揭幕则静默（别在日志里留误导性超时记录）
+                    if (_contentReadyRaised)
+                    {
+                        return;
+                    }
+
+                    StartupDiagnostics.Write("[启动] 揭幕走导航完成兜底（前端首屏信号未先到）");
                     RaiseContentReady();
                 },
                 Dispatcher);

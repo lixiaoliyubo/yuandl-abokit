@@ -77,11 +77,12 @@ public sealed class ShellBridge
     }
 
     /// <summary>
-    /// 前端应用已挂载（首次 <see cref="SetNativeText"/> 到达）。启动揭幕用它作主信号：
-    /// WebView2 的 <c>NavigationCompleted</c> 只表示文档加载完，Vue 那时还没渲染首帧，
-    /// 以它揭幕会出现「主窗已现、页面还白」的窗口期。
+    /// 前端**首屏页面已渲染完成**（<see cref="SetFrontendReady"/> 到达）。
+    /// 启动揭幕以它作主信号：WebView2 的 <c>NavigationCompleted</c> 只表示文档加载完，
+    /// Vue 根组件挂载时懒加载的首屏 chunk 也可能还没下载 —— 都会出现
+    /// 「主窗已现、页面没画完」的窗口期；只有路由首屏渲染过一帧才算"页面加载完成"。
     /// </summary>
-    internal event EventHandler? FrontendMounted;
+    internal event EventHandler? FrontendReady;
 
     /// <summary>
     /// 接收前端推送的**原生壳文案**（标题栏按钮 tooltip / 托盘菜单 / 状态栏）。
@@ -107,10 +108,28 @@ public sealed class ShellBridge
         }
 
         NativeShellText.Apply(text);
-        // 首次到达 = Vue 已挂载、首帧已渲染（App.vue 的 onMounted 里调用）；
-        // 之后语言切换还会再调，事件重复触发无妨（订阅方揭幕逻辑幂等）。
-        FrontendMounted?.Invoke(this, EventArgs.Empty);
         return Task.FromResult(BridgeResult.OkJson(new { applied = true }));
+    }
+
+    /// <summary>
+    /// 前端上报「首屏页面已渲染完成」，宿主据此揭幕（显示主窗口、关闭启动加载动画）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 调用时机由前端 <c>main.ts</c> 掌握：路由首屏渲染完成后的下一帧
+    ///    （<c>router.isReady()</c> + 双层 rAF）。刻意**不等**业务数据 ——
+    ///    「页面画出来了」就该显示主窗口；连接宿主、读取设置等都是揭幕后继续进行的事。
+    /// </para>
+    /// <para>
+    /// 为什么不用首次 <see cref="SetNativeText"/> 当信号：那发生在根组件
+    /// <c>onMounted</c>，此时懒加载的首屏页面组件常常还没渲染（侧栏有了、内容区空白）。
+    /// </para>
+    /// </remarks>
+    /// <returns>恒返回 <c>ready=true</c>（本调用没有失败形态，重复上报由订阅方幂等处理）。</returns>
+    public Task<string> SetFrontendReady()
+    {
+        FrontendReady?.Invoke(this, EventArgs.Empty);
+        return Task.FromResult(BridgeResult.OkJson(new { ready = true }));
     }
 
     /// <summary>

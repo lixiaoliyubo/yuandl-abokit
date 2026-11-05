@@ -1,0 +1,40 @@
+<!-- 工具：窗口投影（Windows 10 路径）/ 由 MainWindow 在 Win10 上创建并跟随 -->
+<Window x:Class="Yuandl.DevTools.WindowShadow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WindowShadow"
+        AllowsTransparency="True"
+        Background="Transparent"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
+        IsHitTestVisible="False"
+        Width="1280" Height="880">
+    <!--
+        影子窗口：一个与主窗口同形的圆角矩形，靠 DropShadowEffect 画出投影。
+
+        🔴 结构约定（与 WindowShadow.xaml.cs 的常量一一对应）：
+        - Root.Margin = ShadowMargin：四周留出阴影的绘制余量（blur + depth + 缓冲），
+          影子窗口整体 = 主窗口矩形外扩 2×ShadowMargin；
+        - ShadowHost 尺寸 = 主窗口矩形（再内缩 1px 防止与主窗口边缘互相露边），
+          CornerRadius 与 WindowEffects.RegionRadiusDip 一致（9），
+          Background 必须不透明 —— DropShadowEffect 按元素 alpha 形状生成阴影，
+          全透明元素没有阴影；本体被主窗口完全盖住，颜色无所谓。
+    -->
+    <Grid x:Name="Root" Margin="40">
+        <Border x:Name="ShadowHost"
+                Margin="1"
+                CornerRadius="9"
+                Background="#0A0A0A">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24"
+                                  ShadowDepth="6"
+                                  Direction="270"
+                                  Opacity="0.42"
+                                  Color="Black" />
+            </Border.Effect>
+        </Border>
+    </Grid>
+</Window>

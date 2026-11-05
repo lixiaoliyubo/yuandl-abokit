@@ -282,6 +282,17 @@ export const hostApi = {
     ): Promise<{ applied: boolean }> {
       return invokeDomain("shell", "SetNativeText", [JSON.stringify(text)]);
     },
+
+    /**
+     * 通知宿主「首屏页面已渲染完成」（启动揭幕信号）。
+     *
+     * 由 `main.ts` 在路由首屏渲染后的下一帧调用（见该处注释）；
+     * 宿主收到即把主窗口摆回屏幕中央并关闭启动加载动画。
+     * 无参数、无业务数据 —— 调用本身就是全部内容。
+     */
+    async setFrontendReady(): Promise<{ ready: boolean }> {
+      return invokeDomain("shell", "SetFrontendReady");
+    },
   },
 
   /** 本地文件与原生文件对话框 */

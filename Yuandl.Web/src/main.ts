@@ -1,3 +1,4 @@
+import { createApp, nextTick } from 'vue'
 import { ElLoadingDirective } from 'element-plus'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
@@ -7,6 +8,7 @@ import '@/styles/index.scss'
 
 import App from '@/App.vue'
 import router from '@/router'
+import { hostApi, isDomainAvailable } from '@/api/host'
 import { useThemeStore } from '@/stores/theme'
 import { vDropLoad } from '@/directives/dropLoad'
 import { installButtonRipple } from '@/utils/buttonRipple'
@@ -92,3 +94,21 @@ window.addEventListener('unhandledrejection', (event) => {
 })
 
 app.mount('#app')
+
+// 首屏揭幕信号（宿主收到即显示主窗口、关闭启动加载动画，见 ShellBridge.SetFrontendReady）。
+//
+// 🔴 「页面加载完成」的定义 = **路由首屏组件渲染完成**，而不是 Vue 根组件挂载、
+//    更不是业务数据就绪：根组件挂载时懒加载的首屏 chunk 可能还在下载，
+//    那时揭幕用户看到的是「侧栏 + 空白内容区」；connectHost / 设置读取等都是
+//    挂载后的异步任务，与揭幕无关 —— 页面画出来了就该显示主窗口。
+//
+// 🔴 信号只能走**微任务**（nextTick）：主窗口在启动期间停在屏幕外，Chromium 判定
+//    窗口被遮挡 → 宏任务定时器被节流到秒级、rAF 直接停发（实测两者都让信号迟到
+//    1.3s+，被宿主 800ms 兜底抢先）。nextTick 不受节流，且保证首屏组件已渲染进
+//    DOM；揭幕把窗口挪回屏幕会立即解除遮挡、恢复正常合成，此时上屏只差 1~2 帧。
+void router.isReady().then(() => {
+  nextTick().then(() => {
+    if (!isDomainAvailable('shell')) return
+    void hostApi.shell.setFrontendReady().catch(() => {})
+  })
+})

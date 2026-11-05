@@ -660,6 +660,43 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     public static extern uint GetDpiForWindow(IntPtr hWnd);
 
+    /// <summary>扩展样式：<c>WS_EX_TOOLWINDOW</c>，工具窗（不进 Alt-Tab / 任务视图）。</summary>
+    public const long WsExToolWindow = 0x00000080L;
+
+    /// <summary>扩展样式：<c>WS_EX_NOACTIVATE</c>，点击时不激活窗口。</summary>
+    public const long WsExNoActivate = 0x08000000L;
+
+    /// <summary>扩展样式：<c>WS_EX_TRANSPARENT</c>，鼠标 / 命中穿透（点击落到下层窗口）。</summary>
+    public const long WsExTransparent = 0x00000020L;
+
+    /// <summary>窗口属性索引：<c>GWL_EXSTYLE</c>（扩展样式）。</summary>
+    public const int GwlExStyle = -20;
+
+    /// <summary><c>SetWindowPos</c> 标志：<c>SWP_NOSIZE</c>，忽略 cx/cy。</summary>
+    public const uint SwpNoSize = 0x0001;
+
+    /// <summary><c>SetWindowPos</c> 标志：<c>SWP_NOMOVE</c>，忽略 x/y。</summary>
+    public const uint SwpNoMove = 0x0002;
+
+    /// <summary><c>SetWindowPos</c> 标志：<c>SWP_NOACTIVATE</c>，不抢激活。</summary>
+    public const uint SwpNoActivate = 0x0010;
+
+    /// <summary>
+    /// 设置窗口的位置 / 尺寸 / z 序。
+    /// </summary>
+    /// <param name="hWnd">窗口句柄。</param>
+    /// <param name="hWndInsertAfter">z 序锚点（<c>HWND_TOPMOST=-1</c> 等或另一窗口句柄）。</param>
+    /// <param name="x">左上角 X（屏幕物理像素）。</param>
+    /// <param name="y">左上角 Y。</param>
+    /// <param name="cx">宽度。</param>
+    /// <param name="cy">高度。</param>
+    /// <param name="uFlags"><c>SWP_*</c> 标志组合（可忽略位置 / 尺寸 / 激活等）。</param>
+    /// <returns>成功返回非零。</returns>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetWindowPos(
+        IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
     /// <summary>
     /// 取窗口的一个 32 位属性（本工程只用 <c>GWL_EXSTYLE</c>）。
     /// </summary>

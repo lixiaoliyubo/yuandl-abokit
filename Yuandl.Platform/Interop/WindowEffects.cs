@@ -6,11 +6,11 @@ using System.Windows.Interop;
 namespace Yuandl.Platform.Interop;
 
 /// <summary>
-/// 宿主窗体外观：Windows 11 圆角 + 系统投影（由 DWM 绘制）。
+/// 宿主窗体外观：Windows 11 圆角 + 系统投影（由 DWM 绘制）；Windows 10 区域圆角 + 影子窗口投影。
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么只能靠 DWM。</b>本窗自绘标题栏，因此是 <c>WindowStyle="None"</c>；
+/// <b>为什么只能靠 DWM（Win11）。</b>本窗自绘标题栏，因此是 <c>WindowStyle="None"</c>；
 /// 而"自绘阴影"（在窗口外留一圈渐变边）要求窗口支持 <c>AllowsTransparency</c>，
 /// 那会把窗口变成<b>分层窗口</b> —— WebView2 是 HWND 子窗口，在分层窗口上无法正常合成
 /// （见 <c>MainWindow.xaml</c> 的注释）。于是阴影与圆角都只能请 DWM 画：
@@ -23,12 +23,13 @@ namespace Yuandl.Platform.Interop;
 /// （配上 <c>DWMWA_USE_IMMERSIVE_DARK_MODE</c> 后它与窗体底色同调，肉眼即系统边框线）。
 /// </para>
 /// <para>
-/// 🔴 <b>圆角双轨</b>：Windows 11（build ≥ 22000）用
+/// 🔴 <b>圆角与投影双轨</b>：Windows 11（build ≥ 22000）用
 /// <c>DWMWA_WINDOW_CORNER_PREFERENCE</c>（DWM 画的抗锯齿圆角，与投影共存）；
-/// Windows 10 没有该属性，用户明确要求也要圆角（2026-11-05）→ 降级为
-/// <c>SetWindowRgn</c> 区域裁剪。已知代价（Win10 上二选一，只能这样）：
-/// ① 区域裁剪无抗锯齿，角上有轻微台阶；
-/// ② 窗口区域外的部分不再绘制，DWM 投影会跟着被裁掉 —— Win10 上无系统投影。
+/// Windows 10 没有该属性 → 圆角降级为 <c>SetWindowRgn</c> 区域裁剪。已实测（本机 Win11
+/// 强制区域路径对照）：区域裁剪不杀 DWM 投影，但 Win10 的 DWM 本来就不给无框架窗口画
+/// 投影 —— 所以 Win10 的投影由主窗口垫在下面的透明影子窗口自绘
+/// （<c>WindowShadow</c>，Electron 同款思路），本类在 Win10 上不再做框架扩展，
+/// <see cref="ApplyShadow"/> 只在 DWM 轨道（Win11）调用。
 /// 区域按**当时的物理尺寸**算死，尺寸 / DPI 变化后由 MainWindow 的
 /// <c>SizeChanged</c> / <c>DpiChanged</c> 重算，最大化 / 还原走 <see cref="Apply"/>。
 /// </para>
@@ -46,6 +47,11 @@ internal static class WindowEffects
     private const int FrameExtensionPixels = 1;
 
     /// <summary>
+    /// 外观模式是否已写入日志（<see cref="Apply"/> 会被尺寸/主题变化反复调用，只记首次）。
+    /// </summary>
+    private static bool _modeLogged;
+
+    /// <summary>
     /// Windows 11 首个正式版的 build 号。
     /// </summary>
     private const int Windows11Build = 22000;
@@ -60,6 +66,25 @@ internal static class WindowEffects
     /// </remarks>
     public static bool SupportsRoundedCorners =>
         Environment.OSVersion.Version.Build >= Windows11Build;
+
+    /// <summary>
+    /// 是否改用 <c>SetWindowRgn</c> 区域裁剪实现圆角（Windows 10 默认走这条路）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Windows 11 上正常走 DWM 圆角属性。设环境变量
+    /// <c>YUANDL_FORCE_REGION_CORNERS=1</c> 可强制在 Windows 11 上也走区域裁剪 ——
+    /// 这是为了在没有 Windows 10 实机的环境下复现/验证 Windows 10 的表现
+    /// （区域裁剪与 DWM 投影的关系无法凭文档判断，必须看图）。
+    /// </para>
+    /// <para>
+    /// 诊断开关每次读环境变量即可：<see cref="Apply"/> 的调用频率是「窗口尺寸变化」级别，
+    /// 不是热路径，无需缓存。
+    /// </para>
+    /// </remarks>
+    public static bool UsesRoundedRegion =>
+        !SupportsRoundedCorners
+        || Environment.GetEnvironmentVariable("YUANDL_FORCE_REGION_CORNERS") == "1";
 
     /// <summary>
     /// 应用全部外观设置。
@@ -79,8 +104,29 @@ internal static class WindowEffects
         }
 
         ApplyDarkMode(handle, dark);
-        ApplyShadow(handle);
+
+        // 投影双轨：Win11 走 DWM 框架扩展；Win10 的 DWM 不给无框架窗口画投影
+        // （本机实测强制区域路径时投影仍在 = region 不杀投影，是 Win10 DWM 不画），
+        // 改由 MainWindow 的影子窗口（WindowShadow）自绘 —— 这里必须跳过框架扩展，
+        // 否则 Win10 上万一 DWM 也画了一笔，两层影子叠加。
+        if (!UsesRoundedRegion)
+        {
+            ApplyShadow(handle);
+        }
+
         ApplyRoundedCorners(handle, round: !maximized);
+
+        // 外观模式只在首次记录（此后重复 Apply 只是重写属性，模式不会变）
+        if (!_modeLogged)
+        {
+            _modeLogged = true;
+            bool region = UsesRoundedRegion;
+            AppLog.Info(
+                $"[外观] 圆角模式={(region ? "SetWindowRgn 区域裁剪" : "DWM 圆角属性")}，" +
+                $"build={Environment.OSVersion.Version.Build}，" +
+                $"强制区域={Environment.GetEnvironmentVariable("YUANDL_FORCE_REGION_CORNERS") ?? "<未设>"}");
+        }
+
         return true;
     }
 
@@ -172,7 +218,7 @@ internal static class WindowEffects
     /// <param name="round">为 <c>true</c> 设圆角，为 <c>false</c> 设直角（最大化时必须直角）。</param>
     private static void ApplyRoundedCorners(IntPtr handle, bool round)
     {
-        if (!SupportsRoundedCorners)
+        if (UsesRoundedRegion)
         {
             ApplyRoundedRegion(handle, round);
             return;
