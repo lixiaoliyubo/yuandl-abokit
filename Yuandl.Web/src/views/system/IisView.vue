@@ -30,6 +30,9 @@ const overview = ref<IisOverviewDto | null>(null)
 const notInstalled = ref(false)
 const loadError = ref('')
 
+/** 当前激活的 tab：sites / pools。 */
+const activeTab = ref('sites')
+
 const siteCount = computed(() => overview.value?.sites.length ?? 0)
 const poolCount = computed(() => overview.value?.appPools.length ?? 0)
 
@@ -201,77 +204,85 @@ onMounted(async () => {
         />
 
         <div class="table-card">
-          <div class="card-title">{{ t('pages.iis.sitesCard') }}</div>
-          <el-table v-loading="loading" :data="overview?.sites" size="default">
-            <el-table-column prop="id" :label="t('pages.iis.colSiteId')" width="70" />
-            <el-table-column prop="name" :label="t('pages.iis.colSiteName')" min-width="160" />
-            <el-table-column :label="t('pages.iis.colSiteState')" width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.state === 'started' ? 'success' : 'info'" size="small">
-                  {{ siteStateText(row.state) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="appPoolName" :label="t('pages.iis.colAppPool')" min-width="130" />
-            <el-table-column :label="t('pages.iis.colPhysicalPath')" min-width="200">
-              <template #default="{ row }">
-                <span class="path-text" :title="row.physicalPath">{{ row.physicalPath }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('pages.iis.colBindings')" min-width="220">
-              <template #default="{ row }">
-                <div class="binding-list">
-                  <el-tag v-for="binding in row.bindings" :key="binding" size="small" type="info" class="binding-tag">
-                    {{ binding }}
-                  </el-tag>
-                </div>
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('pages.iis.colOps')" width="90" align="center">
-              <template #default="{ row }">
-                <RowActionMenu :items="siteActions(row)" @command="(cmd: string) => onSiteCommand(cmd, row)" />
-              </template>
-            </el-table-column>
-            <template #empty>
-              <el-empty :description="t('pages.iis.emptySites')" />
-            </template>
-          </el-table>
-        </div>
+          <el-tabs v-model="activeTab" class="iis-tabs">
+            <el-tab-pane
+              name="sites"
+              :label="`${t('pages.iis.sitesCard')} (${siteCount})`"
+            >
+              <el-table v-loading="loading" :data="overview?.sites" size="default">
+                <el-table-column prop="id" :label="t('pages.iis.colSiteId')" width="70" />
+                <el-table-column prop="name" :label="t('pages.iis.colSiteName')" min-width="160" />
+                <el-table-column :label="t('pages.iis.colSiteState')" width="100">
+                  <template #default="{ row }">
+                    <el-tag :type="row.state === 'started' ? 'success' : 'info'" size="small">
+                      {{ siteStateText(row.state) }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="appPoolName" :label="t('pages.iis.colAppPool')" min-width="130" />
+                <el-table-column :label="t('pages.iis.colPhysicalPath')" min-width="200">
+                  <template #default="{ row }">
+                    <span class="path-text" :title="row.physicalPath">{{ row.physicalPath }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('pages.iis.colBindings')" min-width="220">
+                  <template #default="{ row }">
+                    <div class="binding-list">
+                      <el-tag v-for="binding in row.bindings" :key="binding" size="small" type="info" class="binding-tag">
+                        {{ binding }}
+                      </el-tag>
+                    </div>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('pages.iis.colOps')" width="90" align="center">
+                  <template #default="{ row }">
+                    <RowActionMenu :items="siteActions(row)" @command="(cmd: string) => onSiteCommand(cmd, row)" />
+                  </template>
+                </el-table-column>
+                <template #empty>
+                  <el-empty :description="t('pages.iis.emptySites')" />
+                </template>
+              </el-table>
+            </el-tab-pane>
 
-        <div class="table-card">
-          <div class="card-title">{{ t('pages.iis.poolsCard') }}</div>
-          <el-table v-loading="loading" :data="overview?.appPools" size="default">
-            <el-table-column prop="name" :label="t('pages.iis.colPoolName')" min-width="180" />
-            <el-table-column :label="t('pages.iis.colPoolState')" width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.state === 'started' ? 'success' : 'info'" size="small">
-                  {{ poolStateText(row.state) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('pages.iis.colRuntime')" width="130">
-              <template #default="{ row }">{{ runtimeText(row.runtimeVersion) }}</template>
-            </el-table-column>
-            <el-table-column :label="t('pages.iis.colPipeline')" width="100">
-              <template #default="{ row }">
-                {{ row.pipelineMode === 'integrated' ? t('pages.iis.pipelineIntegrated') : t('pages.iis.pipelineClassic') }}
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('pages.iis.colStartMode')" width="110">
-              <template #default="{ row }">
-                {{ row.startMode === 'AlwaysRunning' ? t('pages.iis.startModeAlways') : t('pages.iis.startModeOnDemand') }}
-              </template>
-            </el-table-column>
-            <el-table-column prop="workerProcesses" :label="t('pages.iis.colWorkers')" width="100" />
-            <el-table-column :label="t('pages.iis.colOps')" width="90" align="center">
-              <template #default="{ row }">
-                <RowActionMenu :items="poolActions(row)" @command="(cmd: string) => onPoolCommand(cmd, row)" />
-              </template>
-            </el-table-column>
-            <template #empty>
-              <el-empty :description="t('pages.iis.emptyPools')" />
-            </template>
-          </el-table>
+            <el-tab-pane
+              name="pools"
+              :label="`${t('pages.iis.poolsCard')} (${poolCount})`"
+            >
+              <el-table v-loading="loading" :data="overview?.appPools" size="default">
+                <el-table-column prop="name" :label="t('pages.iis.colPoolName')" min-width="180" />
+                <el-table-column :label="t('pages.iis.colPoolState')" width="100">
+                  <template #default="{ row }">
+                    <el-tag :type="row.state === 'started' ? 'success' : 'info'" size="small">
+                      {{ poolStateText(row.state) }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('pages.iis.colRuntime')" width="140">
+                  <template #default="{ row }">{{ runtimeText(row.runtimeVersion) }}</template>
+                </el-table-column>
+                <el-table-column :label="t('pages.iis.colPipeline')" width="100">
+                  <template #default="{ row }">
+                    {{ row.pipelineMode === 'integrated' ? t('pages.iis.pipelineIntegrated') : t('pages.iis.pipelineClassic') }}
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('pages.iis.colStartMode')" width="110">
+                  <template #default="{ row }">
+                    {{ row.startMode === 'AlwaysRunning' ? t('pages.iis.startModeAlways') : t('pages.iis.startModeOnDemand') }}
+                  </template>
+                </el-table-column>
+                <el-table-column prop="workerProcesses" :label="t('pages.iis.colWorkers')" width="100" />
+                <el-table-column :label="t('pages.iis.colOps')" width="90" align="center">
+                  <template #default="{ row }">
+                    <RowActionMenu :items="poolActions(row)" @command="(cmd: string) => onPoolCommand(cmd, row)" />
+                  </template>
+                </el-table-column>
+                <template #empty>
+                  <el-empty :description="t('pages.iis.emptyPools')" />
+                </template>
+              </el-table>
+            </el-tab-pane>
+          </el-tabs>
         </div>
       </template>
     </template>
@@ -339,14 +350,20 @@ onMounted(async () => {
 .table-card {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
-  padding: 12px 14px;
+  padding: 8px 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  min-height: 0;
 }
 
-.card-title {
-  font-weight: 600;
+.iis-tabs {
+  :deep(.el-tabs__header) {
+    margin-bottom: 12px;
+  }
+
+  :deep(.el-tabs__content) {
+    overflow: visible;
+  }
 }
 
 .path-text {
