@@ -195,7 +195,7 @@ onMounted(() => {
             <div class="inner">
               <div class="inner-title">{{ t('pages.runtimes.sdkTitle') }}</div>
               <div v-if="!data || data.sdks.length === 0" class="empty-line">{{ t('pages.runtimes.sdkEmpty') }}</div>
-              <el-table v-else :data="data.sdks" size="small" stripe max-height="220">
+              <el-table v-else :data="data.sdks" stripe max-height="220">
                 <el-table-column prop="version" :label="t('pages.runtimes.colVersion')" width="110" />
                 <el-table-column prop="basePath" :label="t('pages.runtimes.colBasePath')" show-overflow-tooltip>
                   <template #default="{ row }">
@@ -266,7 +266,7 @@ onMounted(() => {
           <div class="hint">{{ t('pages.runtimes.pathHint') }}</div>
 
           <div v-if="!data || data.pathHits.length === 0" class="empty-line">{{ t('pages.runtimes.none') }}</div>
-          <el-table v-else :data="data.pathHits" size="small" stripe max-height="200">
+          <el-table v-else :data="data.pathHits" stripe max-height="200">
             <el-table-column :label="t('pages.runtimes.colKind')" width="90">
               <template #default="{ row }">
                 <span class="mono">{{ row.kind }}</span>

@@ -551,7 +551,7 @@ const headerFacts = computed(() => {
                 <span class="pane-note">{{ t('pages.jwtVerify.claimsNote') }}</span>
               </div>
             </template>
-            <el-table :data="claims" class="yd-zebra" size="small" stripe>
+            <el-table :data="claims" class="yd-zebra" stripe>
               <el-table-column prop="name" :label="t('pages.jwtVerify.colClaim')" width="90">
                 <template #default="{ row }"><code class="claim-name">{{ row.name }}</code></template>
               </el-table-column>

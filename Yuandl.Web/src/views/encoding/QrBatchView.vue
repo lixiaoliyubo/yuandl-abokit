@@ -249,7 +249,7 @@ async function exportAll(): Promise<void> {
     </el-card>
 
     <el-card shadow="never" class="list-card">
-      <el-table :data="rows" size="small" height="100%">
+      <el-table :data="rows" height="100%">
         <el-table-column label="#" width="50">
           <template #default="{ $index }">{{ $index + 1 }}</template>
         </el-table-column>

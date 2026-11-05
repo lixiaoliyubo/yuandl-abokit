@@ -945,7 +945,6 @@ async function onAppAction(
         <el-table
           class="device-table"
           :data="state.devices"
-          size="small"
           height="100%"
           highlight-current-row
           @row-click="onDeviceRowClick"
@@ -1007,7 +1006,6 @@ async function onAppAction(
         <template v-if="!state.isOpenLog">
           <el-table
             :data="state.installedApps"
-            size="small"
             height="100%"
             highlight-current-row
             @row-click="onApkRowClick"

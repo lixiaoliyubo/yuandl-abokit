@@ -165,7 +165,7 @@ onMounted(() => {
       <div class="admin-hint">{{ t('pages.taskScheduler.adminHint') }}</div>
 
       <div v-if="tasks.length === 0 && !loading" class="empty-line">{{ t('pages.taskScheduler.empty') }}</div>
-      <el-table v-else :data="filtered" size="small" stripe max-height="560">
+      <el-table v-else :data="filtered" stripe max-height="560">
         <el-table-column :label="t('pages.taskScheduler.colName')" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="task-name" :title="row.description">{{ row.name }}</span>

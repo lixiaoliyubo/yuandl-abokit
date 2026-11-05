@@ -1,7 +1,7 @@
 
 /**
- * 全局字号缩放。
- * ## 为什么是「缩放比例」而不是「写死 px」
+ * 全局字号档位（三档：小 / 中 / 大，默认中 —— 用户 2026-11-05 定案）。
+ * ## 为什么是「档位名」而不是「写死 px」
  * 设计令牌层（`styles/_themes.scss` 的 `--ydl-font-*`）是**唯一**的字号来源，
  * 页面里所有文字最后都落在 `--ydl-font-base` / `--ydl-font-sm` 这些变量上。
  * 若把用户选择写成「基础字号 = 16px」，就得让每个令牌自己去算另一套值
@@ -13,32 +13,33 @@
  *
  * ## 与 `index.html` 内联脚本的约定
  * - localStorage 键名 `yd-font-scale`；
- * - 合法值 `xs | sm | md | lg | xl`；
+ * - 合法值 `sm | md | lg`（小 13px / 中 14px / 大 16px）；
  * - `<html>` 上的 `data-yd-font` = 档位名。
  * 🔴 改任何一处必须同步改另一处 —— 内联脚本要在首帧样式解析前设好，防字号跳变（FOUC）。
+ * 🔴 历史值兼容：旧版存过 md|lg|xl|xxl|xxxl 五档，新表只认三档 —— 旧 `md` 恰好
+ *    还是「中」，旧 `lg` 语义漂移成 16px 可接受；其余非法值由两侧的合法值校验回落「中」。
  *
  * ## 与主题 store 的关系
- * 刻意**独立成 store**：字号与明暗是两个正交关注点，混在一起会让
- * `theme.cycle()` 之类的高频操作顺带写字号。两者都只写 `<html>` 属性，互不干扰。
+ * 刻意**独立成 store**：字号与明暗、表格密度是三个正交关注点，混在一起会让
+ * `theme.cycle()` 之类的高频操作顺带写字号。各自只写 `<html>` 属性，互不干扰。
+ * （表格密度见 `stores/density.ts`，同样独立。）
  */
 
-/** 字号档位（小 → 大）；14–18px，用户指定范围 */
-export type FontScale = 'md' | 'lg' | 'xl' | 'xxl' | 'xxxl'
+/** 字号档位（小 → 大）；13 / 14 / 16px，用户指定三档 */
+export type FontScale = 'sm' | 'md' | 'lg'
 
-/** 档位元数据（顺序即 UI 呈现顺序） */
+/** 档位元数据（顺序即 UI 呈现顺序）；`label` 是中文常量，显示名走各页面词条映射 */
 export const FONT_SCALES: ReadonlyArray<{ value: FontScale; label: string; base: number; hint: string }> = [
-  { value: 'md', label: '标准', base: 14, hint: '默认，与设计稿一致' },
-  { value: 'lg', label: '较大', base: 15, hint: '长时间阅读更舒适' },
-  { value: 'xl', label: '大', base: 16, hint: '高分屏推荐' },
-  { value: 'xxl', label: '特大', base: 17, hint: '视力较弱时使用' },
-  { value: 'xxxl', label: '最大', base: 18, hint: '外接大屏 / 演示场景' },
+  { value: 'sm', label: '小', base: 13, hint: '信息密度最高' },
+  { value: 'md', label: '中', base: 14, hint: '默认，与设计稿一致' },
+  { value: 'lg', label: '大', base: 16, hint: '高分屏推荐' },
 ]
 
 const STORAGE_KEY = 'yd-font-scale'
 const DEFAULT_SCALE: FontScale = 'md'
 const VALID_SCALES: readonly FontScale[] = FONT_SCALES.map((s) => s.value)
 
-/** 读取持久化档位（localStorage 不可用或存了旧版 xs/sm 档时回落默认） */
+/** 读取持久化档位（localStorage 不可用或存了旧版五档值时回落默认「中」） */
 export function readStoredFontScale(): FontScale {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -68,7 +69,7 @@ export function applyFontScaleToDom(scale: FontScale): void {
 export const useFontStore = defineStore('font', () => {
   const scale = ref<FontScale>(readStoredFontScale())
 
-  const current = computed(() => FONT_SCALES.find((s) => s.value === scale.value) ?? FONT_SCALES[2])
+  const current = computed(() => FONT_SCALES.find((s) => s.value === scale.value) ?? FONT_SCALES[1])
 
   /** 设置档位：先落 DOM（视觉立即生效）→ 再持久化 */
   function setScale(next: FontScale): void {

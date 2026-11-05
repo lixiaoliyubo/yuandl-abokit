@@ -285,7 +285,6 @@ async function runUndo(): Promise<void> {
           <el-table
             v-if="hasResult"
             :data="entries"
-            size="small"
             height="100%"
             class="entry-table"
           >

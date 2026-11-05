@@ -52,11 +52,11 @@
         if (DARK_FAMILY.indexOf(theme) !== -1) root.classList.add('dark')
 
         // —— 全局字号档位（与 src/stores/font.ts 手工同步）——
-        // 键名 yd-font-scale、合法值 md|lg|xl|xxl|xxxl（14–18px）、落到 data-yd-font。
+        // 键名 yd-font-scale、合法值 sm|md|lg（小13 / 中14 / 大16px）、落到 data-yd-font。
         // 必须先于首帧设好，否则「先按 14px 排版、再跳到 16px」会有一次可见回流。
-        // 旧版本存过 xs/sm，读不到合法值自然回落 md。
+        // 旧版本存过五档值（md|lg|xl|xxl|xxxl）：md 恰好仍是「中」；其余非法值回落默认。
         var FONT_KEY = 'yd-font-scale'
-        var FONT_VALID = ['md', 'lg', 'xl', 'xxl', 'xxxl']
+        var FONT_VALID = ['sm', 'md', 'lg']
         var fontScale = 'md'
         try {
           var rawFont = window.localStorage.getItem(FONT_KEY)
@@ -65,6 +65,20 @@
           /* 同上，回落默认档 */
         }
         root.setAttribute('data-yd-font', fontScale)
+
+        // —— 表格密度档位（与 src/stores/density.ts 手工同步）——
+        // 键名 yd-table-density、合法值 compact|normal|loose、落到 data-yd-density。
+        // 同样要先于首帧设好，防「先按正常行高排、再跳到紧凑」的一次回流。
+        var DENSITY_KEY = 'yd-table-density'
+        var DENSITY_VALID = ['compact', 'normal', 'loose']
+        var tableDensity = 'normal'
+        try {
+          var rawDensity = window.localStorage.getItem(DENSITY_KEY)
+          if (rawDensity && DENSITY_VALID.indexOf(rawDensity) !== -1) tableDensity = rawDensity
+        } catch (e) {
+          /* 同上，回落默认档 */
+        }
+        root.setAttribute('data-yd-density', tableDensity)
       })()
     </script>
   </head>

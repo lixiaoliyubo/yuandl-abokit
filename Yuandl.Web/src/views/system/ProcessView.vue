@@ -288,7 +288,6 @@ async function onKill(process: ProcessInfo): Promise<void> {
       v-else
       ref="tableRef"
       :data="tableData"
-      size="small"
       border
       height="100%"
       :row-class-name="rowClassName"

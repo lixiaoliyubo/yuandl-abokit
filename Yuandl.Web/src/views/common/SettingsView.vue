@@ -73,6 +73,7 @@ import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, E
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import { useFontStore, FONT_SCALES } from "@/stores/font";
+import { useDensityStore, TABLE_DENSITIES } from "@/stores/density";
 import { useDependencyGuard } from "@/composables/useDependencyGuard";
 import { copyText } from '@/api/web'
 import type {
@@ -93,6 +94,8 @@ const fileBridgeAvailable = isDomainAvailable("file");
 
 /* 全局字号（原「全局字号设置」独立页并入；localStorage 持久化，与 appsettings 无关） */
 const font = useFontStore();
+/* 表格密度（紧凑/正常/宽松；localStorage 持久化，与字号档正交） */
+const density = useDensityStore();
 
 /**
  * 把宿主返回的「结果文本」渲染成当前语言。
@@ -129,11 +132,16 @@ function resultText(
  *    在本页自建一份「档位 → 词条」的显示名映射。
  */
 const fontScaleLabels = computed<Record<string, string>>(() => ({
+  sm: t("pages.settings.appearance.scale.sm"),
   md: t("pages.settings.appearance.scale.md"),
   lg: t("pages.settings.appearance.scale.lg"),
-  xl: t("pages.settings.appearance.scale.xl"),
-  xxl: t("pages.settings.appearance.scale.xxl"),
-  xxxl: t("pages.settings.appearance.scale.xxxl"),
+}));
+
+/** 密度档位 → 显示名（走词条，切语言自动重算；与字号映射同一套做法）。 */
+const densityLabels = computed<Record<string, string>>(() => ({
+  compact: t("pages.settings.appearance.density.compact"),
+  normal: t("pages.settings.appearance.density.normal"),
+  loose: t("pages.settings.appearance.density.loose"),
 }));
 
 /**
@@ -1309,6 +1317,35 @@ function messageOf(cause: unknown): string {
               <span class="settings__font-base">{{ s.base }}px</span>
               <span class="settings__font-label">{{
                 fontScaleLabels[s.value]
+              }}</span>
+            </div>
+          </div>
+
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.appearance.density.label")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.appearance.density.desc")
+              }}</span>
+            </div>
+          </div>
+          <div class="settings__font-scales settings__density-scales">
+            <div
+              v-for="d in TABLE_DENSITIES"
+              :key="d.value"
+              class="settings__font-item"
+              :class="{ active: density.density === d.value }"
+              @click="density.setDensity(d.value)"
+            >
+              <el-icon
+                v-if="density.density === d.value"
+                class="settings__font-check"
+                ><Check
+              /></el-icon>
+              <span class="settings__font-label">{{
+                densityLabels[d.value]
               }}</span>
             </div>
           </div>

@@ -631,7 +631,7 @@ onBeforeUnmount(() => {
           :image-size="60"
           class="empty"
         />
-        <el-table v-else :data="results" size="small" class="result-table">
+        <el-table v-else :data="results" class="result-table">
           <el-table-column :label="t('pages.favicon.colSize')" width="120">
             <template #default="{ row }">{{ row.label }}</template>
           </el-table-column>

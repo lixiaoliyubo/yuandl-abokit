@@ -296,7 +296,7 @@ function formatTime(iso: string | null | undefined): string {
           </template>
 
           <div v-if="data.topBlobs.length === 0" class="empty-line">{{ t('pages.gitHealth.blobEmpty') }}</div>
-          <el-table v-else :data="data.topBlobs" size="small" stripe max-height="300">
+          <el-table v-else :data="data.topBlobs" stripe max-height="300">
             <el-table-column type="index" width="55" :label="t('pages.gitHealth.colRank')" />
             <el-table-column :label="t('pages.gitHealth.colSha')" min-width="300">
               <template #default="{ row }">
@@ -325,7 +325,7 @@ function formatTime(iso: string | null | undefined): string {
           </template>
 
           <div v-if="data.largeGitFiles.length === 0" class="empty-line">{{ t('pages.gitHealth.fileEmpty') }}</div>
-          <el-table v-else :data="data.largeGitFiles" size="small" stripe max-height="260">
+          <el-table v-else :data="data.largeGitFiles" stripe max-height="260">
             <el-table-column :label="t('pages.gitHealth.colPath')" min-width="200" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="mono">{{ row.path }}</span>

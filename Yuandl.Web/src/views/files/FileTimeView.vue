@@ -404,7 +404,7 @@ function formatSize(bytes: number): string {
               </div>
             </div>
 
-            <el-table :data="result.samples" size="small" stripe max-height="360">
+            <el-table :data="result.samples" stripe max-height="360">
               <el-table-column :label="t('pages.fileTime.colPath')" min-width="220" show-overflow-tooltip>
                 <template #default="{ row }">
                   <span class="mono">{{ row.path }}</span>

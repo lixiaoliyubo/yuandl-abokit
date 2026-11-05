@@ -160,7 +160,6 @@ async function kill(pids: number[]): Promise<void> {
           </div>
           <el-table
             :data="lockers"
-            size="small"
             stripe
             @selection-change="(rows: FileLockProcessDto[]) => (selectedPids = rows.map((r) => r.pid))"
           >

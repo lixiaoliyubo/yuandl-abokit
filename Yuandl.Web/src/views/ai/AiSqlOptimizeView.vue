@@ -165,7 +165,7 @@ function severityLabel(severity: string): string {
           <div class="block">
             <div class="block-title">{{ t('pages.aiSqlOptimize.indexesTitle') }}</div>
             <div v-if="!(parsed?.value.indexes.length)" class="muted">{{ t('pages.aiSqlOptimize.noIndexes') }}</div>
-            <el-table v-else :data="parsed.value.indexes" size="small" border class="table">
+            <el-table v-else :data="parsed.value.indexes" border class="table">
               <el-table-column prop="table" :label="t('pages.aiSqlOptimize.indexTable')" width="160">
                 <template #default="{ row }">
                   <code class="mono">{{ row.table }}</code>

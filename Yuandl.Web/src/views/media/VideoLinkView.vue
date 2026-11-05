@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <el-table :data="info.formats" size="small" stripe class="formats">
+        <el-table :data="info.formats" stripe class="formats">
           <el-table-column :label="t('pages.videoLink.colQuality')" min-width="110">
             <template #default="{ row }">{{ qualityLabel(row) }}</template>
           </el-table-column>
@@ -799,7 +799,7 @@ onBeforeUnmount(() => {
             </el-button>
           </div>
           <div class="tr-plain">{{ trPlainText }}</div>
-          <el-table :data="trSegments" size="small" stripe max-height="320">
+          <el-table :data="trSegments" stripe max-height="320">
             <el-table-column :label="t('pages.videoLink.colTime')" width="110">
               <template #default="{ row }">{{ formatDuration(row.start) }}</template>
             </el-table-column>

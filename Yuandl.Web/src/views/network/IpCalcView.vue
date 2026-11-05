@@ -137,7 +137,7 @@ const summaryRows = computed(() => {
           <el-input-number v-model="splitCount" :min="1" :max="64" />
           <span>{{ t('pages.ipCalc.splitUnit') }}</span>
         </div>
-        <el-table v-if="subnets.length" :data="subnets" stripe size="small" class="split-table">
+        <el-table v-if="subnets.length" :data="subnets" stripe class="split-table">
           <el-table-column type="index" label="#" width="60" />
           <el-table-column prop="network" :label="t('pages.ipCalc.colSubnet')">
             <template #default="{ row }">

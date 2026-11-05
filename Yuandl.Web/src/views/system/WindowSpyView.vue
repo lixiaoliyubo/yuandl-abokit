@@ -224,7 +224,6 @@ onMounted(() => {
         </template>
         <el-table
           :data="filteredWindows"
-          size="small"
           stripe
           height="100%"
           highlight-current-row
@@ -354,7 +353,7 @@ onMounted(() => {
             </div>
           </template>
 
-          <el-table :data="children" size="small" height="100%" @row-dblclick="openChild">
+          <el-table :data="children" height="100%" @row-dblclick="openChild">
             <template #empty>
               <div class="empty">{{ t('pages.windowSpy.treeEmpty') }}</div>
             </template>

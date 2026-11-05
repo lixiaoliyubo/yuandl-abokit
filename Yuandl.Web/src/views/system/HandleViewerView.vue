@@ -249,7 +249,6 @@ onMounted(() => {
 
             <el-table
               :data="overview?.topProcesses ?? []"
-              size="small"
               stripe
               height="100%"
               highlight-current-row
@@ -295,7 +294,7 @@ onMounted(() => {
                 <span v-if="processResult.truncated" class="warn">{{ t('pages.handles.metaTruncated') }}</span>
               </div>
 
-              <el-table :data="filteredFiles" size="small" stripe height="100%">
+              <el-table :data="filteredFiles" stripe height="100%">
                 <template #empty>
                   <div class="empty">{{ t('pages.handles.noFile') }}</div>
                 </template>
@@ -359,7 +358,7 @@ onMounted(() => {
             <div v-if="!searchResult" class="empty">{{ t('pages.handles.matchEmpty') }}</div>
             <template v-else>
               <div v-if="searchResult.timedOut" class="warn banner">{{ t('pages.handles.partial') }}</div>
-              <el-table :data="searchResult.matches" size="small" stripe height="100%">
+              <el-table :data="searchResult.matches" stripe height="100%">
                 <template #empty>
                   <div class="empty">{{ t('pages.handles.noMatch') }}</div>
                 </template>

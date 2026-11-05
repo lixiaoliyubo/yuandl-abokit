@@ -625,7 +625,6 @@ onMounted(loadData)
 
             <el-table
               :data="filteredBookmarks"
-              size="small"
               border
               height="100%"
               :empty-text="t('pages.bookmark.emptyText')"
@@ -733,7 +732,7 @@ onMounted(loadData)
                   </div>
                 </el-collapse-item>
               </el-collapse>
-              <el-table v-else :data="filteredBrowserItems" size="small" height="100%">
+              <el-table v-else :data="filteredBrowserItems" height="100%">
                 <el-table-column prop="name" :label="t('pages.bookmark.colName')" width="180" show-overflow-tooltip />
                 <el-table-column prop="url" label="URL" min-width="260" show-overflow-tooltip>
                   <template #default="{ row }"><span class="mono">{{ row.url }}</span></template>
@@ -813,7 +812,7 @@ onMounted(loadData)
       <div class="cat-toolbar">
         <el-button size="small" type="primary" :icon="Plus" @click="addCategoryRow">{{ t('pages.bookmark.addCategory') }}</el-button>
       </div>
-      <el-table :data="editingCategories" size="small" border max-height="360">
+      <el-table :data="editingCategories" border max-height="360">
         <el-table-column :label="t('pages.bookmark.colName')">
           <template #default="{ row }"><el-input v-model="row.name" size="small" /></template>
         </el-table-column>

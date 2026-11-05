@@ -341,7 +341,6 @@ function deleteSelection(): void {
       <template #header>{{ t('pages.pdfToolbox.pageOrder', { count: pages.length }) }}</template>
       <el-table
         :data="pageLabels"
-        size="small"
         height="100%"
         @selection-change="(rows: typeof pageLabels) => (selection = rows.map((r) => r.index))"
       >

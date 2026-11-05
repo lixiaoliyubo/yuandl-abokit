@@ -265,7 +265,7 @@ onBeforeUnmount(stopLogPolling)
     </el-card>
 
     <el-card shadow="never">
-      <el-table :data="rules" size="small">
+      <el-table :data="rules">
         <el-table-column :label="t('pages.mockServer.colMethod')" width="110">
           <template #default="{ row }">
             <el-select v-model="row.method" size="small">

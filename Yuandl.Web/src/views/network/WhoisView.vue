@@ -141,7 +141,7 @@ const expiryText = computed(() => {
       </template>
 
       <div v-if="viewMode === 'parsed'" class="parsed">
-        <el-table :data="importantRows" size="small" class="tbl">
+        <el-table :data="importantRows" class="tbl">
           <el-table-column prop="key" :label="t('pages.whois.colField')" width="220" />
           <el-table-column prop="value" :label="t('pages.whois.colValue')" min-width="300">
             <template #default="{ row }"><span class="mono selectable">{{ row.value }}</span></template>
@@ -149,7 +149,7 @@ const expiryText = computed(() => {
         </el-table>
         <el-collapse v-if="otherRows.length" class="mt">
           <el-collapse-item :title="t('pages.whois.otherFields', { count: otherRows.length })" name="1">
-            <el-table :data="otherRows" size="small" max-height="300">
+            <el-table :data="otherRows" max-height="300">
               <el-table-column prop="key" :label="t('pages.whois.colField')" width="220" />
               <el-table-column prop="value" :label="t('pages.whois.colValue')" min-width="300" show-overflow-tooltip />
             </el-table>

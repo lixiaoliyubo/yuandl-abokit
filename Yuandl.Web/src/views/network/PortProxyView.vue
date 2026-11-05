@@ -407,7 +407,6 @@ function onRowCommand(command: string, row: PortProxyRuleDto): void {
     <el-table
       class="rule-table"
       :data="state.rules"
-      size="small"
       border
       height="100%"
     >

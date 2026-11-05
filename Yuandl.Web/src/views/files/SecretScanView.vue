@@ -372,7 +372,7 @@ async function revealFile(item: SecretFindingDto): Promise<void> {
           </template>
 
           <div v-if="rows.length === 0" class="empty-line">{{ t('pages.secretScan.findingEmpty') }}</div>
-          <el-table v-else :data="rows" size="small" stripe max-height="420">
+          <el-table v-else :data="rows" stripe max-height="420">
             <el-table-column :label="t('pages.secretScan.colSeverity')" width="90">
               <template #default="{ row }">
                 <el-tag size="small" :type="severityTagType(row.severity)" disable-transitions>

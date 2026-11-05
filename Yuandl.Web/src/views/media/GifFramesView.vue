@@ -325,7 +325,7 @@ async function reveal(path: string): Promise<void> {
         </div>
 
         <div v-if="splitFrames.length === 0" class="empty">{{ t('pages.gifFrames.framesEmpty') }}</div>
-        <el-table v-else :data="splitFrames" size="small" stripe max-height="360">
+        <el-table v-else :data="splitFrames" stripe max-height="360">
           <el-table-column prop="index" :label="t('pages.gifFrames.colIndex')" width="90" />
           <el-table-column :label="t('pages.gifFrames.colDelay')" width="110">
             <template #default="{ row }">{{ row.delayMs }} ms</template>

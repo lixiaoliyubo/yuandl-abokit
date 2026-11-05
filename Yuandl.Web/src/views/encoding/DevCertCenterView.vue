@@ -579,7 +579,6 @@ onMounted(() => {
             v-if="issued.length"
             :data="issued"
             class="yd-zebra issued-table"
-            size="small"
             max-height="420"
             row-key="thumbprint"
           >

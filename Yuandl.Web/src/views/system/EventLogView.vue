@@ -257,7 +257,6 @@ onMounted(() => {
       <el-table
         v-if="hasResult"
         :data="items"
-        size="small"
         height="100%"
         class="entry-table"
         @row-click="openDetail"

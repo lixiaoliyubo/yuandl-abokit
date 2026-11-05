@@ -314,7 +314,6 @@ async function copyBulk(alg: string) {
         <el-table
           :data="tableRows"
           stripe
-          size="small"
           height="100%"
           v-loading="loading"
         >

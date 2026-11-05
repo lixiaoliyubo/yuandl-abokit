@@ -355,7 +355,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
             }}</el-button>
           </div>
 
-          <el-table v-if="globalVars.length" :data="globalVars" size="small" stripe>
+          <el-table v-if="globalVars.length" :data="globalVars" stripe>
             <el-table-column :label="t('pages.apiClientVariable.colEnabled')" width="56" align="center">
               <template #default="{ row }">
                 <el-checkbox v-model="row.enabled" @change="emit('dirty')" />
@@ -423,7 +423,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
             }}</el-button>
           </div>
 
-          <el-table v-if="nodeVars.length" :data="nodeVars" size="small" stripe>
+          <el-table v-if="nodeVars.length" :data="nodeVars" stripe>
             <el-table-column :label="t('pages.apiClientVariable.colEnabled')" width="56" align="center">
               <template #default="{ row }">
                 <el-checkbox v-model="row.enabled" @change="emit('dirty')" />
@@ -487,7 +487,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
             </div>
           </div>
 
-          <el-table v-if="effective.length" :data="effective" size="small" stripe>
+          <el-table v-if="effective.length" :data="effective" stripe>
             <el-table-column prop="name" :label="t('pages.apiClientVariable.colVariable')" width="180" />
             <el-table-column prop="value" :label="t('pages.apiClientVariable.colFinalValue')" show-overflow-tooltip />
             <el-table-column :label="t('pages.apiClientVariable.colSource')" width="180">
@@ -600,7 +600,6 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
                 <el-table
                   v-if="editingEnvironment.vars.length"
                   :data="editingEnvironment.vars"
-                  size="small"
                   stripe
                 >
                   <el-table-column
@@ -712,7 +711,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
             </el-button>
           </div>
 
-          <el-table v-if="globalCookies.length" :data="globalCookies" size="small" stripe>
+          <el-table v-if="globalCookies.length" :data="globalCookies" stripe>
             <el-table-column :label="t('pages.apiClientVariable.colName')" width="150">
               <template #default="{ row }">
                 <el-input v-model="row.name" size="small" @input="emit('dirty')" />
@@ -783,7 +782,7 @@ function removeCookie(list: ApiCookieRow[], index: number): void {
             }}</el-button>
           </div>
 
-          <el-table v-if="cookies.length" :data="cookies" size="small" stripe>
+          <el-table v-if="cookies.length" :data="cookies" stripe>
             <el-table-column :label="t('pages.apiClientVariable.colName')" width="150">
               <template #default="{ row }">
                 <el-input v-model="row.name" size="small" @input="emit('dirty')" />

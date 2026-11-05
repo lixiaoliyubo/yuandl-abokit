@@ -499,7 +499,7 @@ const previewNote = computed(() => {
           </div>
 
           <el-empty v-if="freqRows.length === 0" :description="t('pages.textSort.freqEmpty')" :image-size="80" />
-          <el-table v-else :data="freqTop" class="yd-zebra" size="small" height="100%" stripe>
+          <el-table v-else :data="freqTop" class="yd-zebra" height="100%" stripe>
             <el-table-column type="index" label="#" width="56" />
             <el-table-column prop="value" :label="t('pages.textSort.colValue')" min-width="180" show-overflow-tooltip />
             <el-table-column prop="count" :label="t('pages.textSort.colCount')" width="90" align="right" sortable />
@@ -537,7 +537,7 @@ const previewNote = computed(() => {
           <el-alert v-if="regexResult.error" type="error" :closable="false" show-icon :title="t('pages.textSort.regexErrorTitle')" :description="regexResult.error" />
 
           <el-empty v-else-if="regexResult.groups.length === 0" :description="t('pages.textSort.regexEmpty')" :image-size="80" />
-          <el-table v-else :data="regexTop" class="yd-zebra" size="small" height="100%" stripe>
+          <el-table v-else :data="regexTop" class="yd-zebra" height="100%" stripe>
             <el-table-column type="index" label="#" width="56" />
             <el-table-column prop="key" :label="t('pages.textSort.colGroupKey')" min-width="160" show-overflow-tooltip />
             <el-table-column prop="count" :label="t('pages.textSort.colCount')" width="90" align="right" sortable />

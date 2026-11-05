@@ -373,7 +373,7 @@ usePageTask({
       <div class="two-col">
         <el-card shadow="never">
           <template #header>{{ t('pages.stressTest.tableStatusCodes') }}</template>
-          <el-table :data="statusList" size="small">
+          <el-table :data="statusList">
             <el-table-column prop="code" :label="t('pages.stressTest.colStatusCode')" width="100">
               <template #default="{ row }">
                 <span class="mono" :class="row.danger ? 'bad' : 'ok'">{{ row.code }}</span>

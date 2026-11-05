@@ -703,7 +703,6 @@ const qrBackground = bindColor(qrModel.value, "background");
           >
             <el-table
               :data="rows"
-              size="small"
               height="100%"
               highlight-current-row
               :empty-text="t('pages.qrCode.historyEmpty')"
@@ -888,7 +887,6 @@ const qrBackground = bindColor(qrModel.value, "background");
           >
             <el-table
               :data="rows"
-              size="small"
               height="100%"
               highlight-current-row
               :empty-text="t('pages.qrCode.historyEmpty')"
@@ -1011,7 +1009,6 @@ const qrBackground = bindColor(qrModel.value, "background");
           >
             <el-table
               :data="rows"
-              size="small"
               height="100%"
               highlight-current-row
               :empty-text="t('pages.qrCode.historyEmpty')"

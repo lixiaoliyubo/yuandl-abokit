@@ -243,7 +243,7 @@ function downloadCleaned(): void {
       <div class="body">
         <el-card shadow="never" class="meta-card">
           <template #header>{{ t('pages.exif.metaTitle', { count: items.length }) }}</template>
-          <el-table :data="items" size="small" height="100%">
+          <el-table :data="items" height="100%">
             <el-table-column prop="group" :label="t('pages.exif.colGroup')" width="90">
               <template #default="{ row }">{{ groupLabel(row.group) }}</template>
             </el-table-column>

@@ -264,7 +264,7 @@ onMounted(() => {
         <span class="mono path">{{ snapshot?.path || t('pages.vault.none') }}</span>
       </div>
 
-      <el-table :data="filtered" size="small" stripe height="100%" class="table">
+      <el-table :data="filtered" stripe height="100%" class="table">
         <template #empty>
           <div class="empty">{{ keyword || activeKind ? t('pages.vault.noMatch') : t('pages.vault.empty') }}</div>
         </template>

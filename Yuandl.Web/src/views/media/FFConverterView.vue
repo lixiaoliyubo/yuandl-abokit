@@ -579,7 +579,7 @@ onUnmounted(() => {
         }}</el-button>
       </div>
 
-      <el-table :data="jobRows" height="100%" size="small" class="jobs-table">
+      <el-table :data="jobRows" height="100%" class="jobs-table">
         <el-table-column
           prop="fileName"
           :label="t('pages.fFConverter.colFileName')"

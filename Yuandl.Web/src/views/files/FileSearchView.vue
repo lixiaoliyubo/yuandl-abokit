@@ -399,7 +399,6 @@ usePageTask({
 
     <el-table
       :data="results"
-      size="small"
       border
       height="100%"
       :empty-text="t('pages.fileSearch.emptyText')"

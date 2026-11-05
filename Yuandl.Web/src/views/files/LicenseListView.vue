@@ -202,7 +202,7 @@ async function exportCsv(): Promise<void> {
         </div>
         <div class="folder-label">{{ scannedFolder }}</div>
 
-        <el-table :data="filtered" size="small" stripe max-height="520">
+        <el-table :data="filtered" stripe max-height="520">
           <el-table-column :label="t('pages.licenseList.colName')" min-width="220" show-overflow-tooltip />
           <el-table-column :label="t('pages.licenseList.colVersion')" width="120" show-overflow-tooltip />
           <el-table-column :label="t('pages.licenseList.colLicense')" min-width="200" show-overflow-tooltip>

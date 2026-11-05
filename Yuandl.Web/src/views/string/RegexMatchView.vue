@@ -322,7 +322,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { matchText.value = con
         </div>
         <div class="highlight-box" v-html="highlightedHtml" />
 
-        <el-table :data="resultRows" size="small" border max-height="200" class="result-table">
+        <el-table :data="resultRows" border max-height="200" class="result-table">
           <el-table-column type="expand">
             <template #default="{ row }">
               <div v-for="g in row.groups" :key="g.name" class="group-row">

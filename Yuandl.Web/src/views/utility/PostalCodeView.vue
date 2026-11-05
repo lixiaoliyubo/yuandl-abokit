@@ -145,7 +145,7 @@ async function copy(text: string): Promise<void> {
     <!-- 地区名正查 -->
     <el-card v-if="mode === 'area' && searched" shadow="never">
       <template #header>{{ t('pages.postalCode.areaQueryHits') }} {{ areaHits.length }}{{ t('pages.postalCode.hitsCount') }}</template>
-      <el-table :data="areaHits" size="small" max-height="480">
+      <el-table :data="areaHits" max-height="480">
         <el-table-column prop="code" :label="t('pages.postalCode.colCode')" width="100">
           <template #default="{ row }"><span class="mono">{{ row.code }}</span></template>
         </el-table-column>

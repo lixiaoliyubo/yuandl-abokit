@@ -247,7 +247,7 @@ async function copy(text: string): Promise<void> {
           </template>
 
           <div v-if="data.duplicates.length === 0" class="empty-line">{{ t('pages.depTree.dupEmpty') }}</div>
-          <el-table v-else :data="data.duplicates" size="small" stripe max-height="380">
+          <el-table v-else :data="data.duplicates" stripe max-height="380">
             <el-table-column type="expand">
               <template #default="{ row }">
                 <div class="occ-list">
@@ -299,7 +299,7 @@ async function copy(text: string): Promise<void> {
           </template>
 
           <div v-if="data.direct.length === 0" class="empty-line">{{ t('pages.depTree.directEmpty') }}</div>
-          <el-table v-else :data="data.direct" size="small" stripe max-height="300">
+          <el-table v-else :data="data.direct" stripe max-height="300">
             <el-table-column :label="t('pages.depTree.colName')" min-width="160" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="mono">{{ row.name }}</span>

@@ -479,7 +479,7 @@ function detailRows(d: FileDetails): Array<[string, string]> {
             两处都能改会让状态互相打架。 -->
     <el-tabs v-model="activeTab" class="startup-tabs">
       <el-tab-pane name="registry" :label="t('pages.winStartup.tabRegistry')">
-        <el-table :data="items" size="small" border height="100%">
+        <el-table :data="items" border height="100%">
       <!-- 图标列 56px：与进程管理/软件管理同宽（项目内既有先例）。
            图标来源 = 启动程序 exe 的图标（旧的 Image Source="{Binding Icon}"） -->
       <el-table-column
@@ -602,7 +602,6 @@ function detailRows(d: FileDetails): Array<[string, string]> {
           <el-table
             v-loading="tasksLoading"
             :data="logonTasks"
-            size="small"
             border
             height="100%"
           >

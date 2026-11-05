@@ -182,7 +182,6 @@ function clearAll(): void {
         row-key="path"
         :tree-props="{ children: 'children' }"
         default-expand-all
-        size="small"
         class="diff-table"
       >
         <el-table-column :label="t('pages.jsonDiff.columns.path')" min-width="260">

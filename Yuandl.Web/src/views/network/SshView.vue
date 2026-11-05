@@ -783,7 +783,6 @@ usePageTask({
             <el-table
               v-loading="dirLoading"
               :data="sortedEntries"
-              size="small"
               height="100%"
               class="entry-table entry-table--fill"
               @row-dblclick="enter"

@@ -24,6 +24,7 @@ import type { MenuGroupDef, MenuItemDef } from "@/navigation/menu";
 import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore } from "@/stores/theme";
 import { useFontStore } from "@/stores/font";
+import { useDensityStore } from "@/stores/density";
 import { getWebView, onHostEvent, postToHost } from "@/api/bridge";
 import { HostMessageNames, type HomeHotkeyPayload, type UpdateAvailablePayload } from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
@@ -69,6 +70,7 @@ const hostStatusText = computed(() => {
 const nav = useNavStore();
 const theme = useThemeStore();
 const font = useFontStore();
+const density = useDensityStore();
 /** 页面任务注册表：关闭 / 刷新标签页前查询、停止页面上正在跑的任务 */
 const pageTasks = usePageTasksStore();
 
@@ -1282,6 +1284,8 @@ onMounted(() => {
   theme.syncToHost();
   // 字号档位同理：内联脚本可能因 localStorage 异常没跑成，这里与 DOM 对齐一次。
   font.syncToDom();
+  // 表格密度档位同上（独立 store，正交关注点）。
+  density.syncToDom();
   // 原生壳（WPF 标题栏 / 托盘 / 状态栏）的文案由前端提供，挂载时先推一次
   syncNativeShellText();
   void refreshPageState(route.path);

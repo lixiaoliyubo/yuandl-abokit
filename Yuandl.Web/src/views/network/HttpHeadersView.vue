@@ -267,7 +267,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
         </div>
       </template>
       <div class="table-fill">
-        <el-table :data="result.parsed.entries" class="yd-zebra" size="small" height="100%" stripe>
+        <el-table :data="result.parsed.entries" class="yd-zebra" height="100%" stripe>
           <el-table-column prop="name" :label="t('pages.httpHeaders.ui.colName')" width="280" show-overflow-tooltip>
             <template #default="{ row }"><code class="header-name">{{ row.name }}</code></template>
           </el-table-column>

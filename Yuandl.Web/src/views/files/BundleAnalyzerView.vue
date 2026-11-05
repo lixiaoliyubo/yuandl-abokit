@@ -364,7 +364,7 @@ function sharePercent(bytes: number): string {
           </div>
 
           <div class="list-title">{{ t('pages.bundleAnalyzer.listTitle') }}</div>
-          <el-table :data="fileList" size="small" stripe max-height="320">
+          <el-table :data="fileList" stripe max-height="320">
             <el-table-column :label="t('pages.bundleAnalyzer.colPath')" min-width="360">
               <template #default="{ row }">
                 <span class="mono">{{ row.path }}</span>

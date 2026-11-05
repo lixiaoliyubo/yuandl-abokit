@@ -217,7 +217,7 @@ watch([rateFrom, rateTo], () => {
             <el-option v-for="u in domain.units" :key="u.id" :label="t(u.labelKey)" :value="u.id" />
           </el-select>
         </div>
-        <el-table :data="results" size="small" stripe :row-class-name="({ row }: { row: { isTarget: boolean } }) => (row.isTarget ? 'target-row' : '')">
+        <el-table :data="results" stripe :row-class-name="({ row }: { row: { isTarget: boolean } }) => (row.isTarget ? 'target-row' : '')">
           <el-table-column prop="label" :label="t('pages.unitConvert.colUnit')" width="180" />
           <el-table-column prop="value" :label="t('pages.unitConvert.colResult')">
             <template #default="{ row }"><code class="mono">{{ row.value }}</code></template>

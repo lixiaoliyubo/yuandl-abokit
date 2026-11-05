@@ -51,13 +51,18 @@ const zh = {
     fontSize: "字号 {size}px",
     fontScale: "全局字号",
     fontScaleDesc:
-      "五档基准字号（14–18px），全站文字与 Element Plus 组件同步缩放；选择后立即生效并记住。",
+      "三档基准字号（小 13 / 中 14 / 大 16px），全站文字与 Element Plus 组件同步缩放，表格行高随之改变；选择后立即生效并记住。",
     scale: {
-      md: "标准",
-      lg: "较大",
-      xl: "大",
-      xxl: "特大",
-      xxxl: "最大",
+      sm: "小",
+      md: "中",
+      lg: "大",
+    },
+    density: {
+      label: "表格密度",
+      desc: "表格行高跟随全局字号，此处再按行内边距微调：紧凑 / 正常 / 宽松；选择后立即生效并记住。",
+      compact: "紧凑",
+      normal: "正常",
+      loose: "宽松",
     },
   },
   features: {
@@ -311,13 +316,18 @@ const en: PageMessages<typeof zh> = {
     fontSize: "Font size {size}px",
     fontScale: "Global font size",
     fontScaleDesc:
-      "Five base sizes (14–18px); all text and Element Plus components scale together. The choice applies immediately and is remembered.",
+      "Three base sizes (Small 13 / Medium 14 / Large 16px); all text and Element Plus components scale together, table row heights follow. The choice applies immediately and is remembered.",
     scale: {
-      md: "Standard",
-      lg: "Slightly larger",
-      xl: "Large",
-      xxl: "Extra large",
-      xxxl: "Largest",
+      sm: "Small",
+      md: "Medium",
+      lg: "Large",
+    },
+    density: {
+      label: "Table density",
+      desc: "Table row heights follow the global font size; fine-tune cell padding here: Compact / Normal / Loose. Applies immediately and is remembered.",
+      compact: "Compact",
+      normal: "Normal",
+      loose: "Loose",
     },
   },
   features: {

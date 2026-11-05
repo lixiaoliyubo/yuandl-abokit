@@ -546,7 +546,6 @@ onMounted(() => {
       <el-table
         v-loading="loading"
         :data="filteredConnections"
-        size="small"
         border
         height="100%"
         :empty-text="t('pages.remoteDesktop.noConnections')"

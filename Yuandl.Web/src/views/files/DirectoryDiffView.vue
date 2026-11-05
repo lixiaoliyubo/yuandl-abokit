@@ -689,7 +689,6 @@ async function copyReport(): Promise<void> {
         <el-table
           :data="filtered"
           class="yd-zebra"
-          size="small"
           height="100%"
           stripe
           @row-dblclick="revealRow"

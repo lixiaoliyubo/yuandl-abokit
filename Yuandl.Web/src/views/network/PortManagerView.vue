@@ -563,7 +563,6 @@ function describeCause(cause: unknown): string {
       v-if="state.viewMode === 'port'"
       class="port-table"
       :data="filteredPorts"
-      size="small"
       border
       height="100%"
       @row-dblclick="openDetail"
@@ -654,7 +653,6 @@ function describeCause(cause: unknown): string {
       v-else
       class="port-table"
       :data="processGroups"
-      size="small"
       border
       height="100%"
       @row-dblclick="openGroupDetail"

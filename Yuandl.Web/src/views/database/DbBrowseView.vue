@@ -914,7 +914,7 @@ function exportQueryResult(f: ExportFormat) {
                   </el-dropdown>
                 </div>
                 <div class="table-fill">
-                  <el-table :data="columns" size="small" border height="100%">
+                  <el-table :data="columns" border height="100%">
                     <el-table-column prop="name" :label="t('pages.dbBrowse.colField')" min-width="160">
                       <template #default="{ row }">
                         <span class="mono">{{ row.name }}</span>

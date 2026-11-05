@@ -190,7 +190,7 @@ async function saveCurrent(): Promise<void> {
 
       <el-empty v-if="variables.length === 0" :description="t('pages.envConfig.emptyVars')" :image-size="72" />
 
-      <el-table v-else :data="variables" size="small" class="var-table">
+      <el-table v-else :data="variables" class="var-table">
         <el-table-column type="expand">
           <template #default="{ row }">
             <div class="override-grid">

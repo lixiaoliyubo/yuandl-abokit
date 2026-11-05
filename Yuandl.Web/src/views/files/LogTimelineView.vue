@@ -397,7 +397,7 @@ function clearTrace(): void {
             </div>
           </template>
 
-          <el-table :data="data.files" size="small" stripe max-height="260">
+          <el-table :data="data.files" stripe max-height="260">
             <el-table-column :label="t('pages.logTimeline.colFile')" min-width="150" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="chip-dot inline" :style="{ background: LANE_COLORS[row.index % LANE_COLORS.length] }" />
@@ -486,7 +486,6 @@ function clearTrace(): void {
           <el-table
             v-else
             :data="rows"
-            size="small"
             stripe
             max-height="420"
             :row-class-name="rowClassName"

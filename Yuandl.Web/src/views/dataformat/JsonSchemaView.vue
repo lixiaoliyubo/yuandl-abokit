@@ -351,7 +351,7 @@ const sortedErrors = computed(() => {
             :description="t('pages.jsonSchema.unsupportedCount', { p0: validateResult.unsupported.join('、') })"
           />
 
-          <el-table v-if="errorCount" :data="sortedErrors" class="yd-zebra" size="small" stripe max-height="360">
+          <el-table v-if="errorCount" :data="sortedErrors" class="yd-zebra" stripe max-height="360">
             <el-table-column prop="path" :label="t('pages.jsonSchema.location')" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
                 <code class="path-code">{{ row.path }}</code>

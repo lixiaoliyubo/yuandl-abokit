@@ -188,7 +188,7 @@ const COMMON = [
 
     <el-card shadow="never">
       <template #header><span>{{ t('pages.permissionCalc.commonTitle') }}</span></template>
-      <el-table :data="COMMON" size="small" @row-click="(r: { octal: string }) => (numInput = r.octal)">
+      <el-table :data="COMMON" @row-click="(r: { octal: string }) => (numInput = r.octal)">
         <el-table-column prop="octal" :label="t('pages.permissionCalc.labelPermission')" width="100">
           <template #default="{ row }"><code class="mono">{{ row.octal }}</code></template>
         </el-table-column>

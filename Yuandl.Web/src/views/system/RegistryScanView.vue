@@ -318,7 +318,6 @@ async function onMore(command: string, row: ScanEntry): Promise<void> {
     <el-table
       ref="tableRef"
       :data="results"
-      size="small"
       border
       height="100%"
       row-key="address"

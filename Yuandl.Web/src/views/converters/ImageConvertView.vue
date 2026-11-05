@@ -322,7 +322,7 @@ const visibleResults = computed(() =>
         </div>
       </template>
 
-      <el-table :data="visibleResults" size="small" max-height="520">
+      <el-table :data="visibleResults" max-height="520">
         <el-table-column :label="t('pages.imageConvert.colPreview')" width="76">
           <template #default="{ row }">
             <img v-if="row.url" :src="row.url" class="thumb" alt="" />

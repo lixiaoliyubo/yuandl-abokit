@@ -610,7 +610,6 @@ const timelineText = computed(() => {
 
           <el-table
             :data="response?.headers ?? []"
-            size="small"
             class="resp__table"
             stripe
           >
@@ -645,7 +644,6 @@ const timelineText = computed(() => {
           </div>
           <el-table
             :data="response?.requestHeaders ?? []"
-            size="small"
             class="resp__table"
             stripe
           >
@@ -685,7 +683,6 @@ const timelineText = computed(() => {
           <el-table
             v-if="parsedCookies.length"
             :data="parsedCookies"
-            size="small"
             class="resp__table"
             stripe
           >

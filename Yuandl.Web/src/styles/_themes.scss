@@ -1204,8 +1204,8 @@ html[data-yd-theme='jinqiu'] {
 }
 
 // ===========================================================================
-// 全局字号档位（O1）
-// `stores/font.ts` 只往 <html> 挂 `data-yd-font="xs|sm|md|lg|xl"`，
+// 全局字号档位（O1；2026-11-05 改为三档：小 13 / 中 14 / 大 16，默认中）
+// `stores/font.ts` 只往 <html> 挂 `data-yd-font="sm|md|lg"`，
 // 真正的数值在这里重算 —— 令牌层是字号的唯一出口，页面里凡是 `var(--ydl-font-*)`
 // 的地方自动跟随，不需要逐页改样式。
 //
@@ -1219,7 +1219,8 @@ html[data-yd-theme='jinqiu'] {
 //   只改 --ydl-font-* 会让「自家文字变大了、按钮文字没变」的割裂感出现。
 //
 // 🔴 每一档的最小值都必须 ≥ 13px（下限硬规）：
-//   lg/xl/xxl/xxxl 档原本从 12px 起（低于下限），已全部提到 13px 起。
+//   「小」档就以 13px 为基准（不能更低）；表格行高另由密度档（见下方
+//   `--ydl-table-cell-padding-y`，em 相对单元格字号）与字号档正交组合。
 //
 // 覆盖范围：--el-font-size-base / -small / -extra-small / -medium / -large / -extra-large
 // 与 --el-font-line-height-primary（跟着 base 走，否则大字号下按钮文字会顶边）。
@@ -1242,29 +1243,42 @@ html[data-yd-theme='jinqiu'] {
   --el-font-line-height-primary: #{$md + 8px};
 }
 
-// 标准（14px 基准）：与令牌表默认值完全一致，也是未设属性时的兜底
+// 小（13px 基准）：整表比「中」档下移一档，但任何值都不低于 13px 下限
+html[data-yd-font='sm'] {
+  @include yd-font-tokens(13px, 13px, 13px, 15px, 19px, 22px, 15px, 17px, 19px);
+}
+
+// 中（14px 基准）：与令牌表默认值完全一致，也是未设属性时的兜底
 html[data-yd-font='md'] {
   @include yd-font-tokens(13px, 14px, 14px, 16px, 20px, 24px, 16px, 18px, 20px);
 }
 
-// 较大（15px 基准）
-html[data-yd-font='lg'] {
-  @include yd-font-tokens(13px, 14px, 15px, 17px, 22px, 26px, 17px, 19px, 22px);
-}
-
 // 大（16px 基准）
-html[data-yd-font='xl'] {
+html[data-yd-font='lg'] {
   @include yd-font-tokens(13px, 15px, 16px, 18px, 24px, 28px, 18px, 20px, 24px);
 }
 
-// 特大（17px 基准）
-html[data-yd-font='xxl'] {
-  @include yd-font-tokens(14px, 16px, 17px, 19px, 25px, 30px, 19px, 21px, 25px);
+// ===========================================================================
+// 表格密度档位（紧凑 / 正常 / 宽松，默认正常）
+// `stores/density.ts` 只往 <html> 挂 `data-yd-density="compact|normal|loose"`，
+// 数值在这里定。消费方是 _base.scss 的 `.el-table .el-table__cell` 内边距。
+//
+// 🔴 为什么用 em：单元格字号 = `.el-table` 的 `var(--el-font-size-base)`，
+//   已随字号档位缩放 —— em 内边距跟着字号走，3 档密度 × 3 档字号共 9 种
+//   行高组合全部自动正确，不需要 9 组 px 值（「表格行高跟随字号」的硬规）。
+//   基准（14px 下）：紧凑 ≈4px / 正常 ≈8px（= EP 默认）/ 宽松 ≈12px。
+// ===========================================================================
+
+:root {
+  --ydl-table-cell-padding-y: 0.5714em; // 正常（默认）：≈8px @14px
 }
 
-// 最大（18px 基准）
-html[data-yd-font='xxxl'] {
-  @include yd-font-tokens(15px, 17px, 18px, 20px, 27px, 32px, 20px, 22px, 27px);
+html[data-yd-density='compact'] {
+  --ydl-table-cell-padding-y: 0.2857em; // 紧凑：≈4px @14px
+}
+
+html[data-yd-density='loose'] {
+  --ydl-table-cell-padding-y: 0.8571em; // 宽松：≈12px @14px
 }
 
 // ===========================================================================

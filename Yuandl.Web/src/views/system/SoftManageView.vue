@@ -207,7 +207,6 @@ async function openLocation(app: InstalledApp): Promise<void> {
       v-else-if="nativeBridgeAvailable"
       :data="filtered"
       :default-sort="{ prop: 'displayName', order: 'descending' }"
-      size="small"
       border
       height="100%"
       @sort-change="onSortChange"

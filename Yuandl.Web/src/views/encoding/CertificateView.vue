@@ -594,7 +594,6 @@ async function probeDomains(): Promise<void> {
               <el-table
                 v-else
                 :data="storeEntries"
-                size="small"
                 stripe
                 height="100%"
                 class="yd-zebra inspect-table"
@@ -686,7 +685,6 @@ async function probeDomains(): Promise<void> {
               <el-table
                 v-else
                 :data="probeEntries"
-                size="small"
                 stripe
                 height="100%"
                 class="yd-zebra inspect-table"

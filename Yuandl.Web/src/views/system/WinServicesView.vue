@@ -544,7 +544,7 @@ function switchTab(name: string | number): void {
       <!-- 🔴 首屏用骨架屏占位（页面原本是空的）；内部刷新保留表格遮罩，不清空结构 -->
       <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
 
-      <el-table v-else-if="tab === 'services'" v-loading="loading" :data="filteredServices" size="small" height="100%">
+      <el-table v-else-if="tab === 'services'" v-loading="loading" :data="filteredServices" height="100%">
         <el-table-column :label="t('pages.winServices.colDisplayName')" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">{{ row.displayName }}</template>
         </el-table-column>
@@ -593,7 +593,7 @@ function switchTab(name: string | number): void {
         </template>
       </el-table>
 
-      <el-table v-else v-loading="loading" :data="filteredTasks" size="small" height="100%">
+      <el-table v-else v-loading="loading" :data="filteredTasks" height="100%">
         <!-- 🔴 任务名只显示叶子名（如 DouyinGuard），悬停给出完整路径 + 任务自带描述，
              否则用户看不出这条任务到底是干什么的（用户已就此反馈过一次）。 -->
         <el-table-column :label="t('pages.winServices.colTaskName')" min-width="240">

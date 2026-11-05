@@ -412,7 +412,7 @@ async function copyOutput(): Promise<void> {
         </div>
       </template>
       <el-empty v-if="details.length === 0" :description="t('pages.unicodeConvert.empty')" :image-size="60" />
-      <el-table v-else :data="details" size="small" height="100%" class="detail-table">
+      <el-table v-else :data="details" height="100%" class="detail-table">
         <el-table-column :label="t('pages.unicodeConvert.detailChar')" width="80">
           <template #default="{ row }">
             <span class="detail-char">{{ row.char }}</span>

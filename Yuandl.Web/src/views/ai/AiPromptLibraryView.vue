@@ -312,7 +312,7 @@ onMounted(() => {
     </el-card>
 
     <el-card shadow="never" class="body-card" v-loading="loading">
-      <el-table :data="filtered" size="small" stripe height="100%">
+      <el-table :data="filtered" stripe height="100%">
         <template #empty>
           <div class="empty">{{ keyword || activeCategory ? t('pages.aiPromptLibrary.noMatch') : t('pages.aiPromptLibrary.empty') }}</div>
         </template>

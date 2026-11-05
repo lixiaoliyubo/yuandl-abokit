@@ -185,7 +185,7 @@ function openTester(): void {
 
             <div v-if="parsed?.value.explanation.length" class="block">
               <div class="block-title">{{ t('pages.aiRegex.explanationTitle') }}</div>
-              <el-table :data="parsed.value.explanation" size="small" border class="table">
+              <el-table :data="parsed.value.explanation" border class="table">
                 <el-table-column prop="part" :label="t('pages.aiRegex.partCol')" width="200">
                   <template #default="{ row }">
                     <code class="mono">{{ row.part }}</code>
@@ -197,7 +197,7 @@ function openTester(): void {
 
             <div v-if="caseRows.length" class="block">
               <div class="block-title">{{ t('pages.aiRegex.casesTitle') }}</div>
-              <el-table :data="caseRows" size="small" border class="table">
+              <el-table :data="caseRows" border class="table">
                 <el-table-column :label="t('pages.aiRegex.caseInput')" min-width="200">
                   <template #default="{ row }">
                     <code class="mono">{{ row.input }}</code>

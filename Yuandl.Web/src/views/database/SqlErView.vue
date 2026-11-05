@@ -397,10 +397,10 @@ async function copyMermaid(): Promise<void> {
 
           <div v-else class="table-wrap">
             <div v-if="!result || result.tables.length === 0" class="empty">{{ t('pages.sqlEr.emptyTables') }}</div>
-            <el-table v-else :data="result.tables" size="small" stripe max-height="100%" class="tables">
+            <el-table v-else :data="result.tables" stripe max-height="100%" class="tables">
               <el-table-column type="expand">
                 <template #default="{ row }">
-                  <el-table :data="row.columns" size="small" class="inner-table">
+                  <el-table :data="row.columns" class="inner-table">
                     <el-table-column prop="name" :label="t('pages.sqlEr.columnName')" width="180" />
                     <el-table-column prop="type" :label="t('pages.sqlEr.columnType')" width="170" />
                     <el-table-column :label="t('pages.sqlEr.columnFlags')" width="200">

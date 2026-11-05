@@ -167,7 +167,7 @@ async function save(): Promise<void> {
           </el-button>
         </div>
         <div v-if="options.proxy.length === 0" class="hint">{{ t('pages.viteConfig.proxyEmpty') }}</div>
-        <el-table v-else :data="options.proxy" size="small" class="proxy-table">
+        <el-table v-else :data="options.proxy" class="proxy-table">
           <el-table-column :label="t('pages.viteConfig.proxyPrefix')" width="150">
             <template #default="{ row }">
               <el-input v-model="row.prefix" size="small" :placeholder="t('pages.viteConfig.prefixHint')" />

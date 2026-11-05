@@ -751,7 +751,6 @@ onUnmounted(() => {
       <el-table
         v-if="fileEntries.length"
         :data="fileEntries"
-        size="small"
         class="result"
         height="260"
       >
