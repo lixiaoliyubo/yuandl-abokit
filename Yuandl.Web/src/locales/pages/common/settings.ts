@@ -81,7 +81,7 @@ const zh = {
     scrcpyPath: "scrcpy 路径",
     ytdlpPath: "yt-dlp 路径",
     ytdlpHint: "视频直链解析用；留空 = 自动探测（PATH → 已知目录）",
-    ytdlpPlaceholder: "例如 D:////tools////yt-dlp.exe",
+    ytdlpPlaceholder: "例如 D:\\tools\\yt-dlp.exe",
     scrcpyHint: "留空 = 先找 ADB 同目录，再走 PATH；投屏时使用",
     scrcpyPlaceholder: "例如 D:\\Android\\scrcpy\\scrcpy.exe",
     /** 路径检查：用户还没填就点了检查 */
@@ -364,7 +364,7 @@ const en: PageMessages<typeof zh> = {
     scrcpyPath: "scrcpy path",
     ytdlpPath: "yt-dlp path",
     ytdlpHint: "Used by Video Link Parser; empty = auto-detect (PATH → known dirs)",
-    ytdlpPlaceholder: "e.g. D:////tools////yt-dlp.exe",
+    ytdlpPlaceholder: "e.g. D:\\tools\\yt-dlp.exe",
     scrcpyHint:
       "Leave empty to look next to ADB first, then PATH; used when casting",
     scrcpyPlaceholder: "e.g. D:\\Android\\scrcpy\\scrcpy.exe",
