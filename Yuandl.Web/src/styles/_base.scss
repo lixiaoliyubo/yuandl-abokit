@@ -326,13 +326,23 @@ html.yd-theme-switching *::after {
 //    em 相对单元格自身字号（= --el-font-size-base，随字号档位缩放），
 //    「表格行高跟随全局字号」+「紧凑/正常/宽松三档」两个维度正交组合，
 //    3×3 共 9 种行高全部自动正确。基准（14px 下）≈4/8/12px，正常档与 EP 默认一致。
-// 🔴 横向保持 10px（沿用原 §7.3 定值，与 .cell 的 12px 协调）。
+// 🔴 横向必须保持 **0**（同 EP 默认）：EP 的列宽是在「td 无横向 padding」的假设下
+//    算的，内边距只由 `.cell`（内层 div，0 12px）承担。2026-11-05 曾在此放过 10px
+//    横向 padding，每列凭空多吃 20px，全站表格被压出换行/省略号 —— 用户反馈后回退。
 // 🔴 不能用 :where()：EP 的 `.el-table .el-table__cell{padding:8px 0}` / small(4px) /
 //    large(12px) 都是 (0,2,0)，:where 的 0 特异性永远输 —— 旧版这条 6px 10px
 //    规则实际从未生效过。本规则 (0,3,0) 稳赢，全站表格不再吃 size="small" 的 4px。
 // 🔴 展开单元格排除：EP 给它的是 20px 50px 的大留白（装内嵌表格/内容），不随密度变。
 .el-table .el-table__cell:not(.el-table__expanded-cell) {
-  padding: var(--ydl-table-cell-padding-y) 10px;
+  padding: var(--ydl-table-cell-padding-y) 0;
+}
+
+// 表头永不折行（2026-11-05 用户反馈「列宽被压缩换行」）：
+// EP 的 `.cell` 是 white-space:normal，列一窄中文表头就竖排（一字一行）。
+// 表头都是短语，折行只丑不救 —— 单行 + 省略号是桌面软件的惯例；
+// 真放不下的长表头由各页用 min-width / show-overflow-tooltip 自行兜。
+.el-table th.el-table__cell > .cell {
+  white-space: nowrap;
 }
 
 // 🔴 表格行着色体系（2026-11-05 用户定）：颜色全部由 **tr（.el-table__row）** 承担，

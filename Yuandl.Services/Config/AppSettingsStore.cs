@@ -82,6 +82,10 @@ internal static class AppSettingsStore
         // 自定义 AI 供应商（键 → { BaseUrl, Model }）。漏掉它会让 SaveAiProvider
         // 静默不落盘却仍回 ok=true —— 已验证脚本必须断言 applied 含本段。
         "AiProviders",
+        // 翻译引擎配置（各引擎密钥/自定义 API 地址）。翻译页 SaveTranslatorConfig 走按键合并写入。
+        "Translator",
+        // 屏幕明暗调节参数（Gamma Ramp 档位）。屏幕调节页保存"开机恢复"档用。
+        "ScreenAdjust",
     };
 
     /// <summary>

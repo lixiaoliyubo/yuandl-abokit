@@ -109,6 +109,10 @@ const ALLOW = new Map([
     '二维码批量生成：#FF000000/#FFFFFFFF 是宿主 ZXing BarcodeGenerate 的 #AARRGGBB 接口参数——二维码标准黑底白块（画进导出成图的「物件」配色，不随主题）',
   ],
   [
+    'views/system/ScreenAdjustView.vue',
+    '色温滑杆轨道的橙→蓝渐变：物理色温的示意刻度（暖=低K 冷=高K），是「仪表刻度」而非主题色，语义上必须固定不随主题切换',
+  ],
+  [
     'views/CssGradientView.vue',
     'CSS 渐变生成器：#FFFFFF 是新增色标默认色（写进用户复制的 CSS 代码，属生成产物而非 UI 样式）',
   ],

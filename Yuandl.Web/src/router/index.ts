@@ -1368,6 +1368,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'aiPrompts', icon: 'Collection' },
   },
   {
+    // 多引擎翻译（移植自「开发工具集」Translator）：Bing/DeepL 网页端点无 CORS，必须走宿主 HttpClient
+    path: '/ai/translate',
+    name: 'ai-translate',
+    component: () => import('@/views/ai/TranslateView.vue'),
+    meta: { titleKey: 'aiTranslate', icon: 'Promotion' },
+  },
+  {
     // API 密钥保险箱（#48）：DPAPI 整包加密落本机，明文不进前端
     path: '/utility/vault',
     name: 'utility-vault',
@@ -1380,6 +1387,20 @@ const routes: RouteRecordRaw[] = [
     name: 'management-window-spy',
     component: () => import('@/views/system/WindowSpyView.vue'),
     meta: { titleKey: 'managementWindowSpy', icon: 'Aim' },
+  },
+  {
+    // 屏幕明暗调节：GDI Gamma Ramp 系统级全屏调节（亮度/对比度/伽马/色温/饱和度）
+    path: '/management/screen-adjust',
+    name: 'management-screen-adjust',
+    component: () => import('@/views/system/ScreenAdjustView.vue'),
+    meta: { titleKey: 'managementScreenAdjust', icon: 'Sunny' },
+  },
+  {
+    // 文件 / 文件夹监控：FileSystemWatcher 攒批回推（新增/修改/删除/重命名）
+    path: '/management/file-watcher',
+    name: 'management-file-watcher',
+    component: () => import('@/views/files/FileWatcherView.vue'),
+    meta: { titleKey: 'managementFileWatcher', icon: 'View' },
   },
   {
     // Git 仓库体检（#50）：只读解析 .git（pack idx + 对象头），不依赖本机 Git

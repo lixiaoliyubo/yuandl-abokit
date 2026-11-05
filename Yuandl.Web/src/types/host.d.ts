@@ -4523,3 +4523,130 @@ export interface VideoDownloadStartResult {
   /** 预计算的保存路径（最终扩展名可能因 yt-dlp 合并而不同） */
   savePath: string;
 }
+
+/* 翻译（多引擎，移植自「开发工具集」Yuandl.Extensions.Translator）              */
+
+/** `native.Translate` 的入参（语种用规范代码：auto / zh-CN / zh-TW / en / ja …） */
+export interface TranslateRequestDto {
+  /** 引擎键：bing / microsoft / baidu / youdao / deepl / api */
+  engine: string;
+  /** 原文 */
+  text: string;
+  /** 源语言（auto = 自动检测） */
+  from: string;
+  /** 目标语言 */
+  to: string;
+}
+
+/** `native.Translate` 的结果（引擎失败折成 ok:false，不抛异常） */
+export interface TranslateOutcomeDto {
+  /** 是否成功 */
+  ok: boolean;
+  /** 译文；失败时为空串 */
+  text: string;
+  /** 引擎检测到的源语言（引擎返回才有） */
+  detected?: string | null;
+  /** 失败原因；成功时为 null */
+  error?: string | null;
+}
+
+/** `native.GetTranslatorConfig` 的结果（appsettings `Translator` 段原值） */
+export interface TranslatorConfigResult {
+  config: {
+    Engine?: string;
+    Microsoft?: { Key?: string; Region?: string };
+    Baidu?: { AppId?: string; Key?: string };
+    Youdao?: { AppId?: string; Key?: string };
+    DeepL?: { Key?: string };
+    Api?: { Url?: string; Token?: string };
+  };
+}
+
+/* 屏幕明暗调节（GDI Gamma Ramp）                                                 */
+
+/** `native.ScreenAdjustApply` 的入参（全部为 -100–100 或约定区间的数值） */
+export interface ScreenAdjustParamsDto {
+  /** 亮度 0–100（默认 100 = 原始） */
+  brightness: number;
+  /** 对比度 -100–100 */
+  contrast: number;
+  /** 伽马 0.1–5（<1 提亮 >1 压暗） */
+  gamma: number;
+  /** 色温 1500–12000 K（6500 = 中性） */
+  kelvin: number;
+  /** 饱和度 -100–100（曲线近似） */
+  saturation: number;
+  /** 红通道增益 -100–100 */
+  red: number;
+  /** 绿通道增益 -100–100 */
+  green: number;
+  /** 蓝通道增益 -100–100 */
+  blue: number;
+}
+
+/** 屏幕调节持久化配置（appsettings `ScreenAdjust` 段原值） */
+export interface ScreenAdjustConfig {
+  Brightness?: number;
+  Contrast?: number;
+  Gamma?: number;
+  Kelvin?: number;
+  Saturation?: number;
+  Red?: number;
+  Green?: number;
+  Blue?: number;
+  /** 宿主启动时自动恢复上次档位 */
+  RestoreOnStart?: boolean;
+}
+
+/** `native.ScreenAdjustGetConfig` 的结果 */
+export interface ScreenAdjustConfigResult {
+  config: ScreenAdjustConfig;
+}
+
+/* 文件 / 文件夹监控（FileSystemWatcher + 攒批推送）                              */
+
+/** `native.FileWatcherStart` 的入参 */
+export interface FileWatcherStartInput {
+  /** 要监控的目录（绝对路径） */
+  path: string;
+  /** 是否包含子目录 */
+  includeSubdirs: boolean;
+  /** 监控「新增」 */
+  watchCreated: boolean;
+  /** 监控「修改」 */
+  watchChanged: boolean;
+  /** 监控「删除」 */
+  watchDeleted: boolean;
+  /** 监控「重命名」 */
+  watchRenamed: boolean;
+  /** 文件名过滤（如 `*.log`；空 = 全部） */
+  pattern: string;
+  /** 批量推送间隔毫秒（100–5000） */
+  batchMs: number;
+}
+
+/** 单条监控事件 */
+export interface FileWatcherEventDto {
+  /** 事件类型：created / changed / deleted / renamed / error */
+  type: string;
+  /** 名称（重命名后） */
+  name: string;
+  /** 旧名（仅重命名） */
+  oldName?: string | null;
+  /** 完整路径 */
+  path: string;
+  /** 是否目录 */
+  isDirectory: boolean;
+  /** 文件大小（能取到才有） */
+  size: number;
+  /** 事件时间（ISO 8601） */
+  time: string;
+}
+
+/** `file-watcher.events` 回推负载 */
+export interface FileWatcherEventsPayload {
+  sessionId: string;
+  events: FileWatcherEventDto[];
+  /** 本批被折叠掉的溢出条数 */
+  overflow: number;
+}

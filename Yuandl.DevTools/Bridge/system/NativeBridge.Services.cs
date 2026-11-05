@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using Yuandl.Platform.Interop;
+using Yuandl.Services.FileSystem;
 
 namespace Yuandl.DevTools.Bridge;
 
@@ -1039,8 +1040,97 @@ public sealed partial class NativeBridge
             Emit($"[cert/inspect] 失败：{ex.GetType().Name}: {ex.Message}");
         }
 
+        // 6) 翻译引擎（2026-11-05 移植）：Bing 免密钥链路真打（其余引擎要密钥，跳过）
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            Yuandl.Services.Translate.TranslateOutcome outcome = Yuandl.Services.Translate.TranslateService
+                .TranslateAsync(
+                    new Yuandl.Services.Translate.TranslateRequest("bing", "selftest hello", "auto", "zh-CN"),
+                    timeout.Token)
+                .GetAwaiter().GetResult();
+            Emit($"[translate/bing] ok={outcome.Ok} detected={outcome.Detected} text={Truncate(outcome.Text, 40)}"
+                + (outcome.Ok ? string.Empty : $" error={Truncate(outcome.Error ?? string.Empty, 120)}"));
+        }
+        catch (Exception ex)
+        {
+            Emit($"[translate/bing] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+
+        // 7) 屏幕伽马（2026-11-05 新增）：先轻微压亮度（95%）再复位——两步都成功才算通。
+        //    压 5% 肉眼几乎不可察觉，且立刻复位；Reset 幂等，崩溃残留也能一键还原。
+        try
+        {
+            Yuandl.Services.ScreenAdjust.ScreenApplyResult dim = Yuandl.Services.ScreenAdjust.ScreenGammaService
+                .Apply(new Yuandl.Services.ScreenAdjust.ScreenAdjustParams(95, 0, 1, 6500, 0, 0, 0, 0));
+            Emit($"[screen/gamma] apply(95%) ok={dim.Ok} floor={dim.AppliedFloor}");
+            Yuandl.Services.ScreenAdjust.ScreenApplyResult reset = Yuandl.Services.ScreenAdjust.ScreenGammaService.Reset();
+            Emit($"[screen/gamma] reset ok={reset.Ok} error={reset.Error ?? "-"}");
+        }
+        catch (Exception ex)
+        {
+            Emit($"[screen/gamma] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+
+        // 8) 文件监控（2026-11-05 新增）：临时目录建 watcher → 写一个文件 → 收到 created → 停止
+        try
+        {
+            string tmpDir = Path.Combine(Path.GetTempPath(), "yd-selftest-watcher");
+            Directory.CreateDirectory(tmpDir);
+            FileWatcherEvent? received = null;
+            var done = new ManualResetEventSlim(false);
+            var testPublisher = new SelfTestEventPublisher(evt =>
+            {
+                if (evt is FileWatcherEventsPayload p)
+                {
+                    foreach (FileWatcherEvent e in p.Events)
+                    {
+                        if (e.Type == "created" && e.Name == "probe.txt") { received = e; done.Set(); }
+                    }
+                }
+            });
+
+            (string sessionId, string? startErr) = FileWatcherService.Start(
+                new FileWatcherStartRequest(tmpDir, false, true, false, false, false, string.Empty, 100),
+                testPublisher);
+            Emit($"[watcher] start ok={sessionId.Length > 0} error={startErr ?? "-"}");
+
+            if (sessionId.Length > 0)
+            {
+                File.WriteAllText(Path.Combine(tmpDir, "probe.txt"), "probe");
+                bool signaled = done.Wait(TimeSpan.FromSeconds(5));
+                Emit($"[watcher] created 事件收到 = {signaled}（5s 超时未收到也算失败）");
+                FileWatcherService.Stop();
+                Directory.Delete(tmpDir, true);
+            }
+        }
+        catch (Exception ex)
+        {
+            FileWatcherService.Stop();
+            Emit($"[watcher] 失败：{ex.GetType().Name}: {ex.Message}");
+        }
+
         Emit("=== selftest 结束（能读到这一行说明全程未崩溃）===");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// 自检用的事件发布器：把 <see cref="FileWatcherEventsPayload"/> 形状的推送回调给测试断言。
+    /// </summary>
+    private sealed class SelfTestEventPublisher(Action<object?> sink) : Yuandl.Common.Bridge.IBridgeEventPublisher
+    {
+        /// <summary>
+        /// 推送一条消息（自检里只关心 file-watcher.events）。
+        /// </summary>
+        /// <param name="name">消息名。</param>
+        /// <param name="payload">负载。</param>
+        public void Publish(string name, object? payload = null)
+        {
+            if (name == "file-watcher.events")
+            {
+                sink(payload);
+            }
+        }
     }
 
     /// <summary>

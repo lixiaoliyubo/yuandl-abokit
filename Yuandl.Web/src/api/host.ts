@@ -228,6 +228,12 @@ import type {
   VideoDownloadStartResult,
   DocumentEngineDto,
   DocumentWordToPdfResult,
+  TranslateRequestDto,
+  TranslateOutcomeDto,
+  TranslatorConfigResult,
+  ScreenAdjustParamsDto,
+  ScreenAdjustConfigResult,
+  FileWatcherStartInput,
 } from "@/types/host";
 import type {
   AdbApkPayload,
@@ -3381,6 +3387,108 @@ export const hostApi = {
     /** 释放本窗口全部在飞调用（页面卸载）；不调的话增量会一直推给已经不存在的结果面板 */
     async reset(): Promise<{ canceled: number }> {
       return invokeDomain<{ canceled: number }>("native", "AiReset");
+    },
+  },
+
+  /**
+   * 文件 / 文件夹监控（FileWatcherView）—— FileSystemWatcher 封装 + 攒批推送。
+   *
+   * 🔴 **必须在宿主**：文件系统变更通知是操作系统级能力，浏览器沙箱没有等价物。
+   *    事件经消息通道回推（`file-watcher.events`），服务端按 batchMs 攒批、每批上限 200 条。
+   *
+   * ⚠️ **会话是应用级的**：页面卸载必须调 `stop()`，否则 watch 句柄与推送持续存在。
+   */
+  fileWatcher: {
+    /** 启动监控（已有会话会先停掉旧的） */
+    async start(input: FileWatcherStartInput): Promise<{ sessionId: string }> {
+      return invokeDomain<{ sessionId: string }>("native", "FileWatcherStart", [
+        JSON.stringify(input),
+      ]);
+    },
+
+    /** 停止监控（幂等；未在监控时 stopped 为 false） */
+    async stop(): Promise<{ stopped: boolean }> {
+      return invokeDomain<{ stopped: boolean }>("native", "FileWatcherStop");
+    },
+
+    /** 查询监控状态（页面切换回来对账用） */
+    async status(): Promise<{ running: boolean }> {
+      return invokeDomain<{ running: boolean }>("native", "FileWatcherStatus");
+    },
+  },
+
+  /**
+   * 屏幕明暗调节（ScreenAdjustView）—— GDI Gamma Ramp 实现的全屏调节。
+   *
+   * 🔴 **必须在宿主**：`SetDeviceGammaRamp` 是进程级 GDI 调用，浏览器沙箱不可触达；
+   *    调节作用于整个屏幕（含本应用），参数持久化在 appsettings 的 `ScreenAdjust` 段，
+   *    `RestoreOnStart` 为 true 时宿主启动自动恢复。
+   */
+  screenAdjust: {
+    /** 应用一组调节参数（全中性参数等于复位）；`floor` > 0 表示驱动拒绝后抬底降级生效 */
+    async apply(params: ScreenAdjustParamsDto): Promise<{ ok: boolean; floor: number; error?: string }> {
+      return invokeDomain<{ ok: boolean; floor: number; error?: string }>(
+        "native",
+        "ScreenAdjustApply",
+        [JSON.stringify(params)],
+      );
+    },
+
+    /** 复位全部显示器到原始曲线（幂等安全） */
+    async reset(): Promise<{ ok: boolean; error?: string }> {
+      return invokeDomain<{ ok: boolean; error?: string }>("native", "ScreenAdjustReset");
+    },
+
+    /** 读取持久化配置 */
+    async getConfig(): Promise<ScreenAdjustConfigResult> {
+      return invokeDomain<ScreenAdjustConfigResult>("native", "ScreenAdjustGetConfig");
+    },
+
+    /** 保存持久化配置（开机恢复档） */
+    async saveConfig(
+      patch: Record<string, unknown>,
+    ): Promise<{ saved: boolean; applied: string[] }> {
+      return invokeDomain<{ saved: boolean; applied: string[] }>(
+        "native",
+        "ScreenAdjustSaveConfig",
+        [JSON.stringify(patch)],
+      );
+    },
+  },
+
+  /**
+   * 多引擎翻译（TranslateView）—— 移植自「开发工具集」Yuandl.Extensions.Translator。
+   *
+   * 🔴 **必须在宿主**：Bing / DeepL 网页端点没有 CORS 头，页面 fetch 必被拦；
+   *    HttpClient 只有原生进程能用。引擎实现见宿主 `Yuandl.Services/Translate/TranslateService.cs`。
+   *
+   * ⚠️ **密钥纪律**：各家密钥落在 appsettings 的 `Translator` 段，经 `getConfig` /
+   *    `saveConfig` 原值读写（与 AI Key 同一纪律），不进日志、不进事件回推。
+   */
+  translator: {
+    /** 翻译一段文本；引擎内部失败折成 `ok:false` 的结果（不抛异常），取消/超时才会 reject */
+    async translate(
+      request: TranslateRequestDto,
+    ): Promise<TranslateOutcomeDto> {
+      return invokeDomain<TranslateOutcomeDto>("native", "Translate", [
+        JSON.stringify(request),
+      ]);
+    },
+
+    /** 读取引擎配置（appsettings `Translator` 段原值） */
+    async getConfig(): Promise<TranslatorConfigResult> {
+      return invokeDomain<TranslatorConfigResult>("native", "GetTranslatorConfig");
+    },
+
+    /** 合并保存引擎配置（按键合并，不抹掉未提交的键） */
+    async saveConfig(
+      patch: Record<string, unknown>,
+    ): Promise<{ saved: boolean; applied: string[] }> {
+      return invokeDomain<{ saved: boolean; applied: string[] }>(
+        "native",
+        "SaveTranslatorConfig",
+        [JSON.stringify(patch)],
+      );
     },
   },
 

@@ -973,6 +973,10 @@ public partial class MainWindow : Window, IShellWindowActions
             StartupDiagnostics.Write("开始导航…");
 
             core.Navigate(_entryUri);
+
+            // 屏幕调节「开机恢复」：配置里 RestoreOnStart 为 true 时还原上次档位。
+            // 放在导航之后（不挡首帧），失败静默 —— 曲线被驱动拒绝不能打断启动。
+            NativeBridge.RestoreOnStartup();
         }
         catch (Exception ex)
         {

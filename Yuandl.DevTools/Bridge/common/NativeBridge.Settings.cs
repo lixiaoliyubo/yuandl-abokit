@@ -61,7 +61,7 @@ public sealed partial class NativeBridge
     /// 清单/基地址/模型名由 <c>ListAiProviders</c> 从注册表给，页面不直接消费原始段。
     /// </remarks>
     private static readonly string[] ReadableRoots =
-        ["App", "Features", "Ffmpeg", "Adb", "Scrcpy", "Music", "Database", "AiApiKeys"];
+        ["App", "Features", "Ffmpeg", "Adb", "Scrcpy", "Music", "Database", "AiApiKeys", "Translator", "ScreenAdjust"];
 
     /// <summary>
     /// 读取设置页需要的全部配置（**含敏感段原值**）。

@@ -91,6 +91,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/ai/explain", icon: "E8BD", hostOnly: true },
       // E9F9 复用（清单卡片）：提示词模板"可复用清单"语义
       { route: "/ai/prompts", icon: "E9F9" },
+      // E6B2 复用（Promotion 纸飞机）：翻译"送出去转一圈回来"语义
+      { route: "/ai/translate", icon: "E6B2", hostOnly: true },
     ],
   },
   {
@@ -298,6 +300,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/management/file-time", icon: "E823", hostOnly: true },
       // E9C8 复用（DataAnalysis 图表）：仓库体积与对象构成"体检报告"语义
       { route: "/management/git-health", icon: "E9C8", hostOnly: true },
+      // E81D 复用（Eye 视图）：目录变更"盯梢"语义
+      { route: "/management/file-watcher", icon: "E81D", hostOnly: true },
       // F022 复用（DocumentCopy）：代码审查"逐份文档对照"语义
       { route: "/management/git-review", icon: "F022", hostOnly: true },
     ],
@@ -440,6 +444,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/management/runtimes", icon: "E770", hostOnly: true },
       // E8A9 = ViewAll（全部窗口总览）：窗口探测器语义
       { route: "/management/window-spy", icon: "E8A9", hostOnly: true },
+      // EA42 复用（Sunny 太阳）：屏幕明暗"亮度"语义
+      { route: "/management/screen-adjust", icon: "EA42", hostOnly: true },
       // E71B = Link（链环）：句柄即"内核对象引用"语义
       { route: "/management/handles", icon: "E71B", hostOnly: true },
       // E8F1 = Branch（分支）：依赖树的分叉结构语义
