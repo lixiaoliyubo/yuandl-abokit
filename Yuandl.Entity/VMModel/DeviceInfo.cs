@@ -88,6 +88,21 @@ public class DeviceInfo
     public int Density { get; set; }
 
     /// <summary>
+    /// Android API Level（<c>ro.build.version.sdk</c>，如 34）
+    /// </summary>
+    public int ApiLevel { get; set; }
+
+    /// <summary>
+    /// 电池电量百分比（0-100，取 <c>dumpsys battery</c> 的 level）
+    /// </summary>
+    public int BatteryLevel { get; set; }
+
+    /// <summary>
+    /// 电池充电状态（Charging / Discharging / NotCharging / Full / Unknown）
+    /// </summary>
+    public string BatteryStatus { get; set; } = string.Empty;
+
+    /// <summary>
     /// 是否打开日志
     /// </summary>
     public bool IsOpenLog { get; set; }

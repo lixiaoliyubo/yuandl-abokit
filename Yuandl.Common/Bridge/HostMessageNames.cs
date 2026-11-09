@@ -356,6 +356,12 @@ public static class HostMessageNames
     public const string AdbLogcat = "adb.logcat";
 
     /// <summary>
+    /// 宿主回推：应用信息后台补全结果（整段应用列表）。
+    /// payload: <c>{ apps }</c> —— 名称/版本/图标补全后前端直接替换列表。
+    /// </summary>
+    public const string AdbApps = "adb.apps";
+
+    /// <summary>
     /// 宿主回推：**导航卡片全局热键命中**（概览页）。
     /// payload: <c>{ id, name, title, route, display }</c> ——
     /// <c>route</c> 是宿主用 <c>LegacyPageRoutes</c> 把卡片旧页面类名翻出来的路由，

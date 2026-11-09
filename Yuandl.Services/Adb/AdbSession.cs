@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Yuandl.Common.Helper;
 using Yuandl.Entity.Enums;
@@ -87,9 +88,54 @@ public class AdbSession
     public List<ApkInfo> InstalledApps { get; } = new();
 
     /// <summary>
+    /// 应用集合的并发保护（后台补全线程会就地更新）。
+    /// </summary>
+    private readonly object _appsGate = new();
+
+    /// <summary>
+    /// 后台补全应用信息的取消源；重新刷新或切换设备时取消上一轮。
+    /// </summary>
+    private CancellationTokenSource? _appsEnrichCts;
+
+    /// <summary>
+    /// 应用列表发生变化（后台补全完成一项时触发），供桥接层推送 <c>adb.apps</c>。
+    /// </summary>
+    public event Action<IReadOnlyList<object>>? AppsChanged;
+
+    /// <summary>
     /// logcat 进程。
     /// </summary>
     private Process? _logcatProcess;
+
+    /// <summary>
+    /// 录屏进程（<c>scrcpy --record</c>，画面直接编码到电脑）。
+    /// </summary>
+    private Process? _screenRecordProcess;
+
+    /// <summary>
+    /// 正在录屏的设备序列号；为 <c>null</c> 表示当前没有录屏。
+    /// </summary>
+    private string? _screenRecordDeviceId;
+
+    /// <summary>
+    /// 录屏文件在本机的临时路径（停止时再移动到用户选择的位置）。
+    /// </summary>
+    private string _screenRecordFilePath = string.Empty;
+
+    /// <summary>
+    /// 本次录屏在设备端拉起的 scrcpy server 进程号（停止时结束它们，让客户端正常收尾 MP4）。
+    /// </summary>
+    private List<string> _screenRecordServerPids = [];
+
+    /// <summary>
+    /// 停止录屏的并发保护：用户手动停止与到达时长上限自动停止可能同时触发。
+    /// </summary>
+    private readonly SemaphoreSlim _screenRecordGate = new(1, 1);
+
+    /// <summary>
+    /// 当前是否正在录屏。
+    /// </summary>
+    public bool IsScreenRecording => _screenRecordDeviceId is not null;
 
     /// <summary>
     /// 环境安装取消令牌。
@@ -224,6 +270,9 @@ public class AdbSession
         serialNumber = d.SerialNumber,
         resolution = d.Resolution,
         density = d.Density,
+        apiLevel = d.ApiLevel,
+        batteryLevel = d.BatteryLevel,
+        batteryStatus = d.BatteryStatus,
         isOpenLog = d.IsOpenLog,
         totalMemory = d.TotalMemory,
         availableMemory = d.AvailableMemory,
@@ -273,8 +322,10 @@ public class AdbSession
         isOpenLog = IsOpenLog,
         installRunning = _cancellationToken != null,
         connectButtonAppearance = ConnectButtonAppearance,
+        isScreenRecording = IsScreenRecording,
+        screenRecordDeviceId = _screenRecordDeviceId ?? string.Empty,
         devices = Devices.Select(ToDeviceJson).ToList(),
-        installedApps = InstalledApps.Select(ToApkJson).ToList(),
+        installedApps = ProjectApps(),
         // 输出日志只回词条键/参数与原文，句子由前端按当前语言渲染
         logEntries = OutputEntries,
         logContent = LogContent,
@@ -293,6 +344,8 @@ public class AdbSession
         installRunning = _cancellationToken != null,
         adbPath = AdbPath,
         connectButtonAppearance = ConnectButtonAppearance,
+        isScreenRecording = IsScreenRecording,
+        screenRecordDeviceId = _screenRecordDeviceId ?? string.Empty,
         devices = Devices.Select(ToDeviceJson).ToList(),
     };
 
@@ -659,6 +712,13 @@ public class AdbSession
             }
         }
 
+        // 工具根目录下的 scrcpy（本机默认安装在 <ToolsDir>\scrcpy）
+        string inToolsDir = Path.Combine(EnvironmentConfig.Paths.ToolsDir, "scrcpy", "scrcpy.exe");
+        if (File.Exists(inToolsDir))
+        {
+            return inToolsDir;
+        }
+
         // 最后交给 PATH
         return "scrcpy.exe";
     }
@@ -941,6 +1001,307 @@ public class AdbSession
         }
     }
 
+    // 屏幕按键与录屏
+
+    /// <summary>
+    /// 发送单个系统按键（电源 / 音量 / 返回 / 主页 / 最近任务）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="keyCode">Android keyevent 名称或数字（如 <c>KEYCODE_BACK</c> / <c>4</c>）。</param>
+    /// <returns>错误提示；<c>null</c> 表示命令已下发（结果见日志）。</returns>
+    public async Task<string?> InputKeyAsync(string deviceId, string keyCode)
+    {
+        var device = FindDevice(deviceId);
+        if (device == null || device.Id.IsNullOrEmpty())
+        {
+            return AdbWarnings.DeviceRequired;
+        }
+        if (device.State != DeviceState.Online)
+        {
+            return AdbWarnings.DeviceOffline;
+        }
+        if (keyCode.IsNullOrEmpty())
+        {
+            return AdbWarnings.DeviceAndCommandRequired;
+        }
+
+        var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell input keyevent {keyCode}");
+        AppendLog(
+            success ? "pages.adb.log.keySent" : "pages.adb.log.keySendFailed",
+            success
+                ? LogParams(("device", device.Id), ("key", keyCode))
+                : LogParams(("device", device.Id), ("key", keyCode), ("detail", result)));
+        return null;
+    }
+
+    /// <summary>
+    /// 录屏结果：<see cref="Warning"/> 非空表示被拦截，否则 <see cref="SavedPath"/> 为电脑侧保存路径。
+    /// </summary>
+    /// <param name="Warning">拦截提示的稳定标识；无拦截为 <c>null</c>。</param>
+    /// <param name="SavedPath">录屏文件在电脑上的绝对路径；被拦截时为空串。</param>
+    public sealed record ScreenRecordResult(string? Warning, string SavedPath);
+
+    /// <summary>
+    /// 开始录屏（用 scrcpy 录制到电脑，单次最长 180 秒）。
+    /// </summary>
+    /// <remarks>
+    /// 不使用 <c>adb shell screenrecord</c>：部分 ROM 的 SELinux 策略禁止该进程写任何路径
+    /// （表现为启动即退出、界面上的"自动取消"）。scrcpy 由服务端直接编码并回传到电脑，
+    /// 不依赖设备端写文件。
+    /// </remarks>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="timeLimitSeconds">单次录屏时长上限（秒），内部钳制在 5-180。</param>
+    /// <returns>错误提示；<c>null</c> 表示录屏已开始。</returns>
+    public async Task<string?> StartScreenRecordAsync(string deviceId, int timeLimitSeconds)
+    {
+        var device = FindDevice(deviceId);
+        if (device == null || device.Id.IsNullOrEmpty())
+        {
+            return AdbWarnings.DeviceRequired;
+        }
+        if (device.State != DeviceState.Online)
+        {
+            return AdbWarnings.DeviceOffline;
+        }
+        if (IsScreenRecording)
+        {
+            return AdbWarnings.RecordAlreadyRunning;
+        }
+
+        // Android 的录屏单次上限为 180 秒，这里做兜底钳制
+        var limit = Math.Clamp(timeLimitSeconds, 5, 180);
+
+        // 每次录屏都重新解析 scrcpy 路径，改完设置无需重启宿主
+        var scrcpy = ResolveScrcpyPath();
+        ScrcpyPath = scrcpy;
+        var hasDirectory = scrcpy.Contains(Path.DirectorySeparatorChar)
+            || scrcpy.Contains(Path.AltDirectorySeparatorChar);
+        if (hasDirectory && !File.Exists(scrcpy))
+        {
+            AppendLog("pages.adb.log.recordStartFailed", LogParams(("detail", scrcpy)));
+            return AdbWarnings.ScrcpyMissing;
+        }
+
+        // 先落在临时目录，停止时再移动到用户选择的位置，避免中途写坏用户文件
+        var recordDir = Path.Combine(Path.GetTempPath(), "Yuandl.ToolsApp");
+        Directory.CreateDirectory(recordDir);
+        var recordPath = Path.Combine(recordDir, $"ydl_record_{DateTime.Now:yyyyMMdd_HHmmss}.mp4");
+
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = scrcpy,
+            // --no-playback：不弹投屏窗口；--record：录制到电脑；--time-limit：到达上限自动收尾
+            Arguments = $"-s {device.Id} --no-playback --no-audio --record=\"{recordPath}\" --time-limit {limit}",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+
+        try
+        {
+            // 记录启动前设备上已有的 scrcpy server，停止时只结束本次拉起的那些
+            var baselinePids = await GetScrcpyServerPidsAsync(device.Id);
+
+            var process = new Process { StartInfo = startInfo };
+            process.Start();
+
+            // 异步排空输出：scrcpy 的失败原因都在 stderr，同步读会互相阻塞
+            var errorTask = process.StandardError.ReadToEndAsync();
+            _ = process.StandardOutput.ReadToEndAsync();
+
+            // scrcpy 需要先推送服务端，留 2 秒确认它没有秒退（缺依赖、参数错误等会立即退出）
+            await Task.Delay(2200);
+            if (process.HasExited)
+            {
+                var detail = (await errorTask).Trim();
+                AppendLog(
+                    "pages.adb.log.recordStartFailed",
+                    LogParams(("detail", detail.IsNullOrEmpty() ? $"exit code {process.ExitCode}" : detail)));
+                process.Dispose();
+                return AdbWarnings.RecordFailed;
+            }
+
+            _screenRecordProcess = process;
+            _screenRecordDeviceId = device.Id;
+            _screenRecordFilePath = recordPath;
+            _screenRecordServerPids = (await GetScrcpyServerPidsAsync(device.Id))
+                .Where(pid => !baselinePids.Contains(pid))
+                .ToList();
+            AppendLog("pages.adb.log.recordStarted", LogParams(("device", device.Id), ("seconds", limit)));
+            PushState();
+
+            // 到达时长上限后自动收尾：结束服务端并保存文件，避免状态一直卡在「录屏中」
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(limit));
+                if (!ReferenceEquals(_screenRecordProcess, process))
+                {
+                    return;
+                }
+                await FinishScreenRecordAsync(string.Empty, true);
+            });
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _screenRecordProcess = null;
+            _screenRecordDeviceId = null;
+            _screenRecordFilePath = string.Empty;
+            _screenRecordServerPids.Clear();
+            AppendLog("pages.adb.log.recordStartFailed", LogParams(("detail", ex.Message)));
+            PushState();
+            return AdbWarnings.RecordFailed;
+        }
+    }
+
+    /// <summary>
+    /// 停止录屏并保存到电脑。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号（仅在未记录时兜底使用）。</param>
+    /// <param name="pcSavePath">电脑侧保存路径；为空时保留在临时目录。</param>
+    /// <returns>录屏结果；被拦截时 <see cref="ScreenRecordResult.Warning"/> 非空。</returns>
+    public async Task<ScreenRecordResult> StopScreenRecordAsync(string deviceId, string pcSavePath)
+    {
+        if (_screenRecordDeviceId is null)
+        {
+            return new ScreenRecordResult(AdbWarnings.RecordNotRunning, string.Empty);
+        }
+        return await FinishScreenRecordAsync(pcSavePath, false);
+    }
+
+    /// <summary>
+    /// 录屏收尾：结束设备端 scrcpy server → 等客户端写完 MP4 → 把文件交付到目标路径。
+    /// </summary>
+    /// <param name="pcSavePath">电脑侧保存路径；为空表示保留在临时目录或自动停止。</param>
+    /// <param name="autoStop">是否为到达时长上限触发的自动停止。</param>
+    /// <returns>录屏结果。</returns>
+    private async Task<ScreenRecordResult> FinishScreenRecordAsync(string pcSavePath, bool autoStop)
+    {
+        // 手动停止与自动停止可能并发进入，这里串行化
+        await _screenRecordGate.WaitAsync();
+        try
+        {
+            var process = _screenRecordProcess;
+            var deviceIdInUse = _screenRecordDeviceId;
+            var recordPath = _screenRecordFilePath;
+            if (process is null || deviceIdInUse.IsNullOrEmpty())
+            {
+                return new ScreenRecordResult(AdbWarnings.RecordNotRunning, string.Empty);
+            }
+
+            // 结束设备端 server：客户端收到流结束才会写 MP4 的 moov 头；直接强杀会得到无法播放的文件
+            foreach (var pid in _screenRecordServerPids)
+            {
+                await _avdCommandService.ExecuteAdbCommandAsync($"-s {deviceIdInUse} shell kill -9 {pid}");
+            }
+
+            try
+            {
+                // 正常情况下客户端会立即自行退出；超时再强杀，避免卡住界面
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (Exception ex)
+                {
+                    AppendLog("pages.adb.log.recordStopProcessFailed", LogParams(("detail", ex.Message)));
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendLog("pages.adb.log.recordStopProcessFailed", LogParams(("detail", ex.Message)));
+            }
+            finally
+            {
+                process.Dispose();
+            }
+
+            _screenRecordProcess = null;
+            _screenRecordDeviceId = null;
+            _screenRecordFilePath = string.Empty;
+            _screenRecordServerPids.Clear();
+            PushState();
+
+            if (recordPath.IsNullOrEmpty() || !File.Exists(recordPath))
+            {
+                AppendLog("pages.adb.log.recordStartFailed", LogParams(("detail", recordPath)));
+                return new ScreenRecordResult(AdbWarnings.RecordFailed, string.Empty);
+            }
+
+            // 自动停止没有用户指定的路径，文件留在临时目录
+            if (autoStop)
+            {
+                AppendLog("pages.adb.log.recordAutoStopped", LogParams(("path", recordPath)));
+                return new ScreenRecordResult(null, recordPath);
+            }
+
+            var savePath = pcSavePath.IsNullOrEmpty() ? recordPath : pcSavePath;
+            try
+            {
+                if (!string.Equals(savePath, recordPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    var directory = Path.GetDirectoryName(savePath);
+                    if (!directory.IsNullOrEmpty())
+                    {
+                        Directory.CreateDirectory(directory!);
+                    }
+                    File.Move(recordPath, savePath, overwrite: true);
+                }
+
+                AppendLog("pages.adb.log.recordSaved", LogParams(("path", savePath)));
+                return new ScreenRecordResult(null, savePath);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("pages.adb.log.recordPullFailed", LogParams(("detail", ex.Message)));
+                return new ScreenRecordResult(AdbWarnings.RecordPullFailed, string.Empty);
+            }
+        }
+        finally
+        {
+            _screenRecordGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// 读取设备上 <c>app_process</c> 进程号（scrcpy server 以 app_process 形式运行）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <returns>进程号集合；读取失败时返回空集合。</returns>
+    private async Task<HashSet<string>> GetScrcpyServerPidsAsync(string deviceId)
+    {
+        var pids = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            var (success, output) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {deviceId} shell \"ps -A | grep app_process\"");
+            if (!success || output.IsNullOrEmpty())
+            {
+                return pids;
+            }
+
+            // 形如：shell 28698 28696 ... S app_process
+            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 2 && parts[1].All(char.IsDigit))
+                {
+                    pids.Add(parts[1]);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppendLog("pages.adb.log.recordStartFailed", LogParams(("detail", ex.Message)));
+        }
+        return pids;
+    }
+
     // 命令处理
 
     /// <summary>
@@ -1033,6 +1394,172 @@ public class AdbSession
         return null;
     }
 
+    // 设备文件管理
+
+    /// <summary>
+    /// 设备目录项（文件管理页使用）。
+    /// </summary>
+    /// <param name="Name">文件或目录名。</param>
+    /// <param name="IsDirectory">是否为目录。</param>
+    /// <param name="Size">字节数（目录为 0）。</param>
+    /// <param name="Modified">修改时间文本（设备原始格式）。</param>
+    public sealed record DeviceFileEntry(string Name, bool IsDirectory, long Size, string Modified);
+
+    /// <summary>
+    /// 列出设备目录内容（解析 <c>adb shell ls -la</c> 输出）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="path">设备侧目录绝对路径；为空时回落到 <c>/sdcard</c>。</param>
+    /// <returns>目录项列表（目录在前，再按名称排序）；设备不可用时返回空列表。</returns>
+    public async Task<List<DeviceFileEntry>> ListDeviceDirectoryAsync(string deviceId, string path)
+    {
+        var result = new List<DeviceFileEntry>();
+        var device = FindDevice(deviceId);
+        if (device == null || device.Id.IsNullOrEmpty() || device.State != DeviceState.Online)
+        {
+            return result;
+        }
+
+        var target = path.IsNullOrEmpty() ? "/sdcard" : path.Trim();
+        var (success, output) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell ls -la \"{target}\"");
+        if (!success)
+        {
+            AppendLog("pages.adb.log.fileListFailed", LogParams(("detail", output)));
+            return result;
+        }
+
+        // 行格式：权限 链接数 属主 属组 大小 日期 时间 名称
+        var pattern = new Regex(@"^\s*(?<type>[-dlbcps])\S*\s+\S+\s+\S+\s+\S+\s+(?<size>\d+)\s+(?<date>\S+\s+\S+)\s+(?<name>.+)$");
+        foreach (var rawLine in output.Split('\n'))
+        {
+            var line = rawLine.TrimEnd('\r').Trim();
+            // 跳过空行与 "total N" 汇总行
+            if (line.Length == 0 || line.StartsWith("total", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var match = pattern.Match(line);
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            var name = match.Groups["name"].Value.Trim();
+            // 软链接形如 "sdcard -> /storage/self/primary"，只保留链接名
+            var arrowIndex = name.IndexOf(" -> ", StringComparison.Ordinal);
+            if (arrowIndex > 0)
+            {
+                name = name[..arrowIndex];
+            }
+            // 跳过当前目录与上级目录
+            if (name is "." or "..")
+            {
+                continue;
+            }
+
+            var isDirectory = match.Groups["type"].Value == "d" || name.EndsWith("/");
+            long.TryParse(match.Groups["size"].Value, out var size);
+            result.Add(new DeviceFileEntry(name.TrimEnd('/'), isDirectory, size, match.Groups["date"].Value.Trim()));
+        }
+
+        // 目录在前，同类按名称排序，便于前端直接渲染
+        return result
+            .OrderByDescending(e => e.IsDirectory)
+            .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// 在设备上新建目录（<c>mkdir -p</c>，支持多级）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="path">设备侧目录绝对路径。</param>
+    /// <returns>错误提示；<c>null</c> 表示已创建。</returns>
+    public async Task<string?> CreateDeviceDirectoryAsync(string deviceId, string path)
+    {
+        var device = FindDevice(deviceId);
+        if (device == null || device.Id.IsNullOrEmpty())
+        {
+            return AdbWarnings.DeviceRequired;
+        }
+        if (device.State != DeviceState.Online)
+        {
+            return AdbWarnings.DeviceOffline;
+        }
+        if (path.IsNullOrEmpty())
+        {
+            return AdbWarnings.PathRequired;
+        }
+
+        var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell mkdir -p \"{path}\"");
+        AppendLog(
+            success ? "pages.adb.log.folderCreated" : "pages.adb.log.fileOperationFailed",
+            success ? LogParams(("path", path)) : LogParams(("detail", result)));
+        return success ? null : AdbWarnings.FileOperationFailed;
+    }
+
+    /// <summary>
+    /// 删除设备上的文件或目录（<c>rm -rf</c>）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="path">设备侧文件/目录绝对路径。</param>
+    /// <returns>错误提示；<c>null</c> 表示已删除。</returns>
+    public async Task<string?> DeleteDevicePathAsync(string deviceId, string path)
+    {
+        var device = FindDevice(deviceId);
+        if (device == null || device.Id.IsNullOrEmpty())
+        {
+            return AdbWarnings.DeviceRequired;
+        }
+        if (device.State != DeviceState.Online)
+        {
+            return AdbWarnings.DeviceOffline;
+        }
+        if (path.IsNullOrEmpty())
+        {
+            return AdbWarnings.PathRequired;
+        }
+
+        var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell rm -rf \"{path}\"");
+        AppendLog(
+            success ? "pages.adb.log.pathDeleted" : "pages.adb.log.fileOperationFailed",
+            success ? LogParams(("path", path)) : LogParams(("detail", result)));
+        return success ? null : AdbWarnings.FileOperationFailed;
+    }
+
+    /// <summary>
+    /// 重命名设备上的文件或目录（<c>mv</c>）。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="path">设备侧原路径。</param>
+    /// <param name="newPath">设备侧新路径。</param>
+    /// <returns>错误提示；<c>null</c> 表示已重命名。</returns>
+    public async Task<string?> RenameDevicePathAsync(string deviceId, string path, string newPath)
+    {
+        var device = FindDevice(deviceId);
+        if (device == null || device.Id.IsNullOrEmpty())
+        {
+            return AdbWarnings.DeviceRequired;
+        }
+        if (device.State != DeviceState.Online)
+        {
+            return AdbWarnings.DeviceOffline;
+        }
+        if (path.IsNullOrEmpty() || newPath.IsNullOrEmpty())
+        {
+            return AdbWarnings.PathRequired;
+        }
+
+        var (success, result) = await _avdCommandService.ExecuteAdbCommandAsync($"-s {device.Id} shell mv \"{path}\" \"{newPath}\"");
+        AppendLog(
+            success ? "pages.adb.log.pathRenamed" : "pages.adb.log.fileOperationFailed",
+            success
+                ? LogParams(("from", path), ("to", newPath))
+                : LogParams(("detail", result)));
+        return success ? null : AdbWarnings.FileOperationFailed;
+    }
+
     // Apk 操作
 
     /// <summary>
@@ -1060,14 +1587,105 @@ public class AdbSession
             return new RefreshAppsResult(AdbWarnings.DeviceOffline, null);
         }
         AppendLog("pages.adb.log.refreshAppsStart", null);
-        InstalledApps.Clear();
-        ShowSystemApps = showSystemApps;
+
+        // 取消上一轮尚未完成的补全，避免重复刷新/切设备时互相覆盖
+        _appsEnrichCts?.Cancel();
+        _appsEnrichCts = null;
+
         var buffer = new ObservableCollection<ApkInfo>();
-        await _apkService.GetInstalledApps(buffer, device?.Id ?? "", showSystemApps, CancellationToken.None);
-        InstalledApps.AddRange(buffer);
+        var ok = await _apkService.GetInstalledApps(buffer, device.Id, showSystemApps, CancellationToken.None);
+
+        lock (_appsGate)
+        {
+            InstalledApps.Clear();
+            InstalledApps.AddRange(buffer);
+            ShowSystemApps = showSystemApps;
+        }
         AppendLog("pages.adb.log.refreshAppsDone", null);
-        return new RefreshAppsResult(null, InstalledApps.Select(ToApkJson).ToList());
+
+        // 基础列表（包名+路径）立即返回；真实名称/版本/图标在后台补全后经 adb.apps 推送
+        if (ok)
+        {
+            var cts = new CancellationTokenSource();
+            _appsEnrichCts = cts;
+            var snapshot = buffer.ToList();
+            _ = Task.Run(() => EnrichAppsAsync(device.Id, snapshot, cts));
+        }
+        return new RefreshAppsResult(null, ProjectApps());
     }
+
+    /// <summary>
+    /// 后台补全应用信息，并把增量结果推送给前端。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="baseApps">列表阶段得到的基础应用集合。</param>
+    /// <param name="cts">本轮补全的取消源。</param>
+    private async Task EnrichAppsAsync(string deviceId, List<ApkInfo> baseApps, CancellationTokenSource cts)
+    {
+        try
+        {
+            // 上一次推送时间，用于节流（最多每 500ms 推一次全量列表）
+            var lastPush = DateTime.MinValue;
+
+            await _apkService.EnrichAppsAsync(deviceId, baseApps, cts.Token, enriched =>
+            {
+                List<object>? payload = null;
+                lock (_appsGate)
+                {
+                    // 只更新仍然存在于当前列表中的应用，避免刷新后写回旧数据
+                    var target = InstalledApps.FirstOrDefault(a => a.PackageName == enriched.PackageName);
+                    if (target != null)
+                    {
+                        target.AppName = enriched.AppName;
+                        target.Icon = enriched.Icon;
+                        target.FileSize = enriched.FileSize;
+                        target.VersionName = enriched.VersionName;
+                        target.VersionCode = enriched.VersionCode;
+                        target.MinSdkVersion = enriched.MinSdkVersion;
+                        target.TargetSdkVersion = enriched.TargetSdkVersion;
+                    }
+
+                    if ((DateTime.UtcNow - lastPush).TotalMilliseconds >= 500)
+                    {
+                        lastPush = DateTime.UtcNow;
+                        payload = ProjectAppsLocked();
+                    }
+                }
+
+                if (payload != null)
+                {
+                    AppsChanged?.Invoke(payload);
+                }
+            });
+
+            // 收尾时再推一次，保证最后几项也能显示
+            AppsChanged?.Invoke(ProjectApps());
+        }
+        catch (OperationCanceledException)
+        {
+            // 取消属于正常流程
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"应用信息补全失败: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 以快照 JSON 形式复制当前应用列表（加锁）。
+    /// </summary>
+    private List<object> ProjectApps()
+    {
+        lock (_appsGate)
+        {
+            return ProjectAppsLocked();
+        }
+    }
+
+    /// <summary>
+    /// 以快照 JSON 形式复制当前应用列表（调用方需已持有 <see cref="_appsGate"/>）。
+    /// </summary>
+    private List<object> ProjectAppsLocked() => InstalledApps.Select(ToApkJson).ToList();
 
     /// <summary>
     /// 安装 APK（先执行 kill-server）。
@@ -1131,10 +1749,13 @@ public class AdbSession
             output ? null : LogParams(("detail", error)));
         if (output)
         {
-            var app = InstalledApps.FirstOrDefault(a => a.PackageName == packageName);
-            if (app != null)
+            lock (_appsGate)
             {
-                InstalledApps.Remove(app);
+                var app = InstalledApps.FirstOrDefault(a => a.PackageName == packageName);
+                if (app != null)
+                {
+                    InstalledApps.Remove(app);
+                }
             }
         }
         return null;

@@ -46,6 +46,7 @@ public sealed partial class NativeBridge
                 session.StateChanged += OnAdbStateChanged;
                 session.OutputChanged += OnAdbOutputChanged;
                 session.LogcatChanged += OnAdbLogcatChanged;
+                session.AppsChanged += OnAdbAppsChanged;
                 _adbSession = session;
             }
 
@@ -77,6 +78,13 @@ public sealed partial class NativeBridge
     /// <param name="content">最新的 logcat 全量文本。</param>
     private void OnAdbLogcatChanged(string content) =>
         _eventHub.Publish(HostMessageNames.AdbLogcat, new { content });
+
+    /// <summary>
+    /// 应用信息补全回调，向 <c>adb.apps</c> 推送最新应用列表。
+    /// </summary>
+    /// <param name="apps">最新的全量应用列表（已序列化为桥接 JSON 对象）。</param>
+    private void OnAdbAppsChanged(IReadOnlyList<object> apps) =>
+        _eventHub.Publish(HostMessageNames.AdbApps, new { apps });
 
     /// <summary>
     /// 「友情提示」类拦截 → 统一失败码（前端按 <c>AdbWarning</c> 弹 warning）。
@@ -525,6 +533,144 @@ public sealed partial class NativeBridge
             return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
         }
     }
+
+    /// <summary>
+    /// 发送单个系统按键。参数：<c>{ deviceId, keyCode }</c>。
+    /// </summary>
+    /// <param name="optionsJson">前端传入的选项 JSON：<c>{ deviceId, keyCode }</c>。</param>
+    /// <returns>桥接结果 JSON；需要提示时返回 <c>AdbWarning</c> 失败码。</returns>
+    public async Task<string> AdbInputKey(string optionsJson)
+    {
+        AdbInputKeyOptions? options = BridgeJson.Deserialize<AdbInputKeyOptions>(optionsJson);
+        try
+        {
+            string? warning = await GetOrCreateAdbSession().InputKeyAsync(options?.DeviceId ?? string.Empty, options?.KeyCode ?? string.Empty);
+            return warning is null ? BridgeResult.OkJson() : Warn(warning);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// 开始录屏。参数：<c>{ deviceId, timeLimitSeconds }</c>。
+    /// </summary>
+    /// <param name="optionsJson">前端传入的选项 JSON：<c>{ deviceId, timeLimitSeconds }</c>。</param>
+    /// <returns>桥接结果 JSON；需要提示时返回 <c>AdbWarning</c> 失败码。</returns>
+    public async Task<string> AdbStartScreenRecord(string optionsJson)
+    {
+        AdbScreenRecordStartOptions? options = BridgeJson.Deserialize<AdbScreenRecordStartOptions>(optionsJson);
+        try
+        {
+            string? warning = await GetOrCreateAdbSession().StartScreenRecordAsync(options?.DeviceId ?? string.Empty, options?.TimeLimitSeconds ?? 180);
+            return warning is null ? BridgeResult.OkJson() : Warn(warning);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// 停止录屏并拉取到电脑。参数：<c>{ deviceId, savePath }</c>。
+    /// </summary>
+    /// <param name="optionsJson">前端传入的选项 JSON：<c>{ deviceId, savePath }</c>。</param>
+    /// <returns>成功时返回 <c>{ savedPath }</c>；需要提示时返回 <c>AdbWarning</c> 失败码。</returns>
+    public async Task<string> AdbStopScreenRecord(string optionsJson)
+    {
+        AdbScreenRecordStopOptions? options = BridgeJson.Deserialize<AdbScreenRecordStopOptions>(optionsJson);
+        try
+        {
+            AdbSession.ScreenRecordResult result = await GetOrCreateAdbSession().StopScreenRecordAsync(options?.DeviceId ?? string.Empty, options?.SavePath ?? string.Empty);
+            if (result.Warning is not null)
+            {
+                return Warn(result.Warning);
+            }
+            return BridgeResult.OkJson(new { savedPath = result.SavedPath });
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// 列出设备目录。参数：<c>{ deviceId, path }</c>。
+    /// </summary>
+    /// <param name="optionsJson">前端传入的选项 JSON：<c>{ deviceId, path }</c>。</param>
+    /// <returns>成功时返回 <c>{ path, entries }</c>；失败时为错误码。</returns>
+    public async Task<string> AdbListFiles(string optionsJson)
+    {
+        AdbPathOptions? options = BridgeJson.Deserialize<AdbPathOptions>(optionsJson);
+        try
+        {
+            var path = string.IsNullOrWhiteSpace(options?.Path) ? "/sdcard" : options!.Path;
+            var entries = await GetOrCreateAdbSession().ListDeviceDirectoryAsync(options?.DeviceId ?? string.Empty, path);
+            return BridgeResult.OkJson(new { path, entries });
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// 在设备上新建目录。参数：<c>{ deviceId, path }</c>。
+    /// </summary>
+    /// <param name="optionsJson">前端传入的选项 JSON：<c>{ deviceId, path }</c>。</param>
+    /// <returns>桥接结果 JSON；需要提示时返回 <c>AdbWarning</c> 失败码。</returns>
+    public async Task<string> AdbCreateFolder(string optionsJson)
+    {
+        AdbPathOptions? options = BridgeJson.Deserialize<AdbPathOptions>(optionsJson);
+        try
+        {
+            string? warning = await GetOrCreateAdbSession().CreateDeviceDirectoryAsync(options?.DeviceId ?? string.Empty, options?.Path ?? string.Empty);
+            return warning is null ? BridgeResult.OkJson() : Warn(warning);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// 删除设备上的文件或目录。参数：<c>{ deviceId, path }</c>。
+    /// </summary>
+    /// <param name="optionsJson">前端传入的选项 JSON：<c>{ deviceId, path }</c>。</param>
+    /// <returns>桥接结果 JSON；需要提示时返回 <c>AdbWarning</c> 失败码。</returns>
+    public async Task<string> AdbDeletePath(string optionsJson)
+    {
+        AdbPathOptions? options = BridgeJson.Deserialize<AdbPathOptions>(optionsJson);
+        try
+        {
+            string? warning = await GetOrCreateAdbSession().DeleteDevicePathAsync(options?.DeviceId ?? string.Empty, options?.Path ?? string.Empty);
+            return warning is null ? BridgeResult.OkJson() : Warn(warning);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// 重命名设备上的文件或目录。参数：<c>{ deviceId, path, newPath }</c>。
+    /// </summary>
+    /// <param name="optionsJson">前端传入的选项 JSON：<c>{ deviceId, path, newPath }</c>。</param>
+    /// <returns>桥接结果 JSON；需要提示时返回 <c>AdbWarning</c> 失败码。</returns>
+    public async Task<string> AdbRenamePath(string optionsJson)
+    {
+        AdbRenamePathOptions? options = BridgeJson.Deserialize<AdbRenamePathOptions>(optionsJson);
+        try
+        {
+            string? warning = await GetOrCreateAdbSession().RenameDevicePathAsync(options?.DeviceId ?? string.Empty, options?.Path ?? string.Empty, options?.NewPath ?? string.Empty);
+            return warning is null ? BridgeResult.OkJson() : Warn(warning);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("AdbActionFailed", ex.Message, "pages.host.detail.failed", new { detail = ex.Message });
+        }
+    }
 }
 
 /// <summary>
@@ -650,4 +796,83 @@ internal sealed class AdbAppActionOptions
     /// 操作类型：<c>start</c> 启动、<c>stop</c> 停止、<c>clear</c> 清除数据。
     /// </summary>
     public string Action { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// <see cref="NativeBridge.AdbInputKey"/> 的参数。
+/// </summary>
+internal sealed class AdbInputKeyOptions
+{
+    /// <summary>
+    /// 设备序列号。
+    /// </summary>
+    public string DeviceId { get; set; } = string.Empty;
+    /// <summary>
+    /// Android keyevent 名称或数字（如 <c>KEYCODE_BACK</c> / <c>4</c>）。
+    /// </summary>
+    public string KeyCode { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// <see cref="NativeBridge.AdbStartScreenRecord"/> 的参数。
+/// </summary>
+internal sealed class AdbScreenRecordStartOptions
+{
+    /// <summary>
+    /// 设备序列号。
+    /// </summary>
+    public string DeviceId { get; set; } = string.Empty;
+    /// <summary>
+    /// 单次录屏时长上限（秒），宿主内部钳制在 5-180。
+    /// </summary>
+    public int TimeLimitSeconds { get; set; } = 180;
+}
+
+/// <summary>
+/// <see cref="NativeBridge.AdbStopScreenRecord"/> 的参数。
+/// </summary>
+internal sealed class AdbScreenRecordStopOptions
+{
+    /// <summary>
+    /// 设备序列号。
+    /// </summary>
+    public string DeviceId { get; set; } = string.Empty;
+    /// <summary>
+    /// 电脑侧保存路径；为空时落到系统临时目录。
+    /// </summary>
+    public string SavePath { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// <see cref="NativeBridge.AdbListFiles"/> / <see cref="NativeBridge.AdbCreateFolder"/> / <see cref="NativeBridge.AdbDeletePath"/> 的参数。
+/// </summary>
+internal sealed class AdbPathOptions
+{
+    /// <summary>
+    /// 设备序列号。
+    /// </summary>
+    public string DeviceId { get; set; } = string.Empty;
+    /// <summary>
+    /// 设备侧文件/目录绝对路径。
+    /// </summary>
+    public string Path { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// <see cref="NativeBridge.AdbRenamePath"/> 的参数。
+/// </summary>
+internal sealed class AdbRenamePathOptions
+{
+    /// <summary>
+    /// 设备序列号。
+    /// </summary>
+    public string DeviceId { get; set; } = string.Empty;
+    /// <summary>
+    /// 设备侧原路径。
+    /// </summary>
+    public string Path { get; set; } = string.Empty;
+    /// <summary>
+    /// 设备侧新路径。
+    /// </summary>
+    public string NewPath { get; set; } = string.Empty;
 }

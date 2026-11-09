@@ -33,6 +33,11 @@ public class ApkService : IApkService
     private const string DefaultAndroidIcon = "Assets\\img\\android.png";
 
     /// <summary>
+    /// aapt.exe 路径缓存：首次解析后复用，避免每个应用都扫描一次 SDK 目录。
+    /// </summary>
+    private string? _aaptPath;
+
+    /// <summary>
     /// 构造 APK 管理服务。
     /// </summary>
     /// <param name="logger">日志记录器。</param>
@@ -138,16 +143,8 @@ public class ApkService : IApkService
     {
         try
         {
-            // 构建命令参数
-            var options = new List<string>();
-            options.Add("-f");  // 显示应用的完整路径
-            if (!systemApps)
-            {
-                options.Add("-3");  // 只显示第三方应用
-            }
-            options.Add("-i");  // 显示应用的安装器包名
-            // 构建完整命令
-            var command = $"-s {deviceId} shell pm list packages {string.Join(" ", options)}";
+            // 只查一次列表：-f 输出 APK 完整路径，-3 只保留第三方应用
+            var command = $"-s {deviceId} shell pm list packages -f{(systemApps ? "" : " -3")}";
             _logger.LogInformation($"执行命令: {command}");
             var output = await _avdCommandService.ExecuteAdbCommand(command);
             if (string.IsNullOrEmpty(output))
@@ -156,66 +153,37 @@ public class ApkService : IApkService
                 return false;
             }
 
-            // 解析输出获取包名列表
-            var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-            var packageInfos = lines.Select(package =>
+            // 输出行形如 package:/data/app/~~x==/com.foo-y==/base.apk=com.foo
+            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
-                // 定义正则表达式模式
-                string pattern = @"package:((.+?)\.apk)=([^\s]+)\s?";
-                Match match = Regex.Match(package, pattern);
-                if (match.Success)
-                {
-                    Debug.WriteLine("提取的包名: " + match.Groups[3].Value);
-                    return (apkPath: match.Groups[1].Value, packageName: match.Groups[3].Value);
-                }
-                return default;
-            }).Where(x => x != default).ToList();
+                if (token.IsCancellationRequested) break;
 
-            // 创建信号量限制并发数
-            using var semaphore = new SemaphoreSlim(20); // 最多5个并发任务
+                var text = line.Trim();
+                if (!text.StartsWith("package:", StringComparison.Ordinal)) continue;
 
-            // 创建任务列表
-            var tasks = packageInfos.Select(async package =>
-            {
-                // 检查是否取消
-                if (token.IsCancellationRequested)
-                    return null;
+                // 包名在最后一个 '=' 之后；路径中可能含 '='（如 ~~xxx==），不能用第一个
+                var body = text["package:".Length..];
+                var separator = body.LastIndexOf('=');
+                if (separator <= 0) continue;
 
-                await semaphore.WaitAsync(token);
-                try
-                {
-                    ApkInfo? apkInfo = await GetApkInfo(deviceId, package.packageName);
-                    if (apkInfo != null)
-                    {
-                        apkInfo.IsSystem = package.apkPath.StartsWith("/system/");
-                        apkInfo.FilePath = package.apkPath;
-                        // 服务层只装载数据、由桥接层以快照 JSON 回传前端，无需 UI 线程亲和，直接 Add。
-                        apps.Add(apkInfo);
-                    }
-                    return apkInfo;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning($"获取应用 {package.packageName} 信息失败: {ex.Message}");
-                    return null;
-                }
-                finally
-                {
-                    semaphore.Release();
-                }
-            }).ToList();
+                var apkPath = body[..separator].Trim();
+                var packageName = body[(separator + 1)..].Trim();
+                if (apkPath.IsNullOrEmpty() || packageName.IsNullOrEmpty()) continue;
 
-            try
-            {
-                // 等待所有任务完成或取消
-                await Task.WhenAll(tasks);
+                // 基础信息先用包名占位，真实名称/版本/图标由后台补全
+                apps.Add(new ApkInfo
+                {
+                    PackageName = packageName,
+                    AppName = packageName,
+                    FilePath = apkPath,
+                    IsSystem = IsSystemApkPath(apkPath),
+                    IsInstalled = true,
+                    Icon = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DefaultAndroidIcon),
+                });
             }
-            catch (OperationCanceledException)
-            {
-                _logger.LogInformation("获取应用列表操作已取消");
-                return false;
-            }
-            return true;
+
+            _logger.LogInformation($"设备 {deviceId} 应用列表解析完成，共 {apps.Count} 个");
+            return apps.Count > 0;
         }
         catch (Exception ex)
         {
@@ -223,6 +191,85 @@ public class ApkService : IApkService
             return false;
         }
     }
+
+    /// <summary>
+    /// 后台补全应用信息（名称/版本/图标/体积）。
+    /// 只补全第三方应用：系统应用数量多、单个体积大，全量拉取会长时间占满 adb 通道。
+    /// </summary>
+    /// <param name="deviceId">目标设备序列号。</param>
+    /// <param name="baseApps"><see cref="GetInstalledApps"/> 得到的基础列表。</param>
+    /// <param name="token">取消令牌，切换设备或重新刷新时取消。</param>
+    /// <param name="onItem">每补全一个应用回调一次，供上层增量推送。</param>
+    public async Task EnrichAppsAsync(string deviceId, IReadOnlyList<ApkInfo> baseApps, CancellationToken token, Action<ApkInfo>? onItem = null)
+    {
+        try
+        {
+            // 仅补全第三方应用，避免系统应用产生海量传输
+            var targets = baseApps.Where(a => !a.IsSystem && !a.FilePath.IsNullOrEmpty()).ToList();
+            if (targets.Count == 0) return;
+
+            _logger.LogInformation($"开始补全设备 {deviceId} 的 {targets.Count} 个第三方应用信息");
+
+            // 并发数压到 4：adb 单通道并发过高会互相抢占，反而更慢甚至超时
+            using var semaphore = new SemaphoreSlim(4);
+            var tasks = targets.Select(async app =>
+            {
+                try
+                {
+                    await semaphore.WaitAsync(token);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+
+                try
+                {
+                    if (token.IsCancellationRequested) return;
+
+                    // 直接复用列表里的 APK 路径，省掉一次 pm path
+                    var info = await GetApkInfo(deviceId, app.PackageName, app.FilePath, token);
+                    if (info != null) onItem?.Invoke(info);
+                }
+                catch (OperationCanceledException)
+                {
+                    // 取消属于正常流程
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"补全应用 {app.PackageName} 信息失败: {ex.Message}");
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            }).ToList();
+
+            await Task.WhenAll(tasks);
+            _logger.LogInformation($"设备 {deviceId} 应用信息补全结束");
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("应用信息补全已取消");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "应用信息补全失败");
+        }
+    }
+
+    /// <summary>
+    /// 判断 APK 路径是否属于系统分区。
+    /// </summary>
+    /// <param name="apkPath">设备上的 APK 绝对路径。</param>
+    /// <returns><see langword="true"/> 表示系统应用。</returns>
+    private static bool IsSystemApkPath(string apkPath) =>
+        apkPath.StartsWith("/system/", StringComparison.Ordinal)
+        || apkPath.StartsWith("/system_ext/", StringComparison.Ordinal)
+        || apkPath.StartsWith("/product/", StringComparison.Ordinal)
+        || apkPath.StartsWith("/vendor/", StringComparison.Ordinal)
+        || apkPath.StartsWith("/odm/", StringComparison.Ordinal)
+        || apkPath.StartsWith("/apex/", StringComparison.Ordinal);
 
     /// <summary>
     /// 清除应用数据
@@ -286,12 +333,23 @@ public class ApkService : IApkService
     }
 
     /// <summary>
-    /// 获取APK文件的详细信息
+    /// 获取APK文件的详细信息（先查包名对应的设备路径）
     /// </summary>
     /// <param name="packageName">应用包名</param>
     /// <param name="deviceId">设备ID</param>
     /// <returns>APK信息对象，如果解析失败则返回null</returns>
-    public async Task<ApkInfo?> GetApkInfo(string deviceId, string packageName)
+    public Task<ApkInfo?> GetApkInfo(string deviceId, string packageName) =>
+        GetApkInfo(deviceId, packageName, null, CancellationToken.None);
+
+    /// <summary>
+    /// 获取APK文件的详细信息
+    /// </summary>
+    /// <param name="deviceId">设备ID</param>
+    /// <param name="packageName">应用包名</param>
+    /// <param name="knownApkPath">列表阶段已解析出的 APK 路径；传空则再执行一次 <c>pm path</c>。</param>
+    /// <param name="token">取消令牌。</param>
+    /// <returns>APK信息对象，如果解析失败则返回null</returns>
+    public async Task<ApkInfo?> GetApkInfo(string deviceId, string packageName, string? knownApkPath, CancellationToken token)
     {
         var apkInfo = new ApkInfo
         {
@@ -300,6 +358,7 @@ public class ApkService : IApkService
         };
         try
         {
+            token.ThrowIfCancellationRequested();
 
             var tempDir = Path.Combine(Path.GetTempPath(), "Yuandl.ToolsApp");
             Directory.CreateDirectory(tempDir);
@@ -308,101 +367,110 @@ public class ApkService : IApkService
             var tempApkPath = Path.Combine(tempDir, $"{packageName}.apk");
             var iconPath = Path.Combine(tempDir, $"{packageName}_icon.png");
 
-            // 获取APK路径
-            var pathOutput = await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} shell pm path {packageName}");
-            if (!pathOutput.IsNullOrEmpty())
+            // 优先使用调用方传入的路径，省掉一次 pm path
+            var apkPath = knownApkPath;
+            if (apkPath.IsNullOrEmpty())
             {
-                if (!File.Exists(tempApkPath))
-                {
-                    // 提取APK路径
-                    // 提取APK路径
-                    var apkPath = pathOutput.Split('\n').FirstOrDefault(line => line.StartsWith("package:"))?.Substring(8).Trim();
-                    if (apkPath.IsNullOrEmpty())
-                    {
-                        _logger.LogWarning($"应用 {packageName} 路径解析失败");
-                        return apkInfo;
-                    }
-                    // 将APK拉取到临时目录
-                    await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} pull {apkPath} \"{tempApkPath}\"");
-                    if (!File.Exists(tempApkPath))
-                    {
-                        _logger.LogWarning($"拉取应用 {packageName} APK文件失败");
-                        return apkInfo;
-                    }
-
-                }
-                apkInfo.FileSize = FormatSize(new FileInfo(tempApkPath).Length);
-                // 使用aapt2获取APK信息
-                var (success, output) = await ProcessHelper.ExecuteCommandAsync("tools\\aapt.exe", $"dump badging \"{tempApkPath}\"");
-                if (success)
-                {
-                    if (!output.IsNullOrEmpty())
-                    {
-                        // 解析应用名称
-                        var labelMatch = Regex.Match(output, @"application-label:'([^']+)'");
-                        if (labelMatch.Success)
-                        {
-                            apkInfo.AppName = labelMatch.Groups[1].Value;
-                        }
-                        else
-                        {
-                            // 尝试匹配中文标签
-                            var zhLabelMatch = Regex.Match(output, @"application-label-zh(?:-CN)?:'([^']+)'");
-                            if (zhLabelMatch.Success)
-                            {
-                                apkInfo.AppName = zhLabelMatch.Groups[1].Value;
-                            }
-                        }
-
-                        // 解析版本信息
-                        var versionMatch = Regex.Match(output, @"versionName='([^']+)'");
-                        if (versionMatch.Success)
-                        {
-                            apkInfo.VersionName = versionMatch.Groups[1].Value;
-                        }
-
-                        var versionCodeMatch = Regex.Match(output, @"versionCode='(\d+)'");
-                        if (versionCodeMatch.Success)
-                        {
-                            apkInfo.VersionCode = int.Parse(versionCodeMatch.Groups[1].Value);
-                        }
-
-                        // 解析SDK版本
-                        var sdkMatch = Regex.Match(output, @"sdkVersion:'(\d+)'");
-                        if (sdkMatch.Success)
-                        {
-                            apkInfo.MinSdkVersion = int.Parse(sdkMatch.Groups[1].Value);
-                        }
-
-                        var targetSdkMatch = Regex.Match(output, @"targetSdkVersion:'(\d+)'");
-                        if (targetSdkMatch.Success)
-                        {
-                            apkInfo.TargetSdkVersion = int.Parse(targetSdkMatch.Groups[1].Value);
-                        }
-                    }
-                    apkInfo = await ExtractAppIcon(apkInfo, output, iconPath, tempApkPath);
-
-
-                    // 如果仍然没有获取到名称，使用包名作为备选
-                    if (apkInfo.AppName.IsNullOrEmpty())
-                    {
-                        apkInfo.AppName = packageName;
-                    }
-                    return apkInfo;
-                }
-                else {
-                    return null;
-                }
-
+                var pathOutput = await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} shell pm path {packageName}");
+                apkPath = pathOutput
+                    .Split('\n')
+                    .Select(line => line.Trim())
+                    .FirstOrDefault(line => line.StartsWith("package:", StringComparison.Ordinal))
+                    ?.Substring("package:".Length)
+                    .Trim();
             }
 
+            if (apkPath.IsNullOrEmpty())
+            {
+                _logger.LogWarning($"应用 {packageName} 路径解析失败");
+                return apkInfo;
+            }
 
+            // 本地已有缓存时不再重复拉取
+            if (!File.Exists(tempApkPath))
+            {
+                token.ThrowIfCancellationRequested();
+                await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} pull \"{apkPath}\" \"{tempApkPath}\"");
+                if (!File.Exists(tempApkPath))
+                {
+                    _logger.LogWarning($"拉取应用 {packageName} APK文件失败");
+                    return apkInfo;
+                }
+            }
+
+            apkInfo.FileSize = FormatSize(new FileInfo(tempApkPath).Length);
+            // 使用aapt获取APK信息（aapt 优先取随包工具，其次取 SDK build-tools）
+            var (success, output) = await ProcessHelper.ExecuteCommandAsync(ResolveAaptPath(), $"dump badging \"{tempApkPath}\"");
+            if (!success)
+            {
+                _logger.LogWarning("aapt 解析 {Package} 失败，路径：{Aapt}", packageName, ResolveAaptPath());
+                return null;
+            }
+
+            if (!output.IsNullOrEmpty())
+            {
+                // 解析应用名称
+                var labelMatch = Regex.Match(output, @"application-label:'([^']+)'");
+                if (labelMatch.Success)
+                {
+                    apkInfo.AppName = labelMatch.Groups[1].Value;
+                }
+                else
+                {
+                    // 尝试匹配中文标签
+                    var zhLabelMatch = Regex.Match(output, @"application-label-zh(?:-CN)?:'([^']+)'");
+                    if (zhLabelMatch.Success)
+                    {
+                        apkInfo.AppName = zhLabelMatch.Groups[1].Value;
+                    }
+                }
+
+                // 解析版本信息
+                var versionMatch = Regex.Match(output, @"versionName='([^']+)'");
+                if (versionMatch.Success)
+                {
+                    apkInfo.VersionName = versionMatch.Groups[1].Value;
+                }
+
+                var versionCodeMatch = Regex.Match(output, @"versionCode='(\d+)'");
+                if (versionCodeMatch.Success)
+                {
+                    apkInfo.VersionCode = int.Parse(versionCodeMatch.Groups[1].Value);
+                }
+
+                // 解析SDK版本
+                var sdkMatch = Regex.Match(output, @"sdkVersion:'(\d+)'");
+                if (sdkMatch.Success)
+                {
+                    apkInfo.MinSdkVersion = int.Parse(sdkMatch.Groups[1].Value);
+                }
+
+                var targetSdkMatch = Regex.Match(output, @"targetSdkVersion:'(\d+)'");
+                if (targetSdkMatch.Success)
+                {
+                    apkInfo.TargetSdkVersion = int.Parse(targetSdkMatch.Groups[1].Value);
+                }
+            }
+
+            apkInfo = await ExtractAppIcon(apkInfo, output, iconPath, tempApkPath);
+
+            // 如果仍然没有获取到名称，使用包名作为备选
+            if (apkInfo.AppName.IsNullOrEmpty())
+            {
+                apkInfo.AppName = packageName;
+            }
+            return apkInfo;
+        }
+        catch (OperationCanceledException)
+        {
+            // 取消属于正常流程（切换设备/重新刷新），不记错误
+            return null;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, $"获取应用 {packageName} 信息失败");
+            return null;
         }
-        return null;
     }
 
     /// <summary>
@@ -419,32 +487,60 @@ public class ApkService : IApkService
         {
             if (!File.Exists(iconPath))
             {
-
-                // 从aapt输出中获取图标路径
-                var iconMatches = Regex.Matches(output, @"application-icon-\d+:'([^']+)'");
-                if (iconMatches.Count > 0)
-                {
-                    var iconXmlPath = iconMatches[0].Groups[1].Value;
-
-                    // 尝试从APK中直接提取图标
-                    using (var zip = ZipFile.OpenRead(tempApkPath))
+                // 汇总 aapt 输出中的图标候选：按密度从高到低，避免取到 120dpi 的模糊图标
+                var candidates = Regex.Matches(output, @"application-icon-(\d+):'([^']+)'")
+                    .Select(match =>
                     {
-                        // 尝试不同的图标路径
-                        var possiblePaths = new[] { iconXmlPath };
+                        var density = int.TryParse(match.Groups[1].Value, out var value) ? value : 0;
+                        // 65534 是 anydpi-v26 自适应图标（xml），65535 是普通 anydpi，按最大密度看待
+                        if (density == 65534) density = 0;
+                        else if (density == 65535) density = int.MaxValue;
+                        return (Density: density, Path: match.Groups[2].Value);
+                    })
+                    .OrderByDescending(item => item.Density)
+                    .Select(item => item.Path)
+                    .Distinct()
+                    .ToList();
+                var applicationIcon = Regex.Match(output, @"application:\s+label='[^']*'\s+icon='([^']+)'");
+                if (applicationIcon.Success && !candidates.Contains(applicationIcon.Groups[1].Value))
+                {
+                    candidates.Add(applicationIcon.Groups[1].Value);
+                }
 
-                        foreach (var path in possiblePaths)
-                        {
-                            var entry = zip.GetEntry(path);
-                            if (entry != null)
-                            {
-                                using (var iconStream = entry.Open())
-                                using (var fileStream = File.Create(iconPath))
-                                {
-                                    await iconStream.CopyToAsync(fileStream);
-                                }
-                                break;
-                            }
-                        }
+                using var zip = ZipFile.OpenRead(tempApkPath);
+
+                // 优先挑位图：自适应图标是 anydpi 下的 xml，不能直接当图片显示
+                var rasterPath = candidates
+                    .FirstOrDefault(path => IsRasterImage(path) && zip.GetEntry(path) != null);
+
+                if (rasterPath.IsNullOrEmpty())
+                {
+                    // 自适应图标兜底：按 xml 同名的位图去 mipmap/drawable 里找
+                    var baseName = candidates
+                        .Select(Path.GetFileNameWithoutExtension)
+                        .FirstOrDefault(name => !name.IsNullOrEmpty());
+                    if (!baseName.IsNullOrEmpty())
+                    {
+                        rasterPath = zip.Entries
+                            .Where(entry => IsRasterImage(entry.FullName)
+                                            && Path.GetFileNameWithoutExtension(entry.FullName)
+                                                .StartsWith(baseName!, StringComparison.OrdinalIgnoreCase))
+                            .OrderByDescending(entry => entry.FullName.Contains("xxxhdpi") ? 4
+                                : entry.FullName.Contains("xxhdpi") ? 3
+                                : entry.FullName.Contains("xhdpi") ? 2 : 1)
+                            .Select(entry => entry.FullName)
+                            .FirstOrDefault();
+                    }
+                }
+
+                if (!rasterPath.IsNullOrEmpty())
+                {
+                    var entry = zip.GetEntry(rasterPath!);
+                    if (entry != null)
+                    {
+                        using var iconStream = entry.Open();
+                        using var fileStream = File.Create(iconPath);
+                        await iconStream.CopyToAsync(fileStream);
                     }
                 }
             }
@@ -458,6 +554,73 @@ public class ApkService : IApkService
             apkInfo.Icon = File.Exists(iconPath) ? iconPath : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DefaultAndroidIcon);
         }
         return apkInfo;
+    }
+
+    /// <summary>
+    /// 判断 APK 内的资源路径是否为可直接显示的位图。
+    /// </summary>
+    /// <param name="path">APK 内资源路径。</param>
+    /// <returns>png / webp / jpg 返回 <c>true</c>。</returns>
+    private static bool IsRasterImage(string path)
+    {
+        var extension = Path.GetExtension(path);
+        return extension.Equals(".png", StringComparison.OrdinalIgnoreCase)
+               || extension.Equals(".webp", StringComparison.OrdinalIgnoreCase)
+               || extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase)
+               || extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 解析 aapt.exe 路径：随包 tools 目录 → Android SDK build-tools（版本最高）→ 系统 PATH。
+    /// </summary>
+    /// <returns>可用于启动的 aapt 路径。</returns>
+    private string ResolveAaptPath()
+    {
+        if (_aaptPath is not null)
+        {
+            return _aaptPath;
+        }
+
+        try
+        {
+            // 1. 优先使用随程序发布的 tools\aapt.exe
+            var bundled = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", "aapt.exe");
+            if (File.Exists(bundled))
+            {
+                _aaptPath = bundled;
+                return _aaptPath;
+            }
+
+            // 2. 退回 Android SDK build-tools，取版本号最高的一层
+            var buildToolsDir = EnvironmentConfig.Paths.BuildToolsDir;
+            if (!buildToolsDir.IsNullOrEmpty() && Directory.Exists(buildToolsDir))
+            {
+                var candidate = Directory.GetDirectories(buildToolsDir)
+                    .Select(dir => Path.Combine(dir, "aapt.exe"))
+                    .Where(File.Exists)
+                    .OrderByDescending(path =>
+                        Version.TryParse(Path.GetFileName(Path.GetDirectoryName(path)), out var version)
+                            ? version
+                            : new Version(0, 0))
+                    .FirstOrDefault();
+                if (!candidate.IsNullOrEmpty())
+                {
+                    _logger.LogInformation("使用 SDK build-tools 中的 aapt：{Path}", candidate);
+                    _aaptPath = candidate!;
+                    return _aaptPath;
+                }
+            }
+
+            _logger.LogWarning("未找到 aapt.exe（tools 目录与 SDK build-tools 均不存在），应用名称和图标将无法解析");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "解析 aapt.exe 路径失败");
+        }
+
+        // 3. 交给系统 PATH
+        _aaptPath = "aapt";
+        return _aaptPath;
     }
 
     /// <summary>

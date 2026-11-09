@@ -57,4 +57,34 @@ internal static class AdbWarnings
     /// 启动未成功（设备启动 / 模拟器拉起失败）。
     /// </summary>
     public const string StartFailed = "startFailed";
+
+    /// <summary>
+    /// 已有设备正在录屏。
+    /// </summary>
+    public const string RecordAlreadyRunning = "recordAlreadyRunning";
+
+    /// <summary>
+    /// 当前没有正在进行的录屏。
+    /// </summary>
+    public const string RecordNotRunning = "recordNotRunning";
+
+    /// <summary>
+    /// 录屏启动失败。
+    /// </summary>
+    public const string RecordFailed = "recordFailed";
+
+    /// <summary>
+    /// 录屏文件拉取失败。
+    /// </summary>
+    public const string RecordPullFailed = "recordPullFailed";
+
+    /// <summary>
+    /// 设备文件路径不能为空。
+    /// </summary>
+    public const string PathRequired = "pathRequired";
+
+    /// <summary>
+    /// 设备文件操作失败（新建 / 删除 / 重命名）。
+    /// </summary>
+    public const string FileOperationFailed = "fileOperationFailed";
 }

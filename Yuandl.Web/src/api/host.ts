@@ -239,7 +239,9 @@ import type {
   AdbApkPayload,
   AdbDevicePayload,
   AdbEnvCheckPayload,
+  AdbFileListPayload,
   AdbLogEntryPayload,
+  AdbRecordStopPayload,
   GifStatePayload,
   MusicCloudSearchPayload,
   MusicSongPayload,
@@ -4071,6 +4073,10 @@ export const hostApi = {
       isOpenLog: boolean;
       installRunning: boolean;
       connectButtonAppearance: string;
+      /** 当前是否有设备正在录屏 */
+      isScreenRecording?: boolean;
+      /** 正在录屏的设备序列号；空串表示没有录屏 */
+      screenRecordDeviceId?: string;
       devices: AdbDevicePayload[];
       installedApps: AdbApkPayload[];
       /** 输出日志（宿主只回词条键/参数或原文，文案由前端渲染） */
@@ -4307,6 +4313,89 @@ export const hostApi = {
     /** 关闭 ADB 服务 */
     async killServer(): Promise<void> {
       await invokeDomain("native", "AdbKillServer", undefined, 60_000);
+    },
+
+    /** 发送单个系统按键（电源/音量/返回/主页/最近任务） */
+    async inputKey(deviceId: string, keyCode: string): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbInputKey",
+        [JSON.stringify({ deviceId, keyCode })],
+        60_000,
+      );
+    },
+
+    /** 开始录屏（timeLimitSeconds 由宿主钳制在 5-180 秒） */
+    async startScreenRecord(
+      deviceId: string,
+      timeLimitSeconds = 180,
+    ): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbStartScreenRecord",
+        [JSON.stringify({ deviceId, timeLimitSeconds })],
+        60_000,
+      );
+    },
+
+    /** 停止录屏并拉取到电脑，返回录屏文件保存路径 */
+    async stopScreenRecord(
+      deviceId: string,
+      savePath = "",
+    ): Promise<AdbRecordStopPayload> {
+      return invokeDomain<AdbRecordStopPayload>(
+        "native",
+        "AdbStopScreenRecord",
+        [JSON.stringify({ deviceId, savePath })],
+        300_000,
+      );
+    },
+
+    /** 列出设备目录（文件管理页） */
+    async listFiles(
+      deviceId: string,
+      path = "/sdcard",
+    ): Promise<AdbFileListPayload> {
+      return invokeDomain<AdbFileListPayload>(
+        "native",
+        "AdbListFiles",
+        [JSON.stringify({ deviceId, path })],
+        60_000,
+      );
+    },
+
+    /** 在设备上新建目录 */
+    async createFolder(deviceId: string, path: string): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbCreateFolder",
+        [JSON.stringify({ deviceId, path })],
+        60_000,
+      );
+    },
+
+    /** 删除设备上的文件或目录 */
+    async deletePath(deviceId: string, path: string): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbDeletePath",
+        [JSON.stringify({ deviceId, path })],
+        60_000,
+      );
+    },
+
+    /** 重命名设备上的文件或目录 */
+    async renamePath(
+      deviceId: string,
+      path: string,
+      newPath: string,
+    ): Promise<void> {
+      await invokeDomain(
+        "native",
+        "AdbRenamePath",
+        [JSON.stringify({ deviceId, path, newPath })],
+        60_000,
+      );
     },
   },
 

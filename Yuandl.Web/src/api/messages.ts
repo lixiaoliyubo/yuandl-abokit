@@ -256,6 +256,11 @@ export const HostMessageNames = {
    * payload: `{ content }`
    */
   AdbLogcat: "adb.logcat",
+  /**
+   * 宿主回推：应用信息后台补全结果（整段应用列表）。
+   * payload: `{ apps }` —— 名称/版本/图标补全后前端直接替换列表。
+   */
+  AdbApps: "adb.apps",
 } as const;
 
 export type HostMessageName =
@@ -1420,6 +1425,10 @@ export interface AdbStatePayload {
   adbPath: string;
   /** 连接按钮外观（Primary/Warning） */
   connectButtonAppearance: string;
+  /** 当前是否有设备正在录屏 */
+  isScreenRecording?: boolean;
+  /** 正在录屏的设备序列号；空串表示没有录屏 */
+  screenRecordDeviceId?: string;
   /** 全量设备（设备状态可能被宿主侧动作就地改写） */
   devices: AdbDevicePayload[];
 }
@@ -1462,6 +1471,12 @@ export interface AdbDevicePayload {
   resolution: string;
   /** 屏幕密度（dpi） */
   density: number;
+  /** Android API Level（如 34；取不到为 0） */
+  apiLevel?: number;
+  /** 电池电量百分比（0-100） */
+  batteryLevel?: number;
+  /** 电池充电状态（Charging / Discharging / NotCharging / Full / Unknown） */
+  batteryStatus?: string;
   /** 是否正在查看该设备的日志（决定日志面板挂在哪台设备上） */
   isOpenLog: boolean;
   /** 总内存（字节） */
@@ -1494,6 +1509,32 @@ export interface AdbDevicePayload {
   displayName: string;
 }
 
+/** 设备目录项 —— C# `AdbSession.DeviceFileEntry` 的 camelCase 投影。 */
+export interface AdbDeviceFilePayload {
+  /** 文件或目录名 */
+  name: string;
+  /** 是否为目录 */
+  isDirectory: boolean;
+  /** 字节数（目录为 0） */
+  size: number;
+  /** 修改时间文本（设备原始格式） */
+  modified: string;
+}
+
+/** `adb.listFiles` 的结果 —— 设备目录内容。 */
+export interface AdbFileListPayload {
+  /** 实际列出的目录路径 */
+  path: string;
+  /** 目录项列表（目录在前） */
+  entries: AdbDeviceFilePayload[];
+}
+
+/** `adb.stopScreenRecord` 的结果 —— 录屏文件在电脑上的保存路径。 */
+export interface AdbRecordStopPayload {
+  /** 录屏文件绝对路径 */
+  savedPath: string;
+}
+
 /** 已安装应用 —— C# `ApkInfo` 的 camelCase 投影。 */
 export interface AdbApkPayload {
   /** APK 文件绝对路径（安装时交给宿主） */
@@ -1520,6 +1561,12 @@ export interface AdbApkPayload {
   installedVersion: string;
   /** PNG base64 或绝对路径（空则前端用兜底图） */
   icon?: string;
+}
+
+/** `adb.apps` 的负载 —— 应用信息后台补全后的全量列表。 */
+export interface AdbAppsPayload {
+  /** 最新应用列表（名称/版本/图标已补全） */
+  apps: AdbApkPayload[];
 }
 
 /** 环境检查结果 —— C# `EnvironmentCheckResult` 的 camelCase 投影。 */

@@ -1,6 +1,7 @@
 // 【模块】Yuandl.Services/AdbTool/DeviceInfoService.cs
 // 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -601,6 +602,11 @@ public class DeviceInfoService : IDeviceInfoService
             deviceInfo.Model = properties.GetValueOrDefault("ro.product.model", "");
             deviceInfo.Manufacturer = properties.GetValueOrDefault("ro.product.manufacturer", "");
             deviceInfo.Version = properties.GetValueOrDefault("ro.build.version.release", "");
+            // API Level 同样来自系统属性，供前端「系统版本」指标卡展示
+            if (int.TryParse(properties.GetValueOrDefault("ro.build.version.sdk", "0"), out var apiLevel))
+            {
+                deviceInfo.ApiLevel = apiLevel;
+            }
             deviceInfo.SerialNumber = properties.GetValueOrDefault("ro.serialno", deviceId);
             deviceInfo.Properties = properties;
 
@@ -612,6 +618,11 @@ public class DeviceInfoService : IDeviceInfoService
 
             // 获取屏幕密度
             deviceInfo.Density = await GetDensity(deviceId);
+
+            // 获取电池电量与充电状态
+            var (batteryLevel, batteryStatus) = await GetBatteryInfo(deviceId);
+            deviceInfo.BatteryLevel = batteryLevel;
+            deviceInfo.BatteryStatus = batteryStatus;
 
             // 获取内存信息
             var (totalMemory, availableMemory) = await GetMemoryInfo(deviceId);
@@ -943,6 +954,55 @@ public class DeviceInfoService : IDeviceInfoService
     }
 
     /// <summary>
+    /// 获取设备电池电量与充电状态
+    /// </summary>
+    /// <param name="deviceId">设备ID</param>
+    /// <returns>返回电量百分比与状态标识（Charging / Discharging / NotCharging / Full / Unknown）</returns>
+    private async Task<(int level, string status)> GetBatteryInfo(string deviceId)
+    {
+        try
+        {
+            // dumpsys battery 输出形如：
+            //   level: 86
+            //   status: 2
+            var output = await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} shell dumpsys battery");
+            var level = 0;
+            var status = "Unknown";
+            foreach (var line in output.Split('\n'))
+            {
+                var separatorIndex = line.IndexOf(':');
+                if (separatorIndex < 0) continue;
+
+                var key = line[..separatorIndex].Trim();
+                var value = line[(separatorIndex + 1)..].Trim();
+                switch (key)
+                {
+                    case "level":
+                        int.TryParse(value, out level);
+                        break;
+                    case "status":
+                        // 2 充电中 / 3 放电中 / 4 未充电 / 5 已充满
+                        status = value switch
+                        {
+                            "2" => "Charging",
+                            "3" => "Discharging",
+                            "4" => "NotCharging",
+                            "5" => "Full",
+                            _ => "Unknown",
+                        };
+                        break;
+                }
+            }
+            return (level, status);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError($"获取设备电池信息失败: {ex.Message}");
+            return (0, "Unknown");
+        }
+    }
+
+    /// <summary>
     /// 获取设备内存信息
     /// </summary>
     /// <param name="deviceId">设备ID</param>
@@ -1107,47 +1167,143 @@ public class DeviceInfoService : IDeviceInfoService
     {
         try
         {
-            // 方法1：使用 df 命令
-            var dfInfo = await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} shell df /data");
-            var match = Regex.Match(dfInfo, @"/data\s+(\d+)\s+(\d+)\s+(\d+)");
-            if (match.Success)
+            // 依次尝试多种 df 写法：部分设备的 toybox/busybox 不支持 -k，切换到下一种继续
+            var commands = new[]
             {
-                return (
-                    long.Parse(match.Groups[1].Value) * 1024,
-                    long.Parse(match.Groups[2].Value) * 1024,
-                    long.Parse(match.Groups[3].Value) * 1024
-                );
-            }
+                $"-s {deviceId} shell df -k /data",
+                $"-s {deviceId} shell df /data",
+                $"-s {deviceId} shell df -k /data/user/0",
+            };
 
-            // 方法2：使用 statfs 命令
-            var statfsInfo = await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} shell dumpsys diskstats");
-            var matches = Regex.Matches(statfsInfo, @"(/data|/storage/emulated/\d+)\s+(\d+)\s+(\d+)\s+(\d+)");
-            if (matches.Count > 0)
+            foreach (var command in commands)
             {
-                var dataMatch = matches[0];
-                return (
-                    long.Parse(dataMatch.Groups[2].Value),
-                    long.Parse(dataMatch.Groups[3].Value),
-                    long.Parse(dataMatch.Groups[4].Value)
-                );
-            }
-
-            // 方法3：从系统属性获取
-            var totalSize = await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} shell getprop ro.storage_size");
-            if (long.TryParse(totalSize, out long total))
-            {
-                var availSize = await _avdCommandService.ExecuteAdbCommand($"-s {deviceId} shell df /data | tail -n 1 | awk '{{print $4}}'");
-                if (long.TryParse(availSize, out long avail))
+                try
                 {
-                    return (total * 1024 * 1024, (total - avail) * 1024 * 1024, avail * 1024 * 1024);
+                    // 执行 df 命令并解析 /data 所在行
+                    var output = await _avdCommandService.ExecuteAdbCommand(command);
+                    if (TryParseDfOutput(output, out var storage))
+                    {
+                        _logger.LogInformation(
+                            "设备 {DeviceId} 存储信息解析成功：总 {Total} 字节，已用 {Used} 字节，可用 {Available} 字节（{Command}）",
+                            deviceId, storage.total, storage.used, storage.available, command);
+                        return storage;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // 单条命令失败（如参数不被支持）只记录警告，继续尝试下一种方式
+                    _logger.LogWarning(ex, "设备 {DeviceId} 获取存储信息失败（{Command}），尝试其它方式", deviceId, command);
                 }
             }
+
+            _logger.LogWarning("设备 {DeviceId} 获取存储信息失败，所有方式均未解析到有效数据", deviceId);
+            return (0, 0, 0);
         }
         catch (Exception ex)
         {
-            _logger.LogError($"获取存储信息失败: {ex.Message}");
+            _logger.LogError(ex, "设备 {DeviceId} 获取存储信息时发生异常", deviceId);
+            return (0, 0, 0);
         }
-        return (0, 0, 0);
+    }
+
+    /// <summary>
+    /// 解析 <c>df</c> 命令输出，取出目标分区的总量 / 已用 / 可用并换算成字节数。
+    /// </summary>
+    /// <param name="dfOutput">df 命令原始输出。</param>
+    /// <param name="storage">解析结果：总量、已用、可用（单位：字节）。</param>
+    /// <returns>解析成功返回 <c>true</c>，否则返回 <c>false</c>。</returns>
+    private static bool TryParseDfOutput(
+        string? dfOutput,
+        out (long total, long used, long available) storage)
+    {
+        storage = (0, 0, 0);
+        if (dfOutput.IsNullOrEmpty())
+        {
+            return false;
+        }
+
+        // df 只查询单个路径，正常输出为「表头 + 一行数据」；
+        // 这里逐行尝试，跳过表头（表头的数据列不是纯数字），取最后一行有效数据。
+        var found = false;
+        foreach (var line in dfOutput!
+                     .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                     .Select(text => text.Trim()))
+        {
+            var columns = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            // 至少要有 Filesystem + 三列容量 + 使用率 + 挂载点
+            if (columns.Length < 5)
+            {
+                continue;
+            }
+
+            // 常规格式（Android toybox df 默认 1K 块）：
+            // Filesystem  1K-blocks  Used  Available  Use%  Mounted on
+            if (long.TryParse(columns[1], out var blocks)
+                && long.TryParse(columns[2], out var usedBlocks)
+                && long.TryParse(columns[3], out var availableBlocks)
+                && blocks > 0)
+            {
+                storage = (blocks * 1024, usedBlocks * 1024, availableBlocks * 1024);
+                found = true;
+                continue;
+            }
+
+            // 带单位格式（df -h）：
+            // Filesystem  Size  Used  Avail  Use%  Mounted on（如 114G / 98G / 16G）
+            if (TryParseHumanSize(columns[1], out var totalBytes)
+                && TryParseHumanSize(columns[2], out var usedBytes)
+                && TryParseHumanSize(columns[3], out var availableBytes)
+                && totalBytes > 0)
+            {
+                storage = (totalBytes, usedBytes, availableBytes);
+                found = true;
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// 把 <c>df</c> 输出的容量文本（如 <c>114G</c>、<c>512M</c>、<c>1024</c>）换算成字节数。
+    /// </summary>
+    /// <param name="text">容量文本。</param>
+    /// <param name="bytes">换算后的字节数。</param>
+    /// <returns>解析成功返回 <c>true</c>，否则返回 <c>false</c>。</returns>
+    private static bool TryParseHumanSize(string? text, out long bytes)
+    {
+        bytes = 0;
+        if (text.IsNullOrEmpty())
+        {
+            return false;
+        }
+
+        // 匹配「数字 + 可选单位」，兼容 1K / 1KiB / 1.5G 等写法
+        var match = Regex.Match(text!, @"^(\d+(?:\.\d+)?)([KMGTP]?)(?:i?B)?$", RegexOptions.IgnoreCase);
+        if (!match.Success)
+        {
+            return false;
+        }
+        if (!double.TryParse(
+                match.Groups[1].Value,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var value))
+        {
+            return false;
+        }
+
+        // df 的容量单位按 1024 进制换算
+        var factor = match.Groups[2].Value.ToUpperInvariant() switch
+        {
+            "K" => 1024d,
+            "M" => 1024d * 1024,
+            "G" => 1024d * 1024 * 1024,
+            "T" => 1024d * 1024 * 1024 * 1024,
+            "P" => 1024d * 1024 * 1024 * 1024 * 1024,
+            _ => 1d,
+        };
+        bytes = (long)(value * factor);
+        return true;
     }
 
     /// <summary>

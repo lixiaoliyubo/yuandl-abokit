@@ -1,0 +1,147 @@
+// ADB 工作台子组件共享样式（仅被各子组件 scoped 样式 @use 引用）
+// 只引用 --ydl-* 语义变量，保持明暗主题一致。
+
+.adb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ydl-space-4);
+  min-height: 0;
+  // 面板自身兜底滚动：内容高于可视区时滚动查看，避免被外层 overflow 裁掉
+  overflow: auto;
+}
+
+.adb-card {
+  display: flex;
+  flex-direction: column;
+  // 默认不参与收缩：父容器放不下时由面板滚动，而不是把卡片压扁导致内容被裁
+  flex: 0 0 auto;
+  background: var(--ydl-surface);
+  border: 1px solid var(--ydl-surface-border);
+  border-radius: var(--ydl-radius-xl);
+  overflow: hidden;
+}
+
+// 一行式操作区：标题 + 控件，不再套 card 的 head/body 两层结构
+.adb-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ydl-space-2);
+  flex: 0 0 auto;
+  padding: var(--ydl-space-2) var(--ydl-space-3);
+  border-radius: var(--ydl-radius-lg);
+  background: var(--ydl-surface-sunken);
+}
+
+.adb-strip__title {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ydl-text-secondary);
+}
+
+.adb-strip__spacer {
+  flex: 1;
+}
+
+// 一行式区内的按钮由 gap 控制间距，去掉 Element 默认的相邻外边距
+.adb-strip :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+// 无边框分区：标题行 + 内容，用于只有标题的区块
+.adb-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ydl-space-3);
+  flex: 0 0 auto;
+}
+
+.adb-section__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ydl-space-2);
+}
+
+.adb-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ydl-space-3);
+  padding: var(--ydl-space-3) var(--ydl-space-4);
+  border-bottom: 1px solid var(--ydl-surface-border);
+  min-height: 44px;
+}
+
+.adb-card__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ydl-text-primary);
+}
+
+.adb-card__body {
+  padding: var(--ydl-space-4);
+  min-height: 0;
+}
+
+.adb-card__spacer {
+  flex: 1;
+}
+
+.adb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ydl-space-2);
+}
+
+.adb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ydl-space-2);
+  padding: var(--ydl-space-8) var(--ydl-space-4);
+  color: var(--ydl-text-placeholder);
+  font-size: 13px;
+  text-align: center;
+}
+
+.adb-empty__icon {
+  font-size: 28px;
+  color: var(--ydl-text-disabled);
+}
+
+.adb-mono {
+  font-family: var(--ydl-font-mono, "Cascadia Code", Consolas, "Courier New", monospace);
+}
+
+.adb-muted {
+  color: var(--ydl-text-secondary);
+}
+
+.adb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--ydl-radius-full);
+  background: var(--ydl-text-disabled);
+  flex: none;
+}
+
+.adb-dot--online {
+  background: var(--ydl-palette-green-500);
+}
+
+.adb-scroll {
+  overflow: auto;
+  min-height: 0;
+}
+
+.adb-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.adb-scroll::-webkit-scrollbar-thumb {
+  background: var(--ydl-surface-sunken);
+  border-radius: var(--ydl-radius-full);
+}
