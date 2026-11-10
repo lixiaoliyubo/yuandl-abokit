@@ -414,6 +414,10 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/mediaing/favicon", icon: "E8B9", hostOnly: true },
       // E714 = Video：音视频转码本质是媒体处理，放在本组
       { route: "/converters/ffmpeg", icon: "E714", hostOnly: true },
+      // E714 复用（Video）：HTML 动画录成视频，同属"把画面产出成视频"语义
+      { route: "/mediaing/html-video", icon: "E714", hostOnly: true },
+      // E720 复用（Microphone）：SRT 字幕合成配音，与视频导出链路配套
+      { route: "/mediaing/subtitle-tts", icon: "E720", hostOnly: true },
       // E714 复用（Video）：从视频里提取口播文案，同为视频处理语义
       { route: "/mediaing/video-transcript", icon: "E714", hostOnly: true },
     ],

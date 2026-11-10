@@ -4650,3 +4650,186 @@ export interface FileWatcherEventsPayload {
   /** 本批被折叠掉的溢出条数 */
   overflow: number;
 }
+
+/** HTML 转视频的任务状态 */
+export type HtmlVideoStatus =
+  | "Pending"
+  | "Running"
+  | "Completed"
+  | "Canceled"
+  | "Failed";
+
+/** HTML 转视频的执行阶段 */
+export type HtmlVideoPhase = "render" | "encode" | "done";
+
+/** `native.HtmlVideoProbe` 的返回 */
+export interface HtmlVideoProbeResult {
+  /** 是否找到 Chrome/Edge */
+  browserAvailable: boolean;
+  /** 浏览器可执行文件路径（未找到为空串） */
+  browserPath: string;
+  /** 是否找到 ffmpeg */
+  ffmpegAvailable: boolean;
+  /** ffmpeg 路径（未找到为空串） */
+  ffmpegPath: string;
+  /** 本机可用的 H.264 编码器（按推荐顺序，首项即默认值） */
+  h264Encoders: string[];
+  /** 推荐的 H.264 编码器 */
+  preferredEncoder: string;
+  /** 是否支持 WebM（libvpx-vp9） */
+  vp9: boolean;
+}
+
+/** `native.HtmlVideoStart` 的单个任务入参 */
+export interface HtmlVideoJobInput {
+  /** 任务显示名 */
+  name?: string;
+  /** 源类型：file / url / html */
+  sourceKind: "file" | "url" | "html";
+  /** 文件路径、网址，或 HTML 源码 */
+  sourcePath: string;
+  /** 视口宽度 */
+  width: number;
+  /** 视口高度 */
+  height: number;
+  /** 目标帧率 */
+  fps: number;
+  /** 录制时长上限（秒）：固定时长模式下就是录制时长 */
+  durationSeconds: number;
+  /** 收尾方式：duration（录满即停）/ script（页面自报播完即停） */
+  stopMode?: "duration" | "script";
+  /** 自动收尾的判断表达式（返回 true 即停） */
+  stopScript?: string;
+  /** 判定结束后继续多录的毫秒数 */
+  tailMs?: number;
+  /** 开始前等待（毫秒） */
+  waitBeforeMs?: number;
+  /** 背景色（十六进制） */
+  background?: string;
+  /** mp4 / webm */
+  format?: "mp4" | "webm";
+  /** 编码器名 */
+  encoder?: string;
+  /** 质量 CRF */
+  crf?: number;
+  /** libx264 预设 */
+  preset?: string;
+  /** 初始化脚本（导航后、抓帧前执行） */
+  initScript?: string;
+  /** 开始脚本（抓帧就绪后执行，如 startPlay()） */
+  startScript?: string;
+  /** 是否自动铺满舞台（内置录屏模式 + 舞台缩放，缺省开启） */
+  autoFit?: boolean;
+  /** 隐藏元素 CSS */
+  hideCss?: string;
+  /** 可选的配音音频文件路径（字幕转语音成品），编码时混入视频 */
+  audioPath?: string;
+}
+
+/** `native.HtmlVideoStart` 的入参 */
+export interface HtmlVideoStartInput {
+  /** 任务列表 */
+  jobs: HtmlVideoJobInput[];
+  /** 成品输出目录（必须已存在） */
+  outputFolder: string;
+  /** 并发度（1~3；0 表示自动） */
+  maxParallel: number;
+}
+
+/** HTML 转视频任务行（宿主回传的完整快照） */
+export interface HtmlVideoJobDto {
+  /** 任务 Id（进度/终态消息据此对行） */
+  taskId: string;
+  /** 任务显示名 */
+  name: string;
+  /** 源类型 */
+  sourceKind: string;
+  /** 源描述（路径或网址） */
+  sourcePath: string;
+  /** 成品输出路径 */
+  outputPath: string;
+  /** 视口宽度 */
+  width: number;
+  /** 视口高度 */
+  height: number;
+  /** 目标帧率 */
+  fps: number;
+  /** 录制时长上限（秒） */
+  durationSeconds: number;
+  /** 收尾方式 */
+  stopMode: string;
+  /** 自动收尾表达式 */
+  stopScript: string;
+  /** 结束后额外保留的毫秒数 */
+  tailMs: number;
+  /** 开始前等待（毫秒） */
+  waitBeforeMs: number;
+  /** 背景色 */
+  background: string;
+  /** mp4 / webm */
+  format: string;
+  /** 编码器 */
+  encoder: string;
+  /** 质量 CRF */
+  crf: number;
+  /** 预设 */
+  preset: string;
+  /** 初始化脚本 */
+  initScript: string;
+  /** 开始脚本 */
+  startScript: string;
+  /** 隐藏 CSS */
+  hideCss: string;
+  /** 配音音频路径（空串表示无配音） */
+  audioPath: string;
+  /** 运行态 */
+  status: HtmlVideoStatus;
+  /** 当前阶段 */
+  phase: HtmlVideoPhase;
+  /** 总进度 0-100 */
+  progress: number;
+  /** 已抓帧数 */
+  renderedFrames: number;
+  /** 预期总帧数 */
+  totalFrames: number;
+  /** 实测帧率 */
+  realFps: number;
+  /** 已耗时（秒） */
+  elapsedSeconds: number;
+  /** 成品字节数 */
+  outputSizeBytes: number;
+  /** 失败原因 */
+  error: string;
+}
+
+/** `native.HtmlVideoStart` 的返回 */
+export interface HtmlVideoStartResult {
+  /** 本批次任务 */
+  jobs: HtmlVideoJobDto[];
+  /** 实际并发度 */
+  maxParallel: number;
+}
+
+/** `native.SubtitleTtsStart` 的入参 */
+export interface SubtitleTtsStartInput {
+  /** SRT 字幕文件绝对路径 */
+  srtPath: string;
+  /** 音色短名（如 zh-CN-XiaoxiaoNeural） */
+  shortName: string;
+  /** 语速调整百分比（0 正常，正数加快） */
+  rate: number;
+  /** 音量（1~100） */
+  volume: number;
+  /** 超长句变速上限（1.0~2.0，默认 1.35） */
+  maxSpeed: number;
+  /** 成品格式：mp3 / m4a / wav */
+  format: "mp3" | "m4a" | "wav";
+  /** 输出目录（必须已存在） */
+  outputFolder: string;
+}
+
+/** `native.SubtitleTtsStart` 的返回 */
+export interface SubtitleTtsStartResult {
+  /** 成品音频的预期输出路径 */
+  outputPath: string;
+}

@@ -119,6 +119,11 @@ import type {
   FFConverterFormatsResult,
   FFConverterStartInput,
   FFConverterStartResult,
+  HtmlVideoProbeResult,
+  HtmlVideoStartInput,
+  HtmlVideoStartResult,
+  SubtitleTtsStartInput,
+  SubtitleTtsStartResult,
   VideoTranscriptProbeResult,
   VideoTranscriptStartInput,
   VideoTranscriptStartResult,
@@ -4547,6 +4552,73 @@ export const hostApi = {
     /** 页面卸载时掐掉所有进程 */
     async reset(): Promise<void> {
       await invokeDomain("native", "FFConverterReset", undefined, 15_000);
+    },
+  },
+
+  /**
+   * HTML 转视频（HtmlVideo 页）
+   * 起独立无头浏览器 → CDP 逐帧收图 → ffmpeg 编码，全在宿主。
+   * 录制是实时的（4 分钟内容就得跑 4 分钟），提交后逐行进度走
+   * `htmlvideo.progress`、逐行终态走 `htmlvideo.done`。
+   */
+  htmlVideo: {
+    /** 探测浏览器与 ffmpeg 环境（页面挂载时调；缺任一则禁用「开始全部」） */
+    async probe(): Promise<HtmlVideoProbeResult> {
+      return invokeDomain<HtmlVideoProbeResult>("native", "HtmlVideoProbe");
+    },
+
+    /** 提交一批任务；上一批还在跑时会 reject（携带 Busy 词条） */
+    async start(input: HtmlVideoStartInput): Promise<HtmlVideoStartResult> {
+      return invokeDomain<HtmlVideoStartResult>(
+        "native",
+        "HtmlVideoStart",
+        [JSON.stringify(input)],
+        60_000,
+      );
+    },
+
+    /** 停止全部任务（被结束的任务会各回推一条 `htmlvideo.done`） */
+    async cancel(): Promise<void> {
+      await invokeDomain("native", "HtmlVideoCancel", undefined, 15_000);
+    },
+
+    /** 清空已结束的任务行 */
+    async removeFinished(): Promise<void> {
+      await invokeDomain("native", "HtmlVideoRemoveFinished", undefined, 15_000);
+    },
+
+    /** 页面卸载时掐掉所有进程 */
+    async reset(): Promise<void> {
+      await invokeDomain("native", "HtmlVideoReset", undefined, 15_000);
+    },
+  },
+
+  /**
+   * 字幕转语音（SubtitleTts 页）—— 解析 SRT → Edge TTS 逐句合成 → 实测时长 →
+   * 超长句 atempo 变速 → 按起始时间拼接垫轨 → 编码成品，全在宿主。
+   * 进度/终态走 `subtitletts.progress` / `subtitletts.done` 回推。
+   */
+  subtitleTts: {
+    /** 启动一次转换（异步执行，立即返回预期输出路径；已有任务在跑会 reject） */
+    async start(
+      input: SubtitleTtsStartInput,
+    ): Promise<SubtitleTtsStartResult> {
+      return invokeDomain<SubtitleTtsStartResult>(
+        "native",
+        "SubtitleTtsStart",
+        [JSON.stringify(input)],
+        60_000,
+      );
+    },
+
+    /** 取消当前任务（幂等） */
+    async cancel(): Promise<{ canceled: boolean }> {
+      return invokeDomain<{ canceled: boolean }>(
+        "native",
+        "SubtitleTtsCancel",
+        undefined,
+        15_000,
+      );
     },
   },
 

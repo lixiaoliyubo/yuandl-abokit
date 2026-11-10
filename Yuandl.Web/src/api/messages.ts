@@ -1,6 +1,8 @@
 import type {
   FFmpegJobStatus,
   GifRecorderPhaseName,
+  HtmlVideoPhase,
+  HtmlVideoStatus,
   RecorderPhaseName,
 } from "@/types/host";
 
@@ -57,6 +59,16 @@ export const HostMessageNames = {
   FFConverterProgress: "ffconverter.progress",
   /** 宿主回推：FFConverter 单任务终态（完成/取消/失败）。payload: `FFConverterDonePayload` */
   FFConverterDone: "ffconverter.done",
+  /** 宿主回推：HTML 转视频日志一行。payload: `HtmlVideoLogPayload` */
+  HtmlVideoLog: "htmlvideo.log",
+  /** 宿主回推：HTML 转视频单任务进度快照。payload: `HtmlVideoProgressPayload` */
+  HtmlVideoProgress: "htmlvideo.progress",
+  /** 宿主回推：HTML 转视频单任务终态（完成/取消/失败，只发一次）。payload: `HtmlVideoDonePayload` */
+  HtmlVideoDone: "htmlvideo.done",
+  /** 宿主回推：字幕转语音过程进度。payload: `SubtitleTtsProgressPayload` */
+  SubtitleTtsProgress: "subtitletts.progress",
+  /** 宿主回推：字幕转语音终态（只发一次）。payload: `SubtitleTtsDonePayload` */
+  SubtitleTtsDone: "subtitletts.done",
   /** 宿主回推：VideoTranscript 转写/模型下载进度。payload: `VideoTranscriptProgressPayload` */
   VideoTranscriptProgress: "videoTranscript.progress",
   /** 宿主回推：VideoTranscript 终态（只发一次）。payload: `VideoTranscriptDonePayload` */
@@ -408,6 +420,94 @@ export interface FFConverterDonePayload {
   outputSizeBytes: number;
   /** 输出文件绝对路径 */
   outputPath: string;
+}
+
+/** `htmlvideo.log` 的负载 —— 导出日志一行（`taskId` 为空表示会话级日志） */
+export interface HtmlVideoLogPayload {
+  /** 所属任务 Id；`null` 表示会话级日志 */
+  taskId: string | null;
+  /** 宿主自产日志的词条键；为空表示原始工具输出（见 `detail`） */
+  messageKey?: string | null;
+  /** 词条占位符参数 */
+  messageParams?: Record<string, string | number> | null;
+  /** 原始输出（浏览器 / ffmpeg 的 stderr，属数据） */
+  detail?: string | null;
+}
+
+/** `htmlvideo.progress` 的负载 —— 单任务进度快照 */
+export interface HtmlVideoProgressPayload {
+  /** 任务 Id（与 `htmlvideo.done` 配对） */
+  taskId: string;
+  /** 当前状态 */
+  status: HtmlVideoStatus;
+  /** 当前阶段：render（浏览器录制）/ encode（ffmpeg 编码）/ done */
+  phase: HtmlVideoPhase;
+  /** 总进度 0-100（渲染占 0~70，编码占 70~100） */
+  progress: number;
+  /** 已抓帧数 */
+  renderedFrames: number;
+  /** 预期总帧数 */
+  totalFrames: number;
+  /** 实测帧率（编码时采用的值） */
+  realFps: number;
+  /** 已耗时（秒） */
+  elapsedSeconds: number;
+  /** 成品字节数（编码中尚无值时为 0） */
+  outputSizeBytes: number;
+}
+
+/** `htmlvideo.done` 的负载 —— 单任务终态 */
+export interface HtmlVideoDonePayload {
+  /** 任务 Id */
+  taskId: string;
+  /** 终态：Completed / Canceled / Failed */
+  status: HtmlVideoStatus;
+  /** 失败原因原文；成功或取消时为空串 */
+  error: string;
+  /** 收尾时的总进度 */
+  progress: number;
+  /** 实测帧率 */
+  realFps: number;
+  /** 实际抓到的帧数 */
+  frames: number;
+  /** 渲染耗时（秒） */
+  elapsedSeconds: number;
+  /** 成品绝对路径（仅 Completed 时有效） */
+  outputPath: string;
+  /** 成品字节数 */
+  outputSizeBytes: number;
+}
+
+/** `subtitletts.progress` 的负载 —— 字幕转语音过程进度 */
+export interface SubtitleTtsProgressPayload {
+  /** 当前阶段：synth（逐句合成）/ fit（超长句变速）/ encode（拼接与编码） */
+  phase: "synth" | "fit" | "encode";
+  /** 当前句序号（1 起） */
+  currentIndex: number;
+  /** 总句数 */
+  total: number;
+  /** 总进度 0-100 */
+  progress: number;
+  /** 已耗时（秒） */
+  elapsedSeconds: number;
+  /** 补充说明（如「第 12 句压缩 1.21x」） */
+  detail: string | null;
+}
+
+/** `subtitletts.done` 的负载 —— 字幕转语音终态（只发一次） */
+export interface SubtitleTtsDonePayload {
+  /** 终态：Completed / Canceled / Failed */
+  status: "Completed" | "Canceled" | "Failed";
+  /** 成品音频绝对路径（仅 Completed 时有效） */
+  outputPath: string;
+  /** 失败原因原文；成功或取消时为空串 */
+  error: string;
+  /** 字幕句数 */
+  cueCount: number;
+  /** 被变速压缩的句数 */
+  speedAdjusted: number;
+  /** 成品音频时长（秒） */
+  audioSeconds: number;
 }
 
 /** `videoTranscript.progress` 的负载 —— 转写 / 模型下载过程进度 */

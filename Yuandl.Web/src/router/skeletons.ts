@@ -65,6 +65,8 @@ const MAP: Record<string, SkeletonVariant> = {
   "converters-csv-json": 'split',
   "converters-ico": 'card',
   "converters-ffmpeg": 'table',
+  "mediaing-html-video": 'split',
+  "mediaing-subtitle-tts": 'split',
   "utility-uuid": 'card',
   "utility-password": 'card',
   "utility-crypto-toolbox": 'card',

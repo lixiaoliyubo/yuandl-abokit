@@ -406,6 +406,53 @@ public static class HostMessageNames
     public const string FFConverterDone = "ffconverter.done";
 
     /// <summary>
+    /// 宿主回推：HTML 转视频的日志一行。
+    /// payload: <c>{ taskId?, messageKey?, messageParams?, detail? }</c>（<c>taskId</c> 为空表示会话级日志）。
+    /// </summary>
+    /// <remarks>
+    /// 自家步骤走 <c>messageKey</c>（词条由前端渲染），浏览器/ffmpeg 的原始输出走 <c>detail</c>（不翻译）。
+    /// </remarks>
+    public const string HtmlVideoLog = "htmlvideo.log";
+
+    /// <summary>
+    /// 宿主回推：HTML 转视频单个任务的进度快照。
+    /// payload: <c>{ taskId, status, phase, progress, renderedFrames, totalFrames, realFps, elapsedSeconds, outputSizeBytes }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <c>phase</c> 取 <c>render</c>（浏览器实时录制）/ <c>encode</c>（ffmpeg 编码）/ <c>done</c>。
+    /// 录制阶段约 200ms 一条、编码阶段按 ffmpeg 的 <c>out_time_us</c> 触发，页面按 <c>taskId</c> 对行更新。
+    /// </remarks>
+    public const string HtmlVideoProgress = "htmlvideo.progress";
+
+    /// <summary>
+    /// 宿主回推：HTML 转视频单个任务的终态（完成 / 取消 / 失败），**只发一次**。
+    /// payload: <c>{ taskId, status, error, progress, realFps, frames, elapsedSeconds, outputPath, outputSizeBytes }</c>。
+    /// </summary>
+    /// <remarks>
+    /// 页面以这条为准决定是否提示「打开输出目录」；<c>status == "Completed"</c> 时
+    /// <c>outputPath</c> 才指向真实存在的成品。
+    /// </remarks>
+    public const string HtmlVideoDone = "htmlvideo.done";
+
+    /// <summary>
+    /// 宿主回推：字幕转语音的过程进度。
+    /// payload: <c>{ phase, currentIndex, total, progress, elapsedSeconds, detail }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <c>phase</c> 取 <c>synth</c>（逐句合成）/ <c>fit</c>（超长句变速）/ <c>encode</c>（拼接与编码）。
+    /// </remarks>
+    public const string SubtitleTtsProgress = "subtitletts.progress";
+
+    /// <summary>
+    /// 宿主回推：字幕转语音的终态（完成 / 取消 / 失败），**只发一次**。
+    /// payload: <c>{ status, outputPath, error, cueCount, speedAdjusted, audioSeconds }</c>。
+    /// </summary>
+    /// <remarks>
+    /// <c>status == "Completed"</c> 时 <c>outputPath</c> 才指向真实存在的成品音频。
+    /// </remarks>
+    public const string SubtitleTtsDone = "subtitletts.done";
+
+    /// <summary>
     /// 宿主回推：VideoTranscript（视频文案提取）过程进度。
     /// payload: <c>{ taskId, phase, percent, segmentIndex?, text?, bytesDone?, bytesTotal? }</c>。
     /// </summary>

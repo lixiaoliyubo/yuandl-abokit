@@ -35,6 +35,10 @@ const ALLOW = new Map([
   ],
   ['views/ColorView.vue', '色卡文字的可读性兜底阴影（随用户选色变化，非主题色）'],
   [
+    'views/media/HtmlVideoView.vue',
+    '页面背景色默认值：作为任务参数下发给宿主并写进成片（用户可改的数据，不是界面配色）',
+  ],
+  [
     'views/A11yColorView.vue',
     '无障碍对比度的默认前景/背景初值：进入用户输入、对比度计算与色觉模拟（用户数据 + 计算结果），不是主题样式色',
   ],

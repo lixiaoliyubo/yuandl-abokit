@@ -56,15 +56,16 @@ public class EdgeTTSService : IEdgeTTSService
         $"Chrome/{ChromiumMajorVersion}.0.0.0 Safari/537.36 Edg/{ChromiumMajorVersion}.0.0.0";
 
     /// <summary>
-    /// 合成端点地址模板（<c>{0}</c> 由 <see cref="GenerateSecMsGecToken"/> 填充）。
+    /// 合成端点地址模板（<c>{0}</c> 由 v2 令牌填充，<c>{1}</c> 为 ConnectionId）。
     /// </summary>
+    /// <remarks>
+    /// 🔴 <b>2026-10 起微软强制 v2 令牌</b>：<c>Sec-MS-GEC-Version</c> 升至 <c>2-</c> 前缀，
+    /// 令牌本体改走 <see cref="SecMsGecV2"/>（CS64 + 修改版 SHA256），
+    /// 旧版纯 SHA256（v1）全球范围被 403 拒绝；请求需带 <c>ConnectionId</c> 与 <c>Cookie: muid=</c>
+    /// （对齐 edge-tts 7.3.x 参考实现）。
+    /// </remarks>
     private static readonly string WebSocketUrlFormat =
-        $"wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken={TrustedClientToken}&Sec-MS-GEC={{0}}&Sec-MS-GEC-Version=1-{ChromiumFullVersion}";
-
-    /// <summary>
-    /// 二进制帧里音频数据与头部之间的分隔串。
-    /// </summary>
-    private const string BinaryDelimiter = "Path:audio\r\n";
+        $"wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken={TrustedClientToken}&ConnectionId={{1}}&Sec-MS-GEC={{0}}&Sec-MS-GEC-Version=2-{ChromiumFullVersion}";
 
     /// <summary>
     /// 当前合成使用的 WebSocket 连接（每次合成新建、收尾释放）。
@@ -151,16 +152,23 @@ public class EdgeTTSService : IEdgeTTSService
             // 🔴 补发握手身份：缺 User-Agent 会被服务端按来源校验直接 403
             ApplyHandshakeHeaders(_webSocket);
 
-            // 生成服务器连接地址
-            var uri = new Uri(string.Format(WebSocketUrlFormat, GenerateSecMsGecToken()));
+            // 生成服务器连接地址（v2 令牌 + 随机 ConnectionId）
+            var uri = new Uri(string.Format(
+                WebSocketUrlFormat,
+                SecMsGecV2.Generate(),
+                Guid.NewGuid().ToString("N").ToUpperInvariant()));
 
             // 连接到 WebSocket 服务器
             await _webSocket.ConnectAsync(uri, cancellationToken);
 
             // 发送音频配置信息
             await SendAudioConfigAsync(settings.Codec);
-            // 发送 SSML 数据
-            await SendSsmlDataAsync(settings.Locale, settings.Name, settings.Rate, settings.Volume, settings.Text);
+            // 发送 SSML 数据（🔴 <voice name> 必须用短名如 zh-CN-XiaoxiaoNeural；
+            // 传长显示名服务端会静默返回无音频的空 turn，不报错）
+            await SendSsmlDataAsync(
+                settings.Locale,
+                string.IsNullOrWhiteSpace(settings.ShortName) ? settings.Name : settings.ShortName,
+                settings.Rate, settings.Volume, settings.Text);
 
             // 接收并处理语音数据
             binary = await ReceiveAndProcessAudioDataAsync(cancellationToken);
@@ -230,6 +238,7 @@ public class EdgeTTSService : IEdgeTTSService
         options.SetRequestHeader("Cache-Control", "no-cache");
         options.SetRequestHeader("Accept-Encoding", "gzip, deflate, br, zstd");
         options.SetRequestHeader("Accept-Language", "en-US,en;q=0.9");
+        options.SetRequestHeader("Cookie", $"muid={Guid.NewGuid().ToString("N").ToUpperInvariant()};");
     }
 
     /// <summary>
@@ -323,21 +332,35 @@ public class EdgeTTSService : IEdgeTTSService
     /// <summary>
     /// 处理二进制语音数据
     /// </summary>
+    /// <remarks>
+    /// 🔴 帧结构：<c>2 字节大端头长 + 头部（含 Path:audio）+ 音频载荷</c>。
+    /// 载荷为空即音频发送结束标记。禁用旧式「首三字节 <c>00 67 58</c>」魔法判定——
+    /// 那只是「头长 103 且以 X 开头」的巧合快照，服务端在音频帧头补 <c>X-StreamId</c>
+    /// 后头长恰好也是 103，会把所有真实音频帧误判成结束标记全部丢弃（表现为「无音频」）。
+    /// </remarks>
     /// <param name="data">接收到的二进制数据</param>
     /// <param name="binary">用于存储有效音频数据的列表</param>
     private Task ProcessBinaryData(byte[] data, List<byte> binary)
     {
-        if (data.Length >= 3 && data[0] == 0x00 && data[1] == 0x67 && data[2] == 0x58)
+        if (data.Length < 2)
         {
-            // 空音频片段，代表音频发送结束，不做处理
+            return Task.CompletedTask;
         }
-        else
+
+        int headerLength = (data[0] << 8) | data[1];
+        if (data.Length < 2 + headerLength)
         {
-            // 提取有效音频数据并添加到列表中
-            var index = Encoding.UTF8.GetString(data).IndexOf(BinaryDelimiter) + BinaryDelimiter.Length;
-            var curVal = data[index..];
-            binary.AddRange(curVal);
+            return Task.CompletedTask;
         }
+
+        string header = Encoding.UTF8.GetString(data, 2, headerLength);
+        if (!header.Contains("Path:audio"))
+        {
+            return Task.CompletedTask;
+        }
+
+        // 提取有效音频数据并添加到列表中（空载荷 = 结束标记）
+        binary.AddRange(data[(2 + headerLength)..]);
         return Task.CompletedTask;
     }
 
@@ -466,41 +489,6 @@ public class EdgeTTSService : IEdgeTTSService
     private string ConvertToSsmlWebSocketString(string requestId, string lang, string voice, float rate, float volume, string msg)
     {
         return $"X-RequestId:{requestId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n{ConvertToSsmlText(lang, voice, rate, volume, msg)}";
-    }
-
-    /// <summary>
-    /// 生成安全令牌
-    /// </summary>
-    /// <returns>安全令牌字符串</returns>
-    private string GenerateSecMsGecToken()
-    {
-        var ticks = DateTime.Now.ToFileTimeUtc();
-        ticks -= ticks % 3_000_000_000;
-        var str = ticks + TrustedClientToken;
-        return ToHexString(HashData(Encoding.ASCII.GetBytes(str)));
-    }
-
-    /// <summary>
-    /// 将字节数组转换为十六进制字符串
-    /// </summary>
-    /// <param name="byteArray">要转换的字节数组。</param>
-    /// <returns>大写、无分隔符的十六进制字符串（每字节两位）。</returns>
-    private string ToHexString(byte[] byteArray)
-    {
-        return BitConverter.ToString(byteArray).Replace("-", "").ToUpper();
-    }
-
-    /// <summary>
-    /// 对字节数组进行哈希处理
-    /// </summary>
-    /// <param name="data">要哈希的字节数组</param>
-    /// <returns>哈希后的字节数组</returns>
-    private byte[] HashData(byte[] data)
-    {
-        using (SHA256 sha256 = SHA256.Create())
-        {
-            return sha256.ComputeHash(data);
-        }
     }
 
     /// <summary>

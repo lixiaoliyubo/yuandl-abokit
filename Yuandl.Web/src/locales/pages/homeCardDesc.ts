@@ -256,6 +256,8 @@ const zh = {
   mediaingGifFrames: "把 GIF 拆成逐帧图片，或把多张图片合成 GIF",
   mediaingImageCompress: "在尽量保住画质的前提下压缩图片体积",
   mediaingCodeShot: "把代码片段渲染成带语法高亮的图片，便于分享",
+  mediaingHtmlVideo: "把 HTML 动画逐帧录制成视频，支持分辨率、帧率与编码参数配置",
+  mediaingSubtitleTts: "把 SRT 字幕合成为配音音频，逐句对齐时间轴，可混入视频",
   mediaingVideoLink: "解析视频页面的真实直链地址，便于下载或播放",
   mediaingSvgTool: "预览与编辑 SVG，查看路径与节点结构",
   mediaingSvgOptimize: "压缩 SVG 体积，移除冗余属性与编辑器元数据",
@@ -682,6 +684,10 @@ const en: PageMessages<typeof zh> = {
     "Shrink image file size while keeping visual quality as high as possible",
   mediaingCodeShot:
     "Render code snippets as syntax-highlighted images for sharing",
+  mediaingHtmlVideo:
+    "Record an HTML animation into a video with configurable resolution, frame rate and encoding",
+  mediaingSubtitleTts:
+    "Synthesize voice-over audio from SRT subtitles, aligned per cue and mixable into video",
   mediaingVideoLink:
     "Resolve the real direct media URL behind a video page for download or playback",
   mediaingSvgTool:

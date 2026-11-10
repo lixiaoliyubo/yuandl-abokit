@@ -12,7 +12,7 @@ namespace Yuandl.Services.VideoTranscript;
 /// <remarks>
 /// <para>
 /// <b>模型放哪</b>：<c>%LOCALAPPDATA%\Yuandl.DevTools\WhisperModels\</c>，与条码缓存、
-/// WebView2 用户数据同级（见 <see cref="BarcodeImageStore.BaseDir"/> 的约定）。
+/// WebView2 用户数据同级（见 Yuandl.Services.Barcode.BarcodeImageStore 的 BaseDir 约定）。
 /// </para>
 /// <para>
 /// <b>下载源</b>：默认 <c>hf-mirror.com</c>（HuggingFace 的国内镜像，直连可用、支持 Range 断点续传）；

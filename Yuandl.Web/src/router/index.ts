@@ -1142,6 +1142,23 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'mediaingCodeShot', icon: 'Camera' },
   },
   {
+    // HTML 转视频：宿主起独立无头 Chrome，经 CDP 的 Page.startScreencast 逐帧收图，
+    // 再用 ffmpeg 把 JPEG 序列编码成 mp4；编码帧率取「帧数 ÷ 实际秒数」的实测值，
+    // 保证成片时长与页面真实播放时长一致（写死帧率会整体漂移）
+    path: '/mediaing/html-video',
+    name: 'mediaing-html-video',
+    component: () => import('@/views/media/HtmlVideoView.vue'),
+    meta: { titleKey: 'mediaingHtmlVideo', icon: 'VideoCamera' },
+  },
+  {
+    // 字幕转语音：解析 SRT → Edge TTS 逐句合成 → 超长句 atempo 变速 →
+    // 按起始时间拼接垫轨 → 编码成品音频；成品可在「HTML 转视频」里混入视频
+    path: '/mediaing/subtitle-tts',
+    name: 'mediaing-subtitle-tts',
+    component: () => import('@/views/media/SubtitleTtsView.vue'),
+    meta: { titleKey: 'mediaingSubtitleTts', icon: 'Headset' },
+  },
+  {
     // SSH/SFTP 客户端：宿主 SSH.NET 会话 + xterm.js 终端轮询
     path: '/debugging/ssh',
     name: 'debugging-ssh',
