@@ -1131,7 +1131,6 @@ html[data-yd-theme='jinqiu'] {
   // ————————————— 语义层 —————————————
   --ydl-surface: var(--el-bg-color-overlay);
   --ydl-surface-border: var(--el-border-color-lighter);
-  // 内陷区用"墨色叠加"而非纯黑：在蓝调底上纯黑会发灰脏，皮肤同族用 #001F4F
   --ydl-surface-sunken: rgb(0 31 79 / 6%);
   --ydl-line: #e7f0ff;
 

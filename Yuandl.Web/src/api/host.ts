@@ -148,6 +148,8 @@ import type {
   NetworkApplyResult,
   NetworkMode,
   NewWindowResult,
+  CalendarWidgetPreset,
+  CalendarWidgetState,
   OpenExternalResult,
   UpdateCheckResult,
   CleanJunkResult,
@@ -5234,5 +5236,50 @@ export const video = {
   /** 取消当前下载（.part 半成品保留，同一直链再点下载会续传） */
   async downloadStop(): Promise<{ cancelled: boolean }> {
     return invokeDomain("native", "VideoDownloadStop", [], 10_000);
+  },
+};
+
+/* ============ 桌面日历挂件（NativeBridge.Widget.cs + Widgets/CalendarWidgetManager.cs） ============ */
+
+/**
+ * 桌面日历挂件：把日历钉在桌面上独立小窗里。
+ *
+ * 🔴 走的是 `native` 域（宿主侧挂在 NativeBridge 的 partial 文件里）：
+ *    挂件本质是窗口级系统能力，与 `native.createWindow` 同级，
+ *    单独开一个域只会让前端多一套"域是否可用"的探测分支。
+ * 🔴 挂件界面是宿主侧纯 XAML（2026-11-14 起不再用 WebView2 渲染），
+ *    档位与「启动时显示」既可在挂件右键菜单设置，也可由本模块从系统设置页设置。
+ */
+export const calendarWidget = {
+  /** 显示挂件 */
+  async show(): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetShow");
+  },
+
+  /** 隐藏挂件（窗口保留，再次显示是瞬时的） */
+  async hide(): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetHide");
+  },
+
+  /** 切换显示状态（设置页「在桌面显示挂件」开关） */
+  async toggle(): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetToggle");
+  },
+
+  /** 读取当前状态（页面挂载 / 重新获得焦点时对齐开关态与档位） */
+  async state(): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetState");
+  },
+
+  /** 设置尺寸档位（紧凑 / 标准 / 完整）；挂件未显示时也会记住，下次显示生效 */
+  async setPreset(preset: CalendarWidgetPreset): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetSetPreset", [preset]);
+  },
+
+  /** 设置是否随宿主启动自动显示（默认关，需用户显式开启） */
+  async setAutoShow(autoShow: boolean): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetSetAutoShow", [
+      autoShow ? "true" : "false",
+    ]);
   },
 };

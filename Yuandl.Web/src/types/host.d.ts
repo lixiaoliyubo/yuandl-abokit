@@ -1313,6 +1313,33 @@ export interface NewWindowResult {
   windowCount: number;
 }
 
+/**
+ * 桌面日历挂件的尺寸档位（对应宿主 `CalendarWidgetPresets`）。
+ *
+ * 🔴 三档是产品语义：`compact` 只留日期与干支，`standard` 加宜忌与三行小字，
+ * `full` 是日历页「选中日详情」的全套字段。
+ */
+export type CalendarWidgetPreset = "compact" | "standard" | "full";
+
+/**
+ * 桌面日历挂件状态（`native.CalendarWidget*`，见宿主 `Widgets/CalendarWidgetManager.cs`）。
+ *
+ * 🔴 `available` 目前恒为 `true`：挂件是宿主内建能力，浏览器直开时调用本身就会
+ *    抛 `HostUnavailableError`，不需要再用字段表达"宿主有没有这个功能"。
+ * 🔴 2026-11-14 起挂件不置顶；档位与「启动时显示」既可在系统设置页设置，
+ *    也可在挂件右键菜单设置，两处共用同一份持久化偏好。
+ */
+export interface CalendarWidgetState {
+  /** 宿主是否提供挂件能力（保留字段，恒为 true） */
+  available: boolean;
+  /** 挂件窗口当前是否可见 */
+  visible: boolean;
+  /** 当前尺寸档位（宿主侧已归一化：compact / standard / full） */
+  preset: CalendarWidgetPreset;
+  /** 是否随宿主启动自动显示（默认 false，需用户显式开启） */
+  autoShow: boolean;
+}
+
 /** 清理页签：`file` 文件清理 / `registry` 注册表清理 */
 export type CleanupTab = "file" | "registry";
 

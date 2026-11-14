@@ -294,17 +294,9 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </remarks>
     internal static bool MinimizeToTrayOnClose()
     {
-        try
-        {
-            System.Text.Json.Nodes.JsonNode? node =
-                Yuandl.Services.Config.AppSettingsStore.ReadSection("App")?["minimizeToTrayOnClose"];
-            bool? value = node?.GetValue<bool>();
-            return value ?? true;
-        }
-        catch
-        {
-            return true;
-        }
+        // 显式 false = 关闭即退出；缺省 / 读不到 / 值非法回 true（保持成品常驻行为）。
+        // 🔴 每次关闭都现读：设置页改完立刻生效，不必重启应用（关闭是低频动作）。
+        return Yuandl.Services.Config.AppSettingsStore.ReadBoolSwitch("App", "minimizeToTrayOnClose", true);
     }
 
     /// <summary>

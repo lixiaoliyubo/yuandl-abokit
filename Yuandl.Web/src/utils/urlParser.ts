@@ -436,7 +436,7 @@ export const DEMO_URLS = [
   },
   {
     labelKey: 'pages.urlParser.demos.withChineseParam',
-    value: 'https://search.example.com/s?q=源动力开发者工具箱&type=web',
+    value: 'https://search.example.com/s?q=源动力技术栈开发者工具箱&type=web',
   },
   {
     labelKey: 'pages.urlParser.demos.duplicateKeys',

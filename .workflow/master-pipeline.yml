@@ -155,7 +155,7 @@ stages:
         commands:
           - |
             {
-              echo "## 源动力开发者工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}"
+              echo "## 源动力技术栈开发者工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}"
               echo ""
               echo "构建号：${GITEE_PIPELINE_BUILD_NUMBER}　分支：${GITEE_BRANCH}　提交：${GITEE_COMMIT}"
               echo ""
@@ -185,7 +185,7 @@ stages:
       - step: release@gitee
         name: release_gitee
         displayName: '创建 Gitee Release'
-        releaseName: '源动力开发者工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}'
+        releaseName: '源动力技术栈开发者工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}'
         # 描述内容直接读取上一步生成的 CHANGELOG.md
         description: CHANGELOG.md
         # Tag 不存在则基于本次 push 的 commit 创建

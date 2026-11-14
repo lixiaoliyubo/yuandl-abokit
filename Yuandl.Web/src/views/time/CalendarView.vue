@@ -1,7 +1,8 @@
 <!--
   工具：日历信息（菜单：时间与日程）
   路由：/utility/calendar
-  前后端链路：无（纯前端实现）
+  前后端链路：页面渲染纯前端（lunar-typescript）；桌面挂件的开关与配置在
+              系统设置页（SettingsView 的「桌面日历挂件」卡片，走宿主 native.CalendarWidget*）
 -->
 
 <script setup lang="ts">
@@ -11,6 +12,7 @@
  * （农历/干支/节气/节日/宜忌/生肖星座/节假日调休），月历含法定节假日标记
  */
 import { Solar, Lunar, SolarWeek, HolidayUtil, type Holiday } from 'lunar-typescript'
+import { lunarYearText, zhiShenText } from '@/utils/lunarFormat'
 defineOptions({ name: "utility-calendar" });
 
 const { t, locale } = useI18n()
@@ -62,41 +64,7 @@ const pengZuGanKey = (term: string): string => `${LUNAR_NS}.pengZu.gan.${term}`
 /** 处理彭足支键。 */
 const pengZuZhiKey = (term: string): string => `${LUNAR_NS}.pengZu.zhi.${term}`
 
-/** 值神的类别前缀（库返回「类别 + 具体」两段，最长前缀匹配用） */
-const ZHI_SHEN_CATEGORIES = [t('pages.calendar.zhiShenWarehouse'), t('pages.calendar.zhiShenDominate'), t('pages.calendar.zhiShenKitchen'), t('pages.calendar.zhiShenBedroom'), t('pages.calendar.zhiShenMill')]
-
-/**
- * 值神 —— 库返回形如「仓库厕 外正西」。
- *
- * 🔴 前半是**神煞**（类别 + 具体），后半是**方位**：
- *   - 神煞先按整串查表；查不到就用**最长前缀匹配**退到类别前缀，
- *     剩下的后缀原样带出（库里若新增组合，至少还认得出类别）；
- *   - 方位单独查表。
- */
-function zhiShenText(raw: string): string {
-  const [building = '', direction = ''] = raw.split(' ')
-  const buildingKey = `${LUNAR_NS}.zhiShen.building.${building}`
-  let head = t(buildingKey)
-  if (head === buildingKey) {
-    const category = ZHI_SHEN_CATEGORIES.filter((c) => building.startsWith(c)).sort(
-      (a, b) => b.length - a.length,
-    )[0]
-    head = category
-      ? `${t(`${LUNAR_NS}.zhiShen.category.${category}`)} ${building.slice(category.length)}`.trim()
-      : building
-  }
-  const directionKey = `${LUNAR_NS}.zhiShen.direction.${direction}`
-  const dir = direction && t(directionKey) !== directionKey ? t(directionKey) : ''
-  return dir ? `${head} · ${dir}` : head
-}
-
-/**
- * 农历年 —— 中文用汉字数字（与库里 `toString()` 一致），英文用阿拉伯数字。
- * 🔴 `locale` 是响应式的 —— 切语言会重算。
- */
-function lunarYearText(lunar: Lunar): string {
-  return locale.value === 'en-US' ? String(lunar.getYear()) : lunar.getYearInChinese()
-}
+/** 值神翻译与农历年份格式化已抽到 utils/lunarFormat（日历页与桌面挂件共用）。 */
 
 interface DayCell {
   /** 该格的公历日期（本地时区零点） */
@@ -170,7 +138,7 @@ const detail = computed(() => {
     {
       k: t('pages.calendar.labels.lunar'),
       v: t('pages.calendar.formats.lunar', {
-        year: lunarYearText(lunar),
+        year: lunarYearText(locale.value, lunar),
         month: t(lunarMonthKey(lunar.getMonthInChinese())),
         day: t(lunarDayKey(lunar.getDayInChinese())),
       }),
@@ -219,7 +187,7 @@ const detail = computed(() => {
       v: `${t(pengZuGanKey(lunar.getPengZuGan()))} ${t(pengZuZhiKey(lunar.getPengZuZhi()))}`,
     },
     { k: t('pages.calendar.labels.wuXing'), v: t(wuXingKey(lunar.getDayNaYin())) },
-    { k: t('pages.calendar.labels.zhiShen'), v: zhiShenText(lunar.getDayPositionTai()) },
+    { k: t('pages.calendar.labels.zhiShen'), v: zhiShenText(t, lunar.getDayPositionTai()) },
   ]
 })
 
@@ -310,6 +278,7 @@ watch(selected, () => {
 .head {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 
   .title {

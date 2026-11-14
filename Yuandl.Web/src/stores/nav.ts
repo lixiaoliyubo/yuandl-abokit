@@ -95,7 +95,10 @@ export function loadPersistedTabs(): PersistedTab[] {
           typeof item === "object" &&
           item !== null &&
           typeof (item as PersistedTab).path === "string" &&
-          typeof (item as PersistedTab).title === "string",
+          typeof (item as PersistedTab).title === "string" &&
+          // 🔴 挂件路由（/widget/**）已下线（2026-11-14 挂件改宿主纯 XAML）：
+          //    旧版本可能把它当普通页签持久化过，残留数据一律滤掉
+          !(item as PersistedTab).path.startsWith("/widget/"),
       )
       .map((item) =>
         // pinned 只认布尔：脏数据（旧版本 / 手改）一律按未钉处理

@@ -48,7 +48,7 @@ const zh = {
   resultSuccess: "证书生成成功！\n保存位置：{path}",
   resultFailed: "证书生成失败：\n{msg}",
   resultError: "发生错误：{msg}",
-  certCommonName: '源动力',
+  certCommonName: '源动力技术栈',
   certOrg: '广东超便利科技有限公司',
   certCity: '广东',
   certState: '东莞',

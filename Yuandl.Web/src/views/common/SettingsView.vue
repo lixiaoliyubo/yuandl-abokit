@@ -48,7 +48,12 @@
  * 并断言能贯通到 `FFConverterProbe` / `AdbGetSnapshot`。改坏任一分支它必红。
  *
  * ## 卡片（可折叠，折叠状态落 `App:SettingsCollapsed`）
- * 通用 → 功能开关 → 工具路径 → AI 模型配置 → 云音乐 → 数据库配置 → 关于。
+ * 通用 → 桌面日历挂件 → 外观 → 功能开关 → 工具路径 → AI 模型配置 → 云音乐 → 数据库配置 → 关于。
+ *
+ * 桌面日历挂件卡（2026-11-14 从日历页页头迁入）：钉住开关 / 尺寸档位 / 启动显示。
+ * 状态**不走 appsettings.json** —— 挂件偏好单独落 `calendar-widget.json`，
+ * 读写走 `calendarWidget.*`（与挂件右键菜单共用同一份宿主偏好）；所以这张卡
+ * 不参与本页的「保存」按钮，开关拨上去即写盘即生效。
  *
  * 🔴 折叠状态也进 `appsettings.json`（用户 2026-10-12 要求"设置页的所有配置都在
  * appsettings.json"）：原先记 localStorage，导致本页出现**第三个存储**；
@@ -70,7 +75,7 @@
 
 import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, Expand, Fold, FolderOpened, Plus, Refresh, RefreshLeft } from "@element-plus/icons-vue";
 
-import { hostApi, isDomainAvailable } from "@/api/host";
+import { calendarWidget, hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import { useFontStore, FONT_SCALES } from "@/stores/font";
 import { useDensityStore, TABLE_DENSITIES } from "@/stores/density";
@@ -82,6 +87,8 @@ import type {
   AiProviderEntry,
   AiProviderTemplate,
   AppSettingsResult,
+  CalendarWidgetPreset,
+  CalendarWidgetState,
   DatabaseTestResult,
   ToolPathCheckResult,
 } from "@/types/host";
@@ -162,6 +169,7 @@ const LEGACY_COLLAPSE_KEY = "yd-settings-collapsed";
 /** `App:SettingsCollapsed` 的键 —— 与模板里的卡片一一对应。 */
 type CardKey =
   | "app"
+  | "widget"
   | "appearance"
   | "features"
   | "tools"
@@ -173,6 +181,7 @@ type CardKey =
 
 const CARD_KEYS: readonly CardKey[] = [
   "app",
+  "widget",
   "appearance",
   "features",
   "tools",
@@ -186,6 +195,7 @@ const CARD_KEYS: readonly CardKey[] = [
 /** 出厂默认：只展开第一张（进页面就有东西看），其余收起；新卡片默认展开，免得用户找不到入口。 */
 const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
   app: false,
+  widget: false,
   appearance: true,
   features: true,
   tools: true,
@@ -299,6 +309,121 @@ const newFeatureKey = ref("");
 const { websiteOnly: dependencyWebsiteOnly, setWebsiteOnly } =
   useDependencyGuard();
 watch(dependencyWebsiteOnly, (value) => setWebsiteOnly(value));
+
+/* 桌面日历挂件
+   2026-11-14 从日历页页头迁入（用户要求）：钉住开关 / 尺寸档位 / 启动显示。
+   状态不走 appsettings.json —— 挂件偏好单独落在 calendar-widget.json，
+   读写走 native.CalendarWidget*（与挂件右键菜单共用同一份宿主偏好）。      */
+
+/** 宿主是否支持挂件能力（浏览器直开时卡片不渲染） */
+const widgetSupported = isDomainAvailable("native");
+
+/** 挂件当前是否钉在桌面上 */
+const widgetVisible = ref(false);
+
+/** 挂件尺寸档位（与挂件右键菜单共用同一份宿主偏好） */
+const widgetPreset = ref<CalendarWidgetPreset>("standard");
+
+/** 是否随宿主启动自动显示挂件（默认关，需用户显式开启） */
+const widgetAutoShow = ref(false);
+
+/** 显示开关切换中（防连点导致宿主连续开关窗口） */
+const widgetBusy = ref(false);
+
+/** 档位切换中（防连点导致宿主连续重排窗口） */
+const widgetPresetBusy = ref(false);
+
+/** 启动显示开关切换中 */
+const widgetAutoShowBusy = ref(false);
+
+/**
+ * 用宿主返回的状态刷新挂件控件。
+ *
+ * 🔴 一律以宿主返回值为准，不在前端本地取反：用户可以按住 Ctrl 在挂件右键菜单
+ *    改档位/收起挂件，两处必须看同一份真相。
+ */
+function applyWidgetState(state: CalendarWidgetState): void {
+  widgetVisible.value = state.visible;
+  widgetPreset.value = state.preset;
+  widgetAutoShow.value = state.autoShow;
+}
+
+/**
+ * 读取挂件状态。
+ *
+ * 🔴 只在「宿主可用」时调用：浏览器环境下调用本身就会失败，没必要让它抛一次再吞掉。
+ */
+async function refreshWidgetState(): Promise<void> {
+  if (!widgetSupported) return;
+
+  try {
+    applyWidgetState(await calendarWidget.state());
+  } catch {
+    // 读不到状态不阻塞设置页：控件保持当前值，用户操作时会重试
+  }
+}
+
+/**
+ * 切换挂件显示（钉到桌面）。
+ *
+ * 挂件是独立窗口，主窗口失焦时用户可能已在挂件右键菜单里收起它 ——
+ * 所以失败/成功都以宿主返回值为准，不做本地取反。
+ */
+async function changeWidgetVisible(): Promise<void> {
+  if (!widgetSupported || widgetBusy.value) return;
+
+  widgetBusy.value = true;
+  try {
+    applyWidgetState(
+      await (widgetVisible.value
+        ? calendarWidget.show()
+        : calendarWidget.hide()),
+    );
+  } catch (cause: unknown) {
+    ElMessage.error(messageOf(cause));
+    // 失败时回读真实状态，否则开关会停在没生效的值上
+    void refreshWidgetState();
+  } finally {
+    widgetBusy.value = false;
+  }
+}
+
+/**
+ * 切换挂件尺寸档位（紧凑 / 标准 / 完整）。
+ *
+ * 挂件未显示时也能设：档位是持久化偏好，下次显示按该档位排版。
+ */
+async function changeWidgetPreset(): Promise<void> {
+  if (!widgetSupported || widgetPresetBusy.value) return;
+
+  widgetPresetBusy.value = true;
+  try {
+    applyWidgetState(await calendarWidget.setPreset(widgetPreset.value));
+  } catch (cause: unknown) {
+    ElMessage.error(messageOf(cause));
+    // 失败时回读真实状态，否则单选组会停在没生效的值上
+    void refreshWidgetState();
+  } finally {
+    widgetPresetBusy.value = false;
+  }
+}
+
+/**
+ * 切换「启动时显示」（下次启动宿主是否自动弹出挂件）。
+ */
+async function changeWidgetAutoShow(): Promise<void> {
+  if (!widgetSupported || widgetAutoShowBusy.value) return;
+
+  widgetAutoShowBusy.value = true;
+  try {
+    applyWidgetState(await calendarWidget.setAutoShow(widgetAutoShow.value));
+  } catch (cause: unknown) {
+    ElMessage.error(messageOf(cause));
+    void refreshWidgetState();
+  } finally {
+    widgetAutoShowBusy.value = false;
+  }
+}
 
 /* 工具路径 */
 
@@ -838,7 +963,11 @@ async function loadSettings(): Promise<void> {
   }
 }
 
-onMounted(loadSettings);
+onMounted(() => {
+  void loadSettings();
+  // 挂件状态与 appsettings.json 无关，单独读一份（读不到不阻塞设置加载）
+  void refreshWidgetState();
+});
 
 /* 保存                                                                         */
 
@@ -1330,6 +1459,85 @@ function messageOf(cause: unknown): string {
               }}</span>
             </div>
             <el-switch v-model="dependencyWebsiteOnly" />
+          </div>
+        </div>
+      </el-card>
+
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable && widgetSupported">
+        <template #header>
+          <div class="settings__head" @click="toggleCard('widget')">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.widget }"
+            >
+              <ArrowRight />
+            </el-icon>
+            <span class="settings__card-title">{{
+              t("pages.settings.card.widget")
+            }}</span>
+            <el-tag size="small" type="info" effect="plain">Calendar Widget</el-tag>
+          </div>
+        </template>
+
+        <div v-show="!collapsed.widget" class="settings__rows">
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.widget.visible")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.widget.visibleDesc")
+              }}</span>
+            </div>
+            <el-switch
+              v-model="widgetVisible"
+              :loading="widgetBusy"
+              @change="changeWidgetVisible"
+            />
+          </div>
+
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.widget.preset")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.widget.presetDesc")
+              }}</span>
+            </div>
+          </div>
+          <div class="settings__widget-presets">
+            <el-radio-group
+              v-model="widgetPreset"
+              :disabled="widgetPresetBusy"
+              @change="changeWidgetPreset"
+            >
+              <el-radio-button value="compact">
+                {{ t("pages.settings.widget.presetCompact") }}
+              </el-radio-button>
+              <el-radio-button value="standard">
+                {{ t("pages.settings.widget.presetStandard") }}
+              </el-radio-button>
+              <el-radio-button value="full">
+                {{ t("pages.settings.widget.presetFull") }}
+              </el-radio-button>
+            </el-radio-group>
+          </div>
+
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.widget.autoShow")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.widget.autoShowDesc")
+              }}</span>
+            </div>
+            <el-switch
+              v-model="widgetAutoShow"
+              :disabled="widgetAutoShowBusy"
+              @change="changeWidgetAutoShow"
+            />
           </div>
         </div>
       </el-card>
@@ -2658,6 +2866,12 @@ function messageOf(cause: unknown): string {
   flex-wrap: wrap;
   padding: 4px 0 8px;
 }
+
+/* 挂件尺寸单选组：与上面 row 标签拉开一点距离 */
+.settings__widget-presets {
+  padding: 0 0 10px;
+}
+
 
 .settings__font-item {
   position: relative;

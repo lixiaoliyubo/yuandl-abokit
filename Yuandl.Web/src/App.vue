@@ -1230,6 +1230,10 @@ async function restoreLastRoute(): Promise<void> {
   if (!last || last === HOME_PATH) {
     return;
   }
+  // 🔴 挂件路由已下线（2026-11-14 挂件改宿主纯 XAML 渲染）：历史脏数据一律跳过
+  if (last.startsWith("/widget/")) {
+    return;
+  }
   // 路由表里已不存在的旧路径不恢复（避免功能下线后启动落 404）
   const resolved = router.resolve(last);
   if (resolved.matched.length === 0) {

@@ -157,6 +157,12 @@
     <ProjectReference Include="..\Yuandl.Services.Desktop\Yuandl.Services.Desktop.csproj" />
   </ItemGroup>
 
+  <!--
+    桌面日历挂件的农历库（lib/lunar.dll）引用随挂件一起迁到了 Yuandl.Services.Desktop：
+    宿主自己不再直接调农历 API（桥接只转发到 CalendarWidgetManager），
+    DLL 由桌面服务层引用并复制，宿主输出目录通过项目引用链拿到同一份。
+  -->
+
   <Import Project="Yuandl.Web.targets" />
 
 </Project>

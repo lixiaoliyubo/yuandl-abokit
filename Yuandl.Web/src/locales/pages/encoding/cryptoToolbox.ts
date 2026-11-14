@@ -55,7 +55,7 @@ const zh = {
   decryptFailed: '解密失败：{p0}（常见原因：口令不符 / 盐或 IV 不对 / 密文被改动）',
   decryptFailedShort: '解密失败：{p0}',
   bringInNote: '带入；也可粘贴他人输出的盐与 IV',
-  sampleHello: '你好，源动力开发站！',
+  sampleHello: '你好，源动力技术栈开发站！',
   sampleRsa: 'RSA 测试',
   keyPairGenerated: '已生成 {p0} 位密钥对',
 }

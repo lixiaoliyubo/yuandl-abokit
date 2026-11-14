@@ -34,7 +34,7 @@ const zh = {
     underline: "下划线",
     overline: "上划线",
   },
-  sampleText: '源动力开发站 Hello 123',
+  sampleText: '源动力技术栈开发站 Hello 123',
 } as const
 
 const en: PageMessages<typeof zh> = {

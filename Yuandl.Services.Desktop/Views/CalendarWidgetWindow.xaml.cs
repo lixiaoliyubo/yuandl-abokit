@@ -1,0 +1,1001 @@
+﻿// 【模块】Yuandl.Services.Desktop/Views/CalendarWidgetWindow.xaml.cs
+// 【前端入口】无（纯 XAML 渲染；主窗口前端只通过 native.CalendarWidget* 控制显示/隐藏）
+// 【性质】桌面日历挂件的窗口本体：无边框、不占任务栏、**置底**、可拖动、DWM 亚克力毛玻璃背景
+
+using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Yuandl.Platform.Interop;
+using Yuandl.Services.Desktop.Calendar;
+
+namespace Yuandl.Services.Desktop.Views;
+
+/// <summary>
+/// 桌面日历挂件窗口（纯 WPF 原生界面）。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 2026-11-14 按用户要求重构：**不再承载 WebView2**，卡片用 XAML 画的，
+/// 黄历数据由 <see cref="Calendar.CalendarWidgetData"/> 在宿主侧算（<c>lib/lunar.dll</c>）。
+/// 好处是挂件不再拉一个 Chromium 渲染进程 —— 打开是毫秒级、常驻内存只有几百 KB。
+/// </para>
+/// <para>
+/// 🔴 刻意不继承宿主的主窗口类型：主窗口承担托盘、启动动画、快捷键、
+/// 边缘缩放代理等一大堆应用级职责，挂件只需要"能显示一张卡片"；
+/// 也刻意不实现宿主壳的 <c>IShellWindowActions</c> —— 挂件不在多窗口管理列表里，
+/// 那几个动作（最大化 / 最小化到任务栏 / 隐藏到托盘）对一张桌面卡片没有意义。
+/// </para>
+/// <para>
+/// 🔴 置底（用户 2026-11-14 要求）：挂件显示时被压到 z 序最底层，
+/// 位置在所有普通窗口之下、桌面之上 —— 它是一张"摊在桌面上的纸"，
+/// 不能压住用户正在用的程序。拖动结束后自动重新沉底。
+/// </para>
+/// <para>
+/// 关闭语义：用户点挂件的"隐藏"只是<b>隐藏</b>（<see cref="HideWidget"/>），
+/// 真正的 <see cref="System.Windows.Window.Close"/> 由 <see cref="Calendar.CalendarWidgetManager"/> 在退出时调用。
+/// </para>
+/// </remarks>
+public partial class CalendarWidgetWindow : Window
+{
+    /// <summary>
+    /// 挂件与屏幕边缘的默认留白（DIP）。
+    /// </summary>
+    private const double DefaultMargin = 24;
+
+    /// <summary>
+    /// 窗口高度自适应的保底区间（DIP）—— 正常情况下高度由内容实测需求决定，
+    /// 这对常量只在测量异常（例如字体尚未就绪时量出 0）时兜底。
+    /// </summary>
+    private const double MinWindowHeight = 100;
+
+    /// <summary>
+    /// 窗口高度自适应的上限（DIP）—— 比完整档最长排版还宽松，防止测量异常撑爆屏幕。
+    /// </summary>
+    private const double MaxWindowHeight = 800;
+
+    /// <summary>
+    /// 数据刷新间隔 —— 跨日 / 时辰变化（子时起算）靠它驱动。
+    /// </summary>
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// 顶部时钟刷新间隔 —— <c>HH:mm:ss</c> 每个 tick 都有秒位翻转要改文本，
+    /// 文本比较只是一次字符串判等，成本可忽略。
+    /// </summary>
+    private static readonly TimeSpan ClockInterval = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// 位置写盘节流间隔 —— 拖动过程会连续触发 <see cref="System.Windows.Window.LocationChanged"/>。
+    /// </summary>
+    private static readonly TimeSpan SavePositionDelay = TimeSpan.FromMilliseconds(700);
+
+    /// <summary>
+    /// 模糊背景层的抓屏余量（DIP）—— 必须与 XAML 里模糊层的负 Margin 一致。
+    /// </summary>
+    private const double BackdropPaddingDip = 40;
+
+    /// <summary>
+    /// 卡片圆角半径（DIP）—— 必须与 XAML 里白纱 Border 的 <c>CornerRadius</c> 一致。
+    /// </summary>
+    private const double CardCornerRadius = 10;
+
+    /// <summary>
+    /// 挂件的持久化偏好（由 <see cref="CalendarWidgetManager"/> 持有并传进来）。
+    /// </summary>
+    private readonly CalendarWidgetOptions _options;
+
+    /// <summary>
+    /// 数据刷新计时器（创建窗口时启动、关闭时停止）。
+    /// </summary>
+    private DispatcherTimer? _refreshTimer;
+
+    /// <summary>
+    /// 是否允许真正关闭（仅退出流程置 <see langword="true"/>）。
+    /// </summary>
+    private bool _allowClose;
+
+    /// <summary>
+    /// 是否正在按偏好恢复位置（此期间的 <see cref="System.Windows.Window.LocationChanged"/> 不写盘）。
+    /// </summary>
+    private bool _restoringPlacement;
+
+    /// <summary>
+    /// 当前是否已处于鼠标穿透状态（<c>WS_EX_TRANSPARENT</c>）。
+    /// </summary>
+    private bool _clickThroughApplied;
+
+    /// <summary>
+    /// Ctrl 键的上次采样状态（只在变化时改窗口样式，避免每 tick 都调 Win32）。
+    /// </summary>
+    private bool _interactiveKeyHeld;
+
+    /// <summary>
+    /// 右键菜单是否正打开（菜单期间不恢复穿透，否则菜单项会点不动）。
+    /// </summary>
+    private bool _menuOpen;
+
+    /// <summary>
+    /// Ctrl 采样计时器（窗口可见时运行）。
+    /// </summary>
+    private DispatcherTimer? _clickThroughTimer;
+
+    /// <summary>
+    /// 顶部时钟计时器（窗口可见时运行）。
+    /// </summary>
+    private DispatcherTimer? _clockTimer;
+
+    /// <summary>
+    /// 位置写盘的节流计时器。
+    /// </summary>
+    private DispatcherTimer? _saveTimer;
+
+    /// <summary>
+    /// 鼠标穿透轮询间隔 —— 只查一个虚拟键状态，成本可忽略。
+    /// </summary>
+    private static readonly TimeSpan ClickThroughPollInterval = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>
+    /// 创建挂件窗口。
+    /// </summary>
+    /// <param name="options">持久化偏好（位置 / 尺寸档位）。</param>
+    /// <remarks>
+    /// 🔴 构造函数只能 internal：参数类型 <see cref="CalendarWidgetOptions"/> 是程序集内部类型，
+    /// public 构造函数会触发 CS0051（可访问性不一致）。窗口本身也不需要被外部程序集构造。
+    /// </remarks>
+    internal CalendarWidgetWindow(CalendarWidgetOptions options)
+    {
+        _options = options;
+
+        InitializeComponent();
+
+        ApplyPresetSize(options.Preset);
+        RestorePlacement(options);
+        RefreshData();
+
+        Loaded += OnWidgetLoaded;
+        LocationChanged += OnWidgetLocationChanged;
+        Closing += OnWidgetClosing;
+        IsVisibleChanged += OnWidgetVisibilityChanged;
+        SizeChanged += OnWidgetSizeChanged;
+    }
+
+    /// <summary>
+    /// 窗口尺寸变化（换档位）：重裁模糊层的圆角，并重新抓背景。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">尺寸变化参数（未使用）。</param>
+    private void OnWidgetSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateBackdropClip();
+        CaptureBackdropDeferred();
+    }
+
+    /// <summary>
+    /// 句柄创建完成：给模糊层裁圆角（尺寸那时已经确定）。
+    /// </summary>
+    /// <param name="e">事件参数（未使用）。</param>
+    /// <remarks>
+    /// <c>WindowInteropHelper.Handle</c> 不会替窗口创建句柄，所以只能等这个时刻之后
+    /// 再碰任何需要 HWND 的东西（抓屏、显示亲和性）。
+    /// </remarks>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+
+        UpdateBackdropClip();
+    }
+
+    /// <summary>
+    /// 抓取挂件背后的桌面像素，作为模糊背景层。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 <b>为什么自己做模糊，而不是用 DWM 系统亚克力</b>：Windows 11 的系统亚克力
+    /// 只对**前台窗口**渲染，窗口一旦失去激活就回退成纯色 —— 桌面挂件永远是置底、
+    /// 不激活的，所以那条路对挂件天生不通（2026-11-14 实测：启动瞬间能糊，
+    /// 点一下别处就变灰卡）。自绘模糊不依赖系统版本与激活状态。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>为什么不会拍到自己的卡片</b>：抓屏前给窗口设
+    /// <c>WDA_EXCLUDEFROMCAPTURE</c>（屏幕照常显示、捕获拍不到），抓完立刻还原，
+    /// 不影响用户自己录屏。系统太旧（Win10 2004 之前）设不上时，
+    /// 降级为"临时把窗口设为全透明再抓"。
+    /// </para>
+    /// <para>
+    /// 四周多抓 <see cref="BackdropPaddingDip"/>，配合 XAML 里模糊层的负 Margin：
+    /// 高斯模糊在图片边缘会向内渐隐，不留这圈余量的话卡片边上会出现一圈发白的透明边。
+    /// </para>
+    /// </remarks>
+    private void CaptureBackdrop()
+    {
+        if (!IsVisible || ActualWidth <= 0 || ActualHeight <= 0)
+        {
+            return;
+        }
+
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero || !NativeMethods.GetWindowRect(handle, out RECT rect))
+        {
+            return;
+        }
+
+        uint dpi = NativeMethods.GetDpiForWindow(handle);
+        if (dpi == 0)
+        {
+            dpi = 96;
+        }
+
+        int padding = (int)Math.Ceiling(BackdropPaddingDip * dpi / 96.0);
+        int width = (rect.Right - rect.Left) + (padding * 2);
+        int height = (rect.Bottom - rect.Top) + (padding * 2);
+        if (width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        bool excluded = NativeMethods.SetWindowDisplayAffinity(
+            handle, NativeMethods.WdaExcludeFromCapture);
+
+        double previousOpacity = Opacity;
+
+        try
+        {
+            if (!excluded)
+            {
+                // 老系统兜底：把自己变全透明，抓屏里就没有挂件
+                Opacity = 0;
+            }
+
+            // 显示亲和性 / 透明度都要过一次合成才生效，等一帧再抓
+            FlushRender();
+
+            using ScreenSampleSurface? surface = ScreenSampleSurface.TryCreate(width, height);
+            if (surface is null || !surface.Capture(rect.Left - padding, rect.Top - padding))
+            {
+                return;
+            }
+
+            BackdropImage.Source = surface.CreateFrame();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[挂件] 抓取背景失败（已忽略）：{ex.Message}");
+        }
+        finally
+        {
+            if (excluded)
+            {
+                NativeMethods.SetWindowDisplayAffinity(handle, NativeMethods.WdaNone);
+            }
+            else if (Opacity != previousOpacity)
+            {
+                Opacity = previousOpacity;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 把模糊层裁成圆角矩形（分层窗口不能用 DWM 圆角，Border 也不会裁子元素）。
+    /// </summary>
+    private void UpdateBackdropClip()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0)
+        {
+            return;
+        }
+
+        Card.Clip = new RectangleGeometry(
+            new Rect(0, 0, ActualWidth, ActualHeight),
+            CardCornerRadius,
+            CardCornerRadius);
+    }
+
+    /// <summary>
+    /// 等一帧，让刚写下的窗口状态（显示亲和性 / 透明度）真正合成到屏幕上。
+    /// </summary>
+    /// <remarks>
+    /// 只泵一次 Render 优先级不够：WPF 的分层窗口要等渲染提交后才会更新
+    /// 自己的 alpha，而 DWM 还要再合成一帧。两次 Render 泵之间给一个极短的等待
+    /// 才能稳定拿到"没有挂件"的屏幕像素。
+    /// </remarks>
+    private void FlushRender()
+    {
+        Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+        Thread.Sleep(20);
+        Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+    }
+
+    /// <summary>
+    /// 延迟到一个 Loaded 周期后再抓背景 —— 刚 Show 出来时窗口还没完成映射，
+    /// 此时 <c>GetWindowRect</c> 拿到的可能是旧位置。
+    /// </summary>
+    private void CaptureBackdropDeferred()
+    {
+        Dispatcher.BeginInvoke(
+            new Action(() =>
+            {
+                UpdateBackdropClip();
+                CaptureBackdrop();
+            }),
+            DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// 当前尺寸档位。
+    /// </summary>
+    internal string CurrentPreset => CalendarWidgetPresets.Normalize(_options.Preset);
+
+    /// <summary>
+    /// 用户在右键菜单点了「回到日历页」。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 窗口只表达意图、不做跳转：唤出主窗口与切路由是宿主壳的职责，
+    /// 由 <see cref="Calendar.CalendarWidgetManager"/> 订阅并向上转发给 <c>App</c>。
+    /// </remarks>
+    internal event EventHandler? CalendarPageRequested;
+
+    /// <summary>
+    /// 切换尺寸档位（保持左上角不动，随后把窗口钳回屏幕内）。
+    /// </summary>
+    /// <param name="preset">档位名（见 <see cref="CalendarWidgetPresets"/>），未知值按标准档处理。</param>
+    /// <returns>归一化后实际生效的档位名。</returns>
+    internal string ApplyPreset(string preset)
+    {
+        string normalized = CalendarWidgetPresets.Normalize(preset);
+
+        ApplyPresetSize(normalized);
+        ApplyPresetLayout(normalized);
+        UpdateHeightToFit();
+        ClampToVirtualScreen();
+        UpdateMenuState(normalized);
+
+        _options.Preset = normalized;
+        _options.Save();
+
+        return normalized;
+    }
+
+    /// <summary>
+    /// 隐藏挂件（用户语义上的"关闭"），并记住"下次不再自动显示"。
+    /// </summary>
+    internal void HideWidget()
+    {
+        Hide();
+
+        _options.Visible = false;
+        _options.Save();
+    }
+
+    /// <summary>
+    /// 关闭并销毁挂件窗口（仅退出流程与重建时调用）。
+    /// </summary>
+    internal void ForceClose()
+    {
+        _allowClose = true;
+        _saveTimer?.Stop();
+        _refreshTimer?.Stop();
+        _clockTimer?.Stop();
+        Close();
+    }
+
+    /// <summary>
+    /// 拖动窗口（按住卡片任意位置）。
+    /// </summary>
+    /// <remarks>
+    /// 无边框窗口没有系统标题栏可借，用 WPF 原生 <see cref="System.Windows.Window.DragMove"/>；
+    /// 拖动结束后窗口位置由 <see cref="OnWidgetLocationChanged"/> 落盘。
+    /// 🔴 拖完立刻重新沉底：按住 Ctrl 拖动时窗口会被激活并升到最前，
+    /// 松手后不压回底层就变成"置顶"了，与用户要求的置底相悖。
+    /// </remarks>
+    private void StartDrag()
+    {
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // 鼠标已松开时 WPF 会抛：拖动已结束，忽略即可
+        }
+        finally
+        {
+            SendToBottom();
+        }
+    }
+
+    /// <summary>
+    /// 重新计算并绑定当天黄历数据。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 绑定完必须重跑一次档位布局：节气标签的可见性取决于"今天有没有节气"，
+    /// 跨日之后（例如今天正好是立冬）标签要能自己冒出来。
+    /// </remarks>
+    private void RefreshData()
+    {
+        Card.DataContext = CalendarWidgetData.Build(DateTime.Now);
+        ApplyPresetLayout(CurrentPreset);
+        UpdateClockText();
+        UpdateHeightToFit();
+    }
+
+    /// <summary>
+    /// 把顶部时钟刷成当前时刻（<c>HH:mm:ss</c>，24 小时制）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 用不变文化强制 <c>:</c> 分隔符：部分区域设置的时分分隔符不是冒号，
+    /// 挂件要求固定数字表盘观感。秒位每秒都变，文本比较只是兜底判等
+    /// （计时器偶尔提前触发时不做无谓重绘）。
+    /// </remarks>
+    private void UpdateClockText()
+    {
+        string now = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        if (ClockText.Text != now)
+        {
+            ClockText.Text = now;
+        }
+    }
+
+    /// <summary>
+    /// 窗口加载完成：排除出 Alt+Tab、置底、启动数据刷新。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    /// <remarks>
+    /// 毛玻璃与圆角在 <see cref="OnSourceInitialized"/> 里铺（那时句柄才存在），
+    /// 这里只处理"显示之后"的窗口状态。
+    /// </remarks>
+    private void OnWidgetLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnWidgetLoaded;
+
+        ExcludeFromAltTab();
+
+        // 置底：用户 2026-11-14 要求"启动钉日历时置底"，新窗口默认会被系统顶到最前，
+        // 必须显式压回底层（延迟一个 Loaded 周期，等窗口真正映射完成）
+        SendToBottomDeferred();
+
+        // 抓取挂件背后的桌面像素做模糊背景（同样要等窗口映射完成）
+        CaptureBackdropDeferred();
+
+        // 默认穿透：挂件不能挡住其它窗口的操作（用户 2026-11-14 要求）。
+        // 想操作挂件本身（拖动 / 右键菜单）时按住 Ctrl，见 OnClickThroughPoll。
+        SetClickThrough(true);
+
+        UpdateMenuState(CurrentPreset);
+        MenuAutoShow.IsChecked = _options.AutoShow;
+
+        if (_refreshTimer is null)
+        {
+            _refreshTimer = new DispatcherTimer(RefreshInterval, DispatcherPriority.Background, OnRefreshTick, Dispatcher);
+        }
+
+        _refreshTimer.Start();
+
+        if (_clockTimer is null)
+        {
+            _clockTimer = new DispatcherTimer(ClockInterval, DispatcherPriority.Background, OnClockTick, Dispatcher);
+        }
+
+        _clockTimer.Start();
+
+        if (_clickThroughTimer is null)
+        {
+            _clickThroughTimer = new DispatcherTimer(
+                ClickThroughPollInterval, DispatcherPriority.Background, OnClickThroughPoll, Dispatcher);
+        }
+
+        _clickThroughTimer.Start();
+    }
+
+    /// <summary>
+    /// 右键菜单打开：临时关掉穿透（菜单打开期间挂件要能接住后续交互）。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnMenuOpened(object sender, RoutedEventArgs e)
+    {
+        _menuOpen = true;
+        SetClickThrough(false);
+    }
+
+    /// <summary>
+    /// 右键菜单关闭：恢复穿透（Ctrl 仍按着的话保持可交互）。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnMenuClosed(object sender, RoutedEventArgs e)
+    {
+        _menuOpen = false;
+        SetClickThrough(!_interactiveKeyHeld);
+    }
+
+    /// <summary>
+    /// 数据刷新计时器到点：重算黄历（跨日 / 时辰变化）。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnRefreshTick(object? sender, EventArgs e) => RefreshData();
+
+    /// <summary>
+    /// 顶部时钟计时器到点：刷新 <c>HH:mm:ss</c> 显示。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnClockTick(object? sender, EventArgs e) => UpdateClockText();
+
+    /// <summary>
+    /// 可见性变化：重新可见时立刻刷新一次数据（挂件常驻后台，可能已跨日）。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnWidgetVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible)
+        {
+            RefreshData();
+            SetClickThrough(true);
+            _interactiveKeyHeld = false;
+            _clickThroughTimer?.Start();
+            _clockTimer?.Start();
+
+            // 每次重新显示都重新沉底：窗口隐藏期间用户可能把它拖到别处，
+            // 或者系统把它顶到了前面（例如从托盘恢复主窗口时）
+            SendToBottomDeferred();
+
+            // 隐藏期间壁纸可能换了，重新抓一次背景
+            CaptureBackdropDeferred();
+            return;
+        }
+
+        _clickThroughTimer?.Stop();
+        _clockTimer?.Stop();
+    }
+
+    /// <summary>
+    /// 设置窗口是否鼠标穿透（点击 / 滚轮落到下层窗口）。
+    /// </summary>
+    /// <param name="enabled"><see langword="true"/> 穿透（不挡任何操作）；<see langword="false"/> 可交互。</param>
+    /// <remarks>
+    /// <para>
+    /// 用户 2026-11-14 要求：挂件不能挡住其它窗口的操作。实现是给窗口加
+    /// <c>WS_EX_TRANSPARENT</c> —— 命中测试直接跳过本窗口，鼠标事件由下面的窗口接管，
+    /// 挂件退化成"贴在屏幕上的一张纸"。
+    /// </para>
+    /// <para>
+    /// 🔴 穿透状态下挂件自己的鼠标交互（拖动 / 右键菜单）也收不到，
+    /// 因此配套"按住 Ctrl 临时取消穿透"（见 <see cref="OnClickThroughPoll"/>）。
+    /// </para>
+    /// </remarks>
+    private void SetClickThrough(bool enabled)
+    {
+        if (_clickThroughApplied == enabled)
+        {
+            return;
+        }
+
+        try
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero)
+            {
+                return;
+            }
+
+            long style = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GwlExStyle).ToInt64();
+            long updated = enabled
+                ? style | NativeMethods.WsExTransparent
+                : style & ~NativeMethods.WsExTransparent;
+
+            if (updated != style)
+            {
+                NativeMethods.SetWindowLongPtr(handle, NativeMethods.GwlExStyle, new IntPtr(updated));
+            }
+
+            _clickThroughApplied = enabled;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[挂件] 设置鼠标穿透失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Ctrl 采样：按住时取消穿透（可拖动 / 右键），松开后恢复穿透。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    /// <remarks>
+    /// 用 <c>GetAsyncKeyState</c> 轮询而不是全局键盘钩子：钩子要额外权限、
+    /// 还要处理钩子被系统摘除的情况；挂件只需要一个修饰键状态，150ms 采一次足够。
+    /// 🔴 菜单打开期间不恢复穿透 —— 否则菜单项点不动。
+    /// </remarks>
+    private void OnClickThroughPoll(object? sender, EventArgs e)
+    {
+        if (!IsVisible || _menuOpen)
+        {
+            return;
+        }
+
+        bool held = (NativeMethods.GetAsyncKeyState(NativeMethods.VkControl) & 0x8000) != 0;
+        if (held == _interactiveKeyHeld)
+        {
+            return;
+        }
+
+        _interactiveKeyHeld = held;
+        SetClickThrough(!held);
+    }
+
+    /// <summary>
+    /// 按下卡片左键：交给系统原生拖窗。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">鼠标事件参数。</param>
+    private void OnCardMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        StartDrag();
+    }
+
+    /// <summary>
+    /// 右键菜单：切到紧凑档。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnPresetCompactClick(object sender, RoutedEventArgs e) =>
+        ApplyPreset(CalendarWidgetPresets.Compact);
+
+    /// <summary>
+    /// 右键菜单：切到标准档。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnPresetStandardClick(object sender, RoutedEventArgs e) =>
+        ApplyPreset(CalendarWidgetPresets.Standard);
+
+    /// <summary>
+    /// 右键菜单：切到完整档。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnPresetFullClick(object sender, RoutedEventArgs e) =>
+        ApplyPreset(CalendarWidgetPresets.Full);
+
+    /// <summary>
+    /// 右键菜单：回到主程序的日历页并收起挂件。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 顺序不能换：先抛跳转意图（壳层负责唤出主窗口 + 推路由）→ 再隐藏挂件。
+    /// 先隐藏的话，万一壳层唤出失败，用户就"两边都没有"了。
+    /// 🔴 这里不能直接用 <c>WindowManager</c>：它在宿主项目里，桌面服务层引它会造成反向依赖。
+    /// </remarks>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnOpenCalendarClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            CalendarPageRequested?.Invoke(this, EventArgs.Empty);
+            HideWidget();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[挂件] 打开日历页失败");
+        }
+    }
+
+    /// <summary>
+    /// 右键菜单：隐藏挂件。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnHideClick(object sender, RoutedEventArgs e) => HideWidget();
+
+    /// <summary>
+    /// 右键菜单：切换「启动时自动显示」设置（用户 2026-11-14 要求显式开关，默认关）。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    /// <remarks>
+    /// 勾选时顺手把 <c>Visible</c> 置真：此刻挂件必然显示中（菜单是从它身上点开的），
+    /// 两者对齐可避免"开了自启但上次状态是隐藏"导致恢复被跳过的困惑。
+    /// </remarks>
+    private void OnAutoShowClick(object sender, RoutedEventArgs e)
+    {
+        _options.AutoShow = MenuAutoShow.IsChecked;
+
+        if (_options.AutoShow)
+        {
+            _options.Visible = true;
+        }
+
+        _options.Save();
+    }
+
+    /// <summary>
+    /// 同步右键菜单里三个档位的勾选状态。
+    /// </summary>
+    /// <param name="preset">当前档位名。</param>
+    private void UpdateMenuState(string preset)
+    {
+        string normalized = CalendarWidgetPresets.Normalize(preset);
+        MenuCompact.IsChecked = normalized == CalendarWidgetPresets.Compact;
+        MenuStandard.IsChecked = normalized == CalendarWidgetPresets.Standard;
+        MenuFull.IsChecked = normalized == CalendarWidgetPresets.Full;
+    }
+
+    /// <summary>
+    /// 窗口被关闭时拦截：用户语义的关闭只隐藏，退出流程的关闭才真正放行。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">取消事件参数；非退出流程时置 <c>Cancel=true</c>。</param>
+    private void OnWidgetClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_allowClose)
+        {
+            return;
+        }
+
+        e.Cancel = true;
+        HideWidget();
+    }
+
+    /// <summary>
+    /// 窗口位置变化：节流写盘（拖动过程中会高频触发）。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnWidgetLocationChanged(object? sender, EventArgs e)
+    {
+        if (_restoringPlacement)
+        {
+            return;
+        }
+
+        if (_saveTimer is null)
+        {
+            _saveTimer = new DispatcherTimer(SavePositionDelay, DispatcherPriority.Background, OnSaveTimerTick, Dispatcher);
+        }
+
+        // 每次移动都把计时器拨回起点 —— 用户松手静止 700ms 后才真正落盘
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    /// <summary>
+    /// 位置写盘计时器到点：把当前坐标写入偏好，并重新抓取新位置下的背景。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 拖完必须重抓背景：模糊层是"看穿到桌面"的静态快照，位置一变，
+    /// 旧快照就和背后的壁纸错位了（表现为卡片上的模糊纹路在滑动）。
+    /// </remarks>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnSaveTimerTick(object? sender, EventArgs e)
+    {
+        _saveTimer?.Stop();
+
+        if (_restoringPlacement || !IsLoaded)
+        {
+            return;
+        }
+
+        _options.Left = Left;
+        _options.Top = Top;
+        _options.Save();
+
+        CaptureBackdrop();
+    }
+
+    /// <summary>
+    /// 按档位设置窗口尺寸。
+    /// </summary>
+    /// <param name="preset">档位名（未知值按标准档处理）。</param>
+    private void ApplyPresetSize(string preset)
+    {
+        (double width, double height) = CalendarWidgetPresets.SizeOf(preset);
+        Width = width;
+        MinWidth = width;
+        MaxWidth = width;
+
+        // 🔴 高度不再锁死为档位常量：MinHeight/MaxHeight 之前钳住档位值，
+        //    内容比档位矮时（例如某天宜忌少折一行）底部必然多出一截空白，
+        //    这就是"底部总比上/左/右边距多"的根因。宽度仍是档位定值，
+        //    高度交给 UpdateHeightToFit 按内容实测需求设置（2026-11-14 用户要求四边内边距等宽）。
+        Height = height;
+        MinHeight = MinWindowHeight;
+        MaxHeight = MaxWindowHeight;
+    }
+
+    /// <summary>
+    /// 把窗口高度收拢到内容实测需求（四边 14px 内边距 + 1px 边框）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 必须用「无限可用高」做 Measure 再读 <c>DesiredSize</c>：
+    /// 直接读 <see cref="FrameworkElement.ActualHeight"/> 拿到的是被父容器拉伸后的值（恒等于可用高）。
+    /// </para>
+    /// <para>
+    /// 数据刷新 / 档位切换后都要跑一遍：宜忌折行数天天不同（长词条日会多一行 ≈16px），
+    /// 高度跟着内容走，底部内边距才永远与上/左/右一致。
+    /// </para>
+    /// </remarks>
+    private void UpdateHeightToFit()
+    {
+        double availableWidth = ActualWidth > 0 ? ActualWidth : Width;
+        CardBody.Measure(new Size(availableWidth - 30, double.PositiveInfinity));
+
+        // 30 = Border 上下内边距 14×2 + 边框 1×2
+        double need = Math.Ceiling(CardBody.DesiredSize.Height + 30);
+        Height = Math.Clamp(need, MinWindowHeight, MaxWindowHeight);
+    }
+
+    /// <summary>
+    /// 按档位切换三块内容区的可见性（紧凑：只留主视觉；标准：加宜忌与三行小字；完整：13 项明细）。
+    /// </summary>
+    /// <param name="preset">档位名（未知值按标准档处理）。</param>
+    private void ApplyPresetLayout(string preset)
+    {
+        string normalized = CalendarWidgetPresets.Normalize(preset);
+
+        bool compact = normalized == CalendarWidgetPresets.Compact;
+        bool full = normalized == CalendarWidgetPresets.Full;
+
+        YijiPanel.Visibility = compact || full ? Visibility.Collapsed : Visibility.Visible;
+        MetaPanel.Visibility = compact || full ? Visibility.Collapsed : Visibility.Visible;
+        DetailPanel.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+
+        // 节气标签：有节气才占位（与节日标签同排，避免空行）
+        JieQiPanel.Visibility = string.IsNullOrEmpty((Card.DataContext as CalendarWidgetData)?.JieQi)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    /// <summary>
+    /// 按偏好恢复位置；没有历史位置或历史位置已不在任何屏幕内时，落到工作区右下角。
+    /// </summary>
+    /// <param name="options">持久化偏好。</param>
+    /// <remarks>
+    /// 🔴 必须校验"位置还在不在屏幕上"：多显示器拔掉、分辨率变小之后，
+    /// 之前记下的坐标可能落在屏幕外 —— 直接套用会让挂件"启动了但看不见"。
+    /// </remarks>
+    private void RestorePlacement(CalendarWidgetOptions options)
+    {
+        _restoringPlacement = true;
+        try
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+
+            if (options.Left is { } left && options.Top is { } top && IsPlacementVisible(left, top))
+            {
+                Left = left;
+                Top = top;
+                return;
+            }
+
+            Rect workArea = SystemParameters.WorkArea;
+            Left = Math.Max(workArea.Left, workArea.Right - Width - DefaultMargin);
+            Top = Math.Max(workArea.Top, workArea.Bottom - Height - DefaultMargin);
+        }
+        finally
+        {
+            _restoringPlacement = false;
+        }
+    }
+
+    /// <summary>
+    /// 判断给定左上角坐标是否落在虚拟屏幕内（至少有一部分可见）。
+    /// </summary>
+    /// <param name="left">候选左坐标（DIP）。</param>
+    /// <param name="top">候选上坐标（DIP）。</param>
+    /// <returns>与虚拟屏幕有交集返回 <see langword="true"/>。</returns>
+    private bool IsPlacementVisible(double left, double top)
+    {
+        Rect virtualScreen = new(
+            SystemParameters.VirtualScreenLeft,
+            SystemParameters.VirtualScreenTop,
+            SystemParameters.VirtualScreenWidth,
+            SystemParameters.VirtualScreenHeight);
+
+        return virtualScreen.IntersectsWith(new Rect(left, top, Math.Max(Width, 160), Math.Max(Height, 120)));
+    }
+
+    /// <summary>
+    /// 把窗口拽回虚拟屏幕内（换档位导致变大、或显示器变小之后调用）。
+    /// </summary>
+    private void ClampToVirtualScreen()
+    {
+        double maxLeft = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - Width;
+        double maxTop = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - Height;
+
+        Left = Math.Clamp(Left, SystemParameters.VirtualScreenLeft, Math.Max(SystemParameters.VirtualScreenLeft, maxLeft));
+        Top = Math.Clamp(Top, SystemParameters.VirtualScreenTop, Math.Max(SystemParameters.VirtualScreenTop, maxTop));
+    }
+
+    /// <summary>
+    /// 把窗口压到 z 序最底层（桌面之上、所有普通窗口之下）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 用户 2026-11-14 要求"启动钉日历时置底"：挂件不能压住正在用的程序。
+    /// <c>HWND_BOTTOM</c> 会让窗口落到所有普通窗口之下，但仍然画在壁纸之上
+    /// （桌面窗口是 z 序的特殊锚点，不会把挂件盖掉）。
+    /// </para>
+    /// <para>
+    /// 🔴 带 <c>SWP_NOACTIVATE</c>：改 z 序时不得抢焦点，否则用户正在输入的
+    /// 光标会被挂件打断（显示挂件的动作发生在用户点设置页开关之后，
+    /// 焦点应当留在设置页）。
+    /// </para>
+    /// </remarks>
+    private void SendToBottom()
+    {
+        try
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero)
+            {
+                return;
+            }
+
+            NativeMethods.SetWindowPos(
+                handle,
+                NativeMethods.HwndBottom,
+                0,
+                0,
+                0,
+                0,
+                NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpNoActivate);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[挂件] 置底失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 延迟一个 Loaded 周期再置底 —— 窗口刚 Show 出来时还没完成映射，
+    /// 立刻改 z 序会被随后的显示动作覆盖掉。
+    /// </summary>
+    private void SendToBottomDeferred()
+    {
+        Dispatcher.BeginInvoke(new Action(SendToBottom), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// 把窗口排除出 Alt+Tab 列表。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <c>ShowInTaskbar=false</c> 只影响任务栏，窗口仍会出现在 Alt+Tab 与 Win+Tab 里 ——
+    /// 一个常驻桌面角落的小挂件出现在切窗列表里既多余又容易被误关。
+    /// 加 <c>WS_EX_TOOLWINDOW</c> 是唯一可靠的做法。
+    /// </remarks>
+    private void ExcludeFromAltTab()
+    {
+        try
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero)
+            {
+                return;
+            }
+
+            long style = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GwlExStyle).ToInt64();
+            long updated = style | NativeMethods.WsExToolWindow;
+            if (updated != style)
+            {
+                NativeMethods.SetWindowLongPtr(handle, NativeMethods.GwlExStyle, new IntPtr(updated));
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[挂件] 设置工具窗口样式失败（已忽略）：{ex.Message}");
+        }
+    }
+}

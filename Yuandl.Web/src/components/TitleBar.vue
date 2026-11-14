@@ -180,9 +180,14 @@ const maximizeLabel = computed(() =>
  *
  * 宿主可能尚未连接（浏览器预览），此时桥接调用会抛错 —— 标题栏不该因此报错，
  * 静默忽略并留一条控制台警告即可。
+ *
+ * 🔴 关闭按钮必须发 `close` 而不是 `hideToTray`：只有真实关闭请求（WM_CLOSE）
+ *    才会走宿主 `OnClosing`，由它现读 `App.minimizeToTrayOnClose` 决定
+ *    「隐藏到托盘」还是「退出」—— 这里直接 hideToTray 会把该设置完全绕开
+ *    （2026-11-14 用户实测踩过：开关关了点 X 照样缩托盘）。
  */
 async function runWindowAction(
-  action: "minimize" | "toggleMaximize" | "hideToTray",
+  action: "minimize" | "toggleMaximize" | "hideToTray" | "close",
 ): Promise<void> {
   try {
     const result = await hostApi.native.windowAction(action);
@@ -491,7 +496,7 @@ onBeforeUnmount(() => {
             class="titlebar__btn titlebar__btn--close"
             :aria-label="t('shell.native.close')"
             :title="t('shell.native.close')"
-            @click="runWindowAction('hideToTray')"
+            @click="runWindowAction('close')"
           >
             <span class="yd-glyph">&#xE8BB;</span>
           </button>

@@ -854,6 +854,12 @@ public sealed partial class NativeBridge
     /// </remarks>
     private static void DiagLog(string message)
     {
+        // 设置页「记录诊断日志」关掉时不再写盘（每次现读，改完立刻生效）
+        if (!Web.StartupDiagnostics.IsEnabled())
+        {
+            return;
+        }
+
         try
         {
             string dir = Path.Combine(AppContext.BaseDirectory, "logs");

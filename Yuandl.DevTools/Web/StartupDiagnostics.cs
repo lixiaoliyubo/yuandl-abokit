@@ -28,12 +28,29 @@ internal static class StartupDiagnostics
         Path.Combine(AppContext.BaseDirectory, "startup-status.txt");
 
     /// <summary>
+    /// 诊断开关是否开启（设置页「记录诊断日志」，读 <c>App.enableDiagnostics</c>）。
+    /// </summary>
+    /// <returns>开启或读不到配置时回 <see langword="true"/>（诊断默认开，坏了才有人看得见）。</returns>
+    /// <remarks>
+    /// 🔴 此前该开关只有前端在保存、宿主从不读取 —— 关掉后 <c>startup-status.txt</c> 与
+    /// <c>bridge-diag.log</c> 照写不误（2026-11-14 用户反馈"设置不生效"时发现）。
+    /// 每次写入都现读：设置页改完立刻生效，不做进程内缓存。
+    /// </remarks>
+    public static bool IsEnabled() =>
+        Yuandl.Services.Config.AppSettingsStore.ReadBoolSwitch("App", "enableDiagnostics", true);
+
+    /// <summary>
     /// 开始新一轮启动记录（覆盖上一次）。
     /// </summary>
     /// <param name="header">本轮启动的标题行。</param>
     public static void Start(string header)
     {
         AppLog.Info(header);
+
+        if (!IsEnabled())
+        {
+            return;
+        }
 
         try
         {
@@ -52,6 +69,11 @@ internal static class StartupDiagnostics
     public static void Write(string message)
     {
         AppLog.Info(message);
+
+        if (!IsEnabled())
+        {
+            return;
+        }
 
         try
         {

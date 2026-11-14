@@ -1,5 +1,6 @@
 // 【模块】Yuandl.Platform/Interop/WindowEffects.cs
 // 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 
@@ -50,6 +51,11 @@ internal static class WindowEffects
     /// 外观模式是否已写入日志（<see cref="Apply"/> 会被尺寸/主题变化反复调用，只记首次）。
     /// </summary>
     private static bool _modeLogged;
+
+    /// <summary>
+    /// Windows 11 22H2 首个正式版的 build 号（系统 backdrop 亚克力起点）。
+    /// </summary>
+    private const int Windows1122H2Build = 22621;
 
     /// <summary>
     /// Windows 11 首个正式版的 build 号。
@@ -128,6 +134,145 @@ internal static class WindowEffects
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// 只设置圆角（不做投影 / 暗色模式 / 框架扩展）—— 挂件等玻璃背景窗口用。
+    /// </summary>
+    /// <param name="window">目标窗口。</param>
+    /// <param name="round">为 <see langword="true"/> 设圆角，为 <see langword="false"/> 设直角。</param>
+    /// <remarks>
+    /// 🔴 刻意不走 <see cref="Apply"/>：它的投影路径会把 DWM 框架扩展压成 1px，
+    /// 会覆盖玻璃背景窗口的整窗玻璃（亚克力只画在玻璃面积里）。
+    /// </remarks>
+    public static void ApplyCornersOnly(Window window, bool round)
+    {
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        ApplyRoundedCorners(handle, round);
+    }
+
+    /// <summary>
+    /// 给窗口启用系统级亚克力模糊背景（挂件专用）。
+    /// </summary>
+    /// <param name="window">目标窗口（背景必须透明，且不得开 <c>AllowsTransparency</c>）。</param>
+    /// <returns>句柄尚未创建或系统不支持时返回 <see langword="false"/>（调用方按不透明窗口降级）。</returns>
+    /// <remarks>
+    /// <para>
+    /// <b>双轨实现。</b>Windows 11 22H2（build 22621）起走官方
+    /// <c>DWMWA_SYSTEMBACKDROP_TYPE = DWMSBT_TRANSIENTWINDOW</c>（系统亚克力）；
+    /// 更早的系统回退到 <c>SetWindowCompositionAttribute</c> 的
+    /// ACRYLICBLURBEHIND。🔴 24H2（build 26100，本机）上 blur behind 这条老路
+    /// **已经失效** —— 表现为无论 tint/玻璃框架怎么调窗口都不透
+    /// （2026-11-14 用户实测两轮抓出），必须走 backdrop 轨道。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>backdrop 需要玻璃框架面积</b>：与老路一样只画在 DWM 玻璃覆盖的
+    /// 区域里，本方法开头做整窗玻璃扩展（margins 全 -1，sheet of glass）。
+    /// 配套要求：WPF 窗口 <c>Background="Transparent"</c>、
+    /// WindowChrome <c>GlassFrameThickness</c> 不得为 0（见挂件 XAML）。
+    /// </para>
+    /// <para>
+    /// 🔴 backdrop 的明暗跟随 <c>DWMWA_USE_IMMERSIVE_DARK_MODE</c>：
+    /// 挂件"不跟主题"（用户 2026-11-14 要求），固定按浅色系统外观呈现。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>只对前台窗口有效，别用在常驻非激活窗口上</b>：系统亚克力在窗口失去激活后
+    /// 会回退成纯色（Windows 11 的设计）。桌面挂件这类"永远置底、从不激活"的窗口
+    /// 用它只会得到一张灰卡（2026-11-14 实测：启动瞬间能糊，点一下别处就变灰）。
+    /// 那种场景请改用"抓桌面像素 + WPF BlurEffect 自绘"（见 CalendarWidgetWindow）。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>三层前提，少一层都不出效果</b>（2026-11-14 定位到"调了没反应"的真正原因）：
+    /// ① WPF 窗口不得是分层窗口（<c>AllowsTransparency=True</c> 的窗口走软件合成，
+    /// DWM 的模糊层被整体绕过）；
+    /// ② 调用方必须把 <c>HwndSource.CompositionTarget.BackgroundColor</c> 设成全透明，
+    /// 否则 WPF 会用不透明底色把玻璃层盖死；
+    /// ③ 窗口 <c>Background</c> 也要 <c>Transparent</c>，且不得挂
+    /// <c>WindowChrome</c> 的 <c>GlassFrameThickness=0</c>。
+    /// </para>
+    /// </remarks>
+    public static bool ApplyAcrylic(Window window)
+    {
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        // 整窗玻璃：margins 全 -1 是系统约定的"扩展到整个客户区"写法。
+        // 没有这一步，模糊只在框架面积（可能只有 1px）里生效。
+        MARGINS glass = new() { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+        int glassHr = NativeMethods.DwmExtendFrameIntoClientArea(handle, ref glass);
+        if (glassHr != 0)
+        {
+            AppLog.Info($"[外观] 扩展整窗玻璃失败，hr=0x{glassHr:X8}（亚克力将只有框架面积）");
+        }
+
+        // 固定浅色外观：亚克力层的明暗跟暗色模式属性走，挂件不跟主题
+        int lightMode = 0;
+        NativeMethods.DwmSetWindowAttribute(
+            handle, NativeMethods.DwmwaUseImmersiveDarkMode, ref lightMode, sizeof(int));
+
+        // 主路：Win11 22H2+ 官方系统亚克力
+        if (Environment.OSVersion.Version.Build >= Windows1122H2Build)
+        {
+            // 无边框玻璃窗上必须去掉 DWM 画的 1px 边框线，否则整块玻璃被切成"带框方块"
+            int noBorder = NativeMethods.DwmColorNone;
+            NativeMethods.DwmSetWindowAttribute(
+                handle, NativeMethods.DwmwaBorderColor, ref noBorder, sizeof(int));
+
+            int backdrop = NativeMethods.DwmBackdropTransientWindow;
+            int backdropHr = NativeMethods.DwmSetWindowAttribute(
+                handle, NativeMethods.DwmwaSystemBackdropType, ref backdrop, sizeof(int));
+            if (backdropHr == 0)
+            {
+                return true;
+            }
+
+            AppLog.Info(
+                $"[外观] 系统亚克力 backdrop 设置失败，hr=0x{backdropHr:X8}，回退 blur behind");
+        }
+
+        // 回退：老系统的 blur behind（着色用 AABBGGRR，白色、alpha 0x08 ——
+        // 🔴 alpha 不能为 0，部分版本 alpha=0 会整个丢掉模糊层）
+        const uint tint = 0x08FFFFFF;
+
+        ACCENT_POLICY policy = new()
+        {
+            AccentState = NativeMethods.AccentEnableAcrylicBlurBehind,
+            AccentFlags = 2,
+            GradientColor = tint,
+            AnimationId = 0,
+        };
+
+        IntPtr policyPtr = Marshal.AllocHGlobal(Marshal.SizeOf(policy));
+        try
+        {
+            Marshal.StructureToPtr(policy, policyPtr, false);
+            WINDOWCOMPOSITIONATTRIBDATA data = new()
+            {
+                Attribute = NativeMethods.WcaAccentPolicy,
+                Data = policyPtr,
+                SizeOfData = Marshal.SizeOf(policy),
+            };
+
+            bool ok = NativeMethods.SetWindowCompositionAttribute(handle, ref data);
+            if (!ok)
+            {
+                AppLog.Info("[外观] 亚克力模糊设置失败（系统不支持），挂件按不透明底色降级");
+            }
+
+            return ok;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(policyPtr);
+        }
     }
 
     /// <summary>

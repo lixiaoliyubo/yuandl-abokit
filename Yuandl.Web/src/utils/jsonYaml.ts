@@ -460,7 +460,7 @@ export function topLevelKeys(value: unknown): string[] {
   return Object.keys(value as Record<string, unknown>)
 }
 
-export const YAML_DEMO = `# 源动力工具箱 - 构建配置
+export const YAML_DEMO = `# 源动力技术栈工具箱 - 构建配置
 name: yuandl-devtools
 
 on:

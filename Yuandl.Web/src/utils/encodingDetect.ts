@@ -394,7 +394,7 @@ export function summarizeBatch(results: DetectResult[]): BatchSummary {
 
 /* 示例                                                                        */
 
-export const DEMO_BATCH = `正常中文：源动力开发者工具箱
+export const DEMO_BATCH = `正常中文：源动力技术栈开发者工具箱
 
 浣犲ソ锛屼笘鐣岋紒杩欐槸涓€娈典腑鏂囥€�
 

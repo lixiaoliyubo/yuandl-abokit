@@ -242,6 +242,30 @@ internal static class AppSettingsStore
     public static JsonNode? ReadSection(string name) => ReadTree()[name]?.DeepClone();
 
     /// <summary>
+    /// 读一个布尔型开关（App 段的 <c>minimizeToTrayOnClose</c> / <c>enableDiagnostics</c> 等）。
+    /// </summary>
+    /// <param name="section">根段名。</param>
+    /// <param name="key">段内属性名。</param>
+    /// <param name="fallback">键缺失、值非法或读取失败时的兜底值。</param>
+    /// <returns>配置中的布尔值；读不到时回 <paramref name="fallback"/>。</returns>
+    /// <remarks>
+    /// 🔴 <b>每次都现读</b>：宿主读取方（关闭转托盘、诊断开关）都要求"设置页改完立刻生效"，
+    /// 不做进程内缓存；开关是低频动作，一次小 JSON 解析可忽略。
+    /// </remarks>
+    public static bool ReadBoolSwitch(string section, string key, bool fallback)
+    {
+        try
+        {
+            return ReadSection(section)?[key]?.GetValue<bool>() ?? fallback;
+        }
+        catch
+        {
+            // 值不是布尔（手改配置写错类型）或文件读不出时按兜底值处理
+            return fallback;
+        }
+    }
+
+    /// <summary>
     /// 确保用户配置文件存在（不存在时把当前配置树 —— 含已迁移的默认值 —— 落盘）。
     /// </summary>
     /// <remarks>

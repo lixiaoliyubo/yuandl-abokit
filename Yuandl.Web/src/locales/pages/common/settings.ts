@@ -27,6 +27,7 @@ const zh = {
   },
   card: {
     app: "通用",
+    widget: "桌面日历挂件",
     appearance: "外观",
     features: "功能开关",
     tools: "工具路径",
@@ -47,6 +48,20 @@ const zh = {
     dependencyWebsiteOnly: "缺依赖时只给官网链接",
     dependencyWebsiteOnlyDesc:
       "开启后，缺依赖引导弹窗不再提供「一键安装（winget）」，只保留官网下载页入口；适合企业/离线环境。",
+  },
+  widget: {
+    visible: "在桌面显示挂件",
+    visibleDesc:
+      "把当天黄历钉在桌面：不置顶、默认鼠标穿透，按住 Ctrl 可拖动或打开右键菜单。",
+    preset: "挂件尺寸",
+    presetDesc:
+      "紧凑只留日期与时间，标准加宜忌与三行小字，完整为 13 项明细；挂件未显示时也会记住档位。",
+    presetCompact: "紧凑",
+    presetStandard: "标准",
+    presetFull: "完整",
+    autoShow: "启动时自动显示",
+    autoShowDesc:
+      "勾选后，下次启动应用时自动把挂件钉回桌面（默认关，需显式开启）。",
   },
   appearance: {
     fontSize: "字号 {size}px",
@@ -184,7 +199,7 @@ const zh = {
     runtime: "运行时",
     os: "操作系统",
     site: "官网",
-    siteLink: "yuandl.cn（源动力）",
+    siteLink: "yuandl.cn（源动力技术栈）",
     sponsor: "如果这个工具箱对你有帮助，欢迎赞助支持开发：",
     sponsorWechatAlt: "微信赞助",
     sponsorAlipayAlt: "支付宝赞助",
@@ -306,6 +321,7 @@ const en: PageMessages<typeof zh> = {
   },
   card: {
     app: "General",
+    widget: "Desktop calendar widget",
     appearance: "Appearance",
     features: "Feature flags",
     tools: "Tool paths",
@@ -328,6 +344,20 @@ const en: PageMessages<typeof zh> = {
     dependencyWebsiteOnly: "Official website links only for missing dependencies",
     dependencyWebsiteOnlyDesc:
       "When enabled, the missing-dependency dialog hides \"Install via winget\" and keeps only the official download page link; suitable for corporate/offline machines.",
+  },
+  widget: {
+    visible: "Show the widget on the desktop",
+    visibleDesc:
+      "Pins today's almanac card to the desktop: never on top and click-through by default; hold Ctrl to drag it or open its context menu.",
+    preset: "Widget size",
+    presetDesc:
+      "Compact shows only the date and time, Standard adds suitability and three info lines, Full shows all 13 fields; the choice is remembered even while the widget is hidden.",
+    presetCompact: "Compact",
+    presetStandard: "Standard",
+    presetFull: "Full",
+    autoShow: "Show automatically on startup",
+    autoShowDesc:
+      "When enabled, the widget is pinned back to the desktop automatically the next time the app starts (off by default).",
   },
   appearance: {
     fontSize: "Font size {size}px",

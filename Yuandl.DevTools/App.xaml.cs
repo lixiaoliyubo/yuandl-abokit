@@ -11,6 +11,7 @@ using Yuandl.Services.Config;
 using Yuandl.Platform.Shell;
 using Yuandl.Common.Logging;
 using Yuandl.DevTools.Web;
+using Yuandl.Services.Desktop.Calendar;
 
 namespace Yuandl.DevTools;
 
@@ -223,6 +224,14 @@ public partial class App : Application
 
         // 首个窗口（原生壳先行）
         OpenFirstWindowWithSplash();
+
+        // 桌面日历挂件：上次退出时若处于"钉住"状态则自动恢复。
+        // 🔴 必须排在首个窗口之后、且内部是延迟执行（见 CalendarWidgetManager.RestoreOnStartup）：
+        //    启动期再起一个 WebView2 控件会与首屏争 GPU 合成，表现为主窗口慢半拍。
+        CalendarWidgetManager.Current.RestoreOnStartup();
+
+        // 挂件右键菜单「回到日历页」：桌面服务层只抛意图，唤出窗口 + 推路由由壳层做
+        CalendarWidgetManager.Current.OpenCalendarPageRequested += OnWidgetOpenCalendarPage;
 
         // 数据驱动的热键刷新挪到窗口出现之后（B3 #11 启动优化）：
         // 缓存立即恢复注册 + 后台查库校正，绝不在首帧前同步连远程库。
@@ -650,6 +659,10 @@ public partial class App : Application
         _hotkeys?.Dispose();
         _tray?.Dispose();
 
+        // 挂件窗口不归 WindowManager 管（它不是 MainWindow），必须单独收：
+        // 漏掉它的话，OnExplicitShutdown 之下进程会因为没有窗口可关而留下一个挂件残影。
+        CalendarWidgetManager.Current.Dispose();
+
         _windows?.Dispose();
         _messageWindow?.Dispose();
 
@@ -716,6 +729,33 @@ public partial class App : Application
 
         StartupDiagnostics.Write("[退出] 最后一个窗口已关闭，配置=关闭即退出");
         ExitApplication();
+    }
+
+    /// <summary>
+    /// 挂件右键菜单「回到日历页」：唤出主窗口 → 推路由消息。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 桌面服务层（<see cref="CalendarWidgetManager"/>）只负责抛
+    /// <see cref="CalendarWidgetManager.OpenCalendarPageRequested"/> 事件 ——
+    /// 它不能反向引用宿主的 <c>WindowManager</c>，跳转细节必须留在壳里。
+    /// </para>
+    /// <para>
+    /// 🔴 必须先 <c>EnsureVisible</c> 再推消息：主窗口可能还收在托盘里，
+    /// 没唤出来就推路由，前端拿到消息时页面宿主还不存在，跳转会落空。
+    /// </para>
+    /// </remarks>
+    private void OnWidgetOpenCalendarPage()
+    {
+        try
+        {
+            _windows?.EnsureVisible();
+            _windows?.PublishToAll(HostMessageNames.WidgetOpenRoute, new { path = "/utility/calendar" });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[挂件] 打开日历页失败");
+        }
     }
 
     /// <summary>

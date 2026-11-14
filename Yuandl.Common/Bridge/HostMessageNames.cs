@@ -65,6 +65,16 @@ public static class HostMessageNames
     public const string RouteSynced = "route.synced";
 
     /// <summary>
+    /// 宿主回推：请前端跳到指定路由（目前由桌面日历挂件的「回到日历页」使用）。
+    /// payload: <c>{ path }</c>
+    /// </summary>
+    /// <remarks>
+    /// 🔴 宿主不能直接改前端路由，只能"请"前端跳：路由表、页签状态都在前端，
+    /// 宿主侧的窗口管理器只会把窗口带到前面，落点页由前端收到本消息后自己 push。
+    /// </remarks>
+    public const string WidgetOpenRoute = "widget.openRoute";
+
+    /// <summary>
     /// 宿主回推：批量替换进度。payload: <c>{ taskId, progress, currentPath }</c>
     /// </summary>
     public const string TextReplaceProgress = "textreplace.progress";

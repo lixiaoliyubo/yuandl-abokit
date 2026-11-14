@@ -669,6 +669,9 @@ internal static class NativeMethods
     /// <summary>扩展样式：<c>WS_EX_TRANSPARENT</c>，鼠标 / 命中穿透（点击落到下层窗口）。</summary>
     public const long WsExTransparent = 0x00000020L;
 
+    /// <summary>虚拟键码：<c>VK_CONTROL</c>（挂件"按住 Ctrl 临时取消穿透"用）。</summary>
+    public const int VkControl = 0x11;
+
     /// <summary>窗口属性索引：<c>GWL_EXSTYLE</c>（扩展样式）。</summary>
     public const int GwlExStyle = -20;
 
@@ -680,6 +683,18 @@ internal static class NativeMethods
 
     /// <summary><c>SetWindowPos</c> 标志：<c>SWP_NOACTIVATE</c>，不抢激活。</summary>
     public const uint SwpNoActivate = 0x0010;
+
+    /// <summary><c>SetWindowPos</c> 标志：<c>SWP_NOZORDER</c>，忽略 z 序参数。</summary>
+    public const uint SwpNoZOrder = 0x0004;
+
+    /// <summary>
+    /// <c>HWND_BOTTOM</c>：把窗口放到 z 序最底层（桌面挂件置底用）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 该值不是 0 —— 0 是 <c>HWND_TOP</c> 的语义对立面（<c>NULL</c> 传给
+    /// <c>hWndInsertAfter</c> 表示"置顶"）。<c>HWND_BOTTOM</c> 实际是 <c>(HWND)1</c>。
+    /// </remarks>
+    public static readonly IntPtr HwndBottom = new(1);
 
     /// <summary>
     /// 设置窗口的位置 / 尺寸 / z 序。
@@ -815,6 +830,54 @@ internal static class NativeMethods
     internal const int DwmWindowCornerRound = 2;
 
     /// <summary>
+    /// <c>DWMWA_SYSTEMBACKDROP_TYPE</c>（Windows 11 build 22621+）。
+    /// </summary>
+    internal const int DwmwaSystemBackdropType = 38;
+
+    /// <summary>
+    /// <c>DWMSBT_TRANSIENTWINDOW</c> —— 系统级**亚克力**背景（抽屉/浮窗用的那种）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 这是 Windows 11 22H2 起官方推荐的亚克力路径；老配方
+    /// <c>SetWindowCompositionAttribute</c> 的 ACRYLICBLURBEHIND 在
+    /// Windows 11 24H2（build 26100，本机）上已失效。
+    /// </remarks>
+    internal const int DwmBackdropTransientWindow = 3;
+
+    /// <summary>
+    /// <c>DWMWA_BORDER_COLOR</c>（Windows 11 build 22000+）。
+    /// </summary>
+    internal const int DwmwaBorderColor = 34;
+
+    /// <summary>
+    /// 显示亲和性：<c>WDA_NONE</c>（恢复正常捕获行为）。
+    /// </summary>
+    public const uint WdaNone = 0;
+
+    /// <summary>
+    /// 显示亲和性：<c>WDA_EXCLUDEFROMCAPTURE</c>（屏幕上照常显示，任何屏幕捕获都拍不到）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 需要 Windows 10 2004 及以上；更早的系统调用失败（返回 <see langword="false"/>），
+    /// 调用方须自行降级（例如临时把窗口设为全透明再抓屏）。
+    /// </remarks>
+    public const uint WdaExcludeFromCapture = 0x11;
+
+    /// <summary>
+    /// 写一个整型值的 DWM 窗口属性。
+    /// </summary>
+
+    /// <summary>
+    /// <c>DWMWA_COLOR_NONE</c> —— 让 DWM 不画窗口边框线。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 取值是 <c>0xFFFFFFFE</c>，按 <c>int</c> 传必须写成 unchecked 常量：
+    /// 直接写 <c>0xFFFFFFFE</c> 会超出 <c>int</c> 范围而编译失败。
+    /// 无边框玻璃窗口上，DWM 默认那圈 1px 描边会把"整块玻璃"切成"带框的方块"。
+    /// </remarks>
+    internal const int DwmColorNone = unchecked((int)0xFFFFFFFE);
+
+    /// <summary>
     /// 写一个整型值的 DWM 窗口属性。
     /// </summary>
     /// <remarks>
@@ -873,6 +936,80 @@ internal static class NativeMethods
     /// <returns>调用线程的系统线程 Id。</returns>
     [DllImport("kernel32.dll")]
     public static extern uint GetCurrentThreadId();
+
+    // 窗口合成属性（SetWindowCompositionAttribute）—— 见 WindowEffects.ApplyAcrylic
+
+    /// <summary>
+    /// <c>WCA_ACCENT_POLICY</c> —— <c>SetWindowCompositionAttribute</c> 的属性号。
+    /// </summary>
+    /// <remarks>
+    /// 这是未公开的 Win32 API：属性号、<c>ACCENT_POLICY</c> 布局都是社区逆向出来的
+    /// 稳定布局（Windows 10 1809 至今未变），系统不认识该属性时返回 <c>false</c>，
+    /// 调用方据此降级为不透明底色即可。
+    /// </remarks>
+    internal const int WcaAccentPolicy = 19;
+
+    /// <summary>
+    /// 亚克力模糊背景（Windows 10 1809+）：模糊窗口后面的桌面 + 叠一层 <c>GradientColor</c> 着色。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 需要窗口背景透明（WPF 窗口 <c>Background="Transparent"</c>，**不要**开
+    /// <c>AllowsTransparency</c> —— 分层窗口上 WebView2 无法合成）；
+    /// 拖动时系统会短暂丢失模糊层，属已知系统行为。
+    /// </remarks>
+    internal const int AccentEnableAcrylicBlurBehind = 4;
+
+    /// <summary>
+    /// 启用窗口合成属性（未公开 API，供无边框窗口做亚克力/模糊背景）。
+    /// </summary>
+    /// <param name="hwnd">窗口句柄。</param>
+    /// <param name="data">属性描述（属性号 + 策略结构体指针 + 大小）。</param>
+    /// <returns>成功返回 <see langword="true"/>；系统不支持时返回 <see langword="false"/>。</returns>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetWindowCompositionAttribute(IntPtr hwnd, ref WINDOWCOMPOSITIONATTRIBDATA data);
+}
+
+/// <summary>
+/// <c>WINDOWCOMPOSITIONATTRIBDATA</c> —— <c>SetWindowCompositionAttribute</c> 的参数包。
+/// </summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct WINDOWCOMPOSITIONATTRIBDATA
+{
+    /// <summary>属性号（<see cref="NativeMethods.WcaAccentPolicy"/>）。</summary>
+    public int Attribute;
+
+    /// <summary>指向属性数据（<c>ACCENT_POLICY</c>）的指针。</summary>
+    public IntPtr Data;
+
+    /// <summary>属性数据的字节数。</summary>
+    public int SizeOfData;
+}
+
+/// <summary>
+/// <c>ACCENT_POLICY</c> —— 窗口合成的外观策略（亚克力模糊的着色/动画参数）。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 🔴 <c>GradientColor</c> 的字节序是 <c>AABBGGRR</c>（不是网页的 RRGGBBAA）：
+/// 例如白色 alpha 0x40 写成 <c>0x40FFFFFF</c>。alpha 太小（0x00~0x02）时部分系统
+/// 会把模糊层整个丢掉 —— 着色再淡也要给一个可见的最小 alpha。
+/// </para>
+/// </remarks>
+[StructLayout(LayoutKind.Sequential)]
+internal struct ACCENT_POLICY
+{
+    /// <summary>外观状态（<see cref="NativeMethods.AccentEnableAcrylicBlurBehind"/> 等）。</summary>
+    public int AccentState;
+
+    /// <summary>标志位（0 即可；0x20 等值是社区经验值，本工程不依赖）。</summary>
+    public int AccentFlags;
+
+    /// <summary>叠在模糊层上的着色（AABBGGRR）。</summary>
+    public uint GradientColor;
+
+    /// <summary>动画 Id（0 = 无动画）。</summary>
+    public int AnimationId;
 }
 
 /// <summary>

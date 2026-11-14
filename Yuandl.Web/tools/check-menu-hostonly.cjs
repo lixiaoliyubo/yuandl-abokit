@@ -29,6 +29,10 @@ const SRC = path.join(ROOT, "src");
  */
 const WEB_TOLERANT = new Map([
   ["/", "首页卡片墙在无宿主时改用前端菜单常量生成（HomeView.buildWebCards）"],
+  [
+    "/utility/calendar",
+    "「钉到桌面」按钮在无宿主时不渲染，月历与农历详情本身是纯前端计算",
+  ],
   // ⚠️ `/settings` 不再登记：它已从侧边菜单移到窗口右上角齿轮（2026-11-01），
   //    本表只收「菜单里确实存在、但容忍宿主调用」的页面。
 ]);

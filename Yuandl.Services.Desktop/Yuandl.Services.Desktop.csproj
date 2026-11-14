@@ -28,6 +28,20 @@
     </Reference>
   </ItemGroup>
 
+  <!--
+    桌面日历挂件（2026-11-14 从宿主迁入）：挂件是纯 XAML 渲染，农历/宜忌/节气在宿主侧算，
+    因此需要 6tail 的 C# 版农历库（与前端 lunar-typescript 同源、同农历数据）。
+    🔴 走**本地 DLL** 而非 PackageReference：本机 dotnet restore 恒失败（path1 null），
+       加包会让全仓构建直接挂掉；`lib/lunar.dll` 取自 nuget 官方包 lunar-csharp 1.6.9
+       的 lib/netstandard2.0/lunar.dll（逐字节原样，未改签名）。
+  -->
+  <ItemGroup>
+    <Reference Include="lunar">
+      <HintPath>..\lib\lunar.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Yuandl.DevTools" />
     <Using Include="Yuandl.Common.Bridge" />

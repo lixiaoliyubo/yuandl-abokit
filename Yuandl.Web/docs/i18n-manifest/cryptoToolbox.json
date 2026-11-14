@@ -414,7 +414,7 @@
     },
     {
       "id": "s37",
-      "zh": "你好，源动力开发站！",
+      "zh": "你好，源动力技术栈开发站！",
       "kind": "script",
       "line": 42,
       "ctx": "const aesPassword = ref(\"\");",

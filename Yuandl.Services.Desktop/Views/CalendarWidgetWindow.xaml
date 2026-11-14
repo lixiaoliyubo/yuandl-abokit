@@ -1,0 +1,273 @@
+<!--
+  桌面日历挂件（悬浮小窗，纯 WPF 原生渲染）
+
+  【为什么是独立窗口】"钉在桌面"必须脱离主窗口：主窗一旦最小化到托盘，
+  挂在它里面的任何内容都跟着消失；只有独立 HWND 才能长期悬浮在桌面上。
+
+  【为什么不用 WebView2 + Vue（2026-11-14 用户要求）】挂件只是"一块黄历卡片"，
+  为它常驻一个 Chromium 渲染进程不划算；改纯 XAML 后窗口创建是毫秒级、
+  内存只有几百 KB，数据在宿主侧用 lib/lunar.dll 直接算。
+
+  【为什么不跟主题】用户明确要求挂件"不需要主题"：配色写死（半透明白卡 + 墨色字），
+  不读主界面的主题变量（ydl / Element Plus 那两套 CSS 变量），深浅桌面下都是同一张"纸"。
+  因此这里出现十六进制颜色是**刻意的**，与主界面的 token 规范不冲突。
+
+  🔴 毛玻璃背景（2026-11-14 第四次返工：**自绘模糊壁纸**，不再依赖系统亚克力）：
+     上一版试过 DWM 系统亚克力（DWMWA_SYSTEMBACKDROP_TYPE），启动瞬间能糊，
+     但**窗口一失去激活就回退成纯色**（Windows 11 的设计：亚克力只对前台窗口渲染，
+     桌面挂件永远是非激活态的，所以这条路对挂件天生不通，表现为一张灰卡）。
+     现在回到分层窗口（AllowsTransparency=True，真透明靠 WPF 自己保证），
+     模糊改为**自绘**：挂件已置底，背后必然是桌面内容 —— 抓取窗口背后的桌面像素，
+     在高斯模糊后铺成卡片背景（见 CalendarWidgetWindow.CaptureBackdrop）。
+     好处：不依赖系统版本、不依赖窗口激活状态，Win10 / Win11 表现一致。
+     抓屏时用 WDA_EXCLUDEFROMCAPTURE 把挂件自身排除掉，不会拍到自己的卡片。
+
+     卡片 Border 再叠一层薄白纱（#26FFFFFF ≈ 15%）：模糊层负责"糊"、白纱负责"亮"，
+     落在深色壁纸上时文字才不会发闷。用户 2026-11-14 三轮反馈「透明度不够」，
+     白纱从 60% → 35% → 20% → **15%**（#99 → #59 → #33 → #26），模糊图直接当底，
+     卡面就是一块真玻璃；文字对比靠加深的墨色（Ink/SubInk/BodyInk）保证。
+
+  🔴 不跟主题：用户明确要求挂件"不需要主题"，配色写死（白纱卡 + 墨色字），
+     不读主界面的主题变量（ydl / Element Plus 那两套 CSS 变量），深浅桌面下都是同一张"纸"。
+     因此这里出现十六进制颜色是**刻意的**，与主界面的 token 规范不冲突。
+
+  🔴 鼠标穿透（2026-11-14 用户要求"不能挡住其它窗口操作"）：
+     窗口默认带 WS_EX_TRANSPARENT —— 点击/滚轮直接落到下层窗口，挂件只是贴在屏上的一张纸。
+     要操作挂件本身（拖动、右键菜单）时**按住 Ctrl**：轮询到 Ctrl 按下即临时取消穿透。
+
+  🔴 置底（2026-11-14 用户要求"启动钉日历时置底"）：
+     显示时 SetWindowPos(HWND_BOTTOM)，窗口落在所有普通窗口之下、桌面之上，
+     不会再压住用户正在用的程序；拖动结束后自动重新沉底。
+     配合默认鼠标穿透，点击永远不会把它顶到前面来。
+
+  🔴 窗口尺寸由 CalendarWidgetPresets.SizeOf 按档位写死（ResizeMode=NoResize）：
+     无边框窗的边缘缩放命中区不好做，档位切换（右键菜单）已覆盖需求。
+-->
+<Window x:Class="Yuandl.Services.Desktop.Views.CalendarWidgetWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="桌面日历"
+        Width="300" Height="264"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        AllowsTransparency="True"
+        Background="Transparent"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        FontFamily="Microsoft YaHei UI, Microsoft YaHei, Segoe UI, sans-serif"
+        SnapsToDevicePixels="True">
+
+    <Window.Resources>
+        <!-- 固定配色：不参与主题切换（见文件头说明） -->
+        <SolidColorBrush x:Key="InkBrush" Color="#12161C" />
+        <SolidColorBrush x:Key="SubInkBrush" Color="#333B47" />
+        <SolidColorBrush x:Key="BodyInkBrush" Color="#232B35" />
+        <SolidColorBrush x:Key="HairLineBrush" Color="#1A000000" />
+        <SolidColorBrush x:Key="YiBrush" Color="#17734A" />
+        <SolidColorBrush x:Key="YiBackgroundBrush" Color="#E4F2EA" />
+        <SolidColorBrush x:Key="JiBrush" Color="#C0392B" />
+        <SolidColorBrush x:Key="JiBackgroundBrush" Color="#FAE9E7" />
+
+        <!-- 右键菜单：原生 Menu 观感（无边框细投影 + 极轻圆角） -->
+        <Style x:Key="WidgetMenuItem" TargetType="MenuItem">
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI, sans-serif" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Foreground" Value="#1B2027" />
+        </Style>
+
+        <Style x:Key="WidgetContextMenu" TargetType="ContextMenu">
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, Segoe UI, sans-serif" />
+            <Setter Property="HasDropShadow" Value="True" />
+        </Style>
+    </Window.Resources>
+
+    <Window.ContextMenu>
+        <!--
+          🔴 菜单打开/关闭要接管穿透状态：挂件默认鼠标穿透（不挡下层操作），
+          按住 Ctrl 才临时可交互（见 CalendarWidgetWindow.OnClickThroughPoll）。
+        -->
+        <ContextMenu Style="{StaticResource WidgetContextMenu}"
+                     Opened="OnMenuOpened" Closed="OnMenuClosed">
+            <MenuItem x:Name="MenuCompact" Header="紧凑" Style="{StaticResource WidgetMenuItem}"
+                      IsCheckable="True" Click="OnPresetCompactClick" />
+            <MenuItem x:Name="MenuStandard" Header="标准" Style="{StaticResource WidgetMenuItem}"
+                      IsCheckable="True" Click="OnPresetStandardClick" />
+            <MenuItem x:Name="MenuFull" Header="完整" Style="{StaticResource WidgetMenuItem}"
+                      IsCheckable="True" Click="OnPresetFullClick" />
+            <Separator />
+            <MenuItem Header="回到日历页" Style="{StaticResource WidgetMenuItem}" Click="OnOpenCalendarClick" />
+            <!-- 🔴 启动自动显示是**显式开启**的设置（用户 2026-11-14 要求：默认不随宿主自启） -->
+            <MenuItem x:Name="MenuAutoShow" Header="启动时自动显示" Style="{StaticResource WidgetMenuItem}"
+                      IsCheckable="True" Click="OnAutoShowClick" />
+            <MenuItem Header="隐藏挂件" Style="{StaticResource WidgetMenuItem}" Click="OnHideClick" />
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <!--
+      卡片 = 三层：①模糊壁纸层（自绘，CaptureBackdrop 抓窗口背后的桌面像素）
+                     ②薄白纱（#26 ≈ 15%，负责提亮、保证墨色字可读）
+                     ③内容
+      🔴 模糊层的 Margin 是**负的**：抓屏时四周多抓 Padding 像素，
+         图片放大后向内偏移，模糊边缘才不会在卡片边上留下一圈透明渐隐。
+         圆角由 xaml.cs 里的圆角矩形 Clip 裁出来（分层窗口不能用 DWM 圆角）。
+    -->
+    <Grid x:Name="Card" MouseLeftButtonDown="OnCardMouseLeftButtonDown">
+        <Image x:Name="BackdropImage" Stretch="Fill" Margin="-40" IsHitTestVisible="False"
+               RenderOptions.BitmapScalingMode="HighQuality">
+            <Image.Effect>
+                <BlurEffect Radius="32" KernelType="Gaussian" RenderingBias="Performance" />
+            </Image.Effect>
+        </Image>
+
+        <!-- 🔴 内边距四边一致（14）：三档共用同一个 Border，上下左右留白必须等宽，
+             否则小档看起来"底部空、顶部挤"（用户 2026-11-14 明确要求对齐） -->
+        <Border CornerRadius="10"
+                Background="#1AFFFFFF"
+                BorderBrush="#4DFFFFFF"
+                BorderThickness="1"
+                Padding="14">
+        <StackPanel x:Name="CardBody">
+            <!-- 顶栏：年月 · 星期 -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="#2A6FDB" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <TextBlock Text="{Binding YearMonth}" FontSize="14" Foreground="{StaticResource SubInkBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding Weekday}" FontSize="14"
+                           Foreground="{StaticResource SubInkBrush}" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- 主视觉：公历大日 + 农历 / 干支生肖 + 当前时间（用户 2026-11-14 要求红圈位置显示 HH:mm:ss） -->
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" x:Name="DayText" Text="{Binding DayNumber}"
+                           FontSize="70" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"
+                           LineHeight="65" LineStackingStrategy="BlockLineHeight"
+                           FontFamily="Segoe UI, Microsoft YaHei" />
+                <StackPanel Grid.Column="1" Margin="12,0,0,4" VerticalAlignment="Bottom">
+                    <TextBlock Text="{Binding LunarDay}" FontSize="21" FontWeight="SemiBold"
+                               Foreground="{StaticResource InkBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding GanZhiZodiac}" FontSize="13.5" Margin="0,4,0,0"
+                               Foreground="{StaticResource SubInkBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <!--
+                  当前时间：不进数据绑定（秒级刷新走独立的时钟，见 OnClockTick）。
+                  🔴 24px 时带秒宽约 93px；紧凑/标准档窗口宽度已加宽到 312 给农历留出可读宽度。
+                -->
+                <TextBlock Grid.Column="2" x:Name="ClockText" FontSize="24" FontWeight="SemiBold"
+                           Foreground="{StaticResource SubInkBrush}" VerticalAlignment="Bottom"
+                           Margin="10,0,0,5" FontFamily="Segoe UI, Microsoft YaHei" />
+            </Grid>
+
+            <!-- 节气 / 节日小标签 -->
+            <ItemsControl x:Name="FestivalTags" ItemsSource="{Binding FestivalTags}" Margin="0,10,0,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#F3E7E5" CornerRadius="11" Padding="10,2" Margin="0,0,6,0">
+                            <TextBlock Text="{Binding}" FontSize="13" Foreground="{StaticResource JiBrush}" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- 节气单独一枚（绿色，与节日红标签区分） -->
+            <StackPanel x:Name="JieQiPanel" Orientation="Horizontal" Margin="0,10,0,0"
+                        Visibility="Collapsed">
+                <Border Background="#E4F2EA" CornerRadius="11" Padding="10,2">
+                    <TextBlock Text="{Binding JieQi}" FontSize="13" Foreground="{StaticResource YiBrush}" />
+                </Border>
+            </StackPanel>
+
+            <!-- 标准档：宜 / 忌 -->
+            <StackPanel x:Name="YijiPanel" Margin="0,12,0,0">
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" x:Name="YiBadge" Background="{StaticResource YiBackgroundBrush}"
+                            CornerRadius="7" Width="25" Height="25" VerticalAlignment="Top">
+                        <TextBlock Text="宜" FontSize="13.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource YiBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Yi}" FontSize="14" Margin="9,2,0,0"
+                               Foreground="{StaticResource BodyInkBrush}" TextWrapping="Wrap"
+                               LineHeight="22" />
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" x:Name="JiBadge" Background="{StaticResource JiBackgroundBrush}"
+                            CornerRadius="7" Width="25" Height="25" VerticalAlignment="Top">
+                        <TextBlock Text="忌" FontSize="13.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource JiBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Ji}" FontSize="14" Margin="9,2,0,0"
+                               Foreground="{StaticResource BodyInkBrush}" TextWrapping="Wrap"
+                               LineHeight="22" />
+                </Grid>
+            </StackPanel>
+
+            <!-- 标准档底部三行 -->
+            <StackPanel x:Name="MetaPanel" Margin="0,12,0,0">
+                <Border Height="1" Background="{StaticResource HairLineBrush}" Margin="0,0,0,9" />
+                <ItemsControl ItemsSource="{Binding MetaLines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontSize="13" Foreground="{StaticResource SubInkBrush}"
+                                       TextWrapping="Wrap" Margin="0,0,0,4" LineHeight="20" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- 完整档：13 项明细（label 列按最长者对齐） -->
+            <Grid x:Name="DetailPanel" Margin="0,12,0,0" IsSharedSizeScope="True" Visibility="Collapsed">
+                <StackPanel>
+                    <Border Height="1" Background="{StaticResource HairLineBrush}" Margin="0,0,0,10" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="WidgetDetailLabel" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13.5"
+                                               Foreground="{StaticResource SubInkBrush}" Margin="0,0,10,0"
+                                               VerticalAlignment="Top" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13.5"
+                                               Foreground="{StaticResource BodyInkBrush}" TextWrapping="Wrap"
+                                               LineHeight="20" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+        </Border>
+    </Grid>
+</Window>
