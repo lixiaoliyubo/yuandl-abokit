@@ -97,6 +97,16 @@ public static class VideoLinkService
     private const int MaxFormats = 300;
 
     /// <summary>
+    /// 抖音原生解析整体重试次数（含首次）—— 覆盖 ttwid 注册瞬态失败与分享页反爬空壳。
+    /// </summary>
+    private const int DouyinRetryCount = 3;
+
+    /// <summary>
+    /// 抖音原生解析两次重试之间的间隔（毫秒）—— 给注册接口与反爬判定留恢复窗口。
+    /// </summary>
+    private const int DouyinRetryDelayMs = 1_200;
+
+    /// <summary>
     /// 解析一条视频链接的全部可用直链（yt-dlp <c>--dump-json</c>，只读元数据）。
     /// </summary>
     /// <param name="url">视频页面链接（http/https）。</param>
@@ -115,21 +125,34 @@ public static class VideoLinkService
         // 抖音系优先走原生分享页解析：yt-dlp 的抖音提取器固定要求「新鲜 cookie」，
         // 而浏览器 cookie 抽取在新版 Chrome（App-Bound 加密）与运行中的 Edge（库被占用）上
         // 基本拿不到，直接跑 yt-dlp 只会稳定失败。原生路径失败时才回落 yt-dlp。
+        // 🔴 原生链路有瞬态失败（ttwid 注册接口偶发不回 Cookie、分享页偶发反爬空壳、
+        //    冷连接首请求偶发超时——2026-11-14 用户实测「第一次解析必失败，第二次才成功」），
+        //    必须整体重试后再判定，不能一次异常就放弃。
         string? douyinError = null;
         if (DouyinLinkService.IsDouyinUrl(url))
         {
-            try
+            Exception? lastDouyinError = null;
+            for (int attempt = 1; attempt <= DouyinRetryCount; attempt++)
             {
-                return await DouyinLinkService.ParseAsync(url.Trim(), token).ConfigureAwait(false);
+                try
+                {
+                    return await DouyinLinkService.ParseAsync(url.Trim(), token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    lastDouyinError = ex;
+                    if (attempt < DouyinRetryCount)
+                    {
+                        await Task.Delay(DouyinRetryDelayMs, token).ConfigureAwait(false);
+                    }
+                }
             }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                douyinError = ex.Message;
-            }
+
+            douyinError = lastDouyinError?.Message;
         }
 
         try

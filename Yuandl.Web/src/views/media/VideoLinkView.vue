@@ -25,7 +25,7 @@ import type {
 } from '@/api/messages'
 import { ensureDependencies } from '@/composables/useDependencyGuard'
 import type { VideoLinkFormatDto, VideoLinkInfoDto, VideoTranscriptModelDto, VideoTranscriptProbeResult } from '@/types/host'
-import { CopyDocument, DocumentCopy, Download, MagicStick, VideoPause } from '@element-plus/icons-vue'
+import { CopyDocument, Document, DocumentCopy, Download, MagicStick, VideoPause } from '@element-plus/icons-vue'
 import { copyText, readClipboardText } from '@/api/web'
 import RowActionMenu from '@/components/RowActionMenu.vue'
 
@@ -378,6 +378,19 @@ function onDownloadDone(payload: VideoLinkDownloadDonePayload): void {
   }
 }
 
+/** 在资源管理器中打开下载文件所在目录并选中该文件 */
+async function openDownloadFolder(): Promise<void> {
+  if (!dlFilePath.value) {
+    return
+  }
+
+  try {
+    await hostApi.native.revealInExplorer(dlFilePath.value)
+  } catch (error) {
+    ElMessage.error(formatHostError(error))
+  }
+}
+
 /* 提取文案（宿主下载临时文件 → 本地 Whisper 转写）                            */
 
 const trVisible = ref(false)
@@ -393,6 +406,8 @@ const trLiveText = ref('')
 const trSegments = ref<Array<{ start: number; end: number; text: string }>>([])
 const trPlainText = ref('')
 const trDuration = ref(0)
+/** 保存字幕进行中（防重入） */
+const trSavingSubtitle = ref(false)
 /** 模型下载进度（taskId `model:<id>` → percent） */
 const trModelDownloading = ref<Record<string, number>>({})
 
@@ -573,6 +588,77 @@ async function copyTranscript(): Promise<void> {
   }
 }
 
+/* 保存字幕                                                                    */
+
+/** 秒 → SRT 时间戳（HH:MM:SS,mmm） */
+function toSrtTime(seconds: number): string {
+  const totalMs = Math.max(0, Math.round(seconds * 1000))
+  const ms = totalMs % 1000
+  const totalSec = Math.floor(totalMs / 1000)
+  const pad = (n: number, width = 2): string => n.toString().padStart(width, '0')
+  return `${pad(Math.floor(totalSec / 3600))}:${pad(Math.floor(totalSec / 60) % 60)}:${pad(totalSec % 60)},${pad(ms, 3)}`
+}
+
+/** 把转写分段拼成 SRT 文本（空文本段跳过；end 不合法时按下一段起点兜底） */
+function buildSrt(): string {
+  const lines: string[] = []
+  let index = 0
+  trSegments.value.forEach((segment, i) => {
+    const text = segment.text.trim()
+    if (text.length === 0) {
+      return
+    }
+
+    // 结束时间缺失/倒挂时：取下一段起点，没有下一段则补 2 秒
+    const nextStart = trSegments.value[i + 1]?.start
+    const fallbackEnd = Math.max(segment.start + 0.3, nextStart ?? segment.start + 2)
+    const end = segment.end > segment.start ? segment.end : fallbackEnd
+
+    index += 1
+    lines.push(`${index}`, `${toSrtTime(segment.start)} --> ${toSrtTime(end)}`, text, '')
+  })
+  return lines.join('\r\n')
+}
+
+/** 保存字幕：系统「另存为」对话框（默认 .srt）→ 宿主写 UTF-8 文本 */
+async function saveSubtitle(): Promise<void> {
+  if (trSegments.value.length === 0 || trSavingSubtitle.value) {
+    return
+  }
+
+  const srt = buildSrt()
+  if (srt.length === 0) {
+    ElMessage.warning(t('pages.videoLink.trSaveEmpty'))
+    return
+  }
+
+  try {
+    trSavingSubtitle.value = true
+    const picked = await hostApi.file.pickSave({
+      title: t('pages.videoLink.trSaveSubtitle'),
+      filter: '字幕文件 (*.srt)|*.srt',
+      fileName: `${subtitleBaseName()}.srt`,
+    })
+    if (picked.canceled || !picked.path) {
+      return
+    }
+
+    await hostApi.file.writeText(picked.path, srt)
+    ElMessage.success(t('pages.videoLink.trSaveDone'))
+  } catch (error) {
+    ElMessage.error(`${t('pages.videoLink.trSaveFailed')}：${formatHostError(error)}`)
+  } finally {
+    trSavingSubtitle.value = false
+  }
+}
+
+/** 字幕文件名：优先视频标题，去掉 Windows 非法字符 */
+function subtitleBaseName(): string {
+  const raw = (info.value?.title ?? '').trim() || 'subtitle'
+  const cleaned = raw.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim()
+  return (cleaned.slice(0, 80) || 'subtitle').replace(/[. ]+$/, '')
+}
+
 /* 生命周期                                                                    */
 
 /** 页面级快捷键：Ctrl+Enter 解析 */
@@ -724,15 +810,23 @@ onBeforeUnmount(() => {
           <span>{{ formatSize(dlBytesDone) }} / {{ formatSize(dlBytesTotal < 0 ? null : dlBytesTotal) }}</span>
           <span>{{ formatSpeed(dlSpeed) }}</span>
         </div>
-        <div v-if="!dlRunning && dlFilePath" class="dl-path">{{ dlFilePath }}</div>
+        <div v-if="!dlRunning && dlFilePath" class="dl-path dl-path-link" :title="t('pages.videoLink.dlOpenFolder')"
+             @click="openDownloadFolder">
+          {{ dlFilePath }}
+        </div>
       </div>
       <template #footer>
         <el-button v-if="dlRunning" type="danger" plain @click="cancelDownload">
           {{ t('pages.videoLink.dlCancel') }}
         </el-button>
-        <el-button v-else type="primary" @click="dlVisible = false">
-          {{ t('pages.videoLink.dlClose') }}
-        </el-button>
+        <template v-else>
+          <el-button v-if="dlFilePath" @click="openDownloadFolder">
+            {{ t('pages.videoLink.dlOpenFolder') }}
+          </el-button>
+          <el-button type="primary" @click="dlVisible = false">
+            {{ t('pages.videoLink.dlClose') }}
+          </el-button>
+        </template>
       </template>
     </el-dialog>
 
@@ -786,9 +880,20 @@ onBeforeUnmount(() => {
         <template v-if="trSegments.length > 0">
           <div class="tr-result-head">
             <span class="tr-text-title">{{ t('pages.videoLink.trPlainText') }}</span>
-            <el-button link type="primary" :icon="CopyDocument" @click="copyTranscript">
-              {{ t('pages.videoLink.trCopyAll') }}
-            </el-button>
+            <div class="tr-result-actions">
+              <el-button link type="primary" :icon="CopyDocument" @click="copyTranscript">
+                {{ t('pages.videoLink.trCopyAll') }}
+              </el-button>
+              <el-button
+                link
+                type="primary"
+                :icon="Document"
+                :loading="trSavingSubtitle"
+                @click="saveSubtitle"
+              >
+                {{ t('pages.videoLink.trSaveSubtitle') }}
+              </el-button>
+            </div>
           </div>
           <div class="tr-plain">{{ trPlainText }}</div>
           <el-table :data="trSegments" stripe max-height="320">
@@ -937,6 +1042,16 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-secondary);
 }
 
+/* 完成态的路径可点击打开所在目录 */
+.dl-path-link {
+  cursor: pointer;
+
+  &:hover {
+    color: var(--el-color-primary);
+    text-decoration: underline;
+  }
+}
+
 /* 文案弹窗 */
 
 .tr-body {
@@ -979,6 +1094,13 @@ onBeforeUnmount(() => {
 .tr-result-head {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+}
+
+/* 结果区右上动作：复制全文 / 保存字幕 */
+.tr-result-actions {
+  display: flex;
+  gap: 12px;
   align-items: center;
 }
 

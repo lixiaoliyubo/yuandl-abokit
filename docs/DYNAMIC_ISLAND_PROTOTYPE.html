@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<!--
+  【原型】桌面顶部居中「灵动岛」交互原型
+  【性质】纯静态演示文件，不参与构建、不被引用；用于评审动效与信息层级
+  【场景】音乐 / 番茄钟 / 任务完成 / 系统状态 / 快捷入口 / 快速搜索
+  【交互】常驻细胶囊 → 悬停展开；支持四套主题与「纯黑胶囊」两种外观
+-->
+<html lang="zh-CN" data-theme="dark" data-island="theme">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>灵动岛 · 交互原型</title>
+<style>
+  /* ===== 基础与主题令牌（与 Yuandl.Web/src/styles/_themes.scss 对齐） ===== */
+  * { box-sizing: border-box; }
+
+  :root {
+    --font: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, sans-serif;
+    --mono: 'Cascadia Mono', Consolas, monospace;
+    /* Fluent DecelerateMax 的替代：先快后缓、尾部悠长 */
+    --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  /* Light */
+  html[data-theme='light'] {
+    --wp-1: #eef3f9; --wp-2: #dde7f4; --wp-3: #c9d8ee;
+    --wp-glow: rgba(120, 165, 235, 0.55);
+    --wp-glow-2: rgba(160, 190, 235, 0.4);
+    --text: #17191c; --text-2: #5b626b; --text-3: #8b929b;
+    --line: #dde1e6; --line-soft: rgba(23, 25, 28, 0.08);
+    --primary: #2e6be6;
+    --primary-soft: rgba(46, 107, 230, 0.12);
+    --ok: #1a9e5c; --ok-soft: rgba(26, 158, 92, 0.14);
+    --warn: #c47a12;
+    --surface: #ffffff;
+    --i-bg: rgba(255, 255, 255, 0.78);
+    --i-text: #17191c; --i-text-2: #5b626b; --i-text-3: #8b929b;
+    --i-line: rgba(23, 25, 28, 0.1);
+    --i-hover: rgba(23, 25, 28, 0.05);
+    --island-shadow: 0 18px 42px -14px rgba(28, 45, 80, 0.35), 0 2px 10px rgba(28, 45, 80, 0.1);
+    --panel-bg: rgba(255, 255, 255, 0.72);
+    --taskbar-bg: rgba(255, 255, 255, 0.5);
+  }
+
+  /* Dark */
+  html[data-theme='dark'] {
+    --wp-1: #090b10; --wp-2: #101722; --wp-3: #17202e;
+    --wp-glow: rgba(46, 92, 180, 0.42);
+    --wp-glow-2: rgba(96, 60, 170, 0.3);
+    --text: #f2f4f6; --text-2: #a5adb7; --text-3: #767e88;
+    --line: #2e3135; --line-soft: rgba(255, 255, 255, 0.07);
+    --primary: #4c8df7;
+    --primary-soft: rgba(76, 141, 247, 0.16);
+    --ok: #4faf6a; --ok-soft: rgba(79, 175, 106, 0.16);
+    --warn: #d9a03c;
+    --surface: #1d1e1f;
+    --i-bg: rgba(26, 28, 31, 0.76);
+    --i-text: #f2f4f6; --i-text-2: #a5adb7; --i-text-3: #767e88;
+    --i-line: rgba(255, 255, 255, 0.09);
+    --i-hover: rgba(255, 255, 255, 0.06);
+    --island-shadow: 0 20px 46px -16px rgba(0, 0, 0, 0.85), 0 2px 10px rgba(0, 0, 0, 0.5);
+    --panel-bg: rgba(22, 25, 30, 0.72);
+    --taskbar-bg: rgba(16, 18, 22, 0.56);
+  }
+
+  /* Custom（青灰夜景） */
+  html[data-theme='custom'] {
+    --wp-1: #0f1418; --wp-2: #162028; --wp-3: #1d2a33;
+    --wp-glow: rgba(40, 110, 140, 0.38);
+    --wp-glow-2: rgba(30, 70, 110, 0.32);
+    --text: #e8eef2; --text-2: #9aa8b2; --text-3: #6c7a85;
+    --line: #2c353c; --line-soft: rgba(232, 238, 242, 0.07);
+    --primary: #58a0ff;
+    --primary-soft: rgba(88, 160, 255, 0.16);
+    --ok: #4faf6a; --ok-soft: rgba(79, 175, 106, 0.16);
+    --warn: #d9a03c;
+    --surface: #1c2329;
+    --i-bg: rgba(26, 34, 40, 0.76);
+    --i-text: #e8eef2; --i-text-2: #9aa8b2; --i-text-3: #6c7a85;
+    --i-line: rgba(232, 238, 242, 0.09);
+    --i-hover: rgba(232, 238, 242, 0.06);
+    --island-shadow: 0 20px 46px -16px rgba(0, 8, 14, 0.85), 0 2px 10px rgba(0, 8, 14, 0.5);
+    --panel-bg: rgba(20, 27, 33, 0.72);
+    --taskbar-bg: rgba(14, 20, 25, 0.56);
+  }
+
+  /* Jinqiu（金秋龙狮） */
+  html[data-theme='jinqiu'] {
+    --wp-1: #fdf7ea; --wp-2: #f6e8cd; --wp-3: #ecd6ac;
+    --wp-glow: rgba(214, 158, 72, 0.5);
+    --wp-glow-2: rgba(190, 96, 60, 0.28);
+    --text: #0f2a52; --text-2: #4a5c78; --text-3: #7d8a9e;
+    --line: #dce8ff; --line-soft: rgba(15, 42, 82, 0.08);
+    --primary: #3966ac;
+    --primary-soft: rgba(57, 102, 172, 0.12);
+    --ok: #2e7d52; --ok-soft: rgba(46, 125, 82, 0.14);
+    --warn: #9a7b06;
+    --surface: #ffffff;
+    --i-bg: rgba(255, 252, 245, 0.82);
+    --i-text: #0f2a52; --i-text-2: #4a5c78; --i-text-3: #7d8a9e;
+    --i-line: rgba(15, 42, 82, 0.1);
+    --i-hover: rgba(15, 42, 82, 0.05);
+    --island-shadow: 0 18px 42px -14px rgba(90, 66, 20, 0.32), 0 2px 10px rgba(90, 66, 20, 0.1);
+    --panel-bg: rgba(255, 252, 245, 0.76);
+    --taskbar-bg: rgba(255, 250, 240, 0.54);
+  }
+
+  /* 纯黑胶囊：不跟随主题（类 iPhone 的固定深色外观） */
+  html[data-island='black'] .island {
+    --i-bg: rgba(8, 10, 14, 0.88);
+    --i-text: #ffffff;
+    --i-text-2: rgba(255, 255, 255, 0.64);
+    --i-text-3: rgba(255, 255, 255, 0.42);
+    --i-line: rgba(255, 255, 255, 0.12);
+    --i-hover: rgba(255, 255, 255, 0.1);
+    --island-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.9), 0 2px 12px rgba(0, 0, 0, 0.6);
+  }
+
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    overflow: hidden;
+    background: var(--wp-1);
+    transition: color 300ms ease, background 400ms ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 模拟桌面 ===== */
+  .wallpaper {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(1100px 640px at 18% -8%, var(--wp-glow), transparent 62%),
+      radial-gradient(880px 560px at 86% 6%, var(--wp-glow-2), transparent 58%),
+      linear-gradient(158deg, var(--wp-1), var(--wp-2) 54%, var(--wp-3));
+    transition: background 500ms ease;
+  }
+  .wallpaper::after {
+    content: ''; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 3px 3px; opacity: 0.5;
+  }
+
+  .taskbar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 46px; z-index: 5;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    background: var(--taskbar-bg);
+    backdrop-filter: blur(26px) saturate(150%);
+    border-top: 1px solid var(--line-soft);
+  }
+  .tb-dot {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: var(--i-hover);
+    border: 1px solid var(--line-soft);
+  }
+  .tb-dot.active { background: var(--primary-soft); border-color: transparent; }
+  .tb-time {
+    position: absolute; right: 18px;
+    font-size: 13px; color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== 灵动岛本体 ===== */
+  .island {
+    --w: 186px; --h: 38px; --r: 19px;
+    position: fixed; top: 14px; left: 50%;
+    width: var(--w); height: var(--h);
+    transform: translateX(-50%);
+    border-radius: var(--r);
+    background: var(--i-bg);
+    border: 1px solid var(--i-line);
+    box-shadow: var(--island-shadow);
+    backdrop-filter: blur(34px) saturate(180%);
+    -webkit-backdrop-filter: blur(34px) saturate(180%);
+    overflow: hidden;
+    z-index: 40;
+    cursor: pointer;
+    color: var(--i-text);
+    /* 尺寸动画是原型的主角：Apple 风格的弹性减速曲线 */
+    transition:
+      width 440ms var(--spring),
+      height 440ms var(--spring),
+      border-radius 440ms var(--spring),
+      box-shadow 260ms ease;
+    will-change: width, height;
+  }
+  /* 展开时向下投出一层柔光，强化"从顶部浮出"的体积感 */
+  .island::after {
+    content: ''; position: absolute; left: 12%; right: 12%; bottom: -26px; height: 26px;
+    background: radial-gradient(60% 100% at 50% 0%, var(--primary-soft), transparent 72%);
+    opacity: 0; transition: opacity 300ms ease; pointer-events: none;
+  }
+  .island.open::after { opacity: 1; }
+
+  /* ---- 收起态 ---- */
+  .compact {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; gap: 9px;
+    padding: 0 14px;
+    opacity: 1;
+    transition: opacity 130ms ease;
+  }
+  .island.open .compact { opacity: 0; transition-duration: 70ms; pointer-events: none; }
+
+  .c-icon {
+    width: 18px; height: 18px; flex: none;
+    display: grid; place-items: center;
+    color: var(--primary);
+  }
+  .c-icon.live::before {
+    content: ''; position: absolute; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--primary);
+  }
+  .c-text {
+    font-size: 13px; font-weight: 500; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; flex: 1;
+    letter-spacing: -0.005em;
+  }
+  /* 活跃指示：呼吸点 */
+  .c-pulse {
+    width: 6px; height: 6px; flex: none; border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 0 rgba(79, 175, 106, 0.55);
+    animation: pulse 2s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 var(--ok-soft); }
+    70% { box-shadow: 0 0 0 7px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  /* ---- 展开态 ---- */
+  .expanded {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    padding: 13px 16px 11px;
+    opacity: 0; visibility: hidden;
+    transform: translateY(-8px) scale(0.985);
+    transform-origin: 50% 0%;
+    transition:
+      opacity 150ms ease,
+      transform 240ms var(--spring),
+      visibility 0s linear 220ms;
+  }
+  .island.open .expanded {
+    opacity: 1; visibility: visible;
+    transform: none;
+    transition:
+      opacity 180ms ease 110ms,
+      transform 340ms var(--spring) 90ms,
+      visibility 0s;
+  }
+
+  .ex-head {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 20px; margin-bottom: 10px; flex: none;
+  }
+  .ex-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--i-text-2);
+    letter-spacing: 0.02em;
+  }
+  .ex-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+  .ex-meta { font-size: 13px; color: var(--i-text-3); }
+
+  .ex-body { flex: 1; display: flex; align-items: center; min-height: 0; }
+
+  /* 展开态底部：快捷入口常驻，任何场景都能一键跳走 */
+  .ex-quick {
+    display: flex; align-items: center; gap: 5px;
+    padding-top: 9px; margin-top: 9px; flex: none;
+    border-top: 1px solid var(--i-line);
+  }
+  .q-btn {
+    width: 30px; height: 26px; flex: none;
+    display: grid; place-items: center;
+    border: none; border-radius: 8px;
+    background: transparent; color: var(--i-text-2);
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+  }
+  .q-btn:hover { background: var(--primary-soft); color: var(--primary); transform: translateY(-1px); }
+  .q-btn svg { width: 16px; height: 16px; }
+  .q-gap { flex: 1; }
+  .q-hint {
+    font-size: 13px; color: var(--i-text-3);
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  /* ===== 场景：音乐 ===== */
+  .music { display: flex; align-items: center; gap: 14px; width: 100%; }
+  .cover {
+    width: 62px; height: 62px; flex: none; border-radius: 15px;
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #5b7cfa 0%, #a855f7 52%, #22d3ee 100%);
+    box-shadow: 0 10px 22px -8px rgba(91, 124, 250, 0.7);
+    display: grid; place-items: center; color: #fff;
+  }
+  .cover::before {
+    content: ''; position: absolute; inset: -40%;
+    background: conic-gradient(from 0deg, transparent, rgba(255, 255, 255, 0.45), transparent 55%);
+    animation: spin 6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .cover svg { position: relative; width: 24px; height: 24px; }
+  .music-main { flex: 1; min-width: 0; }
+  .music-title {
+    font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .music-artist { font-size: 13px; color: var(--i-text-2); margin-top: 3px; }
+  .progress {
+    height: 4px; border-radius: 2px; background: var(--i-line);
+    margin-top: 13px; overflow: hidden;
+  }
+  .progress i {
+    display: block; height: 100%; width: 38%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--primary), #a855f7);
+  }
+  .times {
+    display: flex; justify-content: space-between;
+    font-size: 13px; color: var(--i-text-3); margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .music-ctrl { display: flex; align-items: center; gap: 6px; flex: none; }
+  .ctrl-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: none; background: var(--i-hover); color: var(--i-text);
+    display: grid; place-items: center; cursor: pointer;
+    transition: background 150ms ease, transform 150ms ease, color 150ms ease;
+  }
+  .ctrl-btn:hover { background: var(--primary-soft); color: var(--primary); transform: scale(1.06); }
+  .ctrl-btn svg { width: 15px; height: 15px; }
+  .ctrl-btn.play {
+    width: 38px; height: 38px;
+    background: var(--primary); color: #fff;
+    box-shadow: 0 8px 18px -8px var(--primary);
+  }
+  .ctrl-btn.play:hover { background: var(--primary); color: #fff; transform: scale(1.08); }
+
+  /* ===== 场景：番茄钟 ===== */
+  .pomo { display: flex; align-items: center; gap: 16px; width: 100%; }
+  .ring { width: 76px; height: 76px; flex: none; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 6.5; }
+  .ring .bg { stroke: var(--i-line); }
+  .ring .fg {
+    stroke: var(--primary); stroke-linecap: round;
+    stroke-dasharray: 264; stroke-dashoffset: 92;
+    filter: drop-shadow(0 0 5px var(--primary-soft));
+    transition: stroke-dashoffset 600ms var(--spring);
+  }
+  .pomo-main { flex: 1; min-width: 0; }
+  .pomo-label { font-size: 13px; color: var(--i-text-2); display: flex; align-items: center; gap: 6px; }
+  .pomo-label i {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--ok);
+    display: inline-block;
+  }
+  .pomo-time {
+    font-size: 30px; font-weight: 600; line-height: 1.15;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+    margin-top: 1px;
+  }
+  .pomo-sub { font-size: 13px; color: var(--i-text-3); margin-top: 2px; }
+  .pomo-actions { display: flex; gap: 7px; flex: none; }
+  .ghost-btn {
+    height: 30px; padding: 0 13px; border-radius: 9px;
+    border: 1px solid var(--i-line); background: transparent;
+    color: var(--i-text); font-size: 13px; font-family: inherit;
+    cursor: pointer; white-space: nowrap;
+    transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .ghost-btn:hover { background: var(--i-hover); border-color: var(--primary); color: var(--primary); }
+  .ghost-btn.solid {
+    background: var(--primary); border-color: transparent; color: #fff;
+    box-shadow: 0 8px 16px -9px var(--primary);
+  }
+  .ghost-btn.solid:hover { background: var(--primary); color: #fff; opacity: 0.9; }
+
+  /* ===== 场景：任务完成 ===== */
+  .task { display: flex; align-items: center; gap: 14px; width: 100%; }
+  .task-check {
+    width: 54px; height: 54px; flex: none; border-radius: 50%;
+    background: var(--ok-soft); color: var(--ok);
+    display: grid; place-items: center;
+    animation: pop 520ms var(--spring) both;
+  }
+  .task-check svg { width: 26px; height: 26px; stroke-width: 2.6; }
+  @keyframes pop {
+    0% { transform: scale(0.4); opacity: 0; }
+    60% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  .task-main { flex: 1; min-width: 0; }
+  .task-title { font-size: 15px; font-weight: 600; }
+  .task-sub {
+    font-size: 13px; color: var(--i-text-3); margin-top: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .task-bar { height: 3px; border-radius: 2px; background: var(--i-line); margin-top: 10px; overflow: hidden; }
+  .task-bar i { display: block; height: 100%; width: 100%; background: var(--ok); border-radius: 2px; }
+
+  /* ===== 场景：系统状态 ===== */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: 100%; }
+  .stat {
+    background: var(--i-hover); border-radius: 12px;
+    padding: 9px 11px 10px;
+  }
+  .stat-k { font-size: 13px; color: var(--i-text-2); }
+  .stat-v {
+    font-size: 18px; font-weight: 600; margin-top: 1px;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  }
+  .stat-v small { font-size: 13px; font-weight: 500; color: var(--i-text-3); margin-left: 2px; }
+  .bar { height: 4px; border-radius: 2px; background: var(--i-line); margin-top: 8px; overflow: hidden; }
+  .bar i {
+    display: block; height: 100%; border-radius: 2px;
+    background: var(--primary);
+    transition: width 700ms var(--spring);
+  }
+  .bar i.ok { background: var(--ok); }
+  .bar i.warn { background: var(--warn); }
+
+  /* ===== 场景：快捷入口 ===== */
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; }
+  .g-item {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 13px 0 11px; border-radius: 13px;
+    background: var(--i-hover); color: var(--i-text-2);
+    font-size: 13px; cursor: pointer; border: 1px solid transparent;
+    transition: background 160ms ease, color 160ms ease, transform 160ms ease, border-color 160ms ease;
+  }
+  .g-item svg { width: 20px; height: 20px; }
+  .g-item:hover {
+    background: var(--primary-soft); color: var(--primary);
+    border-color: var(--primary-soft);
+    transform: translateY(-2px);
+  }
+
+  /* ===== 场景：快速搜索 ===== */
+  .search { width: 100%; }
+  .search-box {
+    display: flex; align-items: center; gap: 9px;
+    height: 38px; padding: 0 12px;
+    background: var(--i-hover); border-radius: 11px;
+    border: 1px solid transparent;
+    transition: border-color 160ms ease, background 160ms ease;
+  }
+  .search-box:focus-within { border-color: var(--primary); background: transparent; }
+  .search-box svg { width: 16px; height: 16px; color: var(--i-text-3); flex: none; }
+  .search-box input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    color: var(--i-text); font-size: 14px; font-family: inherit;
+  }
+  .search-box input::placeholder { color: var(--i-text-3); }
+  .kbd {
+    font-size: 13px; color: var(--i-text-3);
+    border: 1px solid var(--i-line); border-radius: 5px;
+    padding: 1px 5px; flex: none;
+  }
+  .results { margin-top: 7px; display: flex; flex-direction: column; gap: 1px; }
+  .result {
+    display: flex; align-items: center; gap: 9px;
+    padding: 6px 9px; border-radius: 8px;
+    font-size: 13px; color: var(--i-text-2); cursor: pointer;
+    transition: background 130ms ease, color 130ms ease;
+  }
+  .result svg { width: 14px; height: 14px; color: var(--i-text-3); flex: none; }
+  .result:hover, .result.on { background: var(--i-hover); color: var(--i-text); }
+  .result .r-group { margin-left: auto; color: var(--i-text-3); }
+  .result .r-group em { font-style: normal; color: var(--primary); }
+
+  /* ===== 原型控制台（不属于产品） ===== */
+  .console {
+    position: fixed; left: 20px; bottom: 66px; z-index: 30;
+    width: 268px; padding: 14px;
+    background: var(--panel-bg);
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    backdrop-filter: blur(24px) saturate(150%);
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45);
+  }
+  .console h1 {
+    font-size: 14px; font-weight: 600; margin: 0 0 2px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .console h1 span {
+    font-size: 13px; font-weight: 400; color: var(--text-3);
+  }
+  .console p { font-size: 13px; color: var(--text-2); margin: 6px 0 12px; line-height: 1.5; }
+  .sec-label {
+    font-size: 13px; color: var(--text-3);
+    margin: 11px 0 6px; letter-spacing: 0.02em;
+  }
+  .seg { display: flex; flex-wrap: wrap; gap: 5px; }
+  .seg button {
+    height: 27px; padding: 0 9px;
+    font-size: 13px; font-family: inherit;
+    color: var(--text-2); background: var(--i-hover);
+    border: 1px solid transparent; border-radius: 7px;
+    cursor: pointer; transition: all 140ms ease;
+  }
+  .seg button:hover { color: var(--text); background: var(--primary-soft); }
+  .seg button.on {
+    color: #fff; background: var(--primary);
+    border-color: transparent;
+    box-shadow: 0 6px 14px -8px var(--primary);
+  }
+  .readout {
+    margin-top: 12px; padding-top: 10px;
+    border-top: 1px solid var(--line-soft);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .readout b { color: var(--text-2); font-weight: 500; }
+  .switch {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--text-2); cursor: pointer;
+    user-select: none;
+  }
+  .switch input { display: none; }
+  .track {
+    width: 34px; height: 19px; border-radius: 10px;
+    background: var(--i-hover); border: 1px solid var(--line-soft);
+    position: relative; transition: background 200ms ease;
+  }
+  .track::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--text-3); transition: transform 220ms var(--spring), background 200ms ease;
+  }
+  .switch input:checked + .track { background: var(--primary-soft); border-color: var(--primary); }
+  .switch input:checked + .track::after { transform: translateX(15px); background: var(--primary); }
+
+  .tip {
+    position: fixed; right: 20px; bottom: 66px; z-index: 30;
+    font-size: 13px; color: var(--text-2);
+    background: var(--panel-bg); border: 1px solid var(--line-soft);
+    border-radius: 12px; padding: 9px 13px;
+    backdrop-filter: blur(20px);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tip svg { width: 15px; height: 15px; color: var(--primary); }
+
+  /* 图标统一描边风格 */
+  .ico { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ico-fill { fill: currentColor; stroke: none; }
+</style>
+</head>
+<body>
+
+<!-- 图标雪碧图：避免 emoji 在不同系统渲染不一致 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" stroke-width="2.4"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5l-9 7 9 7z" fill="currentColor" stroke="none"/><path d="M6 5v14" stroke-width="2"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7z" fill="currentColor" stroke="none"/><path d="M18 5v14" stroke-width="2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="wallpaper"></div>
+
+<!-- 桌面顶部居中的灵动岛 -->
+<div class="island" id="island" data-scene="music">
+  <!-- 收起态：只保留"一眼可读"的一行信息 -->
+  <div class="compact">
+    <span class="c-icon" id="compactIcon"><svg class="ico" width="18" height="18"><use href="#i-music" /></svg></span>
+    <span class="c-text" id="compactText">夜航星 · 不才</span>
+    <span class="c-pulse" id="compactPulse"></span>
+  </div>
+
+  <!-- 展开态：场景详情 + 常驻快捷入口 -->
+  <div class="expanded">
+    <div class="ex-head">
+      <span class="ex-title"><i class="ex-dot"></i><span id="exTitle">音乐播放</span></span>
+      <span class="ex-meta" id="exMeta">正在播放</span>
+    </div>
+    <div class="ex-body" id="exBody"></div>
+    <div class="ex-quick">
+      <button class="q-btn" title="截图"><svg class="ico"><use href="#i-camera" /></svg></button>
+      <button class="q-btn" title="录屏"><svg class="ico"><use href="#i-record" /></svg></button>
+      <button class="q-btn" title="剪贴板"><svg class="ico"><use href="#i-clip" /></svg></button>
+      <button class="q-btn" title="番茄钟"><svg class="ico"><use href="#i-clock" /></svg></button>
+      <button class="q-btn" title="取色"><svg class="ico"><use href="#i-eye" /></svg></button>
+      <button class="q-btn" title="设置"><svg class="ico"><use href="#i-gear" /></svg></button>
+      <span class="q-gap"></span>
+      <button class="q-btn" title="搜索工具（Ctrl+K）"><svg class="ico"><use href="#i-search" /></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- 模拟任务栏 -->
+<div class="taskbar">
+  <span class="tb-dot active"></span>
+  <span class="tb-dot"></span>
+  <span class="tb-dot"></span>
+  <span class="tb-dot"></span>
+  <span class="tb-time" id="tbTime">21:04</span>
+</div>
+
+<!-- 原型控制台 -->
+<aside class="console">
+  <h1>灵动岛原型 <span>· 悬停展开</span></h1>
+  <p>鼠标移到顶部胶囊上查看展开动效。以下是原型开关，不属于产品界面。</p>
+
+  <div class="sec-label">场景</div>
+  <div class="seg" id="sceneSeg">
+    <button data-scene="music" class="on">音乐</button>
+    <button data-scene="pomodoro">番茄钟</button>
+    <button data-scene="task">任务完成</button>
+    <button data-scene="status">系统状态</button>
+    <button data-scene="quick">快捷入口</button>
+    <button data-scene="search">快速搜索</button>
+  </div>
+
+  <div class="sec-label">主题</div>
+  <div class="seg" id="themeSeg">
+    <button data-theme="light">浅色</button>
+    <button data-theme="dark" class="on">深色</button>
+    <button data-theme="custom">青灰</button>
+    <button data-theme="jinqiu">金秋</button>
+  </div>
+
+  <div class="sec-label">外观</div>
+  <div class="seg" id="lookSeg">
+    <button data-look="theme" class="on">跟随主题</button>
+    <button data-look="black">纯黑胶囊</button>
+  </div>
+
+  <div class="sec-label">&nbsp;</div>
+  <label class="switch">
+    <input type="checkbox" id="autoDemo" />
+    <span class="track"></span>
+    自动演示（每 3.5 秒切换场景）
+  </label>
+
+  <div class="readout">
+    <span>当前尺寸 <b id="sizeOut">186 × 38</b></span>
+    <span>顶距 <b>14</b></span>
+  </div>
+</aside>
+
+<div class="tip">
+  <svg class="ico"><use href="#i-arrow" /></svg>
+  设计要点：不抢焦点 · 不进 Alt+Tab · 全屏应用时自动隐藏
+</div>
+
+<script>
+  /* ===================== 场景定义 ===================== */
+  // 每个场景一个数据集：收起态文案 / 展开尺寸 / 详情模板
+  const SCENES = {
+    music: {
+      title: '音乐播放', meta: '正在播放',
+      compactW: 196, openW: 470, openH: 178,
+      icon: 'i-music', compact: '夜航星 · 不才', pulse: true,
+    },
+    pomodoro: {
+      title: '番茄钟', meta: '第 3 个番茄',
+      compactW: 186, openW: 470, openH: 178,
+      icon: 'i-clock', compact: '专注中 · 12:34', pulse: true,
+    },
+    task: {
+      title: '任务完成', meta: '刚刚',
+      compactW: 196, openW: 470, openH: 178,
+      icon: 'i-check', compact: '截图已复制到剪贴板', pulse: false,
+    },
+    status: {
+      title: '系统状态', meta: '实时',
+      compactW: 216, openW: 470, openH: 178,
+      icon: 'i-pulse', compact: 'CPU 24% · 内存 61%', pulse: true,
+    },
+    quick: {
+      title: '快捷入口', meta: '常驻 6 项',
+      compactW: 178, openW: 470, openH: 200,
+      icon: 'i-bolt', compact: '快捷入口', pulse: false,
+    },
+    search: {
+      title: '快速搜索', meta: '204 个工具',
+      compactW: 178, openW: 524, openH: 246,
+      icon: 'i-search', compact: '搜索工具 · Ctrl+K', pulse: false,
+    },
+  };
+
+  const island = document.getElementById('island');
+  const exBody = document.getElementById('exBody');
+  const sizeOut = document.getElementById('sizeOut');
+  const autoDemo = document.getElementById('autoDemo');
+
+  let current = 'music';
+  let isOpen = false;
+  let demoTimer = null;
+
+  /* ===================== 各场景的展开内容 ===================== */
+  const BODIES = {
+    music: () => `
+      <div class="music">
+        <div class="cover"><svg class="ico"><use href="#i-music" /></svg></div>
+        <div class="music-main">
+          <div class="music-title">夜航星</div>
+          <div class="music-artist">不才 · 单曲循环</div>
+          <div class="progress"><i></i></div>
+          <div class="times"><span>1:42</span><span>4:28</span></div>
+        </div>
+        <div class="music-ctrl">
+          <button class="ctrl-btn" title="上一首"><svg class="ico"><use href="#i-prev" /></svg></button>
+          <button class="ctrl-btn play" title="暂停"><svg class="ico"><use href="#i-pause" /></svg></button>
+          <button class="ctrl-btn" title="下一首"><svg class="ico"><use href="#i-next" /></svg></button>
+        </div>
+      </div>`,
+
+    pomodoro: () => `
+      <div class="pomo">
+        <svg class="ring" viewBox="0 0 100 100">
+          <circle class="bg" cx="50" cy="50" r="42" />
+          <circle class="fg" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="92" />
+        </svg>
+        <div class="pomo-main">
+          <div class="pomo-label"><i></i>专注中 · 第 3 个番茄</div>
+          <div class="pomo-time">12:34</div>
+          <div class="pomo-sub">完成后休息 5 分钟</div>
+        </div>
+        <div class="pomo-actions">
+          <button class="ghost-btn">暂停</button>
+          <button class="ghost-btn solid">跳过</button>
+        </div>
+      </div>`,
+
+    task: () => `
+      <div class="task">
+        <div class="task-check"><svg class="ico"><use href="#i-check" /></svg></div>
+        <div class="task-main">
+          <div class="task-title">截图已复制到剪贴板</div>
+          <div class="task-sub">2048 × 1152 · 已保存至 图片 / 截图</div>
+          <div class="task-bar"><i></i></div>
+        </div>
+        <button class="ghost-btn">打开文件夹</button>
+      </div>`,
+
+    status: () => `
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-k">CPU</div>
+          <div class="stat-v">24<small>%</small></div>
+          <div class="bar"><i style="width:24%"></i></div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">内存</div>
+          <div class="stat-v">9.7<small>GB</small></div>
+          <div class="bar"><i class="warn" style="width:61%"></i></div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">网络</div>
+          <div class="stat-v">1.2<small>MB/s</small></div>
+          <div class="bar"><i class="ok" style="width:38%"></i></div>
+        </div>
+      </div>`,
+
+    quick: () => `
+      <div class="grid">
+        <div class="g-item"><svg class="ico"><use href="#i-camera" /></svg>截图</div>
+        <div class="g-item"><svg class="ico"><use href="#i-record" /></svg>录屏</div>
+        <div class="g-item"><svg class="ico"><use href="#i-clip" /></svg>剪贴板</div>
+        <div class="g-item"><svg class="ico"><use href="#i-clock" /></svg>番茄钟</div>
+        <div class="g-item"><svg class="ico"><use href="#i-eye" /></svg>取色</div>
+        <div class="g-item"><svg class="ico"><use href="#i-gear" /></svg>设置</div>
+      </div>`,
+
+    search: () => `
+      <div class="search">
+        <div class="search-box">
+          <svg class="ico"><use href="#i-search" /></svg>
+          <input id="searchInput" placeholder="搜索 204 个工具，回车直接打开" autocomplete="off" />
+          <span class="kbd">Esc</span>
+        </div>
+        <div class="results" id="results">
+          <div class="result on"><svg class="ico"><use href="#i-bolt" /></svg>JSON 格式化<span class="r-group">数据格式</span></div>
+          <div class="result"><svg class="ico"><use href="#i-bolt" /></svg>JSONPath 查询<span class="r-group">数据格式</span></div>
+          <div class="result"><svg class="ico"><use href="#i-bolt" /></svg>JSON ↔ YAML<span class="r-group">数据格式</span></div>
+          <div class="result"><svg class="ico"><use href="#i-bolt" /></svg>JSON 差异对比<span class="r-group">数据格式</span></div>
+        </div>
+      </div>`,
+  };
+
+  // 搜索数据源（原型只取一小撮代表项）
+  const INDEX = [
+    { name: 'JSON 格式化', group: '数据格式' },
+    { name: 'JSONPath 查询', group: '数据格式' },
+    { name: 'JSON ↔ YAML', group: '数据格式' },
+    { name: 'JSON 差异对比', group: '数据格式' },
+    { name: 'JSON Schema 校验', group: '数据格式' },
+    { name: 'JSON → 代码实体', group: '转换器' },
+    { name: '正则可视化', group: '字符串与文本' },
+    { name: 'Base64 编解码', group: '编码与加密' },
+    { name: '端口转发', group: '网络与调试' },
+    { name: '进程管理器', group: '系统管理' },
+  ];
+
+  /* ===================== 布局与渲染 ===================== */
+  /** 按当前场景 + 开合状态重算岛尺寸 */
+  function layout() {
+    const s = SCENES[current];
+    const w = isOpen ? s.openW : s.compactW;
+    const h = isOpen ? s.openH : 38;
+    island.style.setProperty('--w', w + 'px');
+    island.style.setProperty('--h', h + 'px');
+    island.style.setProperty('--r', isOpen ? '26px' : '19px');
+    island.classList.toggle('open', isOpen);
+    sizeOut.textContent = w + ' × ' + h;
+  }
+
+  /** 切换场景：更新收起态文案与展开态模板 */
+  function setScene(key) {
+    current = key;
+    island.dataset.scene = key;
+
+    const s = SCENES[key];
+    document.getElementById('compactIcon').innerHTML =
+      `<svg class="ico" width="18" height="18"><use href="#${s.icon}" /></svg>`;
+    document.getElementById('compactText').textContent = s.compact;
+    document.getElementById('compactPulse').style.display = s.pulse ? '' : 'none';
+    document.getElementById('exTitle').textContent = s.title;
+    document.getElementById('exMeta').textContent = s.meta;
+
+    // 重建详情：让入场动画（勾选弹跳 / 环形过渡）每次都重播
+    exBody.innerHTML = BODIES[key]();
+
+    if (key === 'search') {
+      bindSearch();
+      // 搜索场景展开时自动聚焦，符合「呼之即来」的预期
+      if (isOpen) {
+        setTimeout(() => document.getElementById('searchInput')?.focus(), 380);
+      }
+    }
+
+    layout();
+  }
+
+  /** 展开 / 收起 */
+  function setOpen(open) {
+    if (isOpen === open) {
+      return;
+    }
+    isOpen = open;
+    layout();
+
+    if (open && current === 'search') {
+      setTimeout(() => document.getElementById('searchInput')?.focus(), 380);
+    }
+  }
+
+  /* ===================== 搜索交互 ===================== */
+  function bindSearch() {
+    const input = document.getElementById('searchInput');
+    const box = document.getElementById('results');
+    if (!input || !box) {
+      return;
+    }
+
+    /** 按关键词过滤索引并重绘结果行 */
+    const render = (kw) => {
+      const list = INDEX.filter((it) => !kw || it.name.toLowerCase().includes(kw.toLowerCase()));
+      box.innerHTML = list.slice(0, 4).map((it, i) => `
+        <div class="result${i === 0 ? ' on' : ''}">
+          <svg class="ico"><use href="#i-bolt" /></svg>${it.name}
+          <span class="r-group">${it.group}</span>
+        </div>`).join('');
+    };
+
+    input.addEventListener('input', (e) => render(e.target.value.trim()));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        input.blur();
+        setOpen(false);
+      }
+    });
+  }
+
+  /* ===================== 事件绑定 ===================== */
+  // 悬停展开：鼠标离开时留 200ms 缓冲，避免抖动
+  let closeTimer = null;
+  island.addEventListener('mouseenter', () => {
+    clearTimeout(closeTimer);
+    setOpen(true);
+  });
+  island.addEventListener('mouseleave', () => {
+    if (autoDemo.checked) {
+      return;
+    }
+    // 搜索框聚焦时不收起，否则用户没法打字
+    if (document.activeElement?.id === 'searchInput') {
+      return;
+    }
+    closeTimer = setTimeout(() => setOpen(false), 200);
+  });
+
+  // 场景切换
+  document.getElementById('sceneSeg').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-scene]');
+    if (!btn) {
+      return;
+    }
+    [...btn.parentElement.children].forEach((b) => b.classList.toggle('on', b === btn));
+    setScene(btn.dataset.scene);
+    setOpen(true);
+  });
+
+  // 主题切换
+  document.getElementById('themeSeg').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-theme]');
+    if (!btn) {
+      return;
+    }
+    [...btn.parentElement.children].forEach((b) => b.classList.toggle('on', b === btn));
+    document.documentElement.dataset.theme = btn.dataset.theme;
+  });
+
+  // 外观切换
+  document.getElementById('lookSeg').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-look]');
+    if (!btn) {
+      return;
+    }
+    [...btn.parentElement.children].forEach((b) => b.classList.toggle('on', b === btn));
+    document.documentElement.dataset.island = btn.dataset.look;
+  });
+
+  // 自动演示：循环六个场景，演示态强制展开
+  autoDemo.addEventListener('change', () => {
+    clearInterval(demoTimer);
+    if (autoDemo.checked) {
+      setOpen(true);
+      const keys = Object.keys(SCENES);
+      let i = keys.indexOf(current);
+      demoTimer = setInterval(() => {
+        i = (i + 1) % keys.length;
+        const key = keys[i];
+        [...document.querySelectorAll('#sceneSeg button')]
+          .forEach((b) => b.classList.toggle('on', b.dataset.scene === key));
+        setScene(key);
+        setOpen(true);
+      }, 3500);
+    } else {
+      setOpen(false);
+    }
+  });
+
+  /* ===================== 启动 ===================== */
+  setScene('music');
+
+  // 时钟：让模拟桌面有一点点"活着"的感觉
+  function tick() {
+    const d = new Date();
+    document.getElementById('tbTime').textContent =
+      String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  tick();
+  setInterval(tick, 30000);
+
+  // 首屏自动展开一次，进入页面就能看到完整形态
+  setTimeout(() => {
+    setOpen(true);
+    setTimeout(() => setOpen(false), 2200);
+  }, 700);
+</script>
+</body>
+</html>

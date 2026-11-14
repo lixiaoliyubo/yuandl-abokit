@@ -170,6 +170,8 @@ const zh = {
     ShareFailed: "共享操作失败",
     /** 网络操作失败 */
     NetworkFailed: "网络操作失败",
+    /** 视频直链解析失败（{message} 为宿主原文，如「抖音分享页没有返回作品数据…」） */
+    VideoParseFailed: "视频直链解析失败：{message}",
     /** 尚未配置 API Key */
     NoApiKey: "尚未配置 API Key",
     /** 内置供应商不可修改 */
@@ -447,6 +449,7 @@ const en: PageMessages<typeof zh> = {
     RestartFailed: "Failed to restart",
     ShareFailed: "The sharing operation failed",
     NetworkFailed: "The network operation failed",
+    VideoParseFailed: "Video link parsing failed: {message}",
     NoApiKey: "No API key is configured yet",
     BuiltInProvider: "Built-in providers cannot be modified",
     SettingsWriteRejected: "The configuration write was rejected",

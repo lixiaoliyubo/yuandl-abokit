@@ -104,7 +104,8 @@ export function formatHostError(
 
   const genericKey = `pages.host.errors.${cause.code}`;
   if (hasMessage(genericKey)) {
-    return translate(genericKey);
+    // 带上宿主原文：词条用 {message} 占位即可拼接真实原因（不占位的词条不受影响）
+    return translate(genericKey, { message: cause.message });
   }
 
   return translate(fallbackKey, { code: cause.code });
