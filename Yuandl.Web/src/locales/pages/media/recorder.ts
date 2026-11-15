@@ -89,6 +89,7 @@ const zh = {
   errRecordFailed: "录制失败：{msg}",
   infoCanceled: "已取消录制，未生成文件",
   msgRecordDone: "录制完成：{path}",
+  msgRecordDoneCopied: "录制完成，路径已复制：{path}",
   msgNoBridge: "当前环境没有宿主桥接，录屏不可用",
   msgNoSavePath: "请先选择保存文件路径",
   msgFramerateRange: "帧率需在 {min}–{max} 之间",
@@ -182,6 +183,7 @@ const en: PageMessages<typeof zh> = {
   errRecordFailed: "Recording failed: {msg}",
   infoCanceled: "The recording was canceled; no file was produced",
   msgRecordDone: "Recording finished: {path}",
+  msgRecordDoneCopied: "Recording finished · path copied: {path}",
   msgNoBridge:
     "There is no host bridge in the current environment, so screen recording is unavailable",
   msgNoSavePath: "Pick the save file path first",

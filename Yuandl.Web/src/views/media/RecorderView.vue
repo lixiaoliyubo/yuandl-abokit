@@ -302,7 +302,7 @@ function applyState(payload: RecorderStatePayload): void {
 }
 
 /** 响应 Done 事件。 */
-function onDone(payload: RecorderDonePayload): void {
+async function onDone(payload: RecorderDonePayload): Promise<void> {
   result.value = payload;
   phase.value = "stopped";
 
@@ -318,6 +318,18 @@ function onDone(payload: RecorderDonePayload): void {
   if (payload.canceled || !payload.savedPath) {
     ElMessage.info(t("pages.recorder.infoCanceled"));
     return;
+  }
+
+  // 原版行为：录完顺手把成品路径放进剪贴板（"复制成功"提示），
+  // 宿主那边「完成」还会用资源管理器打开所在目录。
+  try {
+    await copyText(payload.savedPath);
+    ElMessage.success(
+      t("pages.recorder.msgRecordDoneCopied", { path: payload.savedPath }),
+    );
+    return;
+  } catch {
+    // 剪贴板被别的程序占用时不该把"录制成功"变成"失败"
   }
 
   ElMessage.success(

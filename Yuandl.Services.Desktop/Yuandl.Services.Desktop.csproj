@@ -42,6 +42,23 @@
     </Reference>
   </ItemGroup>
 
+  <!--
+    灵动岛 WebView2 内容宿主（2026-11-15）：岛窗口 = XAML 壳 + WebView2 加载前端 island.html。
+    🔴 走**本地 DLL** 而非 PackageReference：本机 dotnet restore 恒失败（path1 null），
+       加包会让全仓构建直接挂掉；`lib/webview2/*.dll` 逐字节取自宿主 NuGet 包
+       Microsoft.Web.WebView2 1.0.4258.31 的构建输出（与宿主引用同一版本，运行时同目录合流）。
+  -->
+  <ItemGroup>
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>lib\webview2\Microsoft.Web.WebView2.Core.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Microsoft.Web.WebView2.Wpf">
+      <HintPath>lib\webview2\Microsoft.Web.WebView2.Wpf.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Yuandl.DevTools" />
     <Using Include="Yuandl.Common.Bridge" />

@@ -40,13 +40,6 @@
               @click="onToggleLyric"
               ><el-icon><ChatLineSquare /></el-icon></el-button
           ></el-tooltip>
-          <el-tooltip :content="t('pages.music.tipMiniPlayer')"
-            ><el-button
-              :type="state.miniVisible ? 'primary' : 'default'"
-              circle
-              @click="onToggleMini"
-              ><el-icon><Monitor /></el-icon></el-button
-          ></el-tooltip>
           <el-tooltip :content="t('pages.music.tipImportLocal')"
             ><el-button circle @click="onImport"
               ><el-icon><FolderOpened /></el-icon></el-button
@@ -62,7 +55,13 @@
     <div class="main-area">
       <el-card shadow="never" class="menu-card">
         <el-menu :default-active="String(activeMenu)" @select="onMenuSelect">
-          <el-menu-item v-for="m in menus" :key="m.id" :index="String(m.id)">
+          <el-menu-item
+            v-for="m in menus"
+            :key="m.id"
+            :index="String(m.id)"
+            :class="{ 'is-ctx-target': isMenuCtxTarget(m) }"
+            @contextmenu.prevent="openMenuCtx($event, m)"
+          >
             <el-icon><component :is="m.icon" /></el-icon>
             <span>{{ m.name }}</span>
             <span class="menu-count">{{ menuCount(m.panel) }}</span>
@@ -568,6 +567,29 @@
       </template>
     </el-dialog>
     </template>
+
+    <teleport to="body">
+      <div
+        v-if="menuCtxVisible"
+        class="ctx-menu"
+        :style="{ left: `${menuCtxX}px`, top: `${menuCtxY}px` }"
+        @contextmenu.prevent
+      >
+        <span
+          class="ctx-menu__caret"
+          :class="`is-${menuCtxCaretSide}`"
+          :style="{ top: `${menuCtxCaretTop}px` }"
+        />
+        <button
+          type="button"
+          class="ctx-menu__item is-danger"
+          :disabled="menuCtxDeleteDisabled"
+          @click="onMenuCtxDeleteAll"
+        >
+          {{ t("pages.music.menuCtxDeleteAll") }}
+        </button>
+      </div>
+    </teleport>
   </div>
 </template>
 
@@ -576,12 +598,11 @@
  * 音乐播放器。
  *
  * 分工：播放引擎 / 队列 / 播放模式 / 持久化全在宿主（MusicPlayerSession），
- * 本页只是它的第四个"视图"（前三个：页面自身 + 小窗口 + 桌面歌词窗）。
- * 切页不断播放：引擎与会话独立于页面存活；小窗口的显隐只由用户控制
- * （页面卸载且播放中且小窗未被显式收起时宿主才自动弹出，保证离开页面后仍可控）。
+ * 本页只是它的一个"视图"（另有桌面歌词窗与灵动岛，共用同一份状态）。
+ * 切页不断播放：引擎与会话独立于页面存活，离开页面后的播放控制由灵动岛承载。
  */
 
-import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Monitor, Mute, Plus, Refresh, RefreshRight, Search, Star, Switch, UploadFilled, VideoPause, CaretRight } from "@element-plus/icons-vue";
+import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Mute, Plus, Refresh, RefreshRight, Search, Star, Switch, UploadFilled, VideoPause, CaretRight } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";
 import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
 import PageSkeleton from "@/components/PageSkeleton.vue";
@@ -605,7 +626,7 @@ const { t, te } = useI18n();
  * 跨路由存活的**页面级视图状态**（左侧选中项 + 云搜索面板）。
  *
  * 🔴 用户 2026-10-12 反馈："搜索了云音乐，再切到其它页面又切回播放器后被初始化了" ——
- * 本页没挂 `keep-alive`（也不能挂：宿主靠 `pageUnmounted` 决定离开页面时是否弹小窗），
+ * 本页没挂 `keep-alive`（也不能挂：宿主靠 `pageUnmounted` 落盘播放状态），
  * 组件一卸载局部 `ref` 就没了。所以这些"用户看得见的数据"必须放到 store 里。
  * 播放态 / 队列依旧在宿主（`MusicPlayerSession`），它们本来就跨页存活。
  */
@@ -676,7 +697,6 @@ const state = ref<MusicStatePayload>({
   lyricLine: "",
   hasLyric: false,
   lyricVisible: false,
-  miniVisible: false,
 });
 const library = ref<MusicSongPayload[]>([]);
 
@@ -693,8 +713,14 @@ const activePanel = computed(() => menus.value[activeMenu.value - 1].panel);
  */
 const isCloudPanel = computed(() => activePanel.value === "Cloud");
 
-const items = computed(() => {
-  switch (activePanel.value) {
+/**
+ * 按分类筛歌库（右侧列表与左侧菜单右键「清空该分类」共用同一套口径）。
+ *
+ * @param panel 分类标识（云音乐不消费本地库，返回空数组）
+ * @returns 该分类下的歌曲
+ */
+function filterByPanel(panel: MusicMenu["panel"]): MusicSongPayload[] {
+  switch (panel) {
     case "Like":
       return library.value.filter((a) => a.isLike);
     case "Local":
@@ -710,7 +736,9 @@ const items = computed(() => {
     default:
       return library.value;
   }
-});
+}
+
+const items = computed(() => filterByPanel(activePanel.value));
 const activeMenuName = computed(() => menus.value[activeMenu.value - 1].name);
 
 /** 待播列表（打开抽屉 / 状态变化时向宿主拉取，顺序以宿主队列为准） */
@@ -726,25 +754,16 @@ async function refreshQueue() {
   }
 }
 
-/** 返回菜单数量。 */
+/**
+ * 菜单右侧的数量标签。
+ *
+ * @param panel 分类标识
+ * @returns 该分类的条目数（云音乐回本次搜索结果数，不是库容量）
+ */
 function menuCount(panel: MusicMenu["panel"]): number {
-  switch (panel) {
-    case "Like":
-      return library.value.filter((a) => a.isLike).length;
-    case "Local":
-      return library.value.filter((a) => (a.localSongUrl ?? "").length > 0)
-        .length;
-    case "Down":
-      return library.value.filter(
-        (a) =>
-          (a.songUrl ?? "").length > 0 && (a.localSongUrl ?? "").length > 0,
-      ).length;
-    case "Cloud":
-      // 云音乐显示的是本次搜索结果数（不是库容量）
-      return cloudSongs.value.length;
-    default:
-      return library.value.length;
-  }
+  return panel === "Cloud"
+    ? cloudSongs.value.length
+    : filterByPanel(panel).length;
 }
 
 /** 判断是否当前。 */
@@ -800,6 +819,170 @@ function onMenuSelect(index: string) {
   // 切到云音乐就重问一次配置状态：用户可能刚从设置页改完地址回来
   if (isCloudPanel.value) {
     void refreshCloudStatus();
+  }
+}
+
+/* 左侧菜单右键菜单：删除该分类全部歌曲 */
+
+/** 右键菜单是否可见。 */
+const menuCtxVisible = ref(false);
+/** 右键菜单弹出坐标（fixed 定位，已按视口钳制）。 */
+const menuCtxX = ref(0);
+const menuCtxY = ref(0);
+/** 气泡尾巴朝向：`left` = 尾巴在气泡左侧、指向左边的菜单项。 */
+const menuCtxCaretSide = ref<"left" | "right">("left");
+/** 气泡尾巴的纵向偏移（对准菜单项中心）。 */
+const menuCtxCaretTop = ref(15);
+/** 右键命中的菜单项（null = 未命中）。 */
+const menuCtxTarget = ref<MusicMenu | null>(null);
+
+/** 命中分类里的歌曲数量（决定是否可点）。 */
+const menuCtxCount = computed(() =>
+  menuCtxTarget.value ? filterByPanel(menuCtxTarget.value.panel).length : 0,
+);
+
+/** 判断某个菜单项是否是当前右键命中的那一项（用于高亮）。 */
+function isMenuCtxTarget(menu: MusicMenu): boolean {
+  return menuCtxVisible.value && menuCtxTarget.value?.id === menu.id;
+}
+
+/**
+ * 是否禁用「删除歌曲」。
+ *
+ * 🔴 云音乐是**在线搜索入口**，不落在本地歌库里，"删除该分类"对它没有语义 —— 直接置灰；
+ * 空分类同理（没有可删的）。
+ */
+const menuCtxDeleteDisabled = computed(
+  () =>
+    !menuCtxTarget.value ||
+    menuCtxTarget.value.panel === "Cloud" ||
+    menuCtxCount.value === 0,
+);
+
+/**
+ * 打开菜单的右键菜单。
+ *
+ * 🔴 弹窗**贴在命中的菜单项右侧**（而不是跟着鼠标），并用气泡尾巴指向该项 ——
+ * 用户要一眼看出"这个菜单是删哪一个分类"（2026-11-15 用户要求）。
+ *
+ * @param event 右键事件（只用来拿宿主项的矩形，不用鼠标坐标定位）
+ * @param menu 命中的左侧菜单项
+ */
+function openMenuCtx(event: MouseEvent, menu: MusicMenu): void {
+  menuCtxTarget.value = menu;
+
+  /** 弹窗预估尺寸（单项菜单：4px 内边距 ×2 + 30px 行高；宽度取最小宽度） */
+  const POPUP_H = 38;
+  const POPUP_W = 148;
+  /** 气泡与菜单项之间的间隙（留给尾巴） */
+  const GAP = 9;
+  const EDGE = 8;
+
+  const rect = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+  if (!rect) {
+    // 拿不到宿主矩形（理论上不会）：退回鼠标位置，尾巴朝左
+    menuCtxX.value = Math.min(event.clientX, window.innerWidth - POPUP_W - EDGE);
+    menuCtxY.value = Math.min(event.clientY, window.innerHeight - POPUP_H - EDGE);
+    menuCtxCaretSide.value = "left";
+    menuCtxCaretTop.value = 15;
+    menuCtxVisible.value = true;
+    return;
+  }
+
+  const centerY = rect.top + rect.height / 2;
+  menuCtxY.value = Math.min(
+    Math.max(centerY - POPUP_H / 2, EDGE),
+    window.innerHeight - POPUP_H - EDGE,
+  );
+
+  // 默认贴到菜单项右侧；右边放不下就翻到左侧（尾巴换到气泡右边）
+  const rightX = rect.right + GAP;
+  if (rightX + POPUP_W <= window.innerWidth - EDGE) {
+    menuCtxX.value = rightX;
+    menuCtxCaretSide.value = "left";
+  } else {
+    menuCtxX.value = Math.max(rect.left - GAP - POPUP_W, EDGE);
+    menuCtxCaretSide.value = "right";
+  }
+
+  // 尾巴纵向对准菜单项中心（留 8px 余量，避免压到圆角）
+  menuCtxCaretTop.value = Math.min(
+    Math.max(centerY - menuCtxY.value - 4, 8),
+    POPUP_H - 12,
+  );
+  menuCtxVisible.value = true;
+}
+
+/** 关闭菜单。 */
+function closeMenuCtx(): void {
+  menuCtxVisible.value = false;
+}
+
+/**
+ * 点击菜单外部关闭（菜单内部点击不关闭，留给 click 动作处理）。
+ *
+ * @param event 全局 pointerdown 事件
+ */
+function onMenuCtxPointerDown(event: PointerEvent): void {
+  const target = event.target as HTMLElement | null;
+  if (target?.closest(".ctx-menu")) {
+    return;
+  }
+  closeMenuCtx();
+}
+
+/**
+ * ESC 关闭菜单。
+ *
+ * @param event 全局 keydown 事件
+ */
+function onMenuCtxKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") {
+    closeMenuCtx();
+  }
+}
+
+/**
+ * 删除命中的分类里的全部歌曲（确认后批量删，单次落账）。
+ *
+ * 🔴 只摘歌库条目，**不碰用户的音频文件**（与单曲删除同一口径），确认框里会写明。
+ */
+async function onMenuCtxDeleteAll(): Promise<void> {
+  const menu = menuCtxTarget.value;
+  closeMenuCtx();
+  if (!menu || menu.panel === "Cloud") {
+    return;
+  }
+
+  const rows = filterByPanel(menu.panel);
+  if (rows.length === 0) {
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      t("pages.music.confirmDeleteAllBody", {
+        name: menu.name,
+        count: rows.length,
+      }),
+      t("pages.music.confirmDeleteAllTitle"),
+      {
+        confirmButtonText: t("pages.music.confirmDeleteOk"),
+        cancelButtonText: t("pages.music.btnCancel"),
+        type: "warning",
+      },
+    );
+  } catch {
+    return;
+  }
+
+  try {
+    await hostApi.music.deleteSongs(rows.map((a) => a.id));
+    ElMessage.success(
+      t("pages.music.msgDeletedAll", { count: rows.length }),
+    );
+  } catch (err) {
+    ElMessage.error(t("pages.music.errControl", { msg: describeError(err) }));
   }
 }
 
@@ -938,11 +1121,6 @@ function onToggleMute() {
 function onOpenQueue() {
   queueVisible.value = true;
   void refreshQueue();
-}
-
-/** 响应切换小程序事件。 */
-async function onToggleMini() {
-  await safePlayerCall(() => hostApi.music.toggleMini());
 }
 
 /** 响应切换 Lyric 事件。 */
@@ -1546,6 +1724,10 @@ function describeError(err: unknown): string {
 const disposers: Array<() => void> = [];
 
 onMounted(async () => {
+  // 左侧菜单右键菜单：点外部 / ESC 关闭（捕获阶段，避免被行内点击吞掉）
+  document.addEventListener("pointerdown", onMenuCtxPointerDown, true);
+  document.addEventListener("keydown", onMenuCtxKeydown);
+
   disposers.push(
     onHostEvent<MusicStatePayload>(HostMessageNames.MusicState, syncFromState),
   );
@@ -1579,11 +1761,14 @@ onMounted(async () => {
 });
 
 onUnmounted(async () => {
+  document.removeEventListener("pointerdown", onMenuCtxPointerDown, true);
+  document.removeEventListener("keydown", onMenuCtxKeydown);
+
   for (const dispose of disposers) {
     dispose();
   }
 
-  // 页面卸载：小窗口弹出 + 保存播放状态（旧 MusicPage_Unloaded + Destroy）
+  // 页面卸载：保存播放状态（宿主侧落盘，小窗口已下线）
   try {
     await hostApi.music.pageUnmounted();
   } catch {
@@ -1678,6 +1863,12 @@ onUnmounted(async () => {
       flex-shrink: 0;
       font-size: var(--ydl-font-xs);
       color: var(--el-text-color-secondary);
+    }
+
+    /* 右键命中的那一项：与弹出的菜单同色系高亮，配合气泡尾巴说明「菜单指向它」 */
+    :deep(.el-menu-item.is-ctx-target) {
+      background: var(--el-color-primary-light-9);
+      color: var(--el-color-primary);
     }
   }
 
@@ -1967,6 +2158,78 @@ onUnmounted(async () => {
     font-family: Consolas, "Courier New", monospace;
     font-size: var(--ydl-font-xs);
     line-height: 1.7;
+  }
+}
+
+/* 左侧菜单右键菜单（气泡对话框：teleport 到 body，fixed 定位；与其它页的 .ctx-menu 同一套外观） */
+.ctx-menu {
+  position: fixed;
+  z-index: 3000;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--el-border-color-light);
+  background: var(--el-bg-color-overlay);
+  box-shadow: var(--el-box-shadow-light);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 气泡尾巴：45° 小方块，只留朝外两条边 + 圆角，看起来像气泡伸出的圆润尖角 */
+.ctx-menu__caret {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color-light);
+  transform: rotate(45deg);
+
+  &.is-left {
+    left: -5px;
+    border-top: 0;
+    border-right: 0;
+    border-bottom-left-radius: 3px;
+    border-top-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  &.is-right {
+    right: -5px;
+    border-bottom: 0;
+    border-left: 0;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 0;
+    border-top-left-radius: 0;
+  }
+}
+
+.ctx-menu__item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: var(--ydl-font-xs);
+  line-height: 1.5;
+  color: var(--el-text-color-primary);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--el-fill-color);
+  }
+
+  &.is-danger {
+    color: var(--el-color-danger);
+  }
+
+  &.is-disabled,
+  &:disabled {
+    color: var(--el-text-color-placeholder);
+    cursor: not-allowed;
+    background: transparent;
   }
 }
 </style>

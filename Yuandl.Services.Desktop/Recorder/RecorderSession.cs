@@ -128,42 +128,57 @@ internal sealed class RecorderSession : IDisposable
             _displayIndex = displayIndex;
             _lastError = null;
             SetPhaseLocked(RecorderPhase.Starting, "正在启动录制引擎…");
+        }
 
-            try
+        // 🔴 引擎调用一律在**锁外**做（见类注释的线程说明）：
+        //    Record()/Stop() 内部会同步或异步回调 OnRecordingComplete，而回调要抢 _sync；
+        //    若我们在锁内等引擎，就变成「自己等自己」的锁自死（实测：点完成/取消后界面全无响应）。
+        SRecorder? recorder = null;
+        try
+        {
+            recorder = SRecorder.CreateRecorder(BuildOptions(options, region, displayIndex, cameraDeviceName));
+            recorder.OnRecordingComplete += Rec_OnRecordingComplete;
+            recorder.OnRecordingFailed += Rec_OnRecordingFailed;
+            recorder.OnStatusChanged += Rec_OnStatusChanged;
+
+            lock (_sync)
             {
-                SRecorder recorder = SRecorder.CreateRecorder(BuildOptions(options, region, displayIndex, cameraDeviceName));
-                recorder.OnRecordingComplete += Rec_OnRecordingComplete;
-                recorder.OnRecordingFailed += Rec_OnRecordingFailed;
-                recorder.OnStatusChanged += Rec_OnStatusChanged;
                 _recorder = recorder;
+            }
 
-                // 输出目录可能不存在，先建
-                string? dir = Path.GetDirectoryName(options.SaveFilePath);
-                if (!string.IsNullOrEmpty(dir))
-                {
-                    Directory.CreateDirectory(dir);
-                }
+            // 输出目录可能不存在，先建
+            string? dir = Path.GetDirectoryName(options.SaveFilePath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
 
-                recorder.Record(options.SaveFilePath);
+            recorder.Record(options.SaveFilePath);
+
+            lock (_sync)
+            {
                 SetPhaseLocked(RecorderPhase.Recording, $"正在录制 → {options.SaveFilePath}");
             }
-            catch (Exception ex)
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[录屏] 启动失败：{ex}");
+            lock (_sync)
             {
                 _lastError = ex.Message;
-                AppLog.Info($"[录屏] 启动失败：{ex}");
                 DisposeRecorderLocked();
                 SetPhaseLocked(RecorderPhase.Stopped, $"启动失败：{ex.Message}");
-                throw;
             }
-        }
-    }
 
-    /// <summary>
+            throw;
+        }
+    }    /// <summary>
     /// 暂停。
     /// </summary>
     /// <returns>确实执行了暂停返回 <see langword="true"/>。</returns>
     public bool Pause()
     {
+        SRecorder? recorder;
         lock (_sync)
         {
             if (_phase != RecorderPhase.Recording || _recorder is null)
@@ -171,10 +186,20 @@ internal sealed class RecorderSession : IDisposable
                 return false;
             }
 
-            _recorder.Pause();
             SetPhaseLocked(RecorderPhase.Paused, "已暂停");
-            return true;
+            recorder = _recorder;
         }
+
+        try
+        {
+            recorder.Pause();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[录屏] 暂停失败：{ex.Message}");
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -183,6 +208,7 @@ internal sealed class RecorderSession : IDisposable
     /// <returns>确实执行了恢复返回 <see langword="true"/>。</returns>
     public bool Resume()
     {
+        SRecorder? recorder;
         lock (_sync)
         {
             if (_phase != RecorderPhase.Paused || _recorder is null)
@@ -190,10 +216,20 @@ internal sealed class RecorderSession : IDisposable
                 return false;
             }
 
-            _recorder.Resume();
             SetPhaseLocked(RecorderPhase.Recording, "继续录制");
-            return true;
+            recorder = _recorder;
         }
+
+        try
+        {
+            recorder.Resume();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[录屏] 恢复失败：{ex.Message}");
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -203,10 +239,12 @@ internal sealed class RecorderSession : IDisposable
     /// 🔴 <c>Recorder.Stop()</c> 是**异步收尾**：真正写完 moov box 要等
     /// <c>OnRecordingComplete</c> 回调。所以这里只发停止指令，
     /// 「成品可用了」由那个回调宣告（<see cref="Completed"/>）。
+    /// 🔴 同样在锁外调 <c>Stop()</c> —— 它在内部会等/触发完成回调，锁内调用必自死。
     /// </remarks>
     /// <returns>确实发出了停止指令返回 <see langword="true"/>。</returns>
     public bool Stop()
     {
+        SRecorder? recorder;
         lock (_sync)
         {
             if (_phase is not (RecorderPhase.Recording or RecorderPhase.Paused) || _recorder is null)
@@ -215,9 +253,19 @@ internal sealed class RecorderSession : IDisposable
             }
 
             SetPhaseLocked(RecorderPhase.Stopping, "正在保存…");
-            _recorder.Stop();
-            return true;
+            recorder = _recorder;
         }
+
+        try
+        {
+            recorder.Stop();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[录屏] 停止引擎异常：{ex.Message}");
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -226,38 +274,67 @@ internal sealed class RecorderSession : IDisposable
     public event Action<RecorderResult>? Completed;
 
     /// <summary>
-    /// 引擎「录制完成」回调：释放引擎、记为停止并广播终态（文件已写好，不删）。
+    /// 引擎「录制完成」回调：解绑事件、记为停止并广播终态（文件已写好，不删）。
     /// </summary>
+    /// <remarks>
+    /// 🔴 <b>绝不能在本回调线程上 <see cref="DisposeRecorder"/></b>：
+    /// <c>Dispose</c> 内部要等采集线程收尾，而采集线程此刻正卡在本回调里没返回
+    /// —— 等自己 = 永久挂起（实测：回调线程卡死、后续广播全部丢失）。
+    /// 文件在 <c>OnRecordingComplete</c> 时已写完（mp4 已落盘），延迟释放不影响收尾方立刻读文件。
+    /// </remarks>
     /// <param name="sender">事件源（引擎实例，未使用）。</param>
     /// <param name="e">完成事件参数（引擎自带，未使用）。</param>
     private void Rec_OnRecordingComplete(object? sender, RecordingCompleteEventArgs e)
     {
         RecorderResult result;
+        SRecorder? recorder;
         lock (_sync)
         {
             string? path = _options?.SaveFilePath;
             result = new RecorderResult(path, Canceled: false, Error: null, _region, _displayIndex);
-            DisposeRecorderLocked();
+            recorder = DetachRecorderLocked();
             SetPhaseLocked(RecorderPhase.Stopped, $"录制完成 → {path}");
         }
 
-        Completed?.Invoke(result);
+        // 释放交给后台线程：回调线程直接返回，让引擎的内部等待能走完
+        if (recorder is not null)
+        {
+            _ = Task.Run(() => DisposeRecorder(recorder));
+        }
+
+        try
+        {
+            Completed?.Invoke(result);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[录屏] 完成广播异常：{ex.Message}");
+        }
     }
 
     /// <summary>
-    /// 引擎「录制失败」回调：记录错误、释放引擎并广播失败终态。
+    /// 引擎「录制失败」回调：记录错误、解绑引擎并广播失败终态。
     /// </summary>
+    /// <remarks>
+    /// 释放策略与 <see cref="Rec_OnRecordingComplete"/> 相同：回调线程上只解绑，释放交给后台。
+    /// </remarks>
     /// <param name="sender">事件源（引擎实例，未使用）。</param>
     /// <param name="e">失败事件参数，<c>Error</c> 为引擎给出的原因。</param>
     private void Rec_OnRecordingFailed(object? sender, RecordingFailedEventArgs e)
     {
         RecorderResult result;
+        SRecorder? recorder;
         lock (_sync)
         {
             _lastError = e.Error;
             result = new RecorderResult(null, Canceled: false, Error: e.Error, _region, _displayIndex);
-            DisposeRecorderLocked();
+            recorder = DetachRecorderLocked();
             SetPhaseLocked(RecorderPhase.Stopped, $"录制失败：{e.Error}");
+        }
+
+        if (recorder is not null)
+        {
+            _ = Task.Run(() => DisposeRecorder(recorder));
         }
 
         AppLog.Info($"[录屏] 失败：{e.Error}");
@@ -289,24 +366,30 @@ internal sealed class RecorderSession : IDisposable
     public void Cancel()
     {
         string? path;
+        SRecorder? recorder;
         lock (_sync)
         {
             path = _options?.SaveFilePath;
-            if (_recorder is not null)
-            {
-                try
-                {
-                    _recorder.Stop();
-                }
-                catch (Exception ex)
-                {
-                    AppLog.Info($"[录屏] 取消时停止引擎异常：{ex.Message}");
-                }
 
-                DisposeRecorderLocked();
+            // 🔴 先摘事件再停引擎：Stop() 可能同步触发「录制完成」回调，
+            //    那会把一次「用户取消」误报成「成功产物」，随后文件又被删掉。
+            recorder = DetachRecorderLocked();
+            SetPhaseLocked(RecorderPhase.Stopped, "已取消");
+        }
+
+        if (recorder is not null)
+        {
+            try
+            {
+                recorder.Stop();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Info($"[录屏] 取消时停止引擎异常：{ex.Message}");
             }
 
-            SetPhaseLocked(RecorderPhase.Stopped, "已取消");
+            // 🔴 释放交给后台线程（见 Rec_OnRecordingComplete 的说明）
+            _ = Task.Run(() => DisposeRecorder(recorder));
         }
 
         TryDeletePartialFile(path);
@@ -476,28 +559,64 @@ internal sealed class RecorderSession : IDisposable
 
     private void DisposeRecorderLocked()
     {
-        if (_recorder is null)
+        SRecorder? recorder = DetachRecorderLocked();
+        if (recorder is null)
         {
             return;
         }
 
+        // 🔴 释放交给后台线程：Dispose 会等引擎内部线程收尾，
+        //    在 UI 线程 / 锁内同步调用都可能长时间阻塞甚至死锁。
+        _ = Task.Run(() => DisposeRecorder(recorder));
+    }
+
+    /// <summary>
+    /// 把引擎实例从会话里摘下来并解绑事件（不负责释放，调用方须在锁外 <c>Stop/Dispose</c>）。
+    /// </summary>
+    /// <returns>摘下来的引擎实例；本来就没有时返回 <see langword="null"/>。</returns>
+    private SRecorder? DetachRecorderLocked()
+    {
+        SRecorder? recorder = _recorder;
+        if (recorder is null)
+        {
+            return null;
+        }
+
+        _recorder = null;
+
         try
         {
-            _recorder.OnRecordingComplete -= Rec_OnRecordingComplete;
-            _recorder.OnRecordingFailed -= Rec_OnRecordingFailed;
-            _recorder.OnStatusChanged -= Rec_OnStatusChanged;
-            _recorder.Dispose();
+            recorder.OnRecordingComplete -= Rec_OnRecordingComplete;
+            recorder.OnRecordingFailed -= Rec_OnRecordingFailed;
+            recorder.OnStatusChanged -= Rec_OnStatusChanged;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[录屏] 解绑引擎事件异常：{ex.Message}");
+        }
+
+        return recorder;
+    }
+
+    /// <summary>
+    /// 释放引擎实例（🔴 不要在引擎回调线程 / 持锁状态同步调用：<c>Dispose</c> 内部会等采集线程收尾）。
+    /// </summary>
+    /// <param name="recorder">要释放的引擎实例。</param>
+    private static void DisposeRecorder(SRecorder recorder)
+    {
+        try
+        {
+            recorder.Dispose();
         }
         catch (Exception ex)
         {
             AppLog.Info($"[录屏] 释放引擎异常：{ex.Message}");
         }
-
-        _recorder = null;
     }
 
     public void Dispose()
     {
+        SRecorder? recorder;
         lock (_sync)
         {
             if (_disposed)
@@ -506,8 +625,13 @@ internal sealed class RecorderSession : IDisposable
             }
 
             _disposed = true;
-            DisposeRecorderLocked();
+            recorder = DetachRecorderLocked();
             _phase = RecorderPhase.Idle;
+        }
+
+        if (recorder is not null)
+        {
+            _ = Task.Run(() => DisposeRecorder(recorder));
         }
     }
 }

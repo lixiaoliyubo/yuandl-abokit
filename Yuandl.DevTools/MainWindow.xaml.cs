@@ -1484,6 +1484,9 @@ public partial class MainWindow : Window, IShellWindowActions
             // DWM 画的边框线（1px 框架）要跟着主题明暗，否则暗色窗体边缘会挂一圈浅色描边
             _shellThemeIsDark = IsDarkShellTheme(theme);
 
+            // 灵动岛配色跟随主窗口主题（岛窗口订阅 SceneInvalidated 自行重渲染）
+            Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.SetTheme(theme);
+
             // 持久化到 appsettings：下一次启动的骨架屏 / WebView 首帧底色 / DWM 边框
             // 在窗口出现前就能画对（Save 内部有"未变化不落盘"的闸，前端启动连发两次
             // theme.changed 也只写一次盘）

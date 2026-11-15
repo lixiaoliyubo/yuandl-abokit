@@ -1105,7 +1105,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'mediaingImageCompress', icon: 'PictureFilled' },
   },
   {
-    // 播放引擎（NAudio）/队列/小窗口/桌面歌词全在宿主（Services/Music），页面只是视图之一
+    // 播放引擎（NAudio）/队列/桌面歌词全在宿主（Services/Music），页面只是视图之一
     path: '/mediaing/music',
     name: 'mediaing-music',
     component: () => import('@/views/media/MusicView.vue'),

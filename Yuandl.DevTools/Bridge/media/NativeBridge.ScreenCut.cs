@@ -173,7 +173,8 @@ public sealed partial class NativeBridge
     /// 会话收尾时把结果回推给前端（<c>screencut.done</c> 事件）。
     /// </summary>
     /// <param name="result">会话结果（是否取消、保存路径、PNG Base64、尺寸、剪贴板状态、提示词条）。</param>
-    private void OnScreenCutFinished(ScreenCutResult result) =>
+    private void OnScreenCutFinished(ScreenCutResult result)
+    {
         _eventHub.Publish(HostMessageNames.ScreenCutDone, new
         {
             canceled = result.Canceled,
@@ -185,4 +186,25 @@ public sealed partial class NativeBridge
             noticeKey = result.NoticeKey,
             noticeParams = result.NoticeParams,
         });
+
+        // 灵动岛「任务完成」瞬态：截图成功复制到剪贴板时推送（失败静默）
+        if (!result.Canceled && result.ClipboardCopied)
+        {
+            try
+            {
+                string detail = $"{result.Width} × {result.Height} · 已复制到剪贴板";
+                string actionKind = string.IsNullOrEmpty(result.SavedPath) ? string.Empty : $"folder|{result.SavedPath}";
+                Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.NotifyTask(
+                    new Yuandl.Services.Desktop.DynamicIsland.IslandTaskInfo(
+                        "截图已复制到剪贴板",
+                        detail,
+                        string.IsNullOrEmpty(result.SavedPath) ? string.Empty : "打开文件夹",
+                        actionKind));
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 截图任务推送失败（已忽略）：{ex.Message}");
+            }
+        }
+    }
 }

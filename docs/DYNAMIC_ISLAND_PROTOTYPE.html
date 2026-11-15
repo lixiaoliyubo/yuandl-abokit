@@ -167,6 +167,7 @@
     width: var(--w); height: var(--h);
     transform: translateX(-50%);
     border-radius: var(--r);
+    /* 四档吸附：锚点边固定，展开时只向另一个方向生长（与宿主 ComputePlacement 一致） */
     background: var(--i-bg);
     border: 1px solid var(--i-line);
     box-shadow: var(--island-shadow);
@@ -191,6 +192,20 @@
     opacity: 0; transition: opacity 300ms ease; pointer-events: none;
   }
   .island.open::after { opacity: 1; }
+
+  /* 四档吸附：top/bottom 水平居中 + 垂直生长；left/right 垂直居中 + 水平生长 */
+  .island[data-anchor='bottom'] {
+    top: auto; bottom: 60px; left: 50%; right: auto;
+    transform: translateX(-50%);
+  }
+  .island[data-anchor='left'] {
+    top: 50%; bottom: auto; left: 14px; right: auto;
+    transform: translateY(-50%);
+  }
+  .island[data-anchor='right'] {
+    top: 50%; bottom: auto; left: auto; right: 14px;
+    transform: translateY(-50%);
+  }
 
   /* ---- 收起态 ---- */
   .compact {
@@ -271,7 +286,7 @@
 
   /* 展开态底部：快捷入口常驻，任何场景都能一键跳走 */
   .ex-quick {
-    display: flex; align-items: center; gap: 5px;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
     padding-top: 9px; margin-top: 9px; flex: none;
     border-top: 1px solid var(--i-line);
   }
@@ -284,12 +299,90 @@
     transition: background 140ms ease, color 140ms ease, transform 140ms ease;
   }
   .q-btn:hover { background: var(--primary-soft); color: var(--primary); transform: translateY(-1px); }
+  .q-btn.on { background: var(--primary-soft); color: var(--primary); }
   .q-btn svg { width: 16px; height: 16px; }
   .q-gap { flex: 1; }
   .q-hint {
     font-size: 13px; color: var(--i-text-3);
     display: flex; align-items: center; gap: 5px;
   }
+
+  /* ===== 场景：截图 ===== */
+  .shot { display: flex; align-items: center; gap: 14px; width: 100%; }
+  .shot-thumb {
+    width: 64px; height: 44px; flex: none; border-radius: 9px;
+    background: var(--i-hover); border: 1px solid var(--i-line);
+    display: grid; place-items: center; color: var(--i-text-3);
+  }
+  .shot-main { flex: 1; min-width: 0; }
+  .shot-title { font-size: 15px; font-weight: 600; }
+  .shot-sub { font-size: 13px; color: var(--i-text-3); margin-top: 3px; }
+
+  /* ===== 场景：录制 ===== */
+  .rec { display: flex; align-items: center; gap: 14px; width: 100%; }
+  .rec-dot {
+    width: 12px; height: 12px; flex: none; border-radius: 50%;
+    background: #e8463a; box-shadow: 0 0 0 4px rgba(232, 70, 58, 0.18);
+    animation: pulse 1.6s ease-out infinite;
+  }
+  .rec-main { flex: 1; min-width: 0; }
+  .rec-title { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rec-sub { font-size: 13px; color: var(--i-text-3); margin-top: 3px; }
+
+  /* ===== 场景：剪贴板 ===== */
+  .clip { width: 100%; }
+  .clip-head { display: flex; align-items: center; justify-content: space-between; }
+  .clip-type {
+    font-size: 13px; font-weight: 500; color: var(--primary);
+    background: var(--primary-soft); border-radius: 6px; padding: 1px 7px;
+  }
+  .clip-meta { font-size: 13px; color: var(--i-text-3); }
+  .clip-body {
+    margin-top: 8px; padding: 9px 11px; border-radius: 9px;
+    background: var(--i-hover);
+    font-family: var(--mono); font-size: 13px; color: var(--i-text-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ===== 场景：取色 ===== */
+  .color { display: flex; align-items: center; gap: 14px; width: 100%; }
+  .swatch {
+    width: 52px; height: 52px; flex: none; border-radius: 13px;
+    border: 1px solid var(--i-line);
+  }
+  .color-main { flex: 1; min-width: 0; }
+  .color-hex { font-size: 18px; font-weight: 600; font-family: var(--mono); }
+  .color-rgb { font-size: 13px; color: var(--i-text-3); margin-top: 3px; }
+
+  /* ===== 场景：亮度 ===== */
+  .bright { display: flex; align-items: center; gap: 14px; width: 100%; }
+  .bright > svg { width: 22px; height: 22px; flex: none; color: var(--i-text-2); }
+  .bright-track {
+    flex: 1; height: 8px; border-radius: 999px;
+    background: var(--i-line); overflow: hidden;
+  }
+  .bright-track i {
+    display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), #f0b429);
+  }
+  .bright-val {
+    font-size: 15px; font-weight: 600; flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== 场景：设置 ===== */
+  .settings { width: 100%; display: flex; flex-direction: column; gap: 9px; }
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: var(--i-text-2);
+  }
+  .set-state { color: var(--ok); font-weight: 500; }
+  .set-seg { display: flex; gap: 4px; }
+  .set-seg b {
+    font-weight: 500; font-size: 13px; color: var(--i-text-3);
+    background: var(--i-hover); border-radius: 6px; padding: 2px 9px;
+  }
+  .set-seg b.on { background: var(--primary-soft); color: var(--primary); }
 
   /* ===== 场景：音乐 ===== */
   .music { display: flex; align-items: center; gap: 14px; width: 100%; }
@@ -573,12 +666,14 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></symbol>
+  <symbol id="i-pipette" viewBox="0 0 24 24"><path d="M12 3l9 9-3 3-9-9z"/><path d="M10 8l-6 6v5h5l6-6"/></symbol>
 </svg>
 
 <div class="wallpaper"></div>
 
 <!-- 桌面顶部居中的灵动岛 -->
-<div class="island" id="island" data-scene="music">
+<div class="island" id="island" data-scene="music" data-anchor="top">
   <!-- 收起态：只保留"一眼可读"的一行信息 -->
   <div class="compact">
     <span class="c-icon" id="compactIcon"><svg class="ico" width="18" height="18"><use href="#i-music" /></svg></span>
@@ -593,15 +688,18 @@
       <span class="ex-meta" id="exMeta">正在播放</span>
     </div>
     <div class="ex-body" id="exBody"></div>
-    <div class="ex-quick">
-      <button class="q-btn" title="截图"><svg class="ico"><use href="#i-camera" /></svg></button>
-      <button class="q-btn" title="录屏"><svg class="ico"><use href="#i-record" /></svg></button>
-      <button class="q-btn" title="剪贴板"><svg class="ico"><use href="#i-clip" /></svg></button>
-      <button class="q-btn" title="番茄钟"><svg class="ico"><use href="#i-clock" /></svg></button>
-      <button class="q-btn" title="取色"><svg class="ico"><use href="#i-eye" /></svg></button>
-      <button class="q-btn" title="设置"><svg class="ico"><use href="#i-gear" /></svg></button>
-      <span class="q-gap"></span>
-      <button class="q-btn" title="搜索工具（Ctrl+K）"><svg class="ico"><use href="#i-search" /></svg></button>
+    <!-- 常驻导航：10 项，点击即切换场景 -->
+    <div class="ex-quick" id="quickNav">
+      <button class="q-btn" data-scene="task" title="任务"><svg class="ico"><use href="#i-check" /></svg></button>
+      <button class="q-btn" data-scene="screenshot" title="截图"><svg class="ico"><use href="#i-camera" /></svg></button>
+      <button class="q-btn" data-scene="record" title="录制"><svg class="ico"><use href="#i-record" /></svg></button>
+      <button class="q-btn" data-scene="clipboard" title="剪贴板"><svg class="ico"><use href="#i-clip" /></svg></button>
+      <button class="q-btn" data-scene="pomodoro" title="番茄钟"><svg class="ico"><use href="#i-clock" /></svg></button>
+      <button class="q-btn" data-scene="picker" title="取色"><svg class="ico"><use href="#i-pipette" /></svg></button>
+      <button class="q-btn" data-scene="brightness" title="亮度"><svg class="ico"><use href="#i-sun" /></svg></button>
+      <button class="q-btn" data-scene="status" title="状态"><svg class="ico"><use href="#i-pulse" /></svg></button>
+      <button class="q-btn" data-scene="settings" title="设置"><svg class="ico"><use href="#i-gear" /></svg></button>
+      <button class="q-btn" data-scene="search" title="搜索工具（Ctrl+K）"><svg class="ico"><use href="#i-search" /></svg></button>
     </div>
   </div>
 </div>
@@ -623,11 +721,24 @@
   <div class="sec-label">场景</div>
   <div class="seg" id="sceneSeg">
     <button data-scene="music" class="on">音乐</button>
+    <button data-scene="task">任务</button>
+    <button data-scene="screenshot">截图</button>
+    <button data-scene="record">录制</button>
+    <button data-scene="clipboard">剪贴板</button>
     <button data-scene="pomodoro">番茄钟</button>
-    <button data-scene="task">任务完成</button>
-    <button data-scene="status">系统状态</button>
-    <button data-scene="quick">快捷入口</button>
-    <button data-scene="search">快速搜索</button>
+    <button data-scene="picker">取色</button>
+    <button data-scene="brightness">亮度</button>
+    <button data-scene="status">状态</button>
+    <button data-scene="settings">设置</button>
+    <button data-scene="search">搜索</button>
+  </div>
+
+  <div class="sec-label">吸附位置</div>
+  <div class="seg" id="anchorSeg">
+    <button data-anchor="top" class="on">上</button>
+    <button data-anchor="bottom">下</button>
+    <button data-anchor="left">左</button>
+    <button data-anchor="right">右</button>
   </div>
 
   <div class="sec-label">主题</div>
@@ -653,7 +764,7 @@
 
   <div class="readout">
     <span>当前尺寸 <b id="sizeOut">186 × 38</b></span>
-    <span>顶距 <b>14</b></span>
+    <span>边距 <b>14</b></span>
   </div>
 </aside>
 
@@ -668,32 +779,57 @@
   const SCENES = {
     music: {
       title: '音乐播放', meta: '正在播放',
-      compactW: 196, openW: 470, openH: 178,
-      icon: 'i-music', compact: '夜航星 · 不才', pulse: true,
+      compactW: 186, openW: 470, openH: 178,
+      icon: 'i-music', compact: '起风了 · 买辣椒也用券', pulse: true,
+    },
+    task: {
+      title: '任务完成', meta: '刚刚',
+      compactW: 186, openW: 470, openH: 178,
+      icon: 'i-check', compact: '截图已复制到剪贴板', pulse: false,
+    },
+    screenshot: {
+      title: '截图完成', meta: '刚刚',
+      compactW: 186, openW: 470, openH: 178,
+      icon: 'i-camera', compact: '已截取 · 2048 × 1152', pulse: false,
+    },
+    record: {
+      title: '屏幕录制', meta: '进行中',
+      compactW: 186, openW: 470, openH: 178,
+      icon: 'i-record', compact: '录制中 · 00:42', pulse: true,
+    },
+    clipboard: {
+      title: '剪贴板', meta: '2 分钟前',
+      compactW: 186, openW: 470, openH: 200,
+      icon: 'i-clip', compact: '文本 · 128 字符', pulse: false,
     },
     pomodoro: {
       title: '番茄钟', meta: '第 3 个番茄',
       compactW: 186, openW: 470, openH: 178,
       icon: 'i-clock', compact: '专注中 · 12:34', pulse: true,
     },
-    task: {
-      title: '任务完成', meta: '刚刚',
-      compactW: 196, openW: 470, openH: 178,
-      icon: 'i-check', compact: '截图已复制到剪贴板', pulse: false,
+    picker: {
+      title: '取色器', meta: '已复制',
+      compactW: 186, openW: 470, openH: 178,
+      icon: 'i-pipette', compact: '#2E6BE6', pulse: false,
+    },
+    brightness: {
+      title: '屏幕亮度', meta: '主显示器',
+      compactW: 186, openW: 470, openH: 178,
+      icon: 'i-sun', compact: '亮度 64%', pulse: false,
     },
     status: {
       title: '系统状态', meta: '实时',
-      compactW: 216, openW: 470, openH: 178,
+      compactW: 186, openW: 470, openH: 178,
       icon: 'i-pulse', compact: 'CPU 24% · 内存 61%', pulse: true,
     },
-    quick: {
-      title: '快捷入口', meta: '常驻 6 项',
-      compactW: 178, openW: 470, openH: 200,
-      icon: 'i-bolt', compact: '快捷入口', pulse: false,
+    settings: {
+      title: '灵动岛设置', meta: '已保存',
+      compactW: 186, openW: 470, openH: 178,
+      icon: 'i-gear', compact: '设置', pulse: false,
     },
     search: {
       title: '快速搜索', meta: '204 个工具',
-      compactW: 178, openW: 524, openH: 246,
+      compactW: 186, openW: 524, openH: 246,
       icon: 'i-search', compact: '搜索工具 · Ctrl+K', pulse: false,
     },
   };
@@ -772,14 +908,59 @@
         </div>
       </div>`,
 
-    quick: () => `
-      <div class="grid">
-        <div class="g-item"><svg class="ico"><use href="#i-camera" /></svg>截图</div>
-        <div class="g-item"><svg class="ico"><use href="#i-record" /></svg>录屏</div>
-        <div class="g-item"><svg class="ico"><use href="#i-clip" /></svg>剪贴板</div>
-        <div class="g-item"><svg class="ico"><use href="#i-clock" /></svg>番茄钟</div>
-        <div class="g-item"><svg class="ico"><use href="#i-eye" /></svg>取色</div>
-        <div class="g-item"><svg class="ico"><use href="#i-gear" /></svg>设置</div>
+    screenshot: () => `
+      <div class="shot">
+        <div class="shot-thumb"><svg class="ico"><use href="#i-camera" /></svg></div>
+        <div class="shot-main">
+          <div class="shot-title">已截取区域 2048 × 1152</div>
+          <div class="shot-sub">已复制到剪贴板 · 图片 / 截图</div>
+        </div>
+        <button class="ghost-btn">打开</button>
+      </div>`,
+
+    record: () => `
+      <div class="rec">
+        <i class="rec-dot"></i>
+        <div class="rec-main">
+          <div class="rec-title">正在录制 · 00:42</div>
+          <div class="rec-sub">2560 × 1440 · 60fps · MP4</div>
+        </div>
+        <button class="ghost-btn solid">停止</button>
+      </div>`,
+
+    clipboard: () => `
+      <div class="clip">
+        <div class="clip-head">
+          <span class="clip-type">文本</span>
+          <span class="clip-meta">2 分钟前 · 128 字符</span>
+        </div>
+        <div class="clip-body">https://github.com/yuandl/tools/tree/main/src/tools/json</div>
+      </div>`,
+
+    picker: () => `
+      <div class="color">
+        <span class="swatch" style="background:#2e6be6"></span>
+        <div class="color-main">
+          <div class="color-hex">#2E6BE6</div>
+          <div class="color-rgb">RGB 46, 107, 230</div>
+        </div>
+        <button class="ghost-btn">复制</button>
+      </div>`,
+
+    brightness: () => `
+      <div class="bright">
+        <svg class="ico"><use href="#i-sun" /></svg>
+        <div class="bright-track"><i style="width:64%"></i></div>
+        <span class="bright-val">64%</span>
+      </div>`,
+
+    settings: () => `
+      <div class="settings">
+        <div class="set-row"><span>启用灵动岛</span><span class="set-state">已开启</span></div>
+        <div class="set-row">
+          <span>吸附位置</span>
+          <div class="set-seg"><b class="on">上</b><b>下</b><b>左</b><b>右</b></div>
+        </div>
       </div>`,
 
     search: () => `
@@ -849,6 +1030,14 @@
       }
     }
 
+    // 同步两处选中态：控制台场景按钮 + 岛内 9 项导航
+    document.querySelectorAll('#sceneSeg button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.scene === key);
+    });
+    document.querySelectorAll('#quickNav .q-btn').forEach((b) => {
+      b.classList.toggle('on', b.dataset.scene === key);
+    });
+
     layout();
   }
 
@@ -910,7 +1099,7 @@
     closeTimer = setTimeout(() => setOpen(false), 200);
   });
 
-  // 场景切换
+  // 场景切换（控制台）
   document.getElementById('sceneSeg').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-scene]');
     if (!btn) {
@@ -919,6 +1108,26 @@
     [...btn.parentElement.children].forEach((b) => b.classList.toggle('on', b === btn));
     setScene(btn.dataset.scene);
     setOpen(true);
+  });
+
+  // 岛内 9 项导航：点击即切场景，并保持展开态（与实现里的导航行为一致）
+  document.getElementById('quickNav').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-scene]');
+    if (!btn) {
+      return;
+    }
+    setScene(btn.dataset.scene);
+    setOpen(true);
+  });
+
+  // 四档吸附：只改锚点边，尺寸不变，用来验证「锚点边固定、向另一侧生长」
+  document.getElementById('anchorSeg').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-anchor]');
+    if (!btn) {
+      return;
+    }
+    [...btn.parentElement.children].forEach((b) => b.classList.toggle('on', b === btn));
+    island.dataset.anchor = btn.dataset.anchor;
   });
 
   // 主题切换

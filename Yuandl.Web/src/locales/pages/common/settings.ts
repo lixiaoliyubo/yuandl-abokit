@@ -28,6 +28,7 @@ const zh = {
   card: {
     app: "通用",
     widget: "桌面日历挂件",
+    island: "灵动岛",
     appearance: "外观",
     features: "功能开关",
     tools: "工具路径",
@@ -62,6 +63,18 @@ const zh = {
     autoShow: "启动时自动显示",
     autoShowDesc:
       "勾选后，下次启动应用时自动把挂件钉回桌面（默认关，需显式开启）。",
+  },
+  island: {
+    enabled: "启用灵动岛",
+    enabledDesc:
+      "吸附在屏幕边缘的悬浮胶囊：悬停展开、离开收起；默认显示音乐播放器，录制/番茄钟/取色等场景自动接管。",
+    anchor: "吸附位置",
+    anchorDesc:
+      "上=屏幕顶部居中（默认），下=任务栏上方居中，左/右=两侧垂直居中；展开时朝屏幕内侧生长。",
+    anchorTop: "上",
+    anchorBottom: "下",
+    anchorLeft: "左",
+    anchorRight: "右",
   },
   appearance: {
     fontSize: "字号 {size}px",
@@ -322,6 +335,7 @@ const en: PageMessages<typeof zh> = {
   card: {
     app: "General",
     widget: "Desktop calendar widget",
+    island: "Dynamic Island",
     appearance: "Appearance",
     features: "Feature flags",
     tools: "Tool paths",
@@ -358,6 +372,18 @@ const en: PageMessages<typeof zh> = {
     autoShow: "Show automatically on startup",
     autoShowDesc:
       "When enabled, the widget is pinned back to the desktop automatically the next time the app starts (off by default).",
+  },
+  island: {
+    enabled: "Enable Dynamic Island",
+    enabledDesc:
+      "A floating capsule docked to the screen edge: hover to expand, leave to collapse. Music player is the default scene; recording, pomodoro, color picking and more take over automatically.",
+    anchor: "Dock position",
+    anchorDesc:
+      "Top = top-center of the screen (default), Bottom = above the taskbar, Left/Right = vertically centered on either side. The card grows inward when expanded.",
+    anchorTop: "Top",
+    anchorBottom: "Bottom",
+    anchorLeft: "Left",
+    anchorRight: "Right",
   },
   appearance: {
     fontSize: "Font size {size}px",

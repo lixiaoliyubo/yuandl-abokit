@@ -23,14 +23,19 @@
                               （Exclude 组合几何）
           ② SelectionBorder —— 选区红框（🔴 填 #01000000 垫底：分层窗口的全透明像素在 OS 层
                               鼠标穿透，不垫这层"选区内按住拖动"收不到点击）
-          ③ SizeTip        —— 尺寸提示 "{w} × {h}"
-          ④ ToolBar        —— 悬浮工具条（开始/暂停/恢复/完成/取消），由代码构建
-          ⑤ Hint           —— 首屏操作提示
+          ③ RecordingBorder —— 录制期区域框（贴在选区**外侧**，让用户全程看得见录制范围；
+                              框体整体落在录制范围之外，不会录进视频）
+          ④ Handles        —— 八个缩放手柄（代码生成，白底红边 10×10）
+          ⑤ SizeTip        —— 尺寸提示 "{w} × {h}"
+          ⑥ ToolBar        —— 悬浮工具条（计时/开始/暂停/继续/录音/摄像头/另存为/取消/完成），由代码构建
+          ⑦ Hint           —— 首屏操作提示
 
-        三处实现要点：
+        四处实现要点：
           · 遮罩合并成单个 Path（Exclude 挖空），语义等价、元素更少。
-          · 工具条由代码构建 —— 开关类配置已在设置页（Vue）里给全，
-            录制中只需要"开始/暂停/恢复/完成/取消"这五个动作。
+          · 工具条由代码构建 —— 开关类配置在设置页（Vue），
+            录制中还要能计时、切录音/摄像头、另存为、完成与取消（与原版 RecorderTools 对齐）。
+          · 🔴 开录后本窗口**不关闭**：去掉遮罩与选区框、只留录制期区域框与工具条，
+            用户才能随时暂停/继续/完成，而不是"一开录就再也点不到工具条"。
           · 🔴 鼠标捕获按约定补齐 `OnLostMouseCapture` 兜底，
             避免 MouseLeave/鼠标跑到别的窗口后工具条粘住鼠标。
     -->
@@ -48,7 +53,18 @@
             Visibility="Collapsed"
             Cursor="SizeAll" />
 
-        <!-- ③ 尺寸提示 -->
+        <!-- ③ 录制期区域框（内容由代码摆放，见 ShowRecordingBorder；不可命中，点击穿透） -->
+        <Rectangle
+            x:Name="RecordingBorder"
+            Stroke="#FFFF0000"
+            StrokeThickness="2"
+            IsHitTestVisible="False"
+            Visibility="Collapsed" />
+
+        <!-- ③ 缩放手柄（内容由代码生成，见 LayoutHandles） -->
+        <Canvas x:Name="Handles" Visibility="Collapsed" />
+
+        <!-- ④ 尺寸提示 -->
         <Border
             x:Name="SizeTip"
             Padding="8,3"
@@ -62,7 +78,7 @@
                 Foreground="#FFFFFFFF" />
         </Border>
 
-        <!-- ④ 悬浮工具条（内容由代码构建，见 BuildToolbar） -->
+        <!-- ⑤ 悬浮工具条（内容由代码构建，见 BuildToolbar） -->
         <Border
             x:Name="ToolBar"
             Padding="6,4"
@@ -72,7 +88,7 @@
             CornerRadius="6"
             Visibility="Collapsed" />
 
-        <!-- ⑤ 首屏提示 -->
+        <!-- ⑥ 首屏提示 -->
         <Border
             x:Name="Hint"
             Padding="16,10"

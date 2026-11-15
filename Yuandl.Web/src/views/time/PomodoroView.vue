@@ -1,224 +1,54 @@
 <!--
   工具：番茄计时器（菜单：时间与日程）
   路由：/utility/pomodoro
-  前后端链路：无（纯前端实现）
+  前后端链路：计时引擎在 stores/pomodoro.ts（全局存活）；
+             灵动岛卡片经 island.pomodoroCommand 驱动引擎、引擎推 native.DynamicIslandSetPomodoro
 -->
 
 <script setup lang="ts">
 
 /**
  * 番茄计时器 —— 工作/短休/长休循环，WebAudio 提示音 + 页面标题倒计时 + 每日统计
- * 纯前端计时；WebView2 无系统通知 API，用提示音 + 弹层提醒
+ *
+ * 🔴 计时引擎在 `stores/pomodoro.ts`（全局存活，跨路由）：
+ *    本组件只做 UI 绑定 —— 灵动岛的「开始专注」等按钮要在任意页面下都能驱动计时，
+ *    组件里的 ref 随路由销毁会丢，引擎绝不能写在这里（2026-11-15 用户反馈后抽出）。
  */
 
 import { VideoPlay, VideoPause, RefreshRight, Trophy } from '@element-plus/icons-vue'
 import { usePageTask } from '@/composables/usePageTask'
+import { usePomodoroStore, POMODORO_PHASES, type PomodoroPhase } from '@/stores/pomodoro'
 defineOptions({ name: "utility-pomodoro" });
 
 const { t } = useI18n()
 
-type Phase = 'work' | 'short' | 'long'
+const pomodoro = usePomodoroStore()
+const {
+  phase,
+  remaining,
+  running,
+  completedRounds,
+  soundOn,
+  workMin,
+  shortMin,
+  longMin,
+  roundsBeforeLong,
+  alarmEnabled,
+  alarmDuration,
+  alarmRepeat,
+  alarmAt,
+  todayCount,
+  progress,
+  display,
+} = storeToRefs(pomodoro)
+/** 动作是普通函数，可直接解构（模板的 开始/重置/切阶段 按钮用）。 */
+const { toggle, reset, switchPhase } = pomodoro
 
-const PHASES: Record<Phase, { labelKey: string; minutes: number; color: string }> = {
-  work: { labelKey: 'pages.pomodoro.phases.work', minutes: 25, color: 'var(--el-color-warning)' },
-  short: { labelKey: 'pages.pomodoro.phases.short', minutes: 5, color: 'var(--el-color-success)' },
-  long: { labelKey: 'pages.pomodoro.phases.long', minutes: 15, color: 'var(--el-color-primary)' },
-}
+/** 供 el-radio-group 直接 v-model 的三阶段键（与引擎 PHASES 键一致）。 */
+type Phase = PomodoroPhase
 
-const workMin = ref(25)
-const shortMin = ref(5)
-const longMin = ref(15)
-/** 每 4 个专注进入长休 */
-const roundsBeforeLong = ref(4)
-
-const phase = ref<Phase>('work')
-const remaining = ref(25 * 60)
-const running = ref(false)
-const completedRounds = ref(0)
-const soundOn = ref(true)
-
-const STORAGE_KEY = 'yd-pomodoro-stats'
-const dailyDone = ref<Record<string, number>>({})
-const today = computed(() => new Date().toISOString().slice(0, 10))
-const todayCount = computed(() => dailyDone.value[today.value] ?? 0)
-
-/** 闹铃设置的持久化键（与每日统计分开存，互不影响）。 */
-const ALARM_KEY = 'yd-pomodoro-alarm'
-
-/** 阶段结束是否闹铃。 */
-const alarmEnabled = ref(true)
-/** 响铃时长（秒）。 */
-const alarmDuration = ref(5)
-/** 响铃次数。 */
-const alarmRepeat = ref(3)
-/** 定时提醒时刻（null = 不启用）。 */
-const alarmAt = ref<Date | null>(null)
-
-let timer: ReturnType<typeof setInterval> | null = null
-
-/**
- * 读取闹铃设置。
- *
- * 🔴 损坏数据一律忽略（保持默认值），不让一条坏记录把整页弄崩。
- */
-function loadAlarmSettings(): void {
-  try {
-    const raw = localStorage.getItem(ALARM_KEY)
-    if (!raw) return
-    const saved = JSON.parse(raw) as {
-      enabled?: boolean
-      duration?: number
-      repeat?: number
-    }
-    alarmEnabled.value = saved.enabled ?? true
-    alarmDuration.value = saved.duration ?? 5
-    alarmRepeat.value = saved.repeat ?? 3
-  } catch {
-    /* 忽略损坏数据 */
-  }
-}
-
-/** 保存闹铃设置（任一字段变化时调用）。 */
-function saveAlarmSettings(): void {
-  try {
-    localStorage.setItem(
-      ALARM_KEY,
-      JSON.stringify({
-        enabled: alarmEnabled.value,
-        duration: alarmDuration.value,
-        repeat: alarmRepeat.value,
-      }),
-    )
-  } catch {
-    /* 忽略 */
-  }
-}
-
-watch([alarmEnabled, alarmDuration, alarmRepeat], saveAlarmSettings)
-
-/** 返回阶段分钟。 */
-function phaseMinutes(p: Phase): number {
-  return p === 'work' ? workMin.value : p === 'short' ? shortMin.value : longMin.value
-}
-
-const total = computed(() => phaseMinutes(phase.value) * 60)
-const progress = computed(() => 1 - remaining.value / total.value)
-const display = computed(() => {
-  const m = Math.floor(remaining.value / 60)
-  const s = remaining.value % 60
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-})
-
-/** 加载 Stats。 */
-function loadStats(): void {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-    if (raw.date === today.value) dailyDone.value[today.value] = raw.count
-  } catch {
-    /* 忽略 */
-  }
-}
-
-/** 递增今天。 */
-function bumpToday(): void {
-  dailyDone.value[today.value] = (dailyDone.value[today.value] ?? 0) + 1
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: today.value, count: dailyDone.value[today.value] }))
-  } catch {
-    /* 忽略 */
-  }
-}
-
-/**
- * 播放闹铃。
- *
- * 🔴 2026-10-27 按 UI/UX 优化方案参数化：原先固定 3 声、不可配置。
- *    现在「响铃时长」决定整段闹铃的期望时长，「响铃次数」决定蜂鸣几声；
- *    次数不足时以次数为准（不为了凑时长而多响）。
- *    `soundOn` 是总开关，`alarmEnabled` 是「阶段结束闹铃」开关，两者都开才响。
- */
-function beep(): void {
-  if (!soundOn.value || !alarmEnabled.value) return
-  try {
-    const ctx = new AudioContext()
-    const repeat = Math.max(1, alarmRepeat.value)
-    const period = 0.6
-    const tone = 0.45
-    for (let i = 0; i < repeat; i++) {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.type = 'sine'
-      osc.frequency.value = 880
-      const t = ctx.currentTime + i * period
-      gain.gain.setValueAtTime(0.001, t)
-      gain.gain.exponentialRampToValueAtTime(0.3, t + 0.05)
-      gain.gain.exponentialRampToValueAtTime(0.001, t + tone)
-      osc.start(t)
-      osc.stop(t + tone)
-    }
-    // 期望时长与实际次数取小者，再留 500ms 收尾余量
-    const totalMs = Math.min(alarmDuration.value * 1000, repeat * period * 1000) + 500
-    setTimeout(() => void ctx.close(), totalMs)
-  } catch {
-    /* 音频不可用静默 */
-  }
-}
-
-/** 处理下一个阶段。 */
-function nextPhase(): void {
-  if (phase.value === 'work') {
-    completedRounds.value++
-    bumpToday()
-    const longDue = completedRounds.value % roundsBeforeLong.value === 0
-    phase.value = longDue ? 'long' : 'short'
-    ElNotification({
-      title: t(longDue ? 'pages.pomodoro.notifyLongBreak' : 'pages.pomodoro.notifyShortBreak'),
-      message: t('pages.pomodoro.notifyFocusDone', {
-        count: completedRounds.value,
-        minutes: phaseMinutes(phase.value),
-      }),
-      type: 'success',
-      duration: 10000,
-    })
-  } else {
-    phase.value = 'work'
-    ElNotification({
-      title: t('pages.pomodoro.notifyFocusStart'),
-      message: t('pages.pomodoro.notifyFocusStartMsg', { minutes: phaseMinutes('work') }),
-      type: 'info',
-      duration: 8000,
-    })
-  }
-  remaining.value = phaseMinutes(phase.value) * 60
-  if (running.value) lastTick = Date.now()
-}
-
-/** 切换状态。 */
-function toggle(): void {
-  // 启停统一走 watch(running) → tickAccurate()
-  running.value = !running.value
-}
-
-/** 重置状态。 */
-function reset(): void {
-  running.value = false
-  if (timer) clearInterval(timer)
-  remaining.value = phaseMinutes(phase.value) * 60
-}
-
-/** 切换阶段。 */
-function switchPhase(p: Phase): void {
-  running.value = false
-  if (timer) clearInterval(timer)
-  phase.value = p
-  remaining.value = phaseMinutes(p) * 60
-}
-
-watch([workMin, shortMin, longMin], () => {
-  if (!running.value) remaining.value = phaseMinutes(phase.value) * 60
-})
+/** 三阶段词条（视图展示用；分钟配置在引擎里）。 */
+const PHASES = POMODORO_PHASES
 
 // 页面标题跟随倒计时（切到别的页也能看到）
 const baseTitle = document.title
@@ -228,82 +58,19 @@ watch(display, (d) => {
     : baseTitle
 })
 
-// 计时漂移修正：以时间戳为准
-let lastTick = 0
-/** 滴答计时 Accurate。 */
-function tickAccurate(): void {
-  if (timer) clearInterval(timer)
-  lastTick = Date.now()
-  timer = setInterval(() => {
-    const now = Date.now()
-    if (now - lastTick >= 1000) {
-      remaining.value -= Math.floor((now - lastTick) / 1000)
-      lastTick = now
-      if (remaining.value <= 0) {
-        remaining.value = 0
-        beep()
-        nextPhase()
-      }
-    }
-  }, 250)
-}
-watch(running, (v) => {
-  if (v) tickAccurate()
-  else if (timer) clearInterval(timer)
-})
-
-/** 定时提醒的检查定时器。 */
-let alarmTimer: ReturnType<typeof setInterval> | null = null
-/** 已触发过的「日期+时分」键 —— 保证当天同一时刻只响一次。 */
-let alarmFiredFor = ''
-
-/**
- * 每 30 秒检查一次「定时提醒」。
- *
- * 🔴 用 `alarmFiredFor` 记忆已触发的「日期+时:分」，
- *    否则 30 秒一次的轮询会在同一分钟内重复触发。
- */
-function startAlarmClock(): void {
-  alarmTimer = setInterval(() => {
-    if (!alarmEnabled.value || !alarmAt.value) return
-
-    const now = new Date()
-    const target = alarmAt.value
-    const key = `${now.toDateString()}-${target.getHours()}:${target.getMinutes()}`
-
-    if (
-      now.getHours() === target.getHours() &&
-      now.getMinutes() === target.getMinutes() &&
-      alarmFiredFor !== key
-    ) {
-      alarmFiredFor = key
-      beep()
-      ElNotification({
-        title: t('pages.pomodoro.notifyAlarm'),
-        message: t('pages.pomodoro.notifyAlarmMsg'),
-        type: 'warning',
-        duration: 10000,
-      })
-    }
-  }, 30_000)
-}
-
 onMounted(() => {
-  loadStats()
-  loadAlarmSettings()
-  startAlarmClock()
+  // 引擎已随应用初始化（store 创建即 init）；这里兜底一次是防未来有人移除 App.vue 的实例化
+  pomodoro.init()
 })
 onBeforeUnmount(() => {
-  if (timer) clearInterval(timer)
-  if (alarmTimer) clearInterval(alarmTimer)
   document.title = baseTitle
 })
 
 /**
  * 计时进行中 → 登记为页面任务：关闭标签页前提醒（关闭会一并停掉这一轮倒计时）。
  *
- * 🔴 纯前端状态，页面一销毁倒计时就没了 —— 确认框存在的意义是让用户知道
- *    「这一轮还没结束」，而不是真的能保住进度。
+ * 🔴 引擎在 store 里全局存活，关页面**不会**丢进度 —— 但用户可能以为关页=停止，
+ *    提醒框仍有存在价值；stop 动作只是暂停当前轮。
  */
 usePageTask({
   id: 'pomodoro-timer',

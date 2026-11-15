@@ -75,6 +75,19 @@ public static class HostMessageNames
     public const string WidgetOpenRoute = "widget.openRoute";
 
     /// <summary>
+    /// 宿主回推：灵动岛快速搜索请求打开某工具。payload: <c>{ path }</c>
+    /// </summary>
+    public const string IslandOpenTool = "island.openTool";
+
+    /// <summary>
+    /// 宿主回推：灵动岛番茄钟卡片上的控制按钮（暂停/跳过）。payload: <c>{ action }</c>
+    /// </summary>
+    /// <remarks>
+    /// 番茄计时状态在前端番茄页里，宿主只能"请"前端执行：页面收到后自己处理。
+    /// </remarks>
+    public const string IslandPomodoroCommand = "island.pomodoroCommand";
+
+    /// <summary>
     /// 宿主回推：批量替换进度。payload: <c>{ taskId, progress, currentPath }</c>
     /// </summary>
     public const string TextReplaceProgress = "textreplace.progress";
@@ -325,10 +338,10 @@ public static class HostMessageNames
     /// <summary>
     /// 宿主回推：音乐播放状态（播放中每秒一条 + 每次状态变化立即一条）。
     /// payload: <c>{ active, playing, positionSeconds, totalSeconds, songId, songName, author,
-    /// volume, mode, queueCount, lyricLine, hasLyric, lyricVisible, miniVisible }</c>。
+    /// volume, mode, queueCount, lyricLine, hasLyric, lyricVisible }</c>。
     /// </summary>
     /// <remarks>
-    /// 页面据此刷新控制条/进度/歌词；小窗口与桌面歌词窗由会话直接驱动，不经过本通道。
+    /// 页面据此刷新控制条/进度/歌词；桌面歌词窗由会话直接驱动，不经过本通道。
     /// 页面未挂载时丢弃无害（会话照常推）。
     /// </remarks>
     public const string MusicState = "music.state";

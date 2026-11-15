@@ -254,6 +254,26 @@ public sealed class NativeShellText
     public string RecordCancel { get; init; } = "Cancel";
 
     /// <summary>
+    /// 录制工具条：录音开关。
+    /// </summary>
+    public string RecordAudio { get; init; } = "Record sound";
+
+    /// <summary>
+    /// 录制工具条：摄像头开关。
+    /// </summary>
+    public string RecordCamera { get; init; } = "Show the camera";
+
+    /// <summary>
+    /// 录制工具条：另存为。
+    /// </summary>
+    public string RecordSaveAs { get; init; } = "Save as…";
+
+    /// <summary>
+    /// 录制工具条：拖动手柄（计时块）的提示。
+    /// </summary>
+    public string RecordDragTip { get; init; } = "Drag to move the toolbar";
+
+    /// <summary>
     /// GIF 工具条：开始录制。
     /// </summary>
     public string GifStart { get; init; } = "Start recording";

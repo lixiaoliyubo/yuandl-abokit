@@ -49,6 +49,10 @@ const zh = {
   /** 任务注册名：关闭标签页前的确认框里展示 */
   taskTimer: "番茄计时进行中",
   documentTitle: "({time}) {phase} · 番茄计时器",
+  /** 灵动岛番茄卡：第 N 个番茄（右上角元信息） */
+  islandCount: "第 {count} 个番茄",
+  /** 灵动岛番茄卡：阶段结束后的提示行 */
+  islandNextBreak: "完成后休息 {minutes} 分钟",
 } as const
 
 const en: PageMessages<typeof zh> = {
@@ -88,6 +92,10 @@ const en: PageMessages<typeof zh> = {
   /** Task label shown in the close-confirmation dialog */
   taskTimer: "Pomodoro timer running",
   documentTitle: "({time}) {phase} · Pomodoro",
+  /** Dynamic Island card: which pomodoro we are on */
+  islandCount: "Pomodoro #{count}",
+  /** Dynamic Island card: what happens after this phase */
+  islandNextBreak: "Break for {minutes} minutes after this",
 }
 
 export default { zh, en }

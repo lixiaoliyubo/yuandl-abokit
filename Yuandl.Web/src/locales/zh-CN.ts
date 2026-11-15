@@ -154,7 +154,7 @@ export default {
       appBrand: "Yuandl 工具箱",
       captureSelectHint: "拖拽框选要录制的屏幕区域",
       recorderCaptureHint:
-        "把光标停在某个窗口上可直接框住它　·　双击红框或点「开始」开录　·　Esc / 右键取消",
+        "把光标停在某个窗口上可直接框住它　·　拖框内可移动选区、拖小方块可调整大小　·　双击红框或点「开始」开录　·　Esc / 右键取消",
       gifCaptureHint: "把光标停在某个窗口上可直接框住它　·　Esc / 右键取消",
       screenCutSelectHint: "拖拽框选要截取的屏幕区域",
       screenCutCaptureHint:
@@ -177,6 +177,10 @@ export default {
       recordResume: "继续",
       recordFinish: "完成",
       recordCancel: "取消",
+      recordAudio: "录制声音（仅开录前可改）",
+      recordCamera: "叠加摄像头（仅开录前可改）",
+      recordSaveAs: "另存为",
+      recordDragTip: "拖动可移动工具条",
       gifStart: "开始录制",
       gifPause: "暂停",
       gifResume: "继续",
@@ -190,7 +194,7 @@ export default {
       gifInfo: "{width} × {height} · {frames} 帧",
       pinTopmost: "置顶",
       pinUntopmost: "取消置顶",
-      /** 音乐迷你窗 / 歌词窗 */
+      /** 桌面歌词窗 */
       musicNotPlaying: "未在播放",
       musicModeListLoop: "列表循环",
       musicModeSingleLoop: "单曲循环",

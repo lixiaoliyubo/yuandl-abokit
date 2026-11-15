@@ -153,7 +153,7 @@ export default {
       appBrand: "Yuandl Toolbox",
       captureSelectHint: "Drag to select the screen area to record",
       recorderCaptureHint:
-        "Hover a window to snap to it　·　double-click the red frame or click “Start” to begin　·　Esc / right-click to cancel",
+        "Hover a window to snap to it　·　drag inside the frame to move it, drag a handle to resize　·　double-click the red frame or click “Start” to begin　·　Esc / right-click to cancel",
       gifCaptureHint:
         "Hover a window to snap to it　·　Esc / right-click to cancel",
       screenCutSelectHint: "Drag to select the screen area to capture",
@@ -177,6 +177,10 @@ export default {
       recordResume: "Resume",
       recordFinish: "Finish",
       recordCancel: "Cancel",
+      recordAudio: "Record sound (before recording only)",
+      recordCamera: "Overlay the camera (before recording only)",
+      recordSaveAs: "Save as…",
+      recordDragTip: "Drag to move the toolbar",
       gifStart: "Start recording",
       gifPause: "Pause",
       gifResume: "Resume",
@@ -189,7 +193,7 @@ export default {
       gifInfo: "{width} × {height} · {frames} frames",
       pinTopmost: "Always on top",
       pinUntopmost: "Cancel always on top",
-      /** 音乐迷你窗 / 歌词窗 */
+      /** Desktop lyric window */
       musicNotPlaying: "Not playing",
       musicModeListLoop: "Repeat list",
       musicModeSingleLoop: "Repeat one",

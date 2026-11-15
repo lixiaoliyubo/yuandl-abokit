@@ -75,7 +75,7 @@
 
 import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, Expand, Fold, FolderOpened, Plus, Refresh, RefreshLeft } from "@element-plus/icons-vue";
 
-import { calendarWidget, hostApi, isDomainAvailable } from "@/api/host";
+import { calendarWidget, dynamicIsland, hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import { useFontStore, FONT_SCALES } from "@/stores/font";
 import { useDensityStore, TABLE_DENSITIES } from "@/stores/density";
@@ -89,6 +89,8 @@ import type {
   AppSettingsResult,
   CalendarWidgetPreset,
   CalendarWidgetState,
+  DynamicIslandAnchor,
+  DynamicIslandState,
   DatabaseTestResult,
   ToolPathCheckResult,
 } from "@/types/host";
@@ -170,6 +172,7 @@ const LEGACY_COLLAPSE_KEY = "yd-settings-collapsed";
 type CardKey =
   | "app"
   | "widget"
+  | "island"
   | "appearance"
   | "features"
   | "tools"
@@ -182,6 +185,7 @@ type CardKey =
 const CARD_KEYS: readonly CardKey[] = [
   "app",
   "widget",
+  "island",
   "appearance",
   "features",
   "tools",
@@ -196,6 +200,7 @@ const CARD_KEYS: readonly CardKey[] = [
 const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
   app: false,
   widget: false,
+  island: false,
   appearance: true,
   features: true,
   tools: true,
@@ -422,6 +427,80 @@ async function changeWidgetAutoShow(): Promise<void> {
     void refreshWidgetState();
   } finally {
     widgetAutoShowBusy.value = false;
+  }
+}
+
+/* 灵动岛
+   吸附在屏幕边缘的悬浮胶囊：悬停展开、离开收起，音乐播放器为默认场景。
+   状态与日历挂件同款口径：偏好单独落在 dynamic-island.json，
+   读写走 native.DynamicIsland*（与岛内设置场景共用同一份宿主偏好）。      */
+
+/** 灵动岛是否已启用（关闭时岛隐藏且不再自动恢复） */
+const islandEnabled = ref(false);
+
+/** 灵动岛吸附位置（上/下/左/右，与岛内设置场景共用同一份宿主偏好） */
+const islandAnchor = ref<DynamicIslandAnchor>("top");
+
+/** 启用开关切换中（防连点导致宿主连续开关窗口） */
+const islandBusy = ref(false);
+
+/** 吸附位置切换中（防连点导致宿主连续重摆窗口） */
+const islandAnchorBusy = ref(false);
+
+/**
+ * 用宿主返回的状态刷新灵动岛控件。
+ *
+ * 🔴 一律以宿主返回值为准：岛内设置场景也能切吸附位置，两处必须看同一份真相。
+ */
+function applyIslandState(state: DynamicIslandState): void {
+  islandEnabled.value = state.enabled;
+  islandAnchor.value = state.anchor;
+}
+
+/**
+ * 读取灵动岛状态（宿主可用时才调，与挂件同款口径）。
+ */
+async function refreshIslandState(): Promise<void> {
+  if (!widgetSupported) return;
+
+  try {
+    applyIslandState(await dynamicIsland.state());
+  } catch {
+    // 读不到状态不阻塞设置页：控件保持当前值，用户操作时会重试
+  }
+}
+
+/**
+ * 切换灵动岛启用开关（开启立即显示，关闭隐藏）。
+ */
+async function changeIslandEnabled(): Promise<void> {
+  if (!widgetSupported || islandBusy.value) return;
+
+  islandBusy.value = true;
+  try {
+    applyIslandState(await dynamicIsland.setEnabled(islandEnabled.value));
+  } catch (cause: unknown) {
+    ElMessage.error(messageOf(cause));
+    void refreshIslandState();
+  } finally {
+    islandBusy.value = false;
+  }
+}
+
+/**
+ * 切换吸附位置（上/下/左/右）；岛未显示时也能设，下次显示生效。
+ */
+async function changeIslandAnchor(): Promise<void> {
+  if (!widgetSupported || islandAnchorBusy.value) return;
+
+  islandAnchorBusy.value = true;
+  try {
+    applyIslandState(await dynamicIsland.setAnchor(islandAnchor.value));
+  } catch (cause: unknown) {
+    ElMessage.error(messageOf(cause));
+    void refreshIslandState();
+  } finally {
+    islandAnchorBusy.value = false;
   }
 }
 
@@ -967,6 +1046,8 @@ onMounted(() => {
   void loadSettings();
   // 挂件状态与 appsettings.json 无关，单独读一份（读不到不阻塞设置加载）
   void refreshWidgetState();
+  // 灵动岛同款口径：单独读状态对齐开关与吸附位置
+  void refreshIslandState();
 });
 
 /* 保存                                                                         */
@@ -1538,6 +1619,72 @@ function messageOf(cause: unknown): string {
               :disabled="widgetAutoShowBusy"
               @change="changeWidgetAutoShow"
             />
+          </div>
+        </div>
+      </el-card>
+
+      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable && widgetSupported">
+        <template #header>
+          <div class="settings__head" @click="toggleCard('island')">
+            <el-icon
+              class="settings__caret"
+              :class="{ 'is-open': !collapsed.island }"
+            >
+              <ArrowRight />
+            </el-icon>
+            <span class="settings__card-title">{{
+              t("pages.settings.card.island")
+            }}</span>
+            <el-tag size="small" type="info" effect="plain">Dynamic Island</el-tag>
+          </div>
+        </template>
+
+        <div v-show="!collapsed.island" class="settings__rows">
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.island.enabled")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.island.enabledDesc")
+              }}</span>
+            </div>
+            <el-switch
+              v-model="islandEnabled"
+              :loading="islandBusy"
+              @change="changeIslandEnabled"
+            />
+          </div>
+
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.island.anchor")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.island.anchorDesc")
+              }}</span>
+            </div>
+          </div>
+          <div class="settings__widget-presets">
+            <el-radio-group
+              v-model="islandAnchor"
+              :disabled="islandAnchorBusy"
+              @change="changeIslandAnchor"
+            >
+              <el-radio-button value="top">
+                {{ t("pages.settings.island.anchorTop") }}
+              </el-radio-button>
+              <el-radio-button value="bottom">
+                {{ t("pages.settings.island.anchorBottom") }}
+              </el-radio-button>
+              <el-radio-button value="left">
+                {{ t("pages.settings.island.anchorLeft") }}
+              </el-radio-button>
+              <el-radio-button value="right">
+                {{ t("pages.settings.island.anchorRight") }}
+              </el-radio-button>
+            </el-radio-group>
           </div>
         </div>
       </el-card>

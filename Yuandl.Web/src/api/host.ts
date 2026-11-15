@@ -150,6 +150,10 @@ import type {
   NewWindowResult,
   CalendarWidgetPreset,
   CalendarWidgetState,
+  DynamicIslandAnchor,
+  DynamicIslandPomodoroInput,
+  DynamicIslandState,
+  DynamicIslandToolEntry,
   OpenExternalResult,
   UpdateCheckResult,
   CleanJunkResult,
@@ -3694,10 +3698,10 @@ export const hostApi = {
   },
 
   /**
-   * 音乐播放器（MusicPage）—— 播放引擎 + 队列 + 小窗口 + 桌面歌词全在宿主。
+   * 音乐播放器（MusicPage）—— 播放引擎 + 队列 + 桌面歌词全在宿主。
    *
-   * 🔴 **为什么队列在宿主**：小窗口/桌面歌词窗是原生窗口，页面卸载后播放不能断
-   * （旧 VM 被页面与 MusicWindow 共享的等价物）。前端只发命令 + 收 `music.state` 推送。
+   * 🔴 **为什么队列在宿主**：桌面歌词窗是原生窗口、灵动岛也订阅同一份状态，
+   * 页面卸载后播放不能断。前端只发命令 + 收 `music.state` 推送。
    * 状态推送是"尽力而为"：重挂载时用 `state()` 对齐。
    */
   music: {
@@ -3803,6 +3807,13 @@ export const hostApi = {
       ]);
     },
 
+    /** 从歌库批量删除（左侧菜单右键清空分类用；删到当前歌会先停播） */
+    async deleteSongs(songIds: number[]): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>("native", "MusicDeleteSongs", [
+        JSON.stringify(songIds),
+      ]);
+    },
+
     /** 导入本地音频文件；逐文件错误回在 errors 里 */
     async importLocal(
       paths: string[],
@@ -3847,22 +3858,17 @@ export const hostApi = {
       ]);
     },
 
-    /** 显示/隐藏小窗口 */
-    async toggleMini(): Promise<MusicStatePayload> {
-      return invokeDomain<MusicStatePayload>("native", "MusicToggleMini");
-    },
-
     /** 显示/隐藏桌面歌词 */
     async toggleLyric(): Promise<MusicStatePayload> {
       return invokeDomain<MusicStatePayload>("native", "MusicToggleLyric");
     },
 
-    /** 页面挂载：小窗口收起（旧 MusicPage_Loaded 行为） */
+    /** 页面挂载：同步一次播放状态（不动任何窗口） */
     async pageMounted(): Promise<MusicStatePayload> {
       return invokeDomain<MusicStatePayload>("native", "MusicPageMounted");
     },
 
-    /** 页面卸载：小窗口弹出 + 保存播放状态（旧 MusicPage_Unloaded + Destroy 的合并） */
+    /** 页面卸载：保存播放状态（宿主落盘） */
     async pageUnmounted(): Promise<{ saved: boolean }> {
       return invokeDomain<{ saved: boolean }>("native", "MusicPageUnmounted");
     },
@@ -5280,6 +5286,62 @@ export const calendarWidget = {
   async setAutoShow(autoShow: boolean): Promise<CalendarWidgetState> {
     return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetSetAutoShow", [
       autoShow ? "true" : "false",
+    ]);
+  },
+};
+
+/* ============ 灵动岛（NativeBridge.Island.cs + DynamicIsland/DynamicIslandManager.cs） ============ */
+
+/**
+ * 灵动岛：吸附在屏幕边缘的悬浮胶囊，悬停展开成场景卡片（音乐播放器为默认场景）。
+ *
+ * 🔴 走 `native` 域（与日历挂件同款口径）；岛本体是宿主侧纯 XAML 窗口，
+ *    前端只控制 启用/吸附位置，并推送番茄钟状态与工具索引两个数据源。
+ */
+export const dynamicIsland = {
+  /** 显示岛（需已启用） */
+  async show(): Promise<DynamicIslandState> {
+    return invokeDomain<DynamicIslandState>("native", "DynamicIslandShow");
+  },
+
+  /** 隐藏岛（窗口保留，再次显示是瞬时的） */
+  async hide(): Promise<DynamicIslandState> {
+    return invokeDomain<DynamicIslandState>("native", "DynamicIslandHide");
+  },
+
+  /** 切换显示状态 */
+  async toggle(): Promise<DynamicIslandState> {
+    return invokeDomain<DynamicIslandState>("native", "DynamicIslandToggle");
+  },
+
+  /** 读取当前状态（设置页挂载时对齐开关与吸附位置） */
+  async state(): Promise<DynamicIslandState> {
+    return invokeDomain<DynamicIslandState>("native", "DynamicIslandState");
+  },
+
+  /** 设置是否启用灵动岛（开启立即显示，关闭隐藏且不再自动恢复） */
+  async setEnabled(enabled: boolean): Promise<DynamicIslandState> {
+    return invokeDomain<DynamicIslandState>("native", "DynamicIslandSetEnabled", [
+      enabled ? "true" : "false",
+    ]);
+  },
+
+  /** 设置吸附位置（上/下/左/右；与岛内设置场景共用同一份偏好） */
+  async setAnchor(anchor: DynamicIslandAnchor): Promise<DynamicIslandState> {
+    return invokeDomain<DynamicIslandState>("native", "DynamicIslandSetAnchor", [anchor]);
+  },
+
+  /** 推送番茄钟状态（番茄页每秒推一次；卸载/停止时推 active=false） */
+  async setPomodoro(state: DynamicIslandPomodoroInput): Promise<{ ok: boolean }> {
+    return invokeDomain<{ ok: boolean }>("native", "DynamicIslandSetPomodoro", [
+      JSON.stringify(state),
+    ]);
+  },
+
+  /** 推送工具索引（快速搜索数据源；全量覆盖） */
+  async setTools(tools: DynamicIslandToolEntry[]): Promise<{ ok: boolean; count: number }> {
+    return invokeDomain<{ ok: boolean; count: number }>("native", "DynamicIslandSetTools", [
+      JSON.stringify(tools),
     ]);
   },
 };

@@ -25,8 +25,11 @@ import TitleBar from "@/components/TitleBar.vue";
 import { useThemeStore } from "@/stores/theme";
 import { useFontStore } from "@/stores/font";
 import { useDensityStore } from "@/stores/density";
+import { usePomodoroStore } from "@/stores/pomodoro";
 import { getWebView, onHostEvent, postToHost } from "@/api/bridge";
-import { HostMessageNames, type HomeHotkeyPayload, type UpdateAvailablePayload } from "@/api/messages";
+import { HostMessageNames, type HomeHotkeyPayload, type IslandOpenToolPayload, type UpdateAvailablePayload } from "@/api/messages";
+import { pushIslandTools as pushIslandToolsToHost } from "@/api/web/dynamicIsland";
+import type { DynamicIslandToolEntry } from "@/types/host";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { isHostAvailable } from "@/api/web";
 import { HostCallError } from "@/api/bridge";
@@ -73,6 +76,10 @@ const font = useFontStore();
 const density = useDensityStore();
 /** 页面任务注册表：关闭 / 刷新标签页前查询、停止页面上正在跑的任务 */
 const pageTasks = usePageTasksStore();
+// 番茄钟引擎：启动即实例化**并初始化**（计时全局存活，灵动岛「开始专注」要在任意页面下都能驱动）
+// 🔴 只 new 不 init 等于没接线（2026-11-15 二次踩坑）：岛命令订阅、状态推送、闹铃轮询都在 init 里，
+//    少这一行就要等用户打开番茄页才生效 —— 表现正是「岛上点开始没反应」。
+usePomodoroStore().init();
 
 // 页头多标签页（已打开页面，类浏览器标签）
 // 🔴 以路由为唯一标识：`name` 直接用 path，激活态由 route.path 驱动，
@@ -961,6 +968,49 @@ const displayGroups = computed<MenuGroupDef[]>(() =>
   })),
 );
 
+/* 灵动岛接线
+   岛是宿主侧纯 XAML 窗口，前端是它的两个数据源：
+   ① 工具索引（快速搜索数据源，切语言时重推）；
+   ② openTool 消息（岛内回车命中后请前端跳路由）。                              */
+
+/** `island.openTool` 的退订函数（onBeforeUnmount 里清理） */
+let unsubscribeIslandOpenTool: (() => void) | null = null;
+
+/**
+ * 汇总当前语言的工具索引（与侧栏菜单完全同源 —— 菜单增删时岛内搜索自动跟着变）。
+ *
+ * 🔴 用 `webGroups`（宿主模式下不含桌面专属分组）+ 首页一级项。
+ */
+function islandToolSnapshot(): DynamicIslandToolEntry[] {
+  const tools: DynamicIslandToolEntry[] = [
+    {
+      name: routeTitle(HOME_MENU_ITEM.route),
+      group: t("shell.tabs.home"),
+      route: HOME_MENU_ITEM.route,
+    },
+  ];
+  for (const group of webGroups.value) {
+    const groupName = groupTitle(group.groupKey);
+    for (const item of group.items) {
+      tools.push({
+        name: routeTitle(item.route),
+        group: groupName,
+        route: item.route,
+      });
+    }
+  }
+
+  return tools;
+}
+
+/** 语言切换后重推工具索引（工具名/分组名跟着语言变） */
+watch(locale, () => pushIslandToolsToHost(islandToolSnapshot()));
+
+/** 岛内快速搜索回车：跳到对应工具 */
+function onIslandOpenTool(payload: IslandOpenToolPayload): void {
+  void router.push(payload.path);
+}
+
 /** 平铺模式的展示列表：跨组全量工具，按需做**全局** A-Z（平铺语义下用户要的是全集排序） */
 const flatItems = computed<MenuItemDef[]>(() =>
   sortByTitle(webGroups.value.flatMap((group) => group.items)),
@@ -1328,6 +1378,12 @@ onMounted(() => {
     HostMessageNames.UpdateAvailable,
     onUpdateAvailable,
   );
+  // 灵动岛：推送工具索引 + 订阅「打开工具」消息
+  void pushIslandToolsToHost(islandToolSnapshot());
+  unsubscribeIslandOpenTool = onHostEvent<IslandOpenToolPayload>(
+    HostMessageNames.IslandOpenTool,
+    onIslandOpenTool,
+  );
   void restoreLastRoute();
 });
 
@@ -1338,6 +1394,8 @@ onBeforeUnmount(() => {
   unsubscribeHomeHotkey = null;
   unsubscribeUpdateAvailable?.();
   unsubscribeUpdateAvailable = null;
+  unsubscribeIslandOpenTool?.();
+  unsubscribeIslandOpenTool = null;
 });
 
 /**
@@ -1423,6 +1481,10 @@ function syncNativeShellText(): void {
       recordResume: nativeText("shell.native.recordResume"),
       recordFinish: nativeText("shell.native.recordFinish"),
       recordCancel: nativeText("shell.native.recordCancel"),
+      recordAudio: nativeText("shell.native.recordAudio"),
+      recordCamera: nativeText("shell.native.recordCamera"),
+      recordSaveAs: nativeText("shell.native.recordSaveAs"),
+      recordDragTip: nativeText("shell.native.recordDragTip"),
       gifStart: nativeText("shell.native.gifStart"),
       gifPause: nativeText("shell.native.gifPause"),
       gifResume: nativeText("shell.native.gifResume"),

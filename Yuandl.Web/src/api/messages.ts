@@ -240,7 +240,7 @@ export const HostMessageNames = {
   MouseKeyHotkey: "mousekey.hotkey",
   /**
    * 宿主回推：音乐播放状态（播放中每秒一条 + 每次状态变化立即一条）。
-   * payload: `MusicStatePayload`。小窗口与桌面歌词窗由会话直接驱动，不走本通道。
+   * payload: `MusicStatePayload`。桌面歌词窗由会话直接驱动，不走本通道。
    */
   MusicState: "music.state",
   /**
@@ -273,6 +273,16 @@ export const HostMessageNames = {
    * payload: `{ apps }` —— 名称/版本/图标补全后前端直接替换列表。
    */
   AdbApps: "adb.apps",
+  /**
+   * 宿主回推：灵动岛快速搜索请求打开某工具（回车命中）。
+   * payload: `IslandOpenToolPayload` —— App.vue 收到后唤路由。
+   */
+  IslandOpenTool: "island.openTool",
+  /**
+   * 宿主回推：灵动岛番茄钟卡片上的控制按钮（暂停/跳过）。
+   * payload: `IslandPomodoroCommandPayload` —— 番茄页收到后执行。
+   */
+  IslandPomodoroCommand: "island.pomodoroCommand",
 } as const;
 
 export type HostMessageName =
@@ -282,6 +292,18 @@ export type HostMessageName =
 export interface RouteChangedPayload {
   /** 当前前端路由路径（如 `/utility/adb`），宿主据此同步原生导航选中态 */
   path: string;
+}
+
+/** `island.openTool` 的负载 —— 灵动岛快速搜索命中后请求打开某工具 */
+export interface IslandOpenToolPayload {
+  /** 工具的前端路由（如 `/dataformat/json`） */
+  path: string;
+}
+
+/** `island.pomodoroCommand` 的负载 —— 灵动岛番茄钟卡片按钮 */
+export interface IslandPomodoroCommandPayload {
+  /** 动作：`pause`（暂停/继续切换）或 `skip`（跳过当前阶段） */
+  action: "pause" | "skip" | string;
 }
 
 /** `drop.paths.request` 的负载 */
@@ -1396,8 +1418,6 @@ export interface MusicStatePayload {
   hasLyric: boolean;
   /** 桌面歌词窗是否显示 */
   lyricVisible: boolean;
-  /** 小窗口是否显示 */
-  miniVisible: boolean;
 }
 
 /** `music.library`（及 `music.library` 查询结果）里的一首歌 —— C# `Music_Info` 的 camelCase 投影。 */

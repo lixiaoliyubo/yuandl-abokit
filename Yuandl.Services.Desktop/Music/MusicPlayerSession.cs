@@ -26,7 +26,6 @@ namespace Yuandl.Services.Desktop.Music;
 /// <param name="LyricLine">当前歌词行（桌面歌词窗与页面共用）。</param>
 /// <param name="HasLyric">当前歌曲是否有可用（带时间戳的）歌词。</param>
 /// <param name="LyricVisible">桌面歌词窗是否显示。</param>
-/// <param name="MiniVisible">小窗口是否显示。</param>
 public sealed record MusicSnapshot(
     bool Active,
     bool Playing,
@@ -40,8 +39,7 @@ public sealed record MusicSnapshot(
     int QueueCount,
     string LyricLine,
     bool HasLyric,
-    bool LyricVisible,
-    bool MiniVisible);
+    bool LyricVisible);
 
 /// <summary>
 /// <see cref="MusicPlayerSession.PlayCloudCachedAsync"/> 的结果。
@@ -100,9 +98,9 @@ public sealed record CloudPlayAllOutcome(
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么队列逻辑放宿主而不是前端</b>：迷你窗 / 桌面歌词窗 / WebView2 页面
-/// 共享同一份播放状态，页面关掉后小窗口照常工作；
-/// 若把队列放 Vue，页面一卸载小窗就成了无源之水。本类承载全部播放编排
+/// <b>为什么队列逻辑放宿主而不是前端</b>：桌面歌词窗 / 灵动岛 / WebView2 页面
+/// 共享同一份播放状态，页面关掉后播放照常继续；
+/// 若把队列放 Vue，页面一卸载播放就成了无源之水。本类承载全部播放编排
 /// （<see cref="NextSongPlayAsync"/> / 播放模式循环 /
 /// 播完自动下一首 / 双击切换），前端只发命令 + 收状态。
 /// </para>
@@ -170,16 +168,8 @@ public sealed class MusicPlayerSession : IDisposable
     private List<LrcLine> _lrcLines = [];
     private bool _hasTimestampedLrc;
 
-    private MusicMiniWindow? _mini;
     private MusicLyricWindow? _lyric;
-    private bool _miniVisible;
     private bool _lyricVisible;
-
-    /// <summary>
-    /// 用户显式收起小窗后置位：页面卸载时不再自动弹出（避免"刚点关闭又冒出来"）。
-    /// 重新打开（<see cref="ToggleMini"/>）即清除。
-    /// </summary>
-    private bool _miniSuppressed;
 
     /// <summary>
     /// 静音前的音量（点静音记住原值、取消静音时恢复，比直接置 0/0.5 更合理）。
@@ -205,7 +195,7 @@ public sealed class MusicPlayerSession : IDisposable
     // 查询
 
     /// <summary>
-    /// 取当前播放状态快照（页面、迷你窗、桌面歌词窗共用同一份）。
+    /// 取当前播放状态快照（页面、桌面歌词窗、灵动岛共用同一份）。
     /// </summary>
     /// <returns>状态快照；无当前歌时 <c>Active=false</c>、时长与进度回落到 0，歌词行为空串。</returns>
     public MusicSnapshot Snapshot()
@@ -230,8 +220,7 @@ public sealed class MusicPlayerSession : IDisposable
             // 无时间轴歌词时回空串 —— 界面按词条渲染「暂无歌词」
             LyricLine: _hasTimestampedLrc ? LrcParser.CurrentLine(_lrcLines, _engine.PositionSeconds) : string.Empty,
             HasLyric: _hasTimestampedLrc,
-            LyricVisible: _lyricVisible,
-            MiniVisible: _miniVisible);
+            LyricVisible: _lyricVisible);
     }
 
     /// <summary>
@@ -577,6 +566,47 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
+    /// 从歌库批量删除（左侧菜单右键「清空本分类」用）。
+    /// </summary>
+    /// <param name="songIds">要删除的歌曲 Id 集合：本地歌（≤ -1e9）只摘 JSON 清单，其余按批次删库行；空集合直接返回当前快照。</param>
+    /// <returns>删除后的状态快照（删到当前歌时会顺带停止播放）。</returns>
+    /// <remarks>
+    /// 🔴 与 <see cref="DeleteSongAsync"/> 的差别只有「一次落账」：本地 JSON 只保存一次、
+    /// 库行用一条 <c>IN</c> 删除（逐条删在几十首时会有几十次 IO），
+    /// 队列/当前歌/事件广播的收尾语义与单曲删除完全一致。
+    /// </remarks>
+    public async Task<MusicSnapshot> DeleteSongsAsync(IReadOnlyList<int> songIds)
+    {
+        await EnsureConfigLoadedAsync();
+        if (songIds.Count == 0)
+        {
+            return Publish();
+        }
+
+        HashSet<int> idSet = [.. songIds];
+        bool localChanged = _localSongs.RemoveAll(a => idSet.Contains(a.Id)) > 0;
+        if (localChanged)
+        {
+            LocalLibraryFile.Save(_localSongs);
+        }
+
+        int[] remoteIds = [.. idSet.Where(a => !IsLocalId(a))];
+        if (remoteIds.Length > 0)
+        {
+            await Db().Deleteable<Music_Info>().In(remoteIds).ExecuteCommandAsync();
+        }
+
+        _queue.RemoveAll(a => idSet.Contains(a.Id));
+        if (_current is not null && idSet.Contains(_current.Id))
+        {
+            StopPlay();
+        }
+
+        LibraryChanged?.Invoke();
+        return Publish();
+    }
+
+    /// <summary>
     /// 导入本地音频文件。
     /// </summary>
     /// <returns>(新增的歌曲, 逐文件的失败原因)。</returns>
@@ -636,6 +666,8 @@ public sealed class MusicPlayerSession : IDisposable
     /// </summary>
     /// <remarks>
     /// 若保存的是当前播放歌，立即重新解析并推送 —— 桌面歌词当场生效。
+    /// 🔴 除入库/入清单外，还会把歌词**回写到音频同目录同名的 <c>.lrc</c>**（用户 2026-11-15 需求），
+    /// 这样第三方播放器也能读到，清空 JSON 清单也不丢；写文件失败不影响歌词本身已保存。
     /// </remarks>
     /// <param name="songId">歌曲 Id（本地歌写 JSON，云端歌写库）。</param>
     /// <param name="lyric">LRC 全文；无时间戳时界面按静态歌词处理。</param>
@@ -655,6 +687,7 @@ public sealed class MusicPlayerSession : IDisposable
 
             _localSongs[idx] = _localSongs[idx] with { Lyric = lyric };
             LocalLibraryFile.Save(_localSongs);
+            TryPersistLyricFile(_localSongs[idx].Path, lyric);
             if (_current?.Id == songId)
             {
                 _current.Lyric = lyric;
@@ -675,6 +708,9 @@ public sealed class MusicPlayerSession : IDisposable
         await Db().Updateable<Music_Info>().SetColumns(a => a.Lyric == lyric)
             .Where(a => a.Id == songId).ExecuteCommandAsync();
 
+        // 音频已缓存到本地 → 同样写一份同名 .lrc（第三方播放器也能直接读到）
+        TryPersistLyricFile(song.LocalSongUrl, lyric);
+
         if (_current?.Id == songId)
         {
             // FindSongAsync 查回的是新实例，当前歌引用要单独补
@@ -686,6 +722,28 @@ public sealed class MusicPlayerSession : IDisposable
 
         LibraryChanged?.Invoke();
         return Publish();
+    }
+
+    /// <summary>
+    /// 把歌词写回音频同目录同名的 <c>.lrc</c>（用户 2026-11-15 需求：保存时落到歌曲旁边、名字一致）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 尽力而为：歌词此时已入库/入清单，写文件失败只记日志、不打断保存 ——
+    /// 典型失败场景是音频在只读盘、UAC 保护目录或文件被别的程序独占。
+    /// </remarks>
+    /// <param name="audioPath">音频文件绝对路径（本地歌取清单里的 <c>Path</c>，云端歌取 <c>LocalSongUrl</c>）。</param>
+    /// <param name="lyric">LRC 全文；空串表示清空（写空文件，不删用户文件）。</param>
+    private static void TryPersistLyricFile(string? audioPath, string lyric)
+    {
+        if (string.IsNullOrEmpty(audioPath))
+        {
+            return;
+        }
+
+        string? saved = LyricSource.SaveSiblingFile(audioPath, lyric);
+        AppLog.Info(saved is null
+            ? $"[音乐] 歌词已入库，但写同名 .lrc 失败（目录不存在/只读/被占用）：{audioPath}"
+            : $"[音乐] 歌词已写入同名文件：{saved}");
     }
 
     /// <summary>
@@ -1248,29 +1306,6 @@ public sealed class MusicPlayerSession : IDisposable
     // 窗口与页面生命周期
 
     /// <summary>
-    /// 显示/隐藏小窗口（页面上的"小窗口播放"按钮 / 小窗右上角关闭钮）。
-    /// </summary>
-    /// <returns>切换后的状态快照（<c>MiniVisible</c> 反映最新可见性）。</returns>
-    public MusicSnapshot ToggleMini()
-    {
-        if (_miniVisible)
-        {
-            _mini?.Hide();
-            _miniVisible = false;
-            _miniSuppressed = true; // 用户主动收起
-        }
-        else
-        {
-            EnsureMini();
-            _mini!.Show();
-            _miniVisible = true;
-            _miniSuppressed = false;
-        }
-
-        return Publish();
-    }
-
-    /// <summary>
     /// 显示/隐藏桌面歌词。
     /// </summary>
     /// <returns>切换后的状态快照（<c>LyricVisible</c> 反映最新可见性）。</returns>
@@ -1292,29 +1327,10 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 页面挂载：只同步状态，**不动小窗**。
+    /// 页面挂载：只同步状态（切页不影响播放，引擎与会话都是应用级单例）。
     /// </summary>
-    /// <remarks>
-    /// 小窗口是用户显式开关的，页面生命周期不应碰它；
-    /// 引擎是应用级单例，切页本来就不影响播放，这里保持小窗原状即可。
-    /// </remarks>
     /// <returns>当前状态快照（仅推送，不改变任何可见性）。</returns>
     public MusicSnapshot NotifyPageMounted() => Publish();
-
-    /// <summary>
-    /// 页面卸载：正在播放且小窗没被用户显式收起时，弹出小窗保证离开页面后仍可控。
-    /// </summary>
-    public void NotifyPageUnmounted()
-    {
-        if (!_miniVisible && !_miniSuppressed && _engine.IsPlaying)
-        {
-            EnsureMini();
-            _mini!.Show();
-            _miniVisible = true;
-        }
-
-        Publish();
-    }
 
     /// <summary>
     /// 保存播放状态到 <c>Music_Config</c>。
@@ -1355,17 +1371,33 @@ public sealed class MusicPlayerSession : IDisposable
 
     // 内部
 
+    /// <summary>
+    /// 播放引擎的「自然播完」回调：切到 UI 线程后自动播下一首。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 两道闸都要有：
+    /// ① 引擎侧只认当前输出设备的回调（排掉换歌时旧设备迟到的 <c>PlaybackStopped</c>）；
+    /// ② 这里再比对一次「播完的是哪首」—— 音频线程回调与 UI 线程执行之间还夹着一次
+    /// <c>Dispatcher</c> 排队，期间用户可能已经点了别的歌，那这次"播完"就该作废，
+    /// 否则会把用户刚点的歌当成播完给顶掉。
+    /// </remarks>
     private void OnEngineEnded()
     {
+        // 音频线程上先记住"是这首播完了"（引用读取是原子的，不需要加锁）
+        int endedId = _current?.Id ?? 0;
+        if (endedId == 0)
+        {
+            return;
+        }
+
         // 音频线程 → UI 线程；播完自动下一首
         _ = _dispatcher.InvokeAsync(async () =>
         {
-            // 🔴 第二道闸（第一道在 MusicPlayerEngine._stopping）：**没有"当前歌"就没有"播完"这回事**。
-            // 这是 `StopPlay` 前后迟到的 PlaybackStopped；照常往下走会读到 `_current == null`、
-            // 算出 endedSongId = 0，然后 `NextSongPlayAsync(0)` 把队列第一首播起来 ——
-            // 用户刚点的「停止」被撤销（有非空待播队列时必现）。没有当前歌就直接忽略。
+            // 🔴 没有"当前歌"、或期间用户已换歌 → 这次"播完"作废。
+            // 前者来自 `StopPlay` 前后迟到的 PlaybackStopped；照常往下走会算出 endedSongId = 0，
+            // 然后 `NextSongPlayAsync(0)` 把队列第一首播起来 —— 用户刚点的「停止」被撤销（有非空待播队列时必现）。
             Music_Info? ended = _current;
-            if (ended is null)
+            if (ended is null || ended.Id != endedId)
             {
                 return;
             }
@@ -1479,12 +1511,13 @@ public sealed class MusicPlayerSession : IDisposable
         {
             // 本地歌：兜底歌词写回 JSON 存储（不是库）
             string? sibling = LyricSource.FindSiblingFile(music.LocalSongUrl);
-            if (sibling is not null)
+            string? siblingText = sibling is null ? null : LyricSource.ReadFileSafely(sibling);
+            if (!string.IsNullOrWhiteSpace(siblingText))
             {
                 int localIdx = _localSongs.FindIndex(a => a.Id == music.Id);
                 if (localIdx != -1)
                 {
-                    _localSongs[localIdx] = _localSongs[localIdx] with { Lyric = File.ReadAllText(sibling) };
+                    _localSongs[localIdx] = _localSongs[localIdx] with { Lyric = siblingText };
                     LocalLibraryFile.Save(_localSongs);
                     music.Lyric = _localSongs[localIdx].Lyric;
                 }
@@ -1531,7 +1564,7 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 进度定时器回调（1 秒一次）：刷新两个原生窗口并推送前端状态。
+    /// 进度定时器回调（1 秒一次）：刷新桌面歌词窗并推送前端状态。
     /// </summary>
     /// <param name="sender">事件源（<see cref="DispatcherTimer"/>）；首次手动调用时为 <c>null</c>。</param>
     /// <param name="e">空事件参数。</param>
@@ -1539,23 +1572,17 @@ public sealed class MusicPlayerSession : IDisposable
     {
         // 定时器在 UI 线程上，直接驱动原生窗口 + 推送前端
         MusicSnapshot snapshot = Snapshot();
-        _mini?.UpdateState(snapshot);
         _lyric?.UpdateState(snapshot);
         StateChanged?.Invoke(snapshot);
     }
 
     /// <summary>
-    /// 统一的状态出口：驱动窗口 + 推送。
-    /// </summary>
-    /// <returns>本次推送出去的状态快照。</returns>
-    /// <summary>
-    /// 统一的状态出口：驱动两个原生窗口 + 推送前端。
+    /// 统一的状态出口：驱动桌面歌词窗 + 推送前端。
     /// </summary>
     /// <returns>刚推送出去的状态快照（与 <see cref="Snapshot"/> 同源）。</returns>
     private MusicSnapshot Publish()
     {
         MusicSnapshot snapshot = Snapshot();
-        _mini?.UpdateState(snapshot);
         _lyric?.UpdateState(snapshot);
         StateChanged?.Invoke(snapshot);
         return snapshot;
@@ -1753,14 +1780,6 @@ public sealed class MusicPlayerSession : IDisposable
         return client;
     }
 
-    private void EnsureMini()
-    {
-        if (_mini is null)
-        {
-            _mini = new MusicMiniWindow(this);
-        }
-    }
-
     private void EnsureLyric()
     {
         if (_lyric is null)
@@ -1773,7 +1792,6 @@ public sealed class MusicPlayerSession : IDisposable
     {
         StopTicker();
         _engine.Dispose();
-        _mini?.Close();
         _lyric?.Close();
     }
 }

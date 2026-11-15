@@ -125,6 +125,44 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
+    /// 灵动岛亮度滑杆：在保留其余调节参数的前提下只改亮度，应用并持久化。
+    /// </summary>
+    /// <param name="brightness">亮度 0~100。</param>
+    /// <remarks>
+    /// 🔴 必须复用 appsettings 里已存的对比度/伽马/色温等参数：岛只改亮度这一档，
+    /// 直接用默认参数会把用户在「屏幕调整」工具里调好的其它滑杆一键抹平。
+    /// </remarks>
+    internal static void ApplyBrightnessFromIsland(double brightness)
+    {
+        try
+        {
+            JsonObject tree = AppSettingsStore.ReadTree();
+            JsonObject cfg = tree["ScreenAdjust"] as JsonObject ?? [];
+
+            var p = new ScreenAdjustParams(
+                brightness,
+                cfg["Contrast"]?.GetValue<double>() ?? 0,
+                cfg["Gamma"]?.GetValue<double>() ?? 1,
+                cfg["Kelvin"]?.GetValue<double>() ?? 6500,
+                cfg["Saturation"]?.GetValue<double>() ?? 0,
+                cfg["Red"]?.GetValue<double>() ?? 0,
+                cfg["Green"]?.GetValue<double>() ?? 0,
+                cfg["Blue"]?.GetValue<double>() ?? 0);
+
+            _ = ScreenGammaService.Apply(p);
+
+            // 同步写回 appsettings：屏幕调整页与下次启动恢复看到的都是新亮度
+            string patch = new JsonObject { ["Brightness"] = brightness }.ToJsonString();
+            string wrapper = new JsonObject { ["ScreenAdjust"] = JsonNode.Parse(patch)!.DeepClone() }.ToJsonString();
+            _ = AppSettingsStore.Merge(wrapper);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[灵动岛] 应用屏幕亮度失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// 宿主启动时按配置恢复上次的屏幕调节（<c>RestoreOnStart</c> 为 <c>true</c> 才生效）。
     /// </summary>
     /// <remarks>

@@ -1,0 +1,1325 @@
+// 【模块】Yuandl.Web/src/island/island.scss
+// 【性质】灵动岛内容页样式 —— 配色跟随主窗口亮/暗主题（is-dark 类由 state.theme 驱动）
+// 【说明】🔴 本文件在 check-hardcoded-colors 门禁豁免清单中：岛悬浮在任意桌面壁纸上，
+//        颜色以 CSS 变量（--island-*）集中定义、亮/暗两套取值，允许裸色值。
+//        🔴 暗色卡面基色 #1E2026 必须与 C# DynamicIslandWindow.ApplyThemeBackground 的
+//        窗口底色保持一致（动画期间页面透明区透出的就是窗口底色）。
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  user-select: none;
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+// 卡片容器：锚点边贴边定位 —— 窗口几何由 C# 壳一次跳变到位，卡片用 CSS transition
+// 从旧尺寸平滑过渡到新尺寸（锚点定位天然实现「从锚点边生长」），卡片外区域透明。
+// 🔴 锚点居中用独立 translate 属性（而非 transform）：入场 pop 动画走 transform: scale，
+//    两者是独立属性可叠加，互不覆盖。
+.island-card {
+  // 亮色主题（默认；与主窗口浅色主题同调性）
+  --island-bg: rgba(255, 255, 255, 0.976);
+  --island-border: #dce1e8;
+  --island-text: #1f2430;
+  --island-text-secondary: #5b6270;
+  --island-text-muted: #9099a6;
+  --island-accent: #2e6be6;
+  --island-accent-strong: #2560d6;
+  --island-accent-soft: #e8effd;
+  --island-well: #f0f2f6;
+  --island-well-deep: #e4e8ef;
+  --island-divider: #e7ebf1;
+  --island-danger: #e8463a;
+  --island-danger-strong: #d63a2e;
+  --island-green: #1f9e5d;
+  --island-amber: #f59e0b;
+  --island-thumb: #ffffff;
+
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--island-bg);
+  border: 1px solid var(--island-border);
+  color: var(--island-text);
+  transition:
+    width 440ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 440ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 240ms ease;
+
+  &.is-dark {
+    --island-bg: rgba(30, 32, 38, 0.976);
+    --island-border: #33363f;
+    --island-text: #e9ebf2;
+    --island-text-secondary: #a9b1bf;
+    --island-text-muted: #7e8695;
+    --island-accent: #5b8ff0;
+    --island-accent-strong: #6f9ef4;
+    --island-accent-soft: #26314a;
+    --island-well: #262a33;
+    --island-well-deep: #2f3440;
+    --island-divider: #333845;
+    --island-danger: #f05a4e;
+    --island-danger-strong: #e5685d;
+    --island-green: #34b877;
+    --island-amber: #f5b04a;
+    --island-thumb: #e9ebf2;
+  }
+
+  &.is-top {
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  &.is-bottom {
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  &.is-left {
+    left: 0;
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  &.is-right {
+    right: 0;
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  // 入场动画：首次挂载 / 锚点切换时播放（由 is-entering 类驱动，340ms 后自动摘除）
+  &.is-entering {
+    animation: island-pop 320ms cubic-bezier(0.34, 1.3, 0.5, 1) both;
+  }
+}
+
+@keyframes island-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes island-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes island-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+// 收起胶囊行
+.compact {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  animation: island-fade-in 220ms ease both;
+}
+
+.compact-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--island-accent);
+  flex: none;
+  transition: transform 200ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+.compact:hover .compact-icon {
+  transform: scale(1.18);
+}
+
+.compact-text {
+  margin: 0 9px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--island-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// 滚动歌词（收起胶囊 + 音乐场景）：内容复制两份循环平移，-50% 恰好移动一份实现无缝循环
+.compact-text.is-marquee {
+  text-overflow: clip;
+}
+
+.compact-marquee {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: island-marquee linear infinite;
+  will-change: transform;
+}
+
+.compact-marquee-chunk {
+  padding-right: 2.5em;
+}
+
+@keyframes island-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.compact-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--island-green);
+  flex: none;
+  animation: island-pulse 2s ease-in-out infinite;
+}
+
+// 展开面板骨架
+// 🔴 height:100% + padding 必须显式 border-box：默认 content-box 会让面板实际高出
+//    22px（上下 padding），dock 底部溢出视口被裁 —— 「工具栏被截断」的根因。
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 16px 10px;
+  box-sizing: border-box;
+  animation: island-fade-in 260ms ease both;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  margin-bottom: 10px;
+  flex: none;
+}
+
+.head-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--island-accent);
+  margin-right: 6px;
+}
+
+.head-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--island-text-secondary);
+}
+
+.head-meta {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--island-text-muted);
+}
+
+.scene-area {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+// 场景切换过渡（<Transition name="scene-swap">；scene 本就绝对定位，交叉淡入淡出无布局抖动）
+.scene-swap-enter-active {
+  transition:
+    opacity 180ms ease,
+    translate 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.scene-swap-leave-active {
+  transition: opacity 120ms ease;
+}
+
+.scene-swap-enter-from {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+.scene-swap-leave-to {
+  opacity: 0;
+}
+
+// 底部快捷导航
+.dock {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--island-divider);
+  flex: none;
+}
+
+.dock-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--island-text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 150ms cubic-bezier(0.34, 1.4, 0.5, 1);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: var(--island-accent-soft);
+    color: var(--island-accent);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
+
+  // 🔴 tab 语义：选中态是"常驻高亮 + 底部指示条"，不是一次性点击反馈
+  &.is-on {
+    background: var(--island-accent-soft);
+    color: var(--island-accent);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: 2px;
+      width: 12px;
+      height: 2px;
+      border-radius: 1px;
+      background: var(--island-accent);
+      transform: translateX(-50%);
+      animation: dock-indicator 220ms cubic-bezier(0.34, 1.3, 0.5, 1);
+    }
+  }
+}
+
+// tab 图标：与主窗口侧边栏/标题栏同一套 Segoe MDL2 字形（menu.ts 的码位直接还原）
+.dock-glyph {
+  font-family: 'Segoe MDL2 Assets', 'Segoe Fluent Icons', sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1;
+  speak: never;
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes dock-indicator {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.3);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1);
+  }
+}
+
+// 通用按钮
+.solid-btn {
+  height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--island-accent);
+  color: #ffffff;
+  font-size: 13px;
+  cursor: pointer;
+  flex: none;
+  transition:
+    background-color 150ms ease,
+    transform 150ms cubic-bezier(0.34, 1.4, 0.5, 1);
+
+  &:hover {
+    background: var(--island-accent-strong);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &.is-danger {
+    background: var(--island-danger);
+
+    &:hover {
+      background: var(--island-danger-strong);
+    }
+  }
+}
+
+.ghost-btn {
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid var(--island-divider);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--island-text);
+  font-size: 13px;
+  cursor: pointer;
+  flex: none;
+  transition: background-color 150ms ease;
+
+  &:hover {
+    background: var(--island-well);
+  }
+}
+
+// 音乐场景
+.scene-music {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.music-cover {
+  width: 62px;
+  height: 62px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #5b7cfa 0%, #a855f7 52%, #22d3ee 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+// 中间信息段吃掉剩余宽度：否则宽度由标题/时长内容撑开，
+// 「封面 + 信息 + 播放键」三段全部贴在左边，右侧空一大片。
+// min-width:0 是 nowrap + ellipsis 生效的前提（否则长歌名会把控制键顶出面板）。
+.music-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.music-title {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-lyric {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--island-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-track {
+  margin-top: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--island-divider);
+  overflow: hidden;
+}
+
+.music-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--island-accent), #a855f7);
+  transition: width 320ms ease;
+}
+
+.music-times {
+  margin-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--island-text-muted);
+}
+
+.music-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.ctrl-btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--island-well);
+  color: var(--island-text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 150ms ease,
+    transform 150ms cubic-bezier(0.34, 1.4, 0.5, 1);
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  &:hover {
+    background: var(--island-well-deep);
+    transform: scale(1.08);
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &.ctrl-main {
+    width: 38px;
+    height: 38px;
+    background: var(--island-accent);
+    color: #ffffff;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover {
+      background: var(--island-accent-strong);
+    }
+  }
+}
+
+// 番茄钟场景
+.scene-pomodoro {
+  display: flex;
+  align-items: center;
+
+  &.is-idle .pomodoro-time {
+    color: var(--island-text-muted);
+  }
+}
+
+.pomodoro-ring {
+  width: 76px;
+  height: 76px;
+  transform: rotate(-90deg);
+  flex: none;
+
+  circle {
+    fill: none;
+    stroke-width: 6.5;
+    stroke-linecap: round;
+  }
+}
+
+.ring-track {
+  stroke: var(--island-divider);
+}
+
+.ring-fill {
+  stroke: var(--island-accent);
+  transition: stroke-dasharray 0.4s ease;
+}
+
+.pomodoro-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 16px;
+}
+
+.pomodoro-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--island-text-secondary);
+}
+
+.label-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--island-green);
+}
+
+.pomodoro-time {
+  margin-top: 1px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.pomodoro-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--island-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pomodoro-actions {
+  display: flex;
+  gap: 7px;
+  flex: none;
+}
+
+// 任务场景
+.scene-task {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.task-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(31, 158, 93, 0.14);
+  color: var(--island-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  &.is-dim {
+    background: var(--island-well);
+    color: var(--island-text-muted);
+  }
+}
+
+.task-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-detail {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--island-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// 录制场景
+.scene-record {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.record-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--island-text-muted);
+  flex: none;
+  transition: background-color 200ms ease;
+
+  &.is-live {
+    background: var(--island-danger);
+    animation: island-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+.record-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.record-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.record-detail {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--island-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// 剪贴板场景
+.scene-clipboard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+}
+
+.clip-head {
+  display: flex;
+  align-items: center;
+}
+
+.clip-type {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--island-accent);
+}
+
+.clip-meta {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--island-text-muted);
+}
+
+.clip-preview {
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+  color: var(--island-text-secondary);
+  background: var(--island-well);
+  border-radius: 9px;
+  padding: 10px 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &.is-empty {
+    color: var(--island-text-muted);
+    font-family: inherit;
+  }
+}
+
+// 取色场景
+.scene-picker {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.color-swatch {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  border: 1px solid var(--island-divider);
+  flex: none;
+
+  &.is-empty {
+    background: var(--island-well);
+  }
+}
+
+.color-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.color-hex {
+  font-size: 18px;
+  font-weight: 600;
+
+  &.is-dim {
+    color: var(--island-text-secondary);
+    font-size: 15px;
+  }
+}
+
+.color-rgb {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--island-text-muted);
+}
+
+// 截图场景（空态快捷操作：开始截图）
+.scene-cut {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cut-icon {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--island-well);
+  color: var(--island-text-secondary);
+  flex: none;
+}
+
+.cut-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.cut-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cut-detail {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--island-text-muted);
+}
+
+// 亮度场景
+.scene-brightness {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.bright-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bright-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--island-accent);
+}
+
+.bright-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bright-value {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--island-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.bright-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--island-divider);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--island-text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 150ms cubic-bezier(0.34, 1.4, 0.5, 1);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: var(--island-well);
+    color: var(--island-accent);
+    transform: scale(1.08);
+  }
+
+  &:active {
+    background: var(--island-accent-soft);
+    transform: scale(0.92);
+  }
+}
+
+// 原生 range 滑杆：加大手柄让「可拖动」一眼可见
+.bright-slider {
+  flex: 1;
+  height: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--island-accent) 0%,
+    var(--island-accent) var(--bright-percent, 64%),
+    var(--island-divider) var(--bright-percent, 64%),
+    var(--island-divider) 100%
+  );
+  outline: none;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--island-thumb);
+    border: 2px solid var(--island-accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    cursor: grab;
+    transition: transform 150ms cubic-bezier(0.34, 1.4, 0.5, 1);
+
+    &:hover {
+      transform: scale(1.12);
+    }
+
+    &:active {
+      cursor: grabbing;
+      transform: scale(1.05);
+    }
+  }
+}
+
+.bright-hint {
+  font-size: 13px;
+  color: var(--island-text-muted);
+}
+
+// 系统状态场景
+.scene-status {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-label {
+  width: 40px;
+  font-size: 13px;
+  color: var(--island-text-secondary);
+  flex: none;
+}
+
+.status-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--island-divider);
+  overflow: hidden;
+}
+
+.status-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 420ms ease;
+
+  &.fill-cpu {
+    background: var(--island-accent);
+  }
+
+  &.fill-mem {
+    background: var(--island-amber);
+  }
+
+  &.fill-net {
+    background: var(--island-green);
+  }
+}
+
+.status-value {
+  width: 76px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--island-text-secondary);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+// 设置场景
+.scene-settings {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.setting-label {
+  font-size: 13px;
+  color: var(--island-text);
+}
+
+.setting-ok {
+  font-size: 13px;
+  color: var(--island-green);
+}
+
+.anchor-group {
+  display: flex;
+  gap: 4px;
+}
+
+.anchor-btn {
+  width: 34px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--island-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+
+  &:hover {
+    background: var(--island-accent-soft);
+    color: var(--island-accent);
+  }
+
+  &.is-on {
+    background: var(--island-accent-soft);
+    color: var(--island-accent);
+    font-weight: 600;
+  }
+}
+
+// 搜索场景
+.scene-search {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--island-well);
+  padding: 0 12px;
+  flex: none;
+}
+
+.search-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--island-text-muted);
+  flex: none;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  margin-left: 9px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--island-text);
+  caret-color: var(--island-accent);
+
+  &::placeholder {
+    color: var(--island-text-muted);
+  }
+}
+
+.search-esc {
+  font-size: 13px;
+  color: var(--island-text-muted);
+  border: 1px solid var(--island-divider);
+  border-radius: 5px;
+  padding: 1px 5px;
+  flex: none;
+}
+
+.search-results {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.search-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px 9px;
+  margin-bottom: 1px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--island-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color 120ms ease,
+    translate 120ms ease;
+
+  &:hover {
+    background: var(--island-well);
+    translate: 2px 0;
+  }
+}
+
+.item-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 9px;
+  color: var(--island-text-muted);
+  flex: none;
+}
+
+.item-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-group {
+  color: var(--island-accent);
+  flex: none;
+}
+
+.search-empty {
+  padding: 8px 9px;
+  font-size: 13px;
+  color: var(--island-text-muted);
+}
+
+// ============ 左右吸附：竖排布局（2026-11-15 用户定） ============
+// 收起竖胶囊：图标在上、文字竖排、呼吸点在下。
+.is-vertical .compact {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  height: 100%;
+  padding: 12px 0;
+  gap: 9px;
+}
+
+.is-vertical .compact-text {
+  margin: 0;
+  writing-mode: vertical-rl;
+  max-height: 116px;
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// 竖排胶囊的滚动歌词：inline 方向变成纵向，动画改纵向平移（translateX 是物理水平轴，竖排会滚错方向）
+.is-vertical .compact-text.is-marquee {
+  text-overflow: clip;
+}
+
+.is-vertical .compact-marquee {
+  animation-name: island-marquee-vertical;
+}
+
+@keyframes island-marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+// 展开竖面板：内边距收窄（宽度只有 264），dock 改两行网格。
+.is-vertical .panel {
+  padding: 12px 14px 10px;
+}
+
+.is-vertical .dock {
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+// 场景竖排：横向三段式（图 + 文 + 按钮）全部改为纵向堆叠、文字居中。
+.is-vertical .scene-music {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.is-vertical .music-cover {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.is-vertical .music-main {
+  flex: none;
+  width: 100%;
+  text-align: center;
+}
+
+.is-vertical .music-track {
+  margin-top: 9px;
+}
+
+.is-vertical .music-controls {
+  justify-content: center;
+}
+
+.is-vertical .scene-pomodoro {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.is-vertical .pomodoro-ring {
+  width: 66px;
+  height: 66px;
+}
+
+.is-vertical .pomodoro-main {
+  flex: none;
+  width: 100%;
+  margin-left: 0;
+  text-align: center;
+}
+
+.is-vertical .pomodoro-label {
+  justify-content: center;
+}
+
+.is-vertical .pomodoro-time {
+  font-size: 26px;
+}
+
+.is-vertical .pomodoro-actions {
+  justify-content: center;
+}
+
+.is-vertical .scene-task {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.is-vertical .task-main {
+  flex: none;
+  width: 100%;
+}
+
+.is-vertical .scene-record {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.is-vertical .record-main {
+  flex: none;
+  width: 100%;
+}
+
+.is-vertical .scene-picker {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.is-vertical .color-main {
+  flex: none;
+  width: 100%;
+}
+
+.is-vertical .scene-cut {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.is-vertical .cut-main {
+  flex: none;
+  width: 100%;
+}

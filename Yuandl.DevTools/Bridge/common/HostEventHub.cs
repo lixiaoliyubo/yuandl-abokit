@@ -97,6 +97,7 @@ internal sealed class HostEventHub : IBridgeEventPublisher
             return;
         }
 
+
         string json = BridgeJson.Serialize(message);
 
         if (_dispatcher.CheckAccess())

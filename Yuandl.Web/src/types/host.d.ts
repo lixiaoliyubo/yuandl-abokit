@@ -1340,6 +1340,58 @@ export interface CalendarWidgetState {
   autoShow: boolean;
 }
 
+/**
+ * 灵动岛吸附位置（对应宿主 `IslandAnchor`）。
+ *
+ * 四档是"锚点边固定、向屏幕内侧生长"的产品语义：top/bottom 垂直生长，
+ * left/right 水平生长；展开时收起与展开共用同一条锚点边。
+ */
+export type DynamicIslandAnchor = "top" | "bottom" | "left" | "right";
+
+/**
+ * 灵动岛状态（`native.DynamicIsland*`，见宿主 `DynamicIsland/DynamicIslandManager.cs`）。
+ *
+ * 岛本体是宿主侧纯 XAML 窗口：吸附胶囊 → 悬停展开，音乐播放器为默认场景。
+ */
+export interface DynamicIslandState {
+  /** 宿主是否提供灵动岛能力（保留字段，恒为 true） */
+  available: boolean;
+  /** 是否已启用（关闭时窗口隐藏且不再自动恢复） */
+  enabled: boolean;
+  /** 岛窗口当前是否可见 */
+  visible: boolean;
+  /** 当前吸附位置（宿主侧已归一化） */
+  anchor: DynamicIslandAnchor;
+}
+
+/** `native.DynamicIslandSetPomodoro` 的入参 —— 番茄页每秒推送一次 */
+export interface DynamicIslandPomodoroInput {
+  /** 是否有进行中的番茄（页面卸载/重置时推 false） */
+  active: boolean;
+  /** 是否计时中（false = 暂停） */
+  running: boolean;
+  /** 阶段文案（已翻译好，岛直接显示） */
+  phaseLabel: string;
+  /** 剩余时间 `mm:ss` */
+  remainingText: string;
+  /** 进度 0~1（画进度环） */
+  progress: number;
+  /** 第几个番茄的文案（已翻译） */
+  countText: string;
+  /** 阶段结束后的提示文案（已翻译） */
+  nextLabel: string;
+}
+
+/** 灵动岛快速搜索的一条工具条目 */
+export interface DynamicIslandToolEntry {
+  /** 工具名（已翻译） */
+  name: string;
+  /** 分组名（已翻译） */
+  group: string;
+  /** 前端路由（回车打开时回传） */
+  route: string;
+}
+
 /** 清理页签：`file` 文件清理 / `registry` 注册表清理 */
 export type CleanupTab = "file" | "registry";
 

@@ -697,6 +697,33 @@ internal static class NativeMethods
     public static readonly IntPtr HwndBottom = new(1);
 
     /// <summary>
+    /// <c>HWND_TOPMOST</c>：把窗口放到最顶层并保持 <c>TOPMOST</c> 标记
+    /// （灵动岛这类悬浮胶囊要盖在普通窗口之上，但不抢激活）。
+    /// </summary>
+    public static readonly IntPtr HwndTopmost = new(-1);
+
+    /// <summary>
+    /// 把窗口注册进剪贴板观察链（内容变化时该窗口收到 <c>WM_CLIPBOARDUPDATE</c>）。
+    /// </summary>
+    /// <param name="hWnd">要接收消息的窗口句柄。</param>
+    /// <returns>成功返回非零。</returns>
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool AddClipboardFormatListener(IntPtr hWnd);
+
+    /// <summary>
+    /// 把窗口移出剪贴板观察链（与 <see cref="AddClipboardFormatListener"/> 配对）。
+    /// </summary>
+    /// <param name="hWnd">此前注册过的窗口句柄。</param>
+    /// <returns>成功返回非零。</returns>
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool RemoveClipboardFormatListener(IntPtr hWnd);
+
+    /// <summary>窗口消息：<c>WM_CLIPBOARDUPDATE</c>（剪贴板内容变化，观察链窗口收到）。</summary>
+    public const int WmClipboardUpdate = 0x031D;
+
+    /// <summary>
     /// 设置窗口的位置 / 尺寸 / z 序。
     /// </summary>
     /// <param name="hWnd">窗口句柄。</param>

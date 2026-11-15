@@ -147,7 +147,15 @@ public sealed partial class NativeBridge
         _eventHub = eventHub;
         _hotkeys = hotkeys;
         _navCardHotkeys = navCardHotkeys;
+
+        // 记录最新实例：壳层（App）需要从桥接外拿会话单例（如灵动岛的音乐控制）
+        Latest = this;
     }
+
+    /// <summary>
+    /// 最近的桥接实例（应用内通常只有一个主窗口桥；多窗口时以最后注册的为准）。
+    /// </summary>
+    internal static NativeBridge? Latest { get; private set; }
 
     /// <summary>
     /// 数据库未配置时的统一失败结果（错误码 <see cref="AppDatabase.NotConfiguredCode"/>）。

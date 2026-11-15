@@ -191,6 +191,11 @@ export default defineConfig({
     // 首屏瘦身（方案 §4.2 策略 6）：把 Element Plus / Vue 运行时拆出独立 chunk
     // 注：Rollup 5（Vite 8）的 manualChunks 只接受函数形式，不再接受映射对象
     rollupOptions: {
+      // 多页入口：index.html 主应用（hash 路由 SPA）；island.html 灵动岛（独立 WebView2 窗口加载）
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        island: fileURLToPath(new URL('./island.html', import.meta.url)),
+      },
       output: {
         manualChunks(id: string) {
           if (!id.includes('node_modules')) {

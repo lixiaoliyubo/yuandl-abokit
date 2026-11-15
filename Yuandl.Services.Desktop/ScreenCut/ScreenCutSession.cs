@@ -124,6 +124,10 @@ internal sealed class ScreenCutSession
 
         BringToFront(overlay);
 
+        // 🔴 选区期间抑制灵动岛（2026-11-15 用户反馈）：岛悬浮在屏幕顶部中央，
+        //    会盖住选区下方的操作工具条 —— 会话收尾（Finish）还原。
+        DynamicIsland.DynamicIslandManager.Current.SetCaptureSuppressed(true);
+
         AppLog.Info($"[截图] 覆盖层已弹出（物理 {physical.Width:0}×{physical.Height:0}）");
     }
 
@@ -307,6 +311,9 @@ internal sealed class ScreenCutSession
         // 宿主窗口还原（旧 OnScreenCutButton 的取消分支也做了这一步）
         _setHostWindowMinimized?.Invoke(false);
         _setHostWindowMinimized = null;
+
+        // 解除灵动岛抑制（ShowOverlay 时设上的）
+        DynamicIsland.DynamicIslandManager.Current.SetCaptureSuppressed(false);
 
         AppLog.Info(result.Canceled
             ? "[截图] 会话取消"

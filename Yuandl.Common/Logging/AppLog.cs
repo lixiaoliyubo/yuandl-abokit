@@ -27,42 +27,110 @@ public static class AppLog
     private static readonly Logger Logger = LogManager.GetLogger("App");
 
     /// <summary>
+    /// 兜底日志文件路径：NLog 的 File target 未落盘时由它接管（<see langword="null"/> = NLog 正常）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 2026-11-15 排障发现：NLog 在部分机器上一条日志都不写（目录建好了、文件永远为空），
+    /// 导致「录屏崩溃」「番茄钟无反应」这类问题完全无据可查。探针检测失败即切同步写入，
+    /// 宁可牺牲一点性能也要保证排障时有文件可看。
+    /// </remarks>
+    private static string? _fallbackFile;
+
+    /// <summary>
+    /// 兜底写入的互斥锁（同步 IO 必须串行，避免多线程交错撕裂行）。
+    /// </summary>
+    private static readonly object FallbackGate = new();
+
+    /// <summary>
     /// 写一条调试日志。
     /// </summary>
     /// <param name="message">日志正文。</param>
-    public static void Debug(string message) => Logger.Debug(message);
+    public static void Debug(string message)
+    {
+        Logger.Debug(message);
+        Mirror("DEBUG", message);
+    }
 
     /// <summary>
     /// 写一条信息日志。
     /// </summary>
     /// <param name="message">日志正文。</param>
-    public static void Info(string message) => Logger.Info(message);
+    public static void Info(string message)
+    {
+        Logger.Info(message);
+        Mirror("INFO", message);
+    }
 
     /// <summary>
     /// 写一条警告日志。
     /// </summary>
     /// <param name="message">日志正文。</param>
-    public static void Warn(string message) => Logger.Warn(message);
+    public static void Warn(string message)
+    {
+        Logger.Warn(message);
+        Mirror("WARN", message);
+    }
 
     /// <summary>
     /// 写一条警告日志（带异常）。
     /// </summary>
     /// <param name="exception">异常对象（会写入堆栈）。</param>
     /// <param name="message">日志正文。</param>
-    public static void Warn(Exception exception, string message) => Logger.Warn(exception, message);
+    public static void Warn(Exception exception, string message)
+    {
+        Logger.Warn(exception, message);
+        Mirror("WARN", $"{message}{Environment.NewLine}{exception}");
+    }
 
     /// <summary>
     /// 写一条错误日志。
     /// </summary>
     /// <param name="message">日志正文。</param>
-    public static void Error(string message) => Logger.Error(message);
+    public static void Error(string message)
+    {
+        Logger.Error(message);
+        Mirror("ERROR", message);
+    }
 
     /// <summary>
     /// 写一条错误日志（带异常）。
     /// </summary>
     /// <param name="exception">异常对象（会写入堆栈）。</param>
     /// <param name="message">日志正文。</param>
-    public static void Error(Exception exception, string message) => Logger.Error(exception, message);
+    public static void Error(Exception exception, string message)
+    {
+        Logger.Error(exception, message);
+        Mirror("ERROR", $"{message}{Environment.NewLine}{exception}");
+    }
+
+    /// <summary>
+    /// 把一行日志同步追加到兜底文件（仅在 NLog 未落盘时生效）。
+    /// </summary>
+    /// <param name="level">级别文本。</param>
+    /// <param name="message">日志正文。</param>
+    private static void Mirror(string level, string message)
+    {
+        string? path = _fallbackFile;
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            lock (FallbackGate)
+            {
+                File.AppendAllText(
+                    path,
+                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}|{level}|{message}{Environment.NewLine}",
+                    System.Text.Encoding.UTF8);
+            }
+        }
+        catch
+        {
+            // 兜底也失败就只能放弃：日志故障不得升级成业务故障
+        }
+    }
 
     /// <summary>
     /// 是否已初始化（幂等保护）。
@@ -116,10 +184,44 @@ public static class AppLog
                 // 已创建的 logger 仍指向旧配置，必须重建
                 LogManager.ReconfigExistingLoggers();
             }
+
+            ProbeNLogFile(logDir);
         }
         catch
         {
             // 日志初始化失败不影响应用启动
+        }
+    }
+
+    /// <summary>
+    /// 验证 NLog 是否真的在写文件；不写则切到同步兜底。
+    /// </summary>
+    /// <param name="logDir">已确定的日志目录。</param>
+    /// <remarks>
+    /// NLog 的失败是「静默」的（配置里没开 internalLog，target 写不进去也不报错），
+    /// 所以只能用「写一条 + Flush + 看文件在不在」来判定。
+    /// </remarks>
+    private static void ProbeNLogFile(string logDir)
+    {
+        string todayPath = Path.Combine(logDir, $"{DateTime.Now:yyyy-MM-dd}.log");
+
+        try
+        {
+            Logger.Info("[日志] 初始化探针");
+            LogManager.Flush(TimeSpan.FromSeconds(2));
+
+            if (File.Exists(todayPath))
+            {
+                return;
+            }
+
+            _fallbackFile = todayPath;
+            Mirror("WARN", "NLog 未生成日志文件，已启用同步兜底写入（检查 nlog.config 的 logDir 变量与写入权限）");
+        }
+        catch (Exception ex)
+        {
+            _fallbackFile = todayPath;
+            Mirror("ERROR", $"日志探针异常（已启用同步兜底）：{ex}");
         }
     }
 

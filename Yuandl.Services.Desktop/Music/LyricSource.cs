@@ -61,6 +61,151 @@ internal static class LyricSource
     }
 
     /// <summary>
+    /// 把歌词写回音频同目录同名的 <c>.lrc</c>（<c>song.mp3</c> → <c>song.lrc</c>）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>为什么回写文件</b>：用户 2026-11-15 要求「保存歌词要落到歌曲旁边、名字一致」——
+    /// 这样本应用、以及 foobar / PotPlayer 等第三方播放器都能直接读到这份歌词，
+    /// 换库、清 JSON 清单也不丢。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>编码口径</b>：目标文件已存在且判定为本地编码（GBK 等）时按 GBK 写回，
+    /// 不改坏用户原有生态（老播放器照旧能读）；其余一律 UTF-8 带 BOM（Windows 播放器最通用，
+    /// 且 <see cref="DecodeBytes"/> 认 BOM）。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>写入方式</b>：临时文件 → 覆盖替换，避免写到一半失败把原歌词截断。
+    /// 空串表示清空歌词：写空文件而不是删文件（不擅自删除用户数据）。
+    /// </para>
+    /// </remarks>
+    /// <param name="audioPath">音频文件绝对路径（歌词落在它的目录里）。</param>
+    /// <param name="lyric">LRC 全文；可空（按空串处理）。</param>
+    /// <returns>写入的 <c>.lrc</c> 绝对路径；目录不可用或写入失败时返回 <see langword="null"/>（不抛异常）。</returns>
+    public static string? SaveSiblingFile(string audioPath, string? lyric)
+    {
+        string text = lyric ?? string.Empty;
+        string? temp = null;
+        try
+        {
+            string? dir = Path.GetDirectoryName(audioPath);
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+            {
+                return null;
+            }
+
+            string target = Path.Combine(dir, Path.GetFileNameWithoutExtension(audioPath) + ".lrc");
+            temp = Path.Combine(dir, Path.GetFileNameWithoutExtension(audioPath) + ".lrc.writing");
+
+            // 清空歌词时写**真正的空文件**（带 BOM 的 3 字节文件会让"没有歌词"的判断多一层歧义）
+            File.WriteAllBytes(temp, text.Length == 0 ? [] : EncodeForWrite(target, text));
+            File.Move(temp, target, overwrite: true);
+            return target;
+        }
+        catch
+        {
+            // 只读盘 / UAC 保护目录 / 文件被独占 —— 歌词已入库，写文件失败不该打断保存
+            if (temp is not null)
+            {
+                try
+                {
+                    File.Delete(temp);
+                }
+                catch
+                {
+                    // 连临时文件都删不掉：留给下一次覆盖，不抛
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 决定写回歌词文件的编码：原文件非 UTF-8（GBK 生态）时沿用本地代码页，否则 UTF-8 带 BOM。
+    /// </summary>
+    /// <param name="target">目标 <c>.lrc</c> 路径。</param>
+    /// <param name="text">歌词全文。</param>
+    /// <returns>待写入的字节（含 BOM 判定结果）。</returns>
+    private static byte[] EncodeForWrite(string target, string text)
+    {
+        byte[] utf8 = EncodeUtf8WithBom(text);
+        if (!File.Exists(target))
+        {
+            return utf8;
+        }
+
+        byte[] existing;
+        try
+        {
+            existing = File.ReadAllBytes(target);
+        }
+        catch
+        {
+            return utf8;
+        }
+
+        // 原本就是 UTF-8（含 BOM）→ 继续 UTF-8；判定不了的极端情况也按 UTF-8 走
+        if (existing.Length == 0 || LooksLikeUtf8(existing))
+        {
+            return utf8;
+        }
+
+        try
+        {
+            // 严格编码：歌词里有 GBK 表示不了的字（生僻字/emoji）就抛，退回 UTF-8 免得写成 '?'
+            Encoding gbk = Encoding.GetEncoding(936, EncoderFallback.ExceptionFallback, DecoderFallback.ReplacementFallback);
+            return gbk.GetBytes(text);
+        }
+        catch (EncoderFallbackException)
+        {
+            return utf8;
+        }
+    }
+
+    /// <summary>
+    /// 按 UTF-8 + BOM 编码文本。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 <c>UTF8Encoding.GetBytes</c> **不输出前导 BOM**（BOM 只在 <c>GetPreamble</c> 里），
+    /// 想让文件带 BOM 必须自己拼 —— 否则 Windows 侧老播放器/记事本按本地码页猜编码会乱码。
+    /// </remarks>
+    /// <param name="text">歌词全文。</param>
+    /// <returns>带 BOM 的 UTF-8 字节流。</returns>
+    private static byte[] EncodeUtf8WithBom(string text)
+    {
+        byte[] body = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text);
+        ReadOnlySpan<byte> preamble = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetPreamble();
+        byte[] result = new byte[preamble.Length + body.Length];
+        preamble.CopyTo(result);
+        body.CopyTo(result, preamble.Length);
+        return result;
+    }
+
+    /// <summary>
+    /// 判断字节流能否按 UTF-8 解出来（用于决定写回编码；UTF-16 BOM 视为「非 UTF-8」）。
+    /// </summary>
+    /// <param name="bytes">待判定的字节流（非空）。</param>
+    /// <returns>是 UTF-8 文本返回 <see langword="true"/>。</returns>
+    private static bool LooksLikeUtf8(byte[] bytes)
+    {
+        if (bytes.Length >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF)))
+        {
+            return false;
+        }
+
+        try
+        {
+            _ = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes);
+            return true;
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// 读歌词文本：BOM 优先 → UTF-8 严格校验 → GBK 兜底。
     /// </summary>
     /// <param name="path">歌词文件绝对路径。</param>

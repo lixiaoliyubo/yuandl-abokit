@@ -100,6 +100,45 @@ internal static class SpaAssets
     }
 
     /// <summary>
+    /// 计算灵动岛页面（<c>island.html</c>，独立 WebView2 入口）的加载地址。
+    /// </summary>
+    /// <remarks>
+    /// 与 <see cref="ResolveEntryUriAsync"/> 同一套策略：dev server 可达优先（热更新），
+    /// 否则虚拟主机映射产物目录。岛是独立入口（多页应用），不带 hash 路由。
+    /// </remarks>
+    /// <param name="core">灵动岛窗口的 <see cref="CoreWebView2"/>。</param>
+    /// <returns>应当导航到的灵动岛页面地址。</returns>
+    /// <exception cref="FileNotFoundException">dev server 不可达，且输出目录中没有 island.html。</exception>
+    public static async Task<string> ResolveIslandUriAsync(CoreWebView2 core)
+    {
+        const string islandEntry = "island.html";
+        string distDirectory = Path.Combine(AppContext.BaseDirectory, DistFolderName);
+        string islandPath = Path.Combine(distDirectory, islandEntry);
+        bool distAvailable = File.Exists(islandPath);
+
+        // 1) 开发期：dev server 可达就直连（热更新）
+        string? devServer = BuildInfo.SpaDevServerUrl;
+        if (devServer is not null && await IsReachableAsync(devServer))
+        {
+            return $"{devServer.TrimEnd('/')}/{islandEntry}";
+        }
+
+        // 2) 发布形态 / 回退：映射输出目录下的 web\ 到虚拟主机
+        if (!distAvailable)
+        {
+            throw new FileNotFoundException(
+                $"未找到灵动岛页面产物：{islandPath}。请构建前端产物（dotnet build -p:WebBuildEnabled=true）或启动 dev server。");
+        }
+
+        core.SetVirtualHostNameToFolderMapping(
+            VirtualHost,
+            distDirectory,
+            CoreWebView2HostResourceAccessKind.Allow);
+
+        return $"https://{VirtualHost}/{islandEntry}";
+    }
+
+    /// <summary>
     /// 探测 dev server 是否已经起来。只看 TCP 能否建连 —— 足够判断"在不在"，
     /// 又不必等待完整的 HTTP 往返。
     /// </summary>

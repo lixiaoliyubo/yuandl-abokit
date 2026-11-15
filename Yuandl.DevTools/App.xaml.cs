@@ -1,5 +1,7 @@
 ﻿// 【模块】Yuandl.DevTools/App.xaml.cs
 // 【前端入口】经宿主桥接 NativeBridge、NativeBridge.Home、NativeBridge.Settings、NativeBridge.MouseKey 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -12,6 +14,7 @@ using Yuandl.Platform.Shell;
 using Yuandl.Common.Logging;
 using Yuandl.DevTools.Web;
 using Yuandl.Services.Desktop.Calendar;
+using Yuandl.Services.Desktop.Music;
 
 namespace Yuandl.DevTools;
 
@@ -218,6 +221,12 @@ public partial class App : Application
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
+        // 🔴 后台线程 / 未观察任务的异常默认会直接终止进程（没有任何界面提示，任务栏图标瞬间消失）。
+        // 灵动岛的录制、取色会话里有大量非 UI 线程回调，出问题就表现为「点了就崩、什么都没有」——
+        // 必须先把栈落盘，否则只能靠猜。
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+
         _windows = new WindowManager(ShowTrayHintOnce);
         _windows.AllClosed += OnAllWindowsClosed;
         SetupShellCapabilities();
@@ -232,6 +241,9 @@ public partial class App : Application
 
         // 挂件右键菜单「回到日历页」：桌面服务层只抛意图，唤出窗口 + 推路由由壳层做
         CalendarWidgetManager.Current.OpenCalendarPageRequested += OnWidgetOpenCalendarPage;
+
+        // 灵动岛：按偏好恢复显示 + 接线全部事件源（音乐/录制/亮度/搜索/番茄钟）
+        WireDynamicIsland();
 
         // 数据驱动的热键刷新挪到窗口出现之后（B3 #11 启动优化）：
         // 缓存立即恢复注册 + 后台查库校正，绝不在首帧前同步连远程库。
@@ -759,12 +771,217 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// UI 线程未处理异常：弹出崩溃提示并把异常标记为已处理，避免进程直接退出。
+    /// 灵动岛接线：启动恢复显示 + 全部动作/数据源转接（应用级一次性）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>分层</b>：岛本体在桌面服务层，不能反向引用桥接与窗口管理器 ——
+    /// 所以岛只抛意图事件，这里负责"意图 → 落地"：
+    /// 音乐控制转 <see cref="NativeBridge.GetSharedMusicSession"/>、
+    /// 打开工具转 <see cref="HostMessageNames.IslandOpenTool"/> 消息、
+    /// 停止录制转 <see cref="NativeBridge.StopRecordingFromIsland"/>、
+    /// 亮度转 Gamma Ramp（保留其它调节参数）、番茄钟按钮转前端消息。
+    /// </para>
+    /// </remarks>
+    private void WireDynamicIsland()
+    {
+        Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager island =
+            Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current;
+
+        island.RestoreOnStartup();
+
+        // 岛窗口内嵌 WebView2 的环境与入口页（桌面服务层不能反向引用宿主，经委托注入）：
+        // 环境共享主窗口的 WebViewEnvironmentProvider（同一浏览器进程，启动快）；
+        // 入口走 SpaAssets.IslandUriAsync（dev server 热更新优先，产物虚拟主机兜底）。
+        island.WebViewEnvironmentFactory = () => Web.WebViewEnvironmentProvider.GetAsync();
+        island.IslandEntryResolver = core => Web.SpaAssets.ResolveIslandUriAsync(core);
+
+        // 音乐控制：切换 / 上一首 / 下一首（会话由桥接层持有，拿不到就静默忽略）
+        island.MusicCommandRequested += command =>
+        {
+            try
+            {
+                MusicPlayerSession? session = NativeBridge.GetSharedMusicSession(Dispatcher);
+                if (session is null)
+                {
+                    return;
+                }
+
+                _ = Dispatcher.InvokeAsync(async () =>
+                {
+                    switch (command)
+                    {
+                        case "toggle":
+                            await session.TogglePlayAsync();
+                            break;
+                        case "prev":
+                            await session.PreviousAsync();
+                            break;
+                        case "next":
+                            await session.NextAsync();
+                            break;
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 音乐控制失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 屏幕录制卡片「停止」
+        island.StopRecordRequested += () =>
+        {
+            try
+            {
+                NativeBridge.StopRecordingFromIsland();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 停止录制失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 屏幕录制卡片「开始」（快捷操作：默认参数直接弹出选区覆盖层，不跳主窗口）
+        island.StartRecordRequested += () =>
+        {
+            try
+            {
+                NativeBridge.Latest?.StartRecordingFromIsland();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 开始录制失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 取色卡片「开始取色」（快捷操作：直接拉起屏幕取色会话，不跳主窗口）
+        island.PickColorRequested += () =>
+        {
+            try
+            {
+                _ = NativeBridge.Latest?.StartColorPicker();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 拉起取色失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 截图卡片「开始截图」（快捷操作：直接弹出全屏选区覆盖层，与截图工具页同一条启动链）
+        island.CutScreenRequested += () =>
+        {
+            try
+            {
+                _ = NativeBridge.Latest?.ScreenCutBegin();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 拉起截图失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 岛配色跟随主窗口主题：启动时先对齐 appsettings 里持久化的主题，
+        // 之后主窗口前端每次上报 theme.changed（见 MainWindow.HandleThemeChanged）都会转发过来
+        try
+        {
+            island.SetTheme(Yuandl.Services.Desktop.Shell.ShellThemePreference.Load());
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[灵动岛] 初始主题对齐失败（已忽略）：{ex.Message}");
+        }
+
+        // 快速搜索回车：唤出主窗口并请前端跳到该工具
+        island.OpenToolRequested += route =>
+        {
+            try
+            {
+                _windows?.EnsureVisible();
+                _windows?.PublishToAll(HostMessageNames.IslandOpenTool, new { path = route });
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 打开工具失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 番茄钟卡片按钮：请前端番茄页执行（计时状态在前端全局 store）
+        island.PomodoroCommandRequested += action =>
+        {
+            try
+            {
+                // 诊断日志：2026-11-15 用户反馈「岛上点开始没反应」，链路长（岛→管理器→广播→
+                // 前端 store），日志能立即区分"命令没到宿主"还是"前端没执行"
+                AppLog.Info($"[灵动岛] 番茄钟指令 {action} → 广播 {HostMessageNames.IslandPomodoroCommand}");
+                _windows?.PublishToAll(HostMessageNames.IslandPomodoroCommand, new { action });
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 番茄钟指令推送失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 任务卡「打开文件夹」：ActionKind 形如 <c>folder|&lt;path&gt;</c>
+        island.TaskActionRequested += kind =>
+        {
+            try
+            {
+                if (kind.StartsWith("folder|", StringComparison.Ordinal))
+                {
+                    string folder = Path.GetDirectoryName(kind["folder|".Length..]) ?? kind["folder|".Length..];
+                    if (Directory.Exists(folder))
+                    {
+                        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 打开文件夹失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 亮度滑杆：保留其余 ScreenAdjust 参数只改亮度，应用并持久化
+        island.BrightnessChanged += brightness =>
+        {
+            try
+            {
+                NativeBridge.ApplyBrightnessFromIsland(brightness);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 亮度调节失败（已忽略）：{ex.Message}");
+            }
+        };
+
+        // 初始亮度：读 appsettings，岛内滑杆与现实对齐
+        try
+        {
+            System.Text.Json.Nodes.JsonObject tree = AppSettingsStore.ReadTree();
+            if (tree["ScreenAdjust"]?["Brightness"] is { } node)
+            {
+                island.SetBrightnessSilently(node.GetValue<double>());
+            }
+        }
+        catch
+        {
+            // 配置缺失按默认 100 处理
+        }
+
+        // 退出时销毁岛窗口
+        Exit += (_, _) => island.Dispose();
+    }
+
+    /// <summary>
+    /// UI 线程未处理异常：先把栈同步落盘，再弹出崩溃提示并把异常标记为已处理。
     /// </summary>
     /// <param name="sender">事件源（未使用）。</param>
     /// <param name="e">异常事件参数，处理后置 <c>Handled</c> 为 true。</param>
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        WriteCrashDump("UI 线程未处理异常", e.Exception);
+
         // 崩溃兜底对话框：文案同样走前端推送的快照（前端未起来时用内置默认值）
         NativeShellText text = Yuandl.Platform.Shell.NativeShellText.Current;
         MessageBox.Show(
@@ -774,5 +991,61 @@ public partial class App : Application
             MessageBoxImage.Error);
 
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// 后台线程未处理异常：进程即将终止，只来得及把栈写盘。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">异常事件参数，<see cref="UnhandledExceptionEventArgs.ExceptionObject"/> 为原始异常。</param>
+    private static void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        WriteCrashDump(
+            $"后台线程未处理异常（进程即将终止，IsTerminating={e.IsTerminating}）",
+            e.ExceptionObject as Exception);
+    }
+
+    /// <summary>
+    /// 未观察的任务异常：不终止进程，但会污染后续逻辑，记录后标记为已观察。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">任务异常事件参数。</param>
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        WriteCrashDump("未观察的任务异常", e.Exception);
+        e.SetObserved();
+    }
+
+    /// <summary>
+    /// 把异常栈同步写到崩溃日志文件（绕开 NLog，确保一定能落盘）。
+    /// </summary>
+    /// <param name="kind">异常来源分类（写进文件名与正文，便于区分线程类型）。</param>
+    /// <param name="exception">异常对象；为空时只记录分类。</param>
+    /// <remarks>
+    /// 🔴 位置固定在 <c>%LOCALAPPDATA%\Yuandl\logs\crash-yyyy-MM-dd.log</c>：
+    /// 安装目录可能只读，而崩溃恰恰可能由写盘失败引起，不能再依赖那条链路。
+    /// </remarks>
+    private static void WriteCrashDump(string kind, Exception? exception)
+    {
+        try
+        {
+            string dir = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Yuandl",
+                "logs");
+            System.IO.Directory.CreateDirectory(dir);
+
+            string path = System.IO.Path.Combine(dir, $"crash-{DateTime.Now:yyyy-MM-dd}.log");
+            string body =
+                $"{Environment.NewLine}===== {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {kind} =====" +
+                $"{Environment.NewLine}{exception}{Environment.NewLine}";
+
+            System.IO.File.AppendAllText(path, body, System.Text.Encoding.UTF8);
+            AppLog.Error($"崩溃已记录（{kind}）：{exception?.Message}");
+        }
+        catch
+        {
+            // 崩溃记录本身失败就只能放弃，绝不能在这里再抛
+        }
     }
 }

@@ -16,8 +16,8 @@ namespace Yuandl.DevTools.Bridge;
 /// <remarks>
 /// <para>
 /// <b>分工</b>：播放队列 / 播放模式 / 持久化全在 <see cref="MusicPlayerSession"/>（宿主），
-/// 因为小窗口与桌面歌词窗是原生窗口、页面卸载后播放不能断（旧 VM 被页面与
-/// MusicWindow 共享的等价物）。前端只发命令 + 收 <c>music.state</c> 推送。
+/// 因为桌面歌词窗是原生窗口、灵动岛与页面都只是同一份状态的不同视图，
+/// 页面卸载后播放不能断。前端只发命令 + 收 <c>music.state</c> 推送。
 /// </para>
 /// <para>
 /// 🔴 <b>线程约定</b>：会话要求 UI 线程调用，桥接方法一律
@@ -234,6 +234,14 @@ public sealed partial class NativeBridge
         _session => _session.DeleteSongAsync(BridgeJson.Deserialize<int>(songIdJson)));
 
     /// <summary>
+    /// 从歌库批量删除（左侧菜单右键「清空本分类」）。
+    /// </summary>
+    /// <param name="songIdsJson">JSON 数字数组字符串形式的歌曲 Id 列表；空数组直接回当前快照。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
+    public Task<string> MusicDeleteSongs(string songIdsJson) => InvokeMusicAsync(
+        _session => _session.DeleteSongsAsync(BridgeJson.Deserialize<int[]>(songIdsJson) ?? []));
+
+    /// <summary>
     /// 导入本地音频文件（多选），返回新增歌曲与逐文件错误。
     /// </summary>
     /// <param name="pathsJson">JSON 字符串数组形式的本地音频绝对路径列表；空数组回 <c>InvalidOptions</c>。</param>
@@ -261,12 +269,15 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 保存歌词（页面手动粘贴 LRC；保存当前歌时桌面歌词立即生效）。参数：<c>{ songId, lyric }</c>。
     /// </summary>
-    /// <param name="optionsJson">参数 JSON：<c>{ songId, lyric }</c>；<c>songId</c> 必须大于 0，<c>lyric</c> 为 LRC 全文或空串。</param>
+    /// <param name="optionsJson">参数 JSON：<c>{ songId, lyric }</c>；<c>songId</c> 不能为 0（负数 = 本地曲库歌曲），<c>lyric</c> 为 LRC 全文或空串。</param>
     /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicSetLyric(string optionsJson) => InvokeMusicAsync(session =>
     {
         MusicSetLyricOptions? options = BridgeJson.Deserialize<MusicSetLyricOptions>(optionsJson);
-        if (options is null || options.SongId <= 0)
+
+        // 🔴 只判 0（未提供 / 无效），**不能判 &lt;= 0**：本地曲库歌曲的 Id 恒为负数
+        // （见 MusicPlayerSession 的合成 Id 约定），把负数挡掉就等于"本地音乐永远加不了歌词"。
+        if (options is null || options.SongId == 0)
         {
             throw new HostMessageException("pages.music.errors.invalidParams");
         }
@@ -558,25 +569,19 @@ public sealed partial class NativeBridge
     // 窗口与生命周期
 
     /// <summary>
-    /// 显示/隐藏小窗口（页面上的"小窗口"按钮）。
-    /// </summary>
-    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
-    public Task<string> MusicToggleMini() => InvokeMusic(_session => _session.ToggleMini());
-
-    /// <summary>
     /// 显示/隐藏桌面歌词。
     /// </summary>
     /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicToggleLyric() => InvokeMusic(_session => _session.ToggleLyric());
 
     /// <summary>
-    /// 页面挂载：只同步状态，不动小窗（用户反馈 #3：切页回来小窗不能被关掉）。
+    /// 页面挂载：只同步状态（切页不影响播放，引擎与会话都是应用级单例）。
     /// </summary>
     /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
     public Task<string> MusicPageMounted() => InvokeMusic(_session => _session.NotifyPageMounted());
 
     /// <summary>
-    /// 页面卸载：播放中且小窗未显式收起时弹出小窗 + 保存播放状态（旧 MusicPage_Unloaded + Destroy 的合并）。
+    /// 页面卸载：保存播放状态（小窗口已下线，离开页面后的播放控制由灵动岛承载）。
     /// </summary>
     /// <returns>桥接 JSON：成功为 <c>{ saved: true }</c>，失败为错误码 <c>MusicUnmountFailed</c>。</returns>
     public async Task<string> MusicPageUnmounted()
@@ -586,7 +591,6 @@ public sealed partial class NativeBridge
             await UiAsync(async () =>
             {
                 MusicPlayerSession session = GetOrCreateMusicSession();
-                session.NotifyPageUnmounted();
                 await session.SaveStateAsync();
                 return true;
             });
@@ -675,8 +679,41 @@ public sealed partial class NativeBridge
     /// 会话状态变化时向页面推送 <c>music.state</c>。
     /// </summary>
     /// <param name="snapshot">变化后的播放快照。</param>
-    private void OnMusicStateChanged(MusicSnapshot snapshot) =>
+    private void OnMusicStateChanged(MusicSnapshot snapshot)
+    {
         _eventHub.Publish(HostMessageNames.MusicState, snapshot);
+
+        // 灵动岛「音乐播放」场景：快照每秒推一次，转发给岛管理器（失败静默）
+        try
+        {
+            Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.UpdateMusic(
+                new Yuandl.Services.Desktop.DynamicIsland.IslandMusicInfo(
+                    snapshot.Active,
+                    snapshot.Playing,
+                    snapshot.PositionSeconds,
+                    snapshot.TotalSeconds,
+                    snapshot.SongName,
+                    snapshot.Author,
+                    snapshot.LyricLine,
+                    snapshot.HasLyric));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[灵动岛] 音乐快照转发失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 灵动岛等壳层入口拿音乐会话（岛内播放控制按钮）。
+    /// </summary>
+    /// <param name="dispatcher">UI 线程调度器。</param>
+    /// <returns>进程内唯一的音乐会话；桥接尚未创建时返回 <see langword="null"/>（岛按钮此时点了也没东西可控制）。</returns>
+    /// <remarks>
+    /// 🔴 必须复用桥接创建的会话：岛的控制按钮和页面操作落在同一个引擎上；
+    /// 桥接没起来时（理论上用户点不到岛按钮）返回 <see langword="null"/>，由调用方静默忽略。
+    /// </remarks>
+    internal static MusicPlayerSession? GetSharedMusicSession(Dispatcher dispatcher) =>
+        Latest?.GetOrCreateMusicSession() ?? _musicSession;
 
     /// <summary>
     /// 歌库变化时向页面推送 <c>music.library</c>，提示重新拉取整库。

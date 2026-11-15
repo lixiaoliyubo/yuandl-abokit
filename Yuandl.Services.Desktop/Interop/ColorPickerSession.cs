@@ -153,6 +153,9 @@ internal sealed class ColorPickerSession : IDisposable
 
         PickerPerf.Reset();
         IsActive = true;
+        // 🔴 取色期间抑制灵动岛（2026-11-15 用户反馈）：岛悬浮在屏幕顶部中央，
+        //    会挡住用户想拾色的屏幕区域 —— 会话收尾（TearDown）还原。
+        Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.SetCaptureSuppressed(true);
         SystemCursors.TryApply(CursorFilePath);
 
         POINT cursor = GetCursor();
@@ -196,7 +199,30 @@ internal sealed class ColorPickerSession : IDisposable
 
         TearDown();
         PublishColor(cursor.X, cursor.Y, color, HostMessageNames.ColorPickerDone);
+
+        // 灵动岛「取色器」瞬态场景：取到颜色立即展示（岛自己再提供复制按钮）
+        PushIslandColor(color);
         return true;
+    }
+
+    /// <summary>
+    /// 把取色结果推给灵动岛管理器（失败静默 —— 岛是增强能力，不能影响取色收尾）。
+    /// </summary>
+    /// <param name="color">取到的颜色。</param>
+    private void PushIslandColor(Rgba32 color)
+    {
+        try
+        {
+            Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.ShowPickedColor(
+                new Yuandl.Services.Desktop.DynamicIsland.IslandColorInfo(
+                    $"#{color.R:X2}{color.G:X2}{color.B:X2}",
+                    $"RGB {color.R}, {color.G}, {color.B}",
+                    System.Windows.Media.Color.FromRgb(color.R, color.G, color.B)));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[灵动岛] 推送取色结果失败（已忽略）：{ex.Message}");
+        }
     }
 
     /// <summary>
@@ -516,6 +542,8 @@ internal sealed class ColorPickerSession : IDisposable
     private void TearDown()
     {
         IsActive = false;
+        // 解除灵动岛抑制（Start 时设上的；收尾/取消/落点三条路径都经这里）
+        Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.SetCaptureSuppressed(false);
 
         // 先停采样线程：它可能正卡在 16.7ms 的读屏里，等它出来再卸钩子/收窗，
         // 免得它把一帧结果投递到一个已经收掉的会话上（ApplySnapshot 有 IsActive 兜底，这里只是干净）。

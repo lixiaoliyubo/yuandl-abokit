@@ -10,7 +10,7 @@ namespace Yuandl.Services.Desktop.Music;
 /// <remarks>
 /// <para>
 /// 采用 <see cref="WaveOutEvent"/> + <see cref="AudioFileReader"/>：
-/// 引擎不依赖任何窗口（窗口关了播放不断），迷你窗 / 桌面歌词窗 / WebView2 页面只是它的三个"视图"。
+/// 引擎不依赖任何窗口（窗口关了播放不断），桌面歌词窗 / 灵动岛 / WebView2 页面只是它的三个"视图"。
 /// </para>
 /// <para>
 /// 🔴 <b>线程约定</b>：所有公开方法只从 UI 线程调用（由 <c>MusicPlayerSession</c> 保证）；
@@ -113,12 +113,26 @@ internal sealed class MusicPlayerEngine : IDisposable
     }
 
     /// <summary>
-    /// NAudio 播放线程的停止回调：仅在非人为停止（<c>_stopping</c> 为 false）时上报播完。
+    /// NAudio 播放线程的停止回调：只在「当前输出」且非人为停止（<c>_stopping</c> 为 false）时上报播完。
     /// </summary>
-    /// <param name="sender">事件源（<see cref="WaveOutEvent"/> 输出设备）。</param>
+    /// <param name="sender">事件源（发起回调的 <see cref="WaveOutEvent"/>，用于排除已换代的旧设备）。</param>
     /// <param name="e">包含停止原因（异常 / 播完）的参数。</param>
+    /// <remarks>
+    /// 🔴 <b>为什么必须校验 <paramref name="sender"/></b>（2026-11-15 实锤 bug）：
+    /// 换歌时 <see cref="Open"/> 先 <see cref="StopInternal"/> 再建新输出，而旧设备的
+    /// <c>PlaybackStopped</c> 可能在 <c>Stop()</c> 返回**之后**才真正投递 —— 那时订阅虽已摘掉，
+    /// 但事件早已在投递队列里，回调照样会执行；同时 <c>_stopping</c> 已被新 <see cref="Open"/> 复位为
+    /// <see langword="false"/>，于是这次"人为换歌"被误判成"自然播完"，
+    /// 会话层据此「自动下一首」—— 用户双击哪首，刚开播就被顶掉（表现为"双击播不了/乱跳歌"）。
+    /// 只认当前输出实例即可彻底排除这类迟到回调。
+    /// </remarks>
     private void OnPlaybackStopped(object? sender, StoppedEventArgs e)
     {
+        if (!ReferenceEquals(sender, _output))
+        {
+            return;
+        }
+
         // 人为 Stop（含换歌）不当作播完 —— 会话层据此决定要不要"播放下一首"
         if (!_stopping)
         {
