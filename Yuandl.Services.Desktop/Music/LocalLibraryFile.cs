@@ -17,6 +17,7 @@ namespace Yuandl.Services.Desktop.Music;
 /// <param name="Lyric">歌词 LRC 原文（导入时同名 .lrc / 内嵌标签，可空）。</param>
 /// <param name="IsLike">收藏标记（本地歌的收藏**只存本地**，不进库）。</param>
 /// <param name="AddedAt">导入时间（ISO 8601，仅排查用）。</param>
+/// <param name="CoverPath">封面缓存绝对路径（导入时从文件内嵌图抽取，可空）。</param>
 public sealed record LocalSongEntry(
     int Id,
     string Path,
@@ -25,7 +26,8 @@ public sealed record LocalSongEntry(
     string FormatSongTime,
     string? Lyric,
     bool IsLike,
-    string AddedAt);
+    string AddedAt,
+    string? CoverPath = null);
 
 /// <summary>
 /// 本地曲库的落盘存储 —— <c>%LOCALAPPDATA%\Yuandl.DevTools\music\local-library.json</c>。
@@ -95,7 +97,11 @@ public static class LocalLibraryFile
                     e.TryGetProperty("formatSongTime", out JsonElement f) ? f.GetString() ?? string.Empty : string.Empty,
                     e.TryGetProperty("lyric", out JsonElement l) && l.ValueKind == JsonValueKind.String ? l.GetString() : null,
                     e.TryGetProperty("isLike", out JsonElement like) && like.ValueKind == JsonValueKind.True,
-                    e.TryGetProperty("addedAt", out JsonElement at) ? at.GetString() ?? string.Empty : string.Empty));
+                    e.TryGetProperty("addedAt", out JsonElement at) ? at.GetString() ?? string.Empty : string.Empty,
+                    // 旧清单没有这个字段（封面是后加的），缺失按"无封面"处理
+                    e.TryGetProperty("coverPath", out JsonElement cover) && cover.ValueKind == JsonValueKind.String
+                        ? cover.GetString()
+                        : null));
             }
 
             return list;

@@ -341,6 +341,18 @@ const widgetPresetBusy = ref(false);
 /** 启动显示开关切换中 */
 const widgetAutoShowBusy = ref(false);
 
+/** 挂件是否显示天气条（设置页与挂件右键菜单共用同一份偏好） */
+const widgetWeather = ref(true);
+
+/** 天气城市名（输入框内容，失焦/回车/点保存时提交） */
+const widgetWeatherCity = ref("");
+
+/** 天气开关切换中 */
+const widgetWeatherBusy = ref(false);
+
+/** 城市保存中 */
+const widgetWeatherCityBusy = ref(false);
+
 /**
  * 用宿主返回的状态刷新挂件控件。
  *
@@ -351,6 +363,8 @@ function applyWidgetState(state: CalendarWidgetState): void {
   widgetVisible.value = state.visible;
   widgetPreset.value = state.preset;
   widgetAutoShow.value = state.autoShow;
+  widgetWeather.value = state.weatherEnabled;
+  widgetWeatherCity.value = state.weatherCity;
 }
 
 /**
@@ -427,6 +441,45 @@ async function changeWidgetAutoShow(): Promise<void> {
     void refreshWidgetState();
   } finally {
     widgetAutoShowBusy.value = false;
+  }
+}
+
+/**
+ * 切换挂件天气条（关掉后卡片回到纯黄历形态）。
+ */
+async function changeWidgetWeather(): Promise<void> {
+  if (!widgetSupported || widgetWeatherBusy.value) return;
+
+  widgetWeatherBusy.value = true;
+  try {
+    applyWidgetState(await calendarWidget.setWeather(widgetWeather.value));
+  } catch (cause: unknown) {
+    ElMessage.error(messageOf(cause));
+    void refreshWidgetState();
+  } finally {
+    widgetWeatherBusy.value = false;
+  }
+}
+
+/**
+ * 提交天气城市（中英文名均可；宿主侧异步解析经纬度并立刻重拉天气）。
+ *
+ * 🔴 空值不报错：宿主会回落到默认城市，返回的状态里给出实际生效的城市名。
+ */
+async function submitWidgetWeatherCity(): Promise<void> {
+  if (!widgetSupported || widgetWeatherCityBusy.value) return;
+
+  const city = widgetWeatherCity.value.trim();
+  widgetWeatherCityBusy.value = true;
+  try {
+    const state = await calendarWidget.setWeatherCity(city);
+    applyWidgetState(state);
+    ElMessage.success(t("pages.settings.widget.weatherCitySaved", { city: state.weatherCity }));
+  } catch (cause: unknown) {
+    ElMessage.error(messageOf(cause));
+    void refreshWidgetState();
+  } finally {
+    widgetWeatherCityBusy.value = false;
   }
 }
 
@@ -1619,6 +1672,49 @@ function messageOf(cause: unknown): string {
               :disabled="widgetAutoShowBusy"
               @change="changeWidgetAutoShow"
             />
+          </div>
+
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.widget.weather")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.widget.weatherDesc")
+              }}</span>
+            </div>
+            <el-switch
+              v-model="widgetWeather"
+              :loading="widgetWeatherBusy"
+              @change="changeWidgetWeather"
+            />
+          </div>
+
+          <div v-if="widgetWeather" class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.widget.weatherCity")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.widget.weatherCityDesc")
+              }}</span>
+            </div>
+            <div class="settings__inline">
+              <el-input
+                v-model="widgetWeatherCity"
+                :placeholder="t('pages.settings.widget.weatherCityPlaceholder')"
+                class="settings__city-input"
+                clearable
+                @keyup.enter="submitWidgetWeatherCity"
+              />
+              <el-button
+                type="primary"
+                plain
+                :loading="widgetWeatherCityBusy"
+                @click="submitWidgetWeatherCity"
+                >{{ t("pages.settings.widget.weatherCitySave") }}</el-button
+              >
+            </div>
           </div>
         </div>
       </el-card>
@@ -3017,6 +3113,18 @@ function messageOf(cause: unknown): string {
 /* 挂件尺寸单选组：与上面 row 标签拉开一点距离 */
 .settings__widget-presets {
   padding: 0 0 10px;
+}
+
+/* 行内「输入框 + 保存」：与设置页其它行右侧的开关保持同一视觉节奏 */
+.settings__inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.settings__city-input {
+  width: 190px;
 }
 
 

@@ -67,7 +67,7 @@ internal sealed class DynamicIslandManager : IDisposable
     /// <summary>
     /// 音乐播放快照（音乐模块尚未动过时为未激活状态）。
     /// </summary>
-    public IslandMusicInfo Music { get; private set; } = new(false, false, 0, 0, string.Empty, string.Empty, string.Empty, false);
+    public IslandMusicInfo Music { get; private set; } = new(false, false, 0, 0, string.Empty, string.Empty, string.Empty, false, string.Empty);
 
     /// <summary>
     /// 屏幕录制状态。

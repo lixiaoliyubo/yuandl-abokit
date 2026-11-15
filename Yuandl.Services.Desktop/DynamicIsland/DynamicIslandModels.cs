@@ -54,6 +54,7 @@ internal static class IslandScene
 /// <param name="Author">歌手。</param>
 /// <param name="LyricLine">当前歌词行（带时间戳歌词才有值；无歌词/前奏分别为空串/…）。</param>
 /// <param name="HasLyric">当前歌曲是否有可用（带时间戳的）歌词。</param>
+/// <param name="CoverImage">封面：本地缓存文件绝对路径优先（前端拼虚拟主机地址），未缓存时是远程 URL；无封面为空串。</param>
 internal sealed record IslandMusicInfo(
     bool Active,
     bool Playing,
@@ -62,7 +63,8 @@ internal sealed record IslandMusicInfo(
     string SongName,
     string Author,
     string LyricLine,
-    bool HasLyric);
+    bool HasLyric,
+    string CoverImage);
 
 /// <summary>
 /// 番茄钟状态（由前端番茄页经桥接推送）。

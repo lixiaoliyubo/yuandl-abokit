@@ -63,6 +63,15 @@ const zh = {
     autoShow: "启动时自动显示",
     autoShowDesc:
       "勾选后，下次启动应用时自动把挂件钉回桌面（默认关，需显式开启）。",
+    weather: "显示天气",
+    weatherDesc:
+      "在日期下方显示当前气温、天气与今日高低温；数据来自 Open-Meteo，免 Key，约每 20 分钟更新一次。",
+    weatherCity: "天气城市",
+    weatherCityDesc:
+      "中英文城市名均可，宿主会自动换算经纬度；留空则用默认城市。",
+    weatherCityPlaceholder: "如 上海 / Tokyo",
+    weatherCitySave: "保存",
+    weatherCitySaved: "天气城市已设为 {city}",
   },
   island: {
     enabled: "启用灵动岛",
@@ -372,6 +381,15 @@ const en: PageMessages<typeof zh> = {
     autoShow: "Show automatically on startup",
     autoShowDesc:
       "When enabled, the widget is pinned back to the desktop automatically the next time the app starts (off by default).",
+    weather: "Show weather",
+    weatherDesc:
+      "Shows the current temperature, condition and today's high/low under the date; data comes from Open-Meteo (no API key) and refreshes about every 20 minutes.",
+    weatherCity: "Weather city",
+    weatherCityDesc:
+      "Chinese or English city names both work — the host resolves coordinates automatically; leave empty to use the default city.",
+    weatherCityPlaceholder: "e.g. Shanghai / Tokyo",
+    weatherCitySave: "Save",
+    weatherCitySaved: "Weather city set to {city}",
   },
   island: {
     enabled: "Enable Dynamic Island",

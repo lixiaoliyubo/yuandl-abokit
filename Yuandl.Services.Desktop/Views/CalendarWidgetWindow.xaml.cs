@@ -68,6 +68,16 @@ public partial class CalendarWidgetWindow : Window
     private static readonly TimeSpan ClockInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>
+    /// 天气刷新间隔 —— Open-Meteo 实况约 15 分钟更新一次，20 分钟拉一次足够。
+    /// </summary>
+    private static readonly TimeSpan WeatherRefreshInterval = TimeSpan.FromMinutes(20);
+
+    /// <summary>
+    /// 挂件重新可见时，距上次拉取不足这个时长就不重复请求（切来切去不该反复打接口）。
+    /// </summary>
+    private static readonly TimeSpan WeatherReuseWindow = TimeSpan.FromMinutes(5);
+
+    /// <summary>
     /// 位置写盘节流间隔 —— 拖动过程会连续触发 <see cref="System.Windows.Window.LocationChanged"/>。
     /// </summary>
     private static readonly TimeSpan SavePositionDelay = TimeSpan.FromMilliseconds(700);
@@ -136,6 +146,16 @@ public partial class CalendarWidgetWindow : Window
     /// 鼠标穿透轮询间隔 —— 只查一个虚拟键状态，成本可忽略。
     /// </summary>
     private static readonly TimeSpan ClickThroughPollInterval = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>
+    /// 最近一次拉到的天气（用于节流判断与重复应用）。
+    /// </summary>
+    private CalendarWidgetWeatherSnapshot? _weatherSnapshot;
+
+    /// <summary>
+    /// 天气请求是否在途（避免计时器与"刚显示"同时触发时重复打接口）。
+    /// </summary>
+    private bool _weatherLoading;
 
     /// <summary>
     /// 创建挂件窗口。
@@ -419,6 +439,9 @@ public partial class CalendarWidgetWindow : Window
         ApplyPresetLayout(CurrentPreset);
         UpdateClockText();
         UpdateHeightToFit();
+
+        // 天气是独立数据源（异步、可失败），这里只负责"该拉就拉"：节流在 RefreshWeatherAsync 里
+        _ = RefreshWeatherAsync(force: false);
     }
 
     /// <summary>
@@ -436,6 +459,174 @@ public partial class CalendarWidgetWindow : Window
         {
             ClockText.Text = now;
         }
+    }
+
+    /// <summary>
+    /// 天气图标用的路径几何（24×24 视框，描边绘制，颜色取 XAML 里的 <c>SubInkBrush</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 不用字体图标：Segoe MDL2 里没有成体系的天气字形（云/雨/雪要拼多个码位），
+    /// 描边几何既可控又不依赖系统字体版本，17px 下也清楚。
+    /// </remarks>
+    private static readonly Dictionary<WidgetWeatherCondition, string> WeatherGeometries = new()
+    {
+        [WidgetWeatherCondition.Clear] =
+            "M12 7.4A4.6 4.6 0 1 0 12 16.6A4.6 4.6 0 1 0 12 7.4Z " +
+            "M12 1.9V4.3 M12 19.7V22.1 M1.9 12H4.3 M19.7 12H22.1 " +
+            "M4.9 4.9L6.6 6.6 M17.4 17.4L19.1 19.1 M19.1 4.9L17.4 6.6 M6.6 17.4L4.9 19.1",
+        [WidgetWeatherCondition.Partly] =
+            "M8.6 5.1A3 3 0 1 0 8.6 11.1A3 3 0 1 0 8.6 5.1Z " +
+            "M8.6 1.6V3.1 M3.1 8.1H4.6 M4.4 3.9L5.5 5 M12.8 3.9L11.7 5 " +
+            "M7 18.6H17.2A3.4 3.4 0 0 0 17.4 11.9A5 5 0 0 0 8 11A3.9 3.9 0 0 0 7 18.6Z",
+        [WidgetWeatherCondition.Cloudy] = "M7 18.4H17.2A3.4 3.4 0 0 0 17.4 11.7A5 5 0 0 0 8 10.8A3.9 3.9 0 0 0 7 18.4Z",
+        [WidgetWeatherCondition.Fog] =
+            "M7 15.2H17.2A3.4 3.4 0 0 0 17.4 8.5A5 5 0 0 0 8 7.6A3.9 3.9 0 0 0 7 15.2Z " +
+            "M5 18H15.4 M8 20.6H18.4",
+        [WidgetWeatherCondition.Drizzle] =
+            "M7 15.6H17.2A3.4 3.4 0 0 0 17.4 8.9A5 5 0 0 0 8 8A3.9 3.9 0 0 0 7 15.6Z " +
+            "M9.6 17.6L9.2 19.4 M14 17.6L13.6 19.4",
+        [WidgetWeatherCondition.Rain] =
+            "M7 15.6H17.2A3.4 3.4 0 0 0 17.4 8.9A5 5 0 0 0 8 8A3.9 3.9 0 0 0 7 15.6Z " +
+            "M9.4 17.4L8.6 20.8 M12.4 17.4L11.6 20.8 M15.4 17.4L14.6 20.8",
+        [WidgetWeatherCondition.Snow] =
+            "M7 15.6H17.2A3.4 3.4 0 0 0 17.4 8.9A5 5 0 0 0 8 8A3.9 3.9 0 0 0 7 15.6Z " +
+            "M8.6 17.6L9.8 19.8 M9.8 17.6L8.6 19.8 M14 17.6L15.2 19.8 M15.2 17.6L14 19.8",
+        [WidgetWeatherCondition.Thunder] =
+            "M7 15.6H17.2A3.4 3.4 0 0 0 17.4 8.9A5 5 0 0 0 8 8A3.9 3.9 0 0 0 7 15.6Z " +
+            "M12.9 16.9L10.5 20.1H12.9L11.3 22.4",
+        [WidgetWeatherCondition.Unknown] =
+            "M12 4.6A7.4 7.4 0 1 0 12 19.4A7.4 7.4 0 1 0 12 4.6Z M9.4 12H14.6",
+    };
+
+    /// <summary>
+    /// 拉取并上屏天气（节流 + 单飞，失败只降级文案）。
+    /// </summary>
+    /// <param name="force">为 <see langword="true"/> 时忽略节流（换城市 / 手动开开关后立即拉）。</param>
+    /// <returns>拉取流程完成的任务（调用方一般 <c>_ =</c> 丢弃）。</returns>
+    /// <remarks>
+    /// 🔴 全链路吞异常：断网、接口异常、DOM 结构变化都只让天气条说"暂不可用"，
+    /// 绝不能让挂件抛异常 —— 它只是个桌面小卡片，不该影响主程序。
+    /// </remarks>
+    internal async Task RefreshWeatherAsync(bool force)
+    {
+        if (!_options.WeatherEnabled)
+        {
+            WeatherStrip.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (!force && _weatherSnapshot is { } cached && DateTime.Now - cached.FetchedAt < WeatherRefreshInterval)
+        {
+            ApplyWeather(cached);
+            return;
+        }
+
+        if (_weatherLoading)
+        {
+            return;
+        }
+
+        _weatherLoading = true;
+        try
+        {
+            CalendarWidgetWeatherResult result = await CalendarWidgetWeather
+                .FetchAsync(_options.WeatherCity, _options.WeatherLatitude, _options.WeatherLongitude)
+                .ConfigureAwait(false);
+
+            // 🔴 必须显式切回 UI 线程，不能靠 `ConfigureAwait(true)`：
+            //    窗口**构造函数里**就会发起首次拉取，那时调度器还没开始跑消息循环，
+            //    SynchronizationContext 可能为空，续体会落到线程池 ——
+            //    直接改控件就是"调用线程无法访问此对象"（2026-11-15 离屏渲染实测踩到）。
+            if (Dispatcher.CheckAccess())
+            {
+                ApplyWeatherResult(result);
+            }
+            else
+            {
+                await Dispatcher.InvokeAsync(() => ApplyWeatherResult(result));
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[挂件] 天气拉取异常（已忽略）：{ex.Message}");
+            if (Dispatcher.CheckAccess())
+            {
+                ShowWeatherUnavailable();
+            }
+            else
+            {
+                await Dispatcher.InvokeAsync(ShowWeatherUnavailable);
+            }
+        }
+        finally
+        {
+            _weatherLoading = false;
+        }
+    }
+
+    /// <summary>
+    /// 处理一次拉取结果：写回新定位的经纬度，再上屏或降级。
+    /// </summary>
+    /// <param name="result">天气拉取结果。</param>
+    /// <remarks>
+    /// 🔴 只能在 UI 线程调用（内部直接改控件）。
+    /// </remarks>
+    private void ApplyWeatherResult(CalendarWidgetWeatherResult result)
+    {
+        // 首次定位成功：把经纬度写回偏好，下次省掉 Geocoding 请求
+        if (result.Latitude is { } latitude && result.Longitude is { } longitude)
+        {
+            _options.WeatherLatitude = latitude;
+            _options.WeatherLongitude = longitude;
+            _options.Save();
+        }
+
+        if (result.Snapshot is { } snapshot)
+        {
+            _weatherSnapshot = snapshot;
+            ApplyWeather(snapshot);
+            return;
+        }
+
+        AppLog.Info($"[挂件] 天气暂不可用：{result.Error}");
+        ShowWeatherUnavailable();
+    }
+
+    /// <summary>
+    /// 把一次成功的天气结果画到卡片上。
+    /// </summary>
+    /// <param name="snapshot">天气快照。</param>
+    private void ApplyWeather(CalendarWidgetWeatherSnapshot snapshot)
+    {
+        string geometry = WeatherGeometries.TryGetValue(snapshot.Condition, out string? data)
+            ? data
+            : WeatherGeometries[WidgetWeatherCondition.Unknown];
+
+        WeatherIcon.Data = Geometry.Parse(geometry);
+        WeatherTemp.Text = $"{Math.Round(snapshot.Temperature)}°";
+        WeatherDesc.Text = snapshot.ConditionText;
+        WeatherRange.Text = $"{Math.Round(snapshot.TempMax)}° / {Math.Round(snapshot.TempMin)}°";
+
+        WeatherIcon.Visibility = Visibility.Visible;
+        WeatherTemp.Visibility = Visibility.Visible;
+        WeatherRange.Visibility = Visibility.Visible;
+        WeatherStrip.Visibility = Visibility.Visible;
+
+        UpdateHeightToFit();
+    }
+
+    /// <summary>
+    /// 天气拿不到时的降级显示（只留一行提示，不摆空图标）。
+    /// </summary>
+    private void ShowWeatherUnavailable()
+    {
+        WeatherIcon.Visibility = Visibility.Collapsed;
+        WeatherTemp.Visibility = Visibility.Collapsed;
+        WeatherRange.Visibility = Visibility.Collapsed;
+        WeatherDesc.Text = "天气暂不可用";
+        WeatherStrip.Visibility = _options.WeatherEnabled ? Visibility.Visible : Visibility.Collapsed;
+
+        UpdateHeightToFit();
     }
 
     /// <summary>
@@ -466,6 +657,7 @@ public partial class CalendarWidgetWindow : Window
 
         UpdateMenuState(CurrentPreset);
         MenuAutoShow.IsChecked = _options.AutoShow;
+        MenuWeather.IsChecked = _options.WeatherEnabled;
 
         if (_refreshTimer is null)
         {
@@ -717,6 +909,27 @@ public partial class CalendarWidgetWindow : Window
         }
 
         _options.Save();
+    }
+
+    /// <summary>
+    /// 右键菜单「显示天气」：开关天气条（偏好与设置页共用一份）。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnWeatherClick(object sender, RoutedEventArgs e)
+    {
+        _options.WeatherEnabled = MenuWeather.IsChecked;
+        _options.Save();
+
+        if (!_options.WeatherEnabled)
+        {
+            WeatherStrip.Visibility = Visibility.Collapsed;
+            UpdateHeightToFit();
+            return;
+        }
+
+        // 重新打开时立即拉一次：关掉的这段时间里数据可能已经过期
+        _ = RefreshWeatherAsync(force: true);
     }
 
     /// <summary>

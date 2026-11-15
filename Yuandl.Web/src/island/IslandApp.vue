@@ -16,7 +16,7 @@ const BLANK_STATE: IslandState = {
   theme: 'light',
   brightness: 100,
   tools: [],
-  music: { active: false, playing: false, positionSeconds: 0, totalSeconds: 0, songName: '', author: '', lyricLine: '', hasLyric: false },
+  music: { active: false, playing: false, positionSeconds: 0, totalSeconds: 0, songName: '', author: '', lyricLine: '', hasLyric: false, coverImage: '' },
   pomodoro: null,
   record: { active: false, elapsedText: '00:00', detailText: '' },
   task: null,
@@ -288,6 +288,19 @@ const compactMarquee = computed(
   () => state.value.scene === 'music' && state.value.music.playing && state.value.music.hasLyric && !!state.value.music.lyricLine,
 )
 
+/** 音乐封面地址（本地缓存走宿主虚拟主机，远程地址直接用；无封面为空串 → 渐变占位）。 */
+const musicCoverSrc = computed(() => {
+  const raw = state.value.music.coverImage
+  if (!raw) {
+    return ''
+  }
+  if (/^https?:/i.test(raw)) {
+    return raw
+  }
+  const fileName = raw.split(/[\\/]/).pop() ?? ''
+  return fileName ? `https://covers.yuandl/${encodeURIComponent(fileName)}` : ''
+})
+
 /** 滚动一圈的秒数（按文案长度粗算，短句慢滚、长句快滚，且有下限避免闪滚）。 */
 const marqueeDuration = computed(() => Math.max(8, Math.round(state.value.music.lyricLine.length * 0.45)))
 
@@ -541,8 +554,9 @@ onBeforeUnmount(() => {
       <div class="scene-area">
         <Transition name="scene-swap">
           <section v-if="state.scene === 'music'" key="music" class="scene scene-music">
-          <div class="music-cover">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+          <div class="music-cover" :class="{ 'is-empty': !musicCoverSrc }">
+            <img v-if="musicCoverSrc" :src="musicCoverSrc" alt="" />
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
               <path :d="ICONS.music" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </div>

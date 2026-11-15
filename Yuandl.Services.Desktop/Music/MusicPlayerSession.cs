@@ -1,5 +1,6 @@
 // 【模块】Yuandl.Services.Desktop/Music/MusicPlayerSession.cs
 // 【性质】桌面辅助服务（宿主 WPF 侧专用）
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows.Threading;
@@ -26,6 +27,8 @@ namespace Yuandl.Services.Desktop.Music;
 /// <param name="LyricLine">当前歌词行（桌面歌词窗与页面共用）。</param>
 /// <param name="HasLyric">当前歌曲是否有可用（带时间戳的）歌词。</param>
 /// <param name="LyricVisible">桌面歌词窗是否显示。</param>
+/// <param name="CoverImage">封面：本地缓存文件绝对路径优先，云端歌未缓存时给远程 URL；无封面为空串。</param>
+/// <param name="CoverVersion">封面本地文件的版本戳（写入时刻 Ticks）；前端拼到 URL 后面破缓存，换封面立即生效。</param>
 public sealed record MusicSnapshot(
     bool Active,
     bool Playing,
@@ -39,7 +42,9 @@ public sealed record MusicSnapshot(
     int QueueCount,
     string LyricLine,
     bool HasLyric,
-    bool LyricVisible);
+    bool LyricVisible,
+    string CoverImage,
+    string CoverVersion);
 
 /// <summary>
 /// <see cref="MusicPlayerSession.PlayCloudCachedAsync"/> 的结果。
@@ -67,7 +72,8 @@ public sealed record CloudPlayOutcome(
 /// <param name="Name">歌名。</param>
 /// <param name="Artist">歌手。</param>
 /// <param name="Lyric">歌词全文（搜索结果内联的那份）。</param>
-public sealed record CloudSongRequest(string? Url, string Name, string? Artist, string? Lyric);
+/// <param name="CoverUrl">封面地址（搜索结果内联的那份；空 = 无封面）。</param>
+public sealed record CloudSongRequest(string? Url, string Name, string? Artist, string? Lyric, string? CoverUrl = null);
 
 /// <summary>
 /// 一次「非致命失败」的可本地化警告（如添加歌曲时歌词地址拉取失败）。
@@ -163,6 +169,16 @@ public sealed class MusicPlayerSession : IDisposable
     private readonly Dictionary<string, Music_Info> _cacheOnlySongs = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// 同名歌词文件的读取缓存：歌词文件路径 → (最后写入时刻, 文本)。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 整库查询每次都会核对一遍「磁盘歌词」，不缓存就等于每次刷新把几百个 <c>.lrc</c> 全读一遍；
+    /// 按写入时刻比对后，只有用户真的改过歌词的那几首才重新读盘。
+    /// </remarks>
+    private readonly Dictionary<string, (DateTime WriteTime, string Text)> _lyricFileCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// 当前歌的 LRC 解析结果。
     /// </summary>
     private List<LrcLine> _lrcLines = [];
@@ -220,17 +236,46 @@ public sealed class MusicPlayerSession : IDisposable
             // 无时间轴歌词时回空串 —— 界面按词条渲染「暂无歌词」
             LyricLine: _hasTimestampedLrc ? LrcParser.CurrentLine(_lrcLines, _engine.PositionSeconds) : string.Empty,
             HasLyric: _hasTimestampedLrc,
-            LyricVisible: _lyricVisible);
+            LyricVisible: _lyricVisible,
+            CoverImage: ResolveCoverImage(_current),
+            CoverVersion: ResolveCoverVersion(_current));
     }
 
     /// <summary>
-    /// 整库查询（页面挂载 / <see cref="LibraryChanged"/> 后调用）。
+    /// 整库查询（页面挂载 / <see cref="LibraryChanged"/> 后调用 / 页面「刷新」按钮）。
     /// </summary>
+    /// <remarks>
+    /// 🔴 顺手做一次「歌词以磁盘为准」的同步：本地歌与云端歌只要音频旁边有同名 <c>.lrc</c>，
+    /// 就以它为准回写清单/数据库 —— 用户在外部编辑器改了歌词、或先下歌后放歌词，
+    /// 点一次刷新（或重进页面）就能生效，不必先播一遍。
+    /// </remarks>
     /// <returns>歌库全部歌曲：云端 <c>Music_Info</c> 行在前，本地曲库（负 Id）追加在后。</returns>
     public async Task<List<Music_Info>> LoadLibraryAsync()
     {
         await EnsureConfigLoadedAsync();
         List<Music_Info> songs = await Db().Queryable<Music_Info>().ToListAsync();
+
+        // 云端库行：本地同名 .lrc 更新过就按它回写（串行更新，SqlSugar 单例不支持并发）
+        foreach (Music_Info song in songs)
+        {
+            string? diskLyric = TryReadSiblingLyric(song.LocalSongUrl);
+            if (string.IsNullOrWhiteSpace(diskLyric) || diskLyric == song.Lyric)
+            {
+                continue;
+            }
+
+            song.Lyric = diskLyric;
+            await Db().Updateable<Music_Info>().SetColumns(a => a.Lyric == diskLyric)
+                .Where(a => a.Id == song.Id).ExecuteCommandAsync();
+        }
+
+        if (SyncLocalLibraryLyrics())
+        {
+            LocalLibraryFile.Save(_localSongs);
+        }
+
+        SyncCurrentLyric();
+
         // 本地曲库（JSON）与云歌库合并返回；本地歌恒为负 Id，前端按行渲染无感知
         songs.AddRange(_localSongs.Select(LocalToEntity));
         return songs;
@@ -631,8 +676,9 @@ public sealed class MusicPlayerSession : IDisposable
                     continue;
                 }
 
+                int nextLocalId = LocalLibraryFile.NextId(_localSongs);
                 var entry = new LocalSongEntry(
-                    LocalLibraryFile.NextId(_localSongs),
+                    nextLocalId,
                     reader.FileName,
                     fileName,
                     duration.TotalSeconds,
@@ -640,7 +686,9 @@ public sealed class MusicPlayerSession : IDisposable
                     // 歌词来源聚合（A 同名 .lrc > C 内嵌标签）；读不到就是 null，不打断导入
                     LyricSource.CollectFor(reader.FileName),
                     IsLike: false,
-                    DateTimeOffset.Now.ToString("yyyy-MM-dd'T'HH:mm:sszzz"));
+                    DateTimeOffset.Now.ToString("yyyy-MM-dd'T'HH:mm:sszzz"),
+                    // 封面：内嵌图优先，其次同名/同目录图片（网络下载的老资源大多无内嵌封面）
+                    MusicCoverStore.FindCoverFor(reader.FileName, CoverKeyForLocal(nextLocalId)));
                 _localSongs.Add(entry);
                 items.Add(LocalToEntity(entry));
             }
@@ -725,6 +773,115 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
+    /// 设置 / 更换 / 移除一首歌的封面（操作列「封面」入口）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 三种入参（优先级从上到下）：<paramref name="coverPath"/> 本地图片文件 → 复制进 <c>cache/covers</c>；
+    /// <paramref name="coverUrl"/> http/https 地址 → 下载进缓存并记下远程地址；
+    /// 都为空 = 移除封面（连缓存图一起清掉）。
+    /// </para>
+    /// <para>
+    /// 🔴 本地歌只写清单的 <c>CoverPath</c>（本地曲目没有"远程地址"语义）；
+    /// 云端歌写 <c>LocalPicUrl</c> + <c>PicUrl</c> 两列 —— 前者离线可看，后者换机后还能重拉。
+    /// </para>
+    /// <para>
+    /// 🔴 换封面必须先 <see cref="MusicCoverStore.Remove"/> 旧图：同一键可能残留别的扩展名，
+    /// 不清理的话“换了却没变”（<c>FindExisting</c> 会先命中旧文件）。
+    /// </para>
+    /// </remarks>
+    /// <param name="songId">歌曲 Id（负数 = 本地曲库歌曲）。</param>
+    /// <param name="coverUrl">封面地址（用户粘贴的 URL，可空）。</param>
+    /// <param name="coverPath">本地图片绝对路径（用户从磁盘选的图，可空）。</param>
+    /// <returns>设置后的状态快照（设的是当前歌时会立即带上新封面版本戳）。</returns>
+    /// <exception cref="HostMessageException">歌不存在、本地图片读不出来 / 写不进缓存、地址非法时抛出（词条 key）。</exception>
+    public async Task<MusicSnapshot> SetCoverAsync(int songId, string? coverUrl, string? coverPath)
+    {
+        await EnsureConfigLoadedAsync();
+
+        bool isLocal = IsLocalId(songId);
+        Music_Info? song = isLocal ? LocalEntity(songId) : await FindSongAsync(songId);
+        if (song is null)
+        {
+            throw new HostMessageException("pages.music.errors.songNotFound");
+        }
+
+        string key = isLocal
+            ? CoverKeyForLocal(songId)
+            : CoverKeyForCloud(song.SongName, song.Author ?? string.Empty);
+        string imagePath = coverPath?.Trim() ?? string.Empty;
+        string url = coverUrl?.Trim() ?? string.Empty;
+
+        string? savedPath = null;
+        string? remoteUrl = null;
+
+        if (imagePath.Length > 0)
+        {
+            byte[] bytes;
+            try
+            {
+                bytes = File.ReadAllBytes(imagePath);
+            }
+            catch (Exception ex)
+            {
+                throw new HostMessageException("pages.music.errors.coverUnreadable", detail: ex.Message);
+            }
+
+            MusicCoverStore.Remove(key);
+            savedPath = MusicCoverStore.Save(key, bytes)
+                        ?? throw new HostMessageException("pages.music.errors.coverSaveFailed");
+        }
+        else if (url.Length > 0)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
+            {
+                throw new HostMessageException("pages.music.errors.badCoverUrl");
+            }
+
+            MusicCoverStore.Remove(key);
+            // 下载失败不算致命：远程地址照样能显示，只是离线/换机后会退成占位图
+            savedPath = await DownloadCoverAsync(url, key);
+            remoteUrl = url;
+        }
+        else
+        {
+            MusicCoverStore.Remove(key);
+        }
+
+        if (isLocal)
+        {
+            int idx = _localSongs.FindIndex(a => a.Id == songId);
+            if (idx == -1)
+            {
+                throw new HostMessageException("pages.music.errors.songNotFound");
+            }
+
+            _localSongs[idx] = _localSongs[idx] with { CoverPath = savedPath };
+            LocalLibraryFile.Save(_localSongs);
+        }
+        else
+        {
+            await Db().Updateable(new Music_Info
+                {
+                    Id = songId,
+                    LocalPicUrl = savedPath,
+                    PicUrl = remoteUrl,
+                })
+                .UpdateColumns(a => new { a.LocalPicUrl, a.PicUrl })
+                .ExecuteCommandAsync();
+        }
+
+        if (_current is not null && _current.Id == songId)
+        {
+            _current.LocalPicUrl = savedPath;
+            _current.PicUrl = remoteUrl;
+        }
+
+        LibraryChanged?.Invoke();
+        return Publish();
+    }
+
+    /// <summary>
     /// 把歌词写回音频同目录同名的 <c>.lrc</c>（用户 2026-11-15 需求：保存时落到歌曲旁边、名字一致）。
     /// </summary>
     /// <remarks>
@@ -747,6 +904,97 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
+    /// 读音频旁边同名 <c>.lrc</c> / <c>.txt</c> 的歌词，按文件写入时刻缓存读盘结果。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 这是「本地有就用本地」的唯一入口：磁盘同名文件是用户/第三方播放器都能改的共享数据，
+    /// 比数据库里那份更容易是最新的。
+    /// </remarks>
+    /// <param name="audioPath">音频文件绝对路径（可空）。</param>
+    /// <returns>歌词原文；没有同名文件、文件为空或读取失败时返回 <see langword="null"/>。</returns>
+    private string? TryReadSiblingLyric(string? audioPath)
+    {
+        if (string.IsNullOrEmpty(audioPath))
+        {
+            return null;
+        }
+
+        string? sibling = LyricSource.FindSiblingFile(audioPath);
+        if (sibling is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            DateTime stamp = File.GetLastWriteTimeUtc(sibling);
+            if (_lyricFileCache.TryGetValue(sibling, out (DateTime WriteTime, string Text) cached)
+                && cached.WriteTime == stamp)
+            {
+                return cached.Text;
+            }
+
+            string? text = LyricSource.ReadFileSafely(sibling);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return null;
+            }
+
+            _lyricFileCache[sibling] = (stamp, text);
+            return text;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 把本地曲库（JSON 清单）里与磁盘同名歌词不一致的条目就地更新。
+    /// </summary>
+    /// <returns>有任意一条被改动返回 <see langword="true"/>（调用方负责落盘）。</returns>
+    private bool SyncLocalLibraryLyrics()
+    {
+        bool changed = false;
+        for (int i = 0; i < _localSongs.Count; i++)
+        {
+            LocalSongEntry entry = _localSongs[i];
+            string? diskLyric = TryReadSiblingLyric(entry.Path);
+            if (string.IsNullOrWhiteSpace(diskLyric) || diskLyric == entry.Lyric)
+            {
+                continue;
+            }
+
+            _localSongs[i] = entry with { Lyric = diskLyric };
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// 只把当前歌的歌词按磁盘同名文件刷新一次（播放中刷新列表时，桌面歌词要当场跟上）。
+    /// </summary>
+    private void SyncCurrentLyric()
+    {
+        if (_current is null)
+        {
+            return;
+        }
+
+        string? diskLyric = TryReadSiblingLyric(_current.LocalSongUrl);
+        if (string.IsNullOrWhiteSpace(diskLyric) || diskLyric == _current.Lyric)
+        {
+            return;
+        }
+
+        _current.Lyric = diskLyric;
+        (bool stamped, List<LrcLine> lines) = LrcParser.Parse(diskLyric);
+        _hasTimestampedLrc = stamped;
+        _lrcLines = lines;
+    }
+
+    /// <summary>
     /// 添加一个音频地址到歌库 —— 用户澄清后的"云音乐"语义（贴个 <c>http://host/song.mp3</c> 就能进菜单播放）：
     /// 下载到 <c>cache/songs</c> → <c>AudioFileReader</c> 探时长（顺带校验是音频）→ 插入 <c>Music_Info</c>。
     /// </summary>
@@ -755,8 +1003,14 @@ public sealed class MusicPlayerSession : IDisposable
     /// 🔴 <c>Music_Info.Id</c> 是 <c>IsIdentity</c>（显式主键不入库、远程库自增赋值），插入后按地址回读真实行返回，
     /// 否则返回给前端的 Id 与库里不一致（探针实测：内存 22300281 / 库里 120001）。
     /// </remarks>
+    /// <param name="url">http/https 音频直链。</param>
+    /// <param name="name">歌名（可空，缺省取地址里的文件名）。</param>
+    /// <param name="author">歌手（可空）。</param>
+    /// <param name="lyricUrl">歌词地址（可空，添加时下载入库）。</param>
+    /// <param name="coverUrl">封面地址（可空；用户 2026-11-16 需求 —— 添加表单里可直接填封面图地址）。</param>
+    /// <returns>入库行与（可空的）歌词拉取警告。</returns>
     public async Task<(Music_Info Song, MusicWarning? LyricWarning)> AddByUrlAsync(
-        string url, string? name, string? author, string? lyricUrl = null)
+        string url, string? name, string? author, string? lyricUrl = null, string? coverUrl = null)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
         {
@@ -776,6 +1030,8 @@ public sealed class MusicPlayerSession : IDisposable
                 idempotentWarning = await ApplyLyricFromUrlAsync(sameUrl, lyricUrl.Trim());
             }
 
+            // 补填封面：这次带了地址就顺手缓存下来（与云音乐页重复点播的补图同一条路径）
+            await BackfillCloudCoverAsync(sameUrl, coverUrl);
             return (sameUrl, idempotentWarning);
         }
 
@@ -791,12 +1047,21 @@ public sealed class MusicPlayerSession : IDisposable
             ? name.Trim()
             : string.IsNullOrWhiteSpace(urlFileName) ? url : urlFileName;
 
+        // 封面：用户填了地址就下载进缓存（同键覆盖旧图）；没填就看下载来的文件里有没有内嵌/同名图
+        string authorText = NormalizeAuthor(author);
+        string coverKey = CoverKeyForCloud(songName, authorText);
+        string? coverPath = string.IsNullOrWhiteSpace(coverUrl)
+            ? null
+            : await DownloadCoverAsync(coverUrl.Trim(), coverKey);
+
         var info = new Music_Info
         {
             SongUrl = url,
             LocalSongUrl = local,
+            PicUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl.Trim(),
+            LocalPicUrl = coverPath ?? MusicCoverStore.FindCoverFor(local, coverKey),
             SongName = songName,
-            Author = NormalizeAuthor(author),
+            Author = authorText,
             SongTime = seconds,
             FormatSongTime = TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"),
             // 内嵌歌词（C）：下载来的文件里若带 USLT/LYRICS 标签顺手提取
@@ -934,9 +1199,10 @@ public sealed class MusicPlayerSession : IDisposable
     /// <param name="artist">歌手（身份键之二）。</param>
     /// <param name="lyric">搜索结果带来的 LRC 全文；只在内存/会话里用，不入库。</param>
     /// <param name="enqueue">true = 只加入待播列表，不立刻开播。</param>
+    /// <param name="coverUrl">搜索结果带来的封面地址；下载到 <c>cache/covers</c> 供界面显示（拉不到不影响播放）。</param>
     /// <returns>本次点播的结果：实际播放/入队的歌曲（含是否命中库内行）、状态快照、是否下载了缓存与是否有可用歌词。</returns>
     public async Task<CloudPlayOutcome> PlayCloudCachedAsync(
-        string url, string name, string? artist, string? lyric, bool enqueue)
+        string url, string name, string? artist, string? lyric, bool enqueue, string? coverUrl = null)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -953,6 +1219,9 @@ public sealed class MusicPlayerSession : IDisposable
         Music_Info? inLibrary = await FindPlayableByNameAsync(songName, artistText);
         if (inLibrary is not null)
         {
+            // 老入库行可能没有封面：这次搜索带来了地址就补上（已是当前歌也能立即看到）
+            await BackfillCloudCoverAsync(inLibrary, coverUrl);
+
             MusicSnapshot reusedState = enqueue
                 ? await EnqueueEntityAsync(inLibrary)
                 : await PlayEntityAsync(inLibrary);
@@ -966,7 +1235,7 @@ public sealed class MusicPlayerSession : IDisposable
         }
 
         // ② / ③ 未入库：取（必要时建）「仅缓存」实体
-        (Music_Info song, bool fetched) = await EnsureCacheOnlySongAsync(url, songName, artistText, lyricText);
+        (Music_Info song, bool fetched) = await EnsureCacheOnlySongAsync(url, songName, artistText, lyricText, coverUrl);
 
         MusicSnapshot state = enqueue ? await EnqueueEntityAsync(song) : await PlayEntityAsync(song);
         return new CloudPlayOutcome(
@@ -1019,7 +1288,7 @@ public sealed class MusicPlayerSession : IDisposable
                 Music_Info? inLibrary = await FindPlayableByNameAsync(songName, artistText);
                 Music_Info song = inLibrary
                     ?? (await EnsureCacheOnlySongAsync(
-                        item.Url.Trim(), songName, artistText, item.Lyric?.Trim() ?? string.Empty)).Song;
+                        item.Url.Trim(), songName, artistText, item.Lyric?.Trim() ?? string.Empty, item.CoverUrl)).Song;
                 await EnqueueEntityAsync(song);
             }
             catch (Exception)
@@ -1044,10 +1313,13 @@ public sealed class MusicPlayerSession : IDisposable
     /// 🔴 <b>已缓存的文件直接复用、不重新下载</b>：仅缓存播放过的歌早就落在 <c>cache/songs</c> 了
     /// （文件名键按「歌名 + 歌手」稳定散列，见 <see cref="CacheKeyFor"/>），再下一次纯属浪费。
     /// </para>
+    /// <para>
+    /// 封面同口径：<c>已缓存歌曲带的封面 &gt; cache/covers 里同键的图 &gt; 现下载</c>。
+    /// </para>
     /// </remarks>
     /// <returns>入库行、本次是否新插了行、本次是否真的下载了文件。</returns>
     public async Task<(Music_Info Song, bool Added, bool Downloaded)> AddCloudToLibraryAsync(
-        string url, string name, string? artist, string? lyric)
+        string url, string name, string? artist, string? lyric, string? coverUrl = null)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -1070,6 +1342,7 @@ public sealed class MusicPlayerSession : IDisposable
                 existing.Lyric = lyricText;
             }
 
+            await BackfillCloudCoverAsync(existing, coverUrl);
             return (existing, Added: false, Downloaded: false);
         }
 
@@ -1091,10 +1364,21 @@ public sealed class MusicPlayerSession : IDisposable
             downloaded = true;
         }
 
+        // 封面：已缓存歌曲带的图 > cache/covers 同键图 > 现下载（拉不到就是无封面，界面用占位）
+        string coverKey = CoverKeyForCloud(songName, artistText);
+        string? coverPath = string.IsNullOrWhiteSpace(coverUrl) ? null : cached?.LocalPicUrl;
+        if (string.IsNullOrWhiteSpace(coverPath) || !File.Exists(coverPath))
+        {
+            coverPath = MusicCoverStore.FindExisting(coverKey) ?? await DownloadCoverAsync(coverUrl, coverKey);
+        }
+
         var info = new Music_Info
         {
             SongUrl = url,
             LocalSongUrl = local,
+            // PicUrl 记远程地址（换机/清缓存后还能重新拉），LocalPicUrl 是当前可直接显示的本地缓存
+            PicUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl,
+            LocalPicUrl = coverPath,
             SongName = songName,
             Author = NormalizeAuthor(artistText),
             SongTime = seconds,
@@ -1133,9 +1417,10 @@ public sealed class MusicPlayerSession : IDisposable
     /// 直链会过期，命中缓存时顺手把 <c>SongUrl</c> 刷成这次拿到的（不影响播放）。
     /// </remarks>
     private async Task<(Music_Info Song, bool Fetched)> EnsureCacheOnlySongAsync(
-        string url, string songName, string artist, string lyric)
+        string url, string songName, string artist, string lyric, string? coverUrl = null)
     {
         string key = CacheOnlyKey(songName, artist);
+        string coverKey = CoverKeyForCloud(songName, artist);
         if (_cacheOnlySongs.TryGetValue(key, out Music_Info? hit)
             && !string.IsNullOrEmpty(hit.LocalSongUrl)
             && File.Exists(hit.LocalSongUrl))
@@ -1144,6 +1429,16 @@ public sealed class MusicPlayerSession : IDisposable
             if (lyric.Length > 0 && string.IsNullOrEmpty(hit.Lyric))
             {
                 hit.Lyric = lyric;
+            }
+
+            // 直链会过期，封面地址同理：本次带了新地址就刷上去；本地还没有图则补下一次
+            if (!string.IsNullOrWhiteSpace(coverUrl))
+            {
+                hit.PicUrl = coverUrl;
+                if (string.IsNullOrWhiteSpace(hit.LocalPicUrl) || !File.Exists(hit.LocalPicUrl))
+                {
+                    hit.LocalPicUrl = MusicCoverStore.FindExisting(coverKey) ?? await DownloadCoverAsync(coverUrl, coverKey);
+                }
             }
 
             return (hit, false);
@@ -1156,6 +1451,10 @@ public sealed class MusicPlayerSession : IDisposable
             Id = _nextTransientId--,
             SongUrl = url,
             LocalSongUrl = local,
+            PicUrl = string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl,
+            LocalPicUrl = string.IsNullOrWhiteSpace(coverUrl)
+                ? null
+                : MusicCoverStore.FindExisting(coverKey) ?? await DownloadCoverAsync(coverUrl, coverKey),
             SongName = songName,
             Author = NormalizeAuthor(artist),
             SongTime = seconds,
@@ -1247,6 +1546,188 @@ public sealed class MusicPlayerSession : IDisposable
         }
 
         return 600_000_000 + (int)(hash % 100_000_000);
+    }
+
+    /// <summary>
+    /// 给「已在歌库但没封面」的云歌补封面（搜索结果带来了地址就顺手缓存下来并回写库）。
+    /// </summary>
+    /// <remarks>
+    /// 封面是后加能力，历史入库行只有远程地址甚至没有 —— 用户在云音乐页再点一次时补最省事，
+    /// 不必等「下载」入口（它对着已入库的歌会直接幂等返回）。
+    /// </remarks>
+    /// <param name="song">库内歌曲实体（<c>LocalPicUrl</c> 会被就地补齐）。</param>
+    /// <param name="coverUrl">本次搜索带来的封面地址；空则不做任何事。</param>
+    private async Task BackfillCloudCoverAsync(Music_Info song, string? coverUrl)
+    {
+        if (string.IsNullOrWhiteSpace(coverUrl)
+            || (!string.IsNullOrWhiteSpace(song.LocalPicUrl) && File.Exists(song.LocalPicUrl)))
+        {
+            return;
+        }
+
+        try
+        {
+            string key = CoverKeyForCloud(song.SongName, song.Author ?? string.Empty);
+            string? path = MusicCoverStore.FindExisting(key) ?? await DownloadCoverAsync(coverUrl, key);
+            if (path is null)
+            {
+                return;
+            }
+
+            song.LocalPicUrl = path;
+            song.PicUrl = coverUrl.Trim();
+            if (song.Id > 0)
+            {
+                await Db().Updateable(new Music_Info
+                    {
+                        Id = song.Id,
+                        LocalPicUrl = path,
+                        PicUrl = song.PicUrl,
+                    })
+                    .UpdateColumns(a => new { a.LocalPicUrl, a.PicUrl })
+                    .ExecuteCommandAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[音乐] 补封面失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 播放时补封面：本地歌抽内嵌图（抽到就回写清单），云歌按本地缓存 / 远程地址补下载。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 纯增强且**安静失败**：任何异常都不该让一首歌播不出来。放在 <c>_engine.Play()</c> 之后调用，
+    /// 下载封面的网络等待发生在开播之后，不会拖慢「点歌到出声」。
+    /// </remarks>
+    /// <param name="music">当前歌曲实体（<c>LocalPicUrl</c> 会被就地补齐）。</param>
+    private async Task EnsureCoverAsync(Music_Info music)
+    {
+        if (!string.IsNullOrWhiteSpace(music.LocalPicUrl) && File.Exists(music.LocalPicUrl))
+        {
+            return;
+        }
+
+        try
+        {
+            if (IsLocalId(music.Id) && !string.IsNullOrEmpty(music.LocalSongUrl))
+            {
+                string localKey = CoverKeyForLocal(music.Id);
+                string? cover = MusicCoverStore.FindExisting(localKey)
+                                ?? MusicCoverStore.FindCoverFor(music.LocalSongUrl, localKey);
+                if (cover is null)
+                {
+                    return;
+                }
+
+                music.LocalPicUrl = cover;
+                int idx = _localSongs.FindIndex(a => a.Id == music.Id);
+                if (idx != -1)
+                {
+                    _localSongs[idx] = _localSongs[idx] with { CoverPath = cover };
+                    LocalLibraryFile.Save(_localSongs);
+                }
+
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(music.PicUrl))
+            {
+                string cloudKey = CoverKeyForCloud(music.SongName, music.Author ?? string.Empty);
+                music.LocalPicUrl = MusicCoverStore.FindExisting(cloudKey)
+                                    ?? await DownloadCoverAsync(music.PicUrl, cloudKey);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[音乐] 封面补齐失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 本地歌的封面缓存键。
+    /// </summary>
+    /// <param name="id">本地合成 Id（恒为负）。</param>
+    /// <returns>形如 <c>local1000000001</c> 的稳定键（不含扩展名）。</returns>
+    private static string CoverKeyForLocal(int id) => $"local{Math.Abs((long)id)}";
+
+    /// <summary>
+    /// 云歌的封面缓存键（与音频缓存同一套散列，保证「同一首歌一份封面」）。
+    /// </summary>
+    /// <param name="songName">歌名。</param>
+    /// <param name="artist">歌手。</param>
+    /// <returns>形如 <c>cloud612345678</c> 的稳定键（不含扩展名）。</returns>
+    private static string CoverKeyForCloud(string songName, string artist) => $"cloud{CacheKeyFor(songName, artist)}";
+
+    /// <summary>
+    /// 决定快照里给界面的封面来源。
+    /// </summary>
+    /// <remarks>
+    /// 本地缓存文件优先（离线可看、无跨域问题）；云端歌还没缓存图时直接给远程地址兜底。
+    /// </remarks>
+    /// <param name="song">当前歌曲实体，可为 <see langword="null"/>。</param>
+    /// <returns>本地绝对路径或 http/https 地址；都没有时为空串。</returns>
+    private static string ResolveCoverImage(Music_Info? song)
+    {
+        if (song is null)
+        {
+            return string.Empty;
+        }
+
+        if (!string.IsNullOrWhiteSpace(song.LocalPicUrl) && File.Exists(song.LocalPicUrl))
+        {
+            return song.LocalPicUrl;
+        }
+
+        return !string.IsNullOrWhiteSpace(song.PicUrl)
+               && Uri.TryCreate(song.PicUrl, UriKind.Absolute, out Uri? uri)
+               && uri.Scheme is "http" or "https"
+            ? song.PicUrl
+            : string.Empty;
+    }
+
+    /// <summary>
+    /// 决定快照里给界面的封面版本戳（前端拼成 <c>?v=…</c> 破 WebView2 的图片缓存）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 封面文件名按稳定键生成（换封面仍是同一个文件名），不带版本戳浏览器就会一直显示旧图 ——
+    /// 「加了封面却没变」正是这个缓存造成的。
+    /// </remarks>
+    /// <param name="song">当前歌曲实体，可为 <see langword="null"/>。</param>
+    /// <returns>本地封面文件的写入时刻 Ticks；没有本地图时为空串。</returns>
+    private static string ResolveCoverVersion(Music_Info? song)
+    {
+        if (string.IsNullOrWhiteSpace(song?.LocalPicUrl) || !File.Exists(song.LocalPicUrl))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            return File.GetLastWriteTimeUtc(song.LocalPicUrl).Ticks.ToString(CultureInfo.InvariantCulture);
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// 下载一张封面到 <c>cache/covers</c>（短生命周期客户端，与音频下载同款做法）。
+    /// </summary>
+    /// <param name="coverUrl">封面地址；空串直接返回 <see langword="null"/>。</param>
+    /// <param name="fileKey">缓存稳定键（不含扩展名）。</param>
+    /// <returns>落盘后的封面路径；失败返回 <see langword="null"/>。</returns>
+    private static async Task<string?> DownloadCoverAsync(string? coverUrl, string fileKey)
+    {
+        if (string.IsNullOrWhiteSpace(coverUrl))
+        {
+            return null;
+        }
+
+        using var cloud = new MusicCloudService();
+        return await cloud.DownloadCoverAsync(coverUrl, fileKey);
     }
 
     /// <summary>
@@ -1504,37 +1985,30 @@ public sealed class MusicPlayerSession : IDisposable
         // 音量随引擎延续（换歌不打断用户调好的音量），仅首次会话从 Music_Config.Volume 恢复
         _engine.Play();
 
-        // 库里没歌词 → 播放时兜底找一次同名 .lrc（兼容"先下歌、后放歌词"的习惯），
-        // 找到就顺手回写库，下次播放不必再扫文件
-        // 🔴 负数合成 Id 的「仅缓存」云歌曲不在库内 —— 写库会 UPDATE 到不存在的行，直接跳过。
-        if (IsLocalId(music.Id) && string.IsNullOrWhiteSpace(music.Lyric) && !string.IsNullOrEmpty(music.LocalSongUrl))
+        // 封面兜底：封面是后加能力，历史记录（本地歌无 CoverPath / 云歌无本地图）播放时补一次
+        await EnsureCoverAsync(music);
+
+        // 歌词以磁盘同名 .lrc 为准（用户/第三方播放器改了歌词、或先下歌后放歌词都能跟上）；
+        // 没有同名文件就用已有的那份（本地歌在 JSON 清单、云歌在数据库）。
+        // 🔴 负数合成 Id 的「仅缓存」云歌曲不在库内 —— 写库会 UPDATE 到不存在的行，只留内存。
+        string? diskLyric = TryReadSiblingLyric(music.LocalSongUrl);
+        if (!string.IsNullOrWhiteSpace(diskLyric) && diskLyric != music.Lyric)
         {
-            // 本地歌：兜底歌词写回 JSON 存储（不是库）
-            string? sibling = LyricSource.FindSiblingFile(music.LocalSongUrl);
-            string? siblingText = sibling is null ? null : LyricSource.ReadFileSafely(sibling);
-            if (!string.IsNullOrWhiteSpace(siblingText))
+            music.Lyric = diskLyric;
+            if (IsLocalId(music.Id))
             {
                 int localIdx = _localSongs.FindIndex(a => a.Id == music.Id);
                 if (localIdx != -1)
                 {
-                    _localSongs[localIdx] = _localSongs[localIdx] with { Lyric = siblingText };
+                    _localSongs[localIdx] = _localSongs[localIdx] with { Lyric = diskLyric };
                     LocalLibraryFile.Save(_localSongs);
                     music.Lyric = _localSongs[localIdx].Lyric;
                 }
             }
-        }
-        else if (music.Id > 0 && string.IsNullOrWhiteSpace(music.Lyric) && !string.IsNullOrEmpty(music.LocalSongUrl))
-        {
-            string? sibling = LyricSource.FindSiblingFile(music.LocalSongUrl);
-            if (sibling is not null)
+            else if (music.Id > 0)
             {
-                string? text = LyricSource.ReadFileSafely(sibling);
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    music.Lyric = text;
-                    await Db().Updateable<Music_Info>().SetColumns(a => a.Lyric == text)
-                        .Where(a => a.Id == music.Id).ExecuteCommandAsync();
-                }
+                await Db().Updateable<Music_Info>().SetColumns(a => a.Lyric == diskLyric)
+                    .Where(a => a.Id == music.Id).ExecuteCommandAsync();
             }
         }
 
@@ -1638,7 +2112,8 @@ public sealed class MusicPlayerSession : IDisposable
             SongName = e.SongName,
             SongTime = e.DurationSeconds,
             FormatSongTime = e.FormatSongTime,
-            PicUrl = e.Path,
+            // 本地歌的封面是缓存文件（PicUrl 是"远程地址"语义，本地曲目留空）
+            LocalPicUrl = e.CoverPath,
             Lyric = e.Lyric,
             IsLike = e.IsLike,
         };

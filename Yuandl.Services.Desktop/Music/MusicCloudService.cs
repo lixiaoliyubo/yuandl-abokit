@@ -54,6 +54,36 @@ internal sealed class MusicCloudService : IDisposable
     public void Dispose() => _http.Dispose();
 
     /// <summary>
+    /// 下载封面图到 <c>cache/covers</c>。
+    /// </summary>
+    /// <remarks>
+    /// 与音频下载共用同一个 <see cref="HttpClient"/>，但单独限 15 秒 ——
+    /// 一张封面几十 KB，卡住十几秒就该放弃，不能让它把整首歌的下载拖死。
+    /// </remarks>
+    /// <param name="coverUrl">封面 http/https 地址（空串直接返回 <see langword="null"/>）。</param>
+    /// <param name="fileKey">缓存稳定键（不含扩展名）。</param>
+    /// <returns>落盘后的封面绝对路径；地址非法 / 请求失败 / 响应为空时返回 <see langword="null"/>。</returns>
+    public async Task<string?> DownloadCoverAsync(string coverUrl, string fileKey)
+    {
+        if (string.IsNullOrWhiteSpace(coverUrl))
+        {
+            return null;
+        }
+
+        try
+        {
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
+            byte[] bytes = await _http.GetByteArrayAsync(coverUrl, timeout.Token);
+            return MusicCoverStore.Save(fileKey, bytes);
+        }
+        catch (Exception)
+        {
+            // 封面拿不到不影响播放/入库（界面用占位图）
+            return null;
+        }
+    }
+
+    /// <summary>
     /// 从 URL 猜扩展名（取不到就按 mp3；<c>AudioFileReader</c> 按内容嗅探，不挑扩展名）。
     /// </summary>
     /// <param name="url">音频直链，可带查询串或 <c>#</c> 片段。</param>

@@ -64,6 +64,10 @@ export interface IslandMusic {
   lyricLine: string
   /** 当前歌曲是否有可用（带时间戳的）歌词。 */
   hasLyric: boolean
+  /**
+   * 封面：本地缓存绝对路径（宿主映射在 `https://covers.yuandl/` 下），未缓存时是远程地址；无封面为空串。
+   */
+  coverImage: string
 }
 
 /** 番茄钟状态。 */

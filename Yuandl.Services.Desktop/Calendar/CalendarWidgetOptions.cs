@@ -135,6 +135,34 @@ internal sealed class CalendarWidgetOptions
     public bool AutoShow { get; set; }
 
     /// <summary>
+    /// 是否在挂件顶部显示天气（默认开）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 2026-11-15 用户要求"日历挂件显示天气"：默认打开，右键菜单与设置页都能关掉
+    /// （关掉后天气条整块收起来，挂件回到纯黄历形态）。
+    /// </remarks>
+    public bool WeatherEnabled { get; set; } = true;
+
+    /// <summary>
+    /// 天气城市名（中英文均可）；空串表示用 <see cref="CalendarWidgetWeather.DefaultCity"/>。
+    /// </summary>
+    public string WeatherCity { get; set; } = CalendarWidgetWeather.DefaultCity;
+
+    /// <summary>
+    /// 已解析出的城市纬度；<see langword="null"/> 表示还没定位过。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 缓存经纬度是为了省掉每次拉天气前的 Geocoding 请求（那一步只是把城市名换成坐标，
+    /// 城市不变结果就不会变）。用户改城市时会被清空，下次拉取重新解析。
+    /// </remarks>
+    public double? WeatherLatitude { get; set; }
+
+    /// <summary>
+    /// 已解析出的城市经度；<see langword="null"/> 表示还没定位过。
+    /// </summary>
+    public double? WeatherLongitude { get; set; }
+
+    /// <summary>
     /// 偏好文件完整路径。
     /// </summary>
     private static string FilePath => Path.Combine(

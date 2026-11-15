@@ -10,48 +10,6 @@
     <PageSkeleton v-if="firstLoad" variant="list" :rows="8" />
 
     <template v-else>
-    <el-card shadow="never" class="now-playing">
-      <div class="now-playing-row">
-        <div class="now-info">
-          <div class="now-title">
-            <el-icon class="note-icon"><Headset /></el-icon>
-            <span class="name">{{
-              state.active ? state.songName : t("pages.music.nowNone")
-            }}</span>
-            <span v-if="state.active && state.author" class="author"
-              >— {{ state.author }}</span
-            >
-          </div>
-          <div class="now-lyric">
-            {{
-              state.hasLyric
-                ? state.lyricLine || t("pages.music.nowNoLyric")
-                : state.active
-                  ? t("pages.music.nowNoLyric")
-                  : t("pages.music.nowPickHint")
-            }}
-          </div>
-        </div>
-        <div class="now-actions">
-          <el-tooltip :content="t('pages.music.tipDesktopLyric')"
-            ><el-button
-              :type="state.lyricVisible ? 'primary' : 'default'"
-              circle
-              @click="onToggleLyric"
-              ><el-icon><ChatLineSquare /></el-icon></el-button
-          ></el-tooltip>
-          <el-tooltip :content="t('pages.music.tipImportLocal')"
-            ><el-button circle @click="onImport"
-              ><el-icon><FolderOpened /></el-icon></el-button
-          ></el-tooltip>
-          <el-tooltip :content="t('pages.music.dialogAddUrl')"
-            ><el-button circle @click="cloudVisible = true"
-              ><el-icon><Link /></el-icon></el-button
-          ></el-tooltip>
-        </div>
-      </div>
-    </el-card>
-
     <div class="main-area">
       <el-card shadow="never" class="menu-card">
         <el-menu :default-active="String(activeMenu)" @select="onMenuSelect">
@@ -78,14 +36,33 @@
                 t("pages.music.listCount", { count: items.length })
               }}</span></span
             >
-            <el-button
-              type="primary"
-              size="small"
-              :icon="CaretRight"
-              :disabled="items.length === 0"
-              @click="onPlayAll"
-              >{{ t("pages.music.playAll") }}</el-button
-            >
+            <div class="header-actions">
+              <el-tooltip :content="t('pages.music.tipDesktopLyric')"
+                ><el-button
+                  :type="state.lyricVisible ? 'primary' : 'default'"
+                  circle
+                  @click="onToggleLyric"
+                  ><el-icon><ChatLineSquare /></el-icon></el-button
+              ></el-tooltip>
+              <el-tooltip :content="t('pages.music.tipImportLocal')"
+                ><el-button circle @click="onImport"
+                  ><el-icon><FolderOpened /></el-icon></el-button
+              ></el-tooltip>
+              <el-tooltip :content="t('pages.music.dialogAddUrl')"
+                ><el-button circle @click="cloudVisible = true"
+                  ><el-icon><Link /></el-icon></el-button
+              ></el-tooltip>
+              <el-tooltip :content="t('pages.music.tipRefresh')"
+                ><el-button circle :loading="refreshing" @click="onRefresh"
+                  ><el-icon><Refresh /></el-icon></el-button
+              ></el-tooltip>
+              <el-button
+                type="primary"
+                :disabled="items.length === 0"
+                @click="onPlayAll"
+                >{{ t("pages.music.playAll") }}</el-button
+              >
+            </div>
           </div>
         </template>
         <el-table
@@ -97,9 +74,12 @@
         >
           <el-table-column label="#" width="52" align="center">
             <template #default="{ $index }">
-              <el-icon v-if="isCurrent(items[$index].id)" class="playing-icon"
-                ><CaretRight
-              /></el-icon>
+              <span
+                v-if="isCurrent(items[$index].id)"
+                class="playing-eq"
+                :class="{ 'is-paused': !state.playing }"
+                ><i /><i /><i /><i
+              /></span>
               <span v-else class="row-index">{{ $index + 1 }}</span>
             </template>
           </el-table-column>
@@ -169,6 +149,14 @@
                     icon: Document,
                   },
                   {
+                    command: 'cover',
+                    label:
+                      row.localPicUrl || row.picUrl
+                        ? t('pages.music.menuEditCover')
+                        : t('pages.music.menuAddCover'),
+                    icon: Picture,
+                  },
+                  {
                     command: 'folder',
                     label: t('pages.music.menuOpenFolder'),
                     icon: Folder,
@@ -202,7 +190,6 @@
                 class="cloud-play-all"
                 type="primary"
                 size="small"
-                :icon="CaretRight"
                 :loading="cloudAllBusy"
                 :disabled="cloudAllDisabled"
                 @click="onCloudPlayAll"
@@ -310,11 +297,12 @@
           >
             <el-table-column label="#" width="52" align="center">
               <template #default="{ $index }">
-                <el-icon
+                <span
                   v-if="isCloudCurrent(cloudSongs[$index])"
-                  class="playing-icon"
-                  ><CaretRight
-                /></el-icon>
+                  class="playing-eq"
+                  :class="{ 'is-paused': !state.playing }"
+                  ><i /><i /><i /><i
+                /></span>
                 <span v-else class="row-index">{{ $index + 1 }}</span>
               </template>
             </el-table-column>
@@ -327,6 +315,7 @@
                 <div class="cloud-song">
                   <el-image
                     class="cloud-song__cover"
+                    :class="{ 'is-spinning': cloudRowPlaying(row) && !!row.coverUrl }"
                     :src="row.coverUrl || undefined"
                     fit="cover"
                     lazy
@@ -400,6 +389,14 @@
 
     <el-card shadow="never" class="control-bar">
       <div class="control-row">
+        <div
+          class="bar-cover"
+          :class="{ 'is-empty': !coverSrc, 'is-spinning': coverSpinning }"
+          :title="state.songName"
+        >
+          <img v-if="coverSrc" :src="coverSrc" alt="" />
+          <el-icon v-else><Headset /></el-icon>
+        </div>
         <div class="control-buttons">
           <el-button circle text @click="onPrevious"
             ><el-icon><ArrowLeft /></el-icon
@@ -419,16 +416,23 @@
           </el-tooltip>
         </div>
         <div class="control-progress">
-          <span class="time-text">{{ formatTime(state.positionSeconds) }}</span>
-          <el-slider
-            v-model="sliderValue"
-            :max="sliderMax"
-            :format-tooltip="(v: number) => formatTime(v)"
-            :disabled="!state.active"
-            class="progress-slider"
-            @change="onSeek"
-          />
-          <span class="time-text">{{ formatTime(state.totalSeconds) }}</span>
+          <div class="progress-line">
+            <span class="time-text">{{ formatTime(state.positionSeconds) }}</span>
+            <el-slider
+              v-model="sliderValue"
+              :max="sliderMax"
+              :format-tooltip="(v: number) => formatTime(v)"
+              :disabled="!state.active"
+              class="progress-slider"
+              @change="onSeek"
+            />
+            <span class="time-text">{{ formatTime(state.totalSeconds) }}</span>
+          </div>
+          <div class="progress-info">
+            <span class="bar-lyric" :class="{ 'is-live': lyricLive }">{{
+              barLyric
+            }}</span>
+          </div>
         </div>
         <div class="control-right">
           <el-button circle text @click="onToggleMute">
@@ -516,6 +520,13 @@
       </div>
       <div class="cloud-row">
         <el-input
+          v-model="cloudCoverUrl"
+          :placeholder="t('pages.music.placeholderCoverUrl')"
+          clearable
+        />
+      </div>
+      <div class="cloud-row">
+        <el-input
           v-model="cloudLyricUrl"
           :placeholder="t('pages.music.placeholderLyricUrl')"
           clearable
@@ -566,6 +577,51 @@
         }}</el-button>
       </template>
     </el-dialog>
+    <el-dialog
+      v-model="coverVisible"
+      :title="t('pages.music.dialogCover', { name: coverSong?.songName ?? '' })"
+      width="460px"
+    >
+      <div class="cover-box">
+        <div class="cover-preview" :class="{ 'is-empty': !coverPreview }">
+          <img v-if="coverPreview" :src="coverPreview" alt="" />
+          <el-icon v-else><Picture /></el-icon>
+        </div>
+        <div class="cover-side">
+          <el-input
+            v-model="coverUrl"
+            :placeholder="t('pages.music.placeholderCoverUrl')"
+            clearable
+            @input="coverLocalPath = ''"
+          />
+          <div class="cover-pick">
+            <el-button :icon="FolderOpened" @click="onPickCoverImage">{{
+              t("pages.music.btnPickCover")
+            }}</el-button>
+            <span v-if="coverLocalPath" class="cover-file">{{
+              coverLocalFileName
+            }}</span>
+          </div>
+          <div class="cover-hint">{{ t("pages.music.coverHint") }}</div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button
+          v-if="coverHasExisting"
+          type="danger"
+          text
+          :loading="coverSaving"
+          @click="onRemoveCover"
+          >{{ t("pages.music.btnRemoveCover") }}</el-button
+        >
+        <el-button @click="coverVisible = false">{{
+          t("pages.music.btnCancel")
+        }}</el-button>
+        <el-button type="primary" :loading="coverSaving" @click="onSaveCover">{{
+          t("pages.music.btnSave")
+        }}</el-button>
+      </template>
+    </el-dialog>
     </template>
 
     <teleport to="body">
@@ -602,7 +658,7 @@
  * 切页不断播放：引擎与会话独立于页面存活，离开页面后的播放控制由灵动岛承载。
  */
 
-import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Mute, Plus, Refresh, RefreshRight, Search, Star, Switch, UploadFilled, VideoPause, CaretRight } from "@element-plus/icons-vue";
+import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Mute, Picture, Plus, Refresh, RefreshRight, Search, Star, Switch, UploadFilled, VideoPause, CaretRight } from "@element-plus/icons-vue";
 import { hostApi } from "@/api/host";
 import { HostCallError, onHostEvent, formatHostError } from "@/api/bridge";
 import PageSkeleton from "@/components/PageSkeleton.vue";
@@ -697,11 +753,51 @@ const state = ref<MusicStatePayload>({
   lyricLine: "",
   hasLyric: false,
   lyricVisible: false,
+  coverImage: "",
 });
 const library = ref<MusicSongPayload[]>([]);
 
+/**
+ * 当前封面地址（无封面为空串）。
+ *
+ * 本地缓存路径走宿主的封面虚拟主机（`cache/covers` → `https://covers.yuandl/`），
+ * 远程地址（云端歌还没缓存图时）直接使用。
+ *
+ * 🔴 本地封面末尾拼 `?v=<写入时刻>`：文件按稳定键命名，换封面后名字不变，
+ * 不带版本戳 WebView2 会命中图片缓存，界面就一直是旧图。
+ */
+const coverSrc = computed(() => {
+  const raw = state.value.coverImage;
+  if (!raw) return "";
+  if (/^https?:/i.test(raw)) return raw;
+  const fileName = raw.split(/[\\/]/).pop() ?? "";
+  if (!fileName) return "";
+  const version = state.value.coverVersion ? `?v=${state.value.coverVersion}` : "";
+  return `https://covers.yuandl/${encodeURIComponent(fileName)}${version}`;
+});
+
+/** 封面是否在转：正在播放且有图才转（暂停/停止立刻定格）。 */
+const coverSpinning = computed(
+  () => !!coverSrc.value && state.value.playing,
+);
+
+/** 控制条那行的歌词：当前句 → 无歌词文案 → 未播放引导文案。 */
+const barLyric = computed(() => {
+  if (!state.value.active) return t("pages.music.nowPickHint");
+  return state.value.hasLyric && state.value.lyricLine
+    ? state.value.lyricLine
+    : t("pages.music.nowNoLyric");
+});
+
+/** 当前是否真的有歌词句在走（决定歌词行用高亮色还是次要色）。 */
+const lyricLive = computed(
+  () => state.value.active && state.value.hasLyric && !!state.value.lyricLine,
+);
+
 /** 首屏加载态：初次拉取播放状态与曲库期间显示骨架屏。 */
 const { firstLoad, markLoaded } = useFirstLoad();
+/** 刷新按钮的忙碌态（重新拉播放状态与整库）。 */
+const refreshing = ref(false);
 const queueVisible = ref(false);
 
 /* 派生 */
@@ -1033,6 +1129,9 @@ async function onRowCommand(command: string, row: MusicSongPayload) {
     case "lyric":
       onEditLyric(row);
       break;
+    case "cover":
+      onEditCover(row);
+      break;
     case "folder":
       await onOpenFolder(row);
       break;
@@ -1176,6 +1275,7 @@ const cloudVisible = ref(false);
 const cloudUrl = ref("");
 const cloudName = ref("");
 const cloudAuthor = ref("");
+const cloudCoverUrl = ref("");
 const cloudLyricUrl = ref("");
 const cloudAdding = ref(false);
 const cloudError = ref("");
@@ -1197,6 +1297,7 @@ async function onAddByUrl() {
         name: cloudName.value.trim() || undefined,
         author: cloudAuthor.value.trim() || undefined,
         lyricUrl: cloudLyricUrl.value.trim() || undefined,
+        coverUrl: cloudCoverUrl.value.trim() || undefined,
       });
     ElMessage.success(t("pages.music.msgAdded", { name: song.songName }));
     // 歌词拉取失败只是警告：优先用宿主给的词条键渲染当前语言，缺词条时退回原文
@@ -1212,6 +1313,7 @@ async function onAddByUrl() {
     cloudUrl.value = "";
     cloudName.value = "";
     cloudAuthor.value = "";
+    cloudCoverUrl.value = "";
     cloudLyricUrl.value = "";
   } catch (err) {
     cloudError.value = describeError(err);
@@ -1505,6 +1607,7 @@ async function onCloudPlay(
       name: row.title,
       artist: row.artist,
       lyric: row.lyric,
+      coverUrl: row.coverUrl,
       enqueue,
     });
     syncFromState(result.state);
@@ -1572,6 +1675,7 @@ async function onCloudDownload(
       name: row.title,
       artist: row.artist,
       lyric: row.lyric,
+      coverUrl: row.coverUrl,
     });
     upsertLibrarySong(result.song);
     if (queueVisible.value) void refreshQueue();
@@ -1630,6 +1734,7 @@ async function onCloudPlayAll(): Promise<void> {
         name: a.title,
         artist: a.artist,
         lyric: a.lyric,
+        coverUrl: a.coverUrl,
       })),
     );
     syncFromState(result.state);
@@ -1707,7 +1812,158 @@ async function onSaveLyric() {
   }
 }
 
-/* 工具 */
+/* 封面（操作列「封面」入口：贴地址或选本地图；两者都空 = 移除） */
+const coverVisible = ref(false);
+const coverSong = ref<MusicSongPayload | null>(null);
+const coverUrl = ref("");
+const coverLocalPath = ref("");
+const coverSaving = ref(false);
+
+/** 本地图片文件名（预览用；WebView2 读不了 file://，只能显示文件名）。 */
+const coverLocalFileName = computed(() =>
+  coverLocalPath.value ? (coverLocalPath.value.split(/[\\/]/).pop() ?? "") : "",
+);
+
+/** 这首歌现在有没有封面（决定是否显示「移除封面」）。 */
+const coverHasExisting = computed(
+  () => !!(coverSong.value?.localPicUrl || coverSong.value?.picUrl),
+);
+
+/**
+ * 封面列表行 → 可直接加载的图片地址（与 {@link coverSrc} 同一套虚拟主机规则）。
+ *
+ * @param row 歌库行
+ * @returns 本地缓存图走 `covers.yuandl`，远程地址直接用；都没有为空串
+ */
+function rowCoverSrc(row: MusicSongPayload): string {
+  const local = row.localPicUrl ?? "";
+  if (local) {
+    const fileName = local.split(/[\\/]/).pop() ?? "";
+    if (fileName) return `https://covers.yuandl/${encodeURIComponent(fileName)}`;
+  }
+  return /^https?:/i.test(row.picUrl ?? "") ? (row.picUrl as string) : "";
+}
+
+/** 对话框里的预览图：优先用输入的新地址，其次用这首歌现有的封面。 */
+const coverPreview = computed(() => {
+  // 选了本地图就走保存后的结果，预览先空着（等宿主复制进缓存）
+  if (coverLocalPath.value) return "";
+  const typed = coverUrl.value.trim();
+  if (/^https?:/i.test(typed)) return typed;
+  return coverSong.value ? rowCoverSrc(coverSong.value) : "";
+});
+
+/**
+ * 打开封面对话框。
+ *
+ * @param row 目标歌曲
+ */
+function onEditCover(row: MusicSongPayload): void {
+  coverSong.value = row;
+  coverUrl.value = /^https?:/i.test(row.picUrl ?? "") ? (row.picUrl as string) : "";
+  coverLocalPath.value = "";
+  coverVisible.value = true;
+}
+
+/** 选一张本地图片（宿主只把字节复制进 cache/covers，不动用户原图）。 */
+async function onPickCoverImage(): Promise<void> {
+  try {
+    const picked = await hostApi.file.pickOpen({
+      title: t("pages.music.pickCoverTitle"),
+      filter: [
+        t("pages.music.filterImageDesc"),
+        t("pages.music.filterImagePattern"),
+        t("pages.music.filterAllDesc"),
+        t("pages.music.filterAllPattern"),
+      ].join("|"),
+    });
+    const path = picked.paths[0];
+    if (picked.canceled || !path) {
+      return;
+    }
+    coverLocalPath.value = path;
+    coverUrl.value = "";
+  } catch {
+    // 用户取消选择不提示
+  }
+}
+
+/** 保存封面（地址优先于本地图；两者都空由「移除封面」处理）。 */
+async function onSaveCover(): Promise<void> {
+  const song = coverSong.value;
+  if (!song) {
+    return;
+  }
+  if (!coverUrl.value.trim() && !coverLocalPath.value) {
+    ElMessage.warning(t("pages.music.warnCoverRequired"));
+    return;
+  }
+
+  coverSaving.value = true;
+  try {
+    syncFromState(
+      await hostApi.music.setCover({
+        songId: song.id,
+        coverUrl: coverLocalPath.value ? undefined : coverUrl.value.trim(),
+        coverPath: coverLocalPath.value || undefined,
+      }),
+    );
+    coverVisible.value = false;
+    ElMessage.success(t("pages.music.msgCoverSaved"));
+  } catch (err) {
+    ElMessage.error(describeError(err));
+  } finally {
+    coverSaving.value = false;
+  }
+}
+
+/** 移除封面（连缓存图一起清掉；远端地址也一并置空）。 */
+async function onRemoveCover(): Promise<void> {
+  const song = coverSong.value;
+  if (!song) {
+    return;
+  }
+
+  coverSaving.value = true;
+  try {
+    syncFromState(await hostApi.music.setCover({ songId: song.id }));
+    coverVisible.value = false;
+    ElMessage.success(t("pages.music.msgCoverRemoved"));
+  } catch (err) {
+    ElMessage.error(describeError(err));
+  } finally {
+    coverSaving.value = false;
+  }
+}
+
+/* 刷新与工具 */
+
+/** 刷新：向宿主重新拉一遍播放状态与整库（宿主会顺带按磁盘 .lrc 校正歌词）。 */
+async function onRefresh(): Promise<void> {
+  if (refreshing.value) {
+    return;
+  }
+
+  refreshing.value = true;
+  try {
+    const [snapshot, lib] = await Promise.all([
+      hostApi.music.state(),
+      hostApi.music.library(),
+    ]);
+    syncFromState(snapshot);
+    library.value = lib.songs;
+    if (isCloudPanel.value) {
+      void refreshCloudStatus();
+    }
+    ElMessage.success(t("pages.music.msgRefreshed"));
+  } catch (err) {
+    ElMessage.error(t("pages.music.errControl", { msg: describeError(err) }));
+  } finally {
+    refreshing.value = false;
+  }
+}
+
+/** 秒数 → `mm:ss`（进度条两端的时间文本）。 */
 function formatTime(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
   const mm = String(Math.floor(total / 60)).padStart(2, "0");
@@ -1785,45 +2041,6 @@ onUnmounted(async () => {
   height: 100%;
 }
 
-.now-playing {
-  flex-shrink: 0;
-
-  .now-playing-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .now-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--ydl-font-md);
-    font-weight: 600;
-
-    .author {
-      font-size: var(--ydl-font-xs);
-      font-weight: 400;
-      color: var(--el-text-color-secondary);
-    }
-  }
-
-  .note-icon {
-    color: var(--el-color-primary);
-  }
-
-  .now-lyric {
-    margin-top: 4px;
-    font-size: var(--ydl-font-xs);
-    color: var(--el-text-color-secondary);
-  }
-
-  .now-actions {
-    display: flex;
-    gap: 8px;
-  }
-}
-
 .main-area {
   display: flex;
   flex: 1;
@@ -1894,6 +2111,14 @@ onUnmounted(async () => {
         font-size: var(--ydl-font-xs);
         color: var(--el-text-color-secondary);
       }
+
+      /* 右侧：显示歌词 / 导入歌曲 / 添加歌曲地址 + 播放全部（用户 2026-11-15：
+         这三个从已删除的「现在播放」卡片搬到这里，排在播放全部前面） */
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
     }
   }
 
@@ -1902,8 +2127,49 @@ onUnmounted(async () => {
     color: var(--el-text-color-secondary);
   }
 
-  .playing-icon {
-    color: var(--el-color-primary);
+  /* 「#」列的播放指示：四根跳动竖条（在响的直观感比静态三角强；暂停时定格） */
+  .playing-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    width: 16px;
+    height: 14px;
+    vertical-align: middle;
+
+    i {
+      width: 3px;
+      height: 100%;
+      border-radius: 1px;
+      background: var(--el-color-primary);
+      transform-origin: bottom center;
+      animation: ydl-eq-bounce 0.9s ease-in-out infinite alternate;
+
+      /* 四条各自不同的周期 + 负延迟：错峰起跳，不会整齐划一地脉动 */
+      &:nth-child(1) {
+        animation-duration: 0.72s;
+      }
+
+      &:nth-child(2) {
+        animation-duration: 0.96s;
+        animation-delay: -0.24s;
+      }
+
+      &:nth-child(3) {
+        animation-duration: 0.62s;
+        animation-delay: -0.4s;
+      }
+
+      &:nth-child(4) {
+        animation-duration: 0.84s;
+        animation-delay: -0.12s;
+      }
+    }
+
+    /* 暂停 = 停在当前姿态（不是换一张静态图，避免暂停瞬间"跳一下"） */
+    &.is-paused i {
+      animation-play-state: paused;
+    }
   }
 
   .current-song {
@@ -2032,6 +2298,16 @@ onUnmounted(async () => {
         overflow: hidden;
         border-radius: 4px;
         background: var(--el-fill-color-light);
+        transition: border-radius 0.3s ease;
+
+        /* 正在播且有封面：缓慢旋转（与底部大封面同一套动画，圆角变圆才像唱片） */
+        &.is-spinning {
+          border-radius: 50%;
+
+          :deep(img) {
+            animation: ydl-cover-spin 20s linear infinite;
+          }
+        }
       }
 
       .cloud-song__cover-fallback {
@@ -2069,7 +2345,42 @@ onUnmounted(async () => {
   .control-row {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
+  }
+
+  /* 封面：有图铺满圆角块；无图回退渐变音符占位（与灵动岛音乐场景同一套观感） */
+  .bar-cover {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    flex: none;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--el-color-primary) 0%, var(--el-color-primary-light-3) 100%);
+    color: var(--el-color-white);
+    transition: border-radius 0.3s ease;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 正在播且有封面：圆角收成圆形并缓慢旋转（暂停即定格） */
+    &.is-spinning {
+      border-radius: 50%;
+
+      img {
+        animation: ydl-cover-spin 20s linear infinite;
+      }
+    }
+
+    .el-icon {
+      font-size: 20px;
+    }
   }
 
   .control-buttons {
@@ -2085,14 +2396,43 @@ onUnmounted(async () => {
     }
   }
 
+  /* 进度条 + 其下一行信息（歌名 / 当前歌词）：纵向两行 */
   .control-progress {
-    display: flex;
     flex: 1;
-    align-items: center;
-    gap: 10px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 
-    .progress-slider {
-      flex: 1;
+    .progress-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .progress-slider {
+        flex: 1;
+      }
+    }
+
+    /* 进度条下方只放当前歌词（用户 2026-11-15：不再显示歌名） */
+    .progress-info {
+      min-height: 16px;
+      padding: 0 2px;
+      font-size: var(--ydl-font-xs);
+      line-height: 16px;
+      text-align: center;
+    }
+
+    .bar-lyric {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--el-text-color-secondary);
+    }
+
+    .bar-lyric.is-live {
+      color: var(--el-color-primary);
     }
   }
 
@@ -2113,6 +2453,32 @@ onUnmounted(async () => {
     .volume-slider {
       width: 100px;
     }
+  }
+}
+
+/* 「#」列跳动竖条的动画：只动 transform（合成层，不触发布局） */
+@keyframes ydl-eq-bounce {
+  0% {
+    transform: scaleY(0.3);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+
+  100% {
+    transform: scaleY(0.55);
+  }
+}
+
+/* 封面缓慢旋转（正在播放且有封面；20 秒一圈，慢到不抢戏） */
+@keyframes ydl-cover-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -2159,6 +2525,66 @@ onUnmounted(async () => {
     font-size: var(--ydl-font-xs);
     line-height: 1.7;
   }
+}
+
+/* 封面对话框：左边预览、右边地址与本地图入口 */
+.cover-box {
+  display: flex;
+  gap: 14px;
+}
+
+.cover-preview {
+  width: 120px;
+  height: 120px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-placeholder);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .el-icon {
+    font-size: 32px;
+  }
+}
+
+.cover-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cover-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cover-file {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--ydl-font-xs);
+  color: var(--el-text-color-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cover-hint {
+  font-size: var(--ydl-font-xs);
+  line-height: 1.6;
+  color: var(--el-text-color-secondary);
 }
 
 /* 左侧菜单右键菜单（气泡对话框：teleport 到 body，fixed 定位；与其它页的 .ctx-menu 同一套外观） */

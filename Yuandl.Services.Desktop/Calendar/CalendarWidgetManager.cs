@@ -72,6 +72,16 @@ internal sealed class CalendarWidgetManager : IDisposable
     public bool AutoShow => _options.AutoShow;
 
     /// <summary>
+    /// 挂件是否显示天气条。
+    /// </summary>
+    public bool WeatherEnabled => _options.WeatherEnabled;
+
+    /// <summary>
+    /// 天气城市名（空串表示自动用默认城市）。
+    /// </summary>
+    public string WeatherCity => _options.WeatherCity;
+
+    /// <summary>
     /// 用户在挂件右键菜单点了「回到日历页」。
     /// </summary>
     /// <remarks>
@@ -173,6 +183,52 @@ internal sealed class CalendarWidgetManager : IDisposable
 
         _options.Save();
         return autoShow;
+    }
+
+    /// <summary>
+    /// 设置挂件是否显示天气条（设置页开关与挂件右键菜单共用一个设置）。
+    /// </summary>
+    /// <param name="enabled"><see langword="true"/> 显示天气。</param>
+    /// <returns>设置后的值。</returns>
+    public bool SetWeatherEnabled(bool enabled)
+    {
+        _options.WeatherEnabled = enabled;
+        _options.Save();
+
+        if (_window is { } window)
+        {
+            _ = window.RefreshWeatherAsync(force: true);
+        }
+
+        return enabled;
+    }
+
+    /// <summary>
+    /// 设置天气城市（设置页输入后调用）。
+    /// </summary>
+    /// <param name="city">城市名；空串表示回到默认城市。</param>
+    /// <returns>实际生效的城市名。</returns>
+    /// <remarks>
+    /// 🔴 改城市必须清掉缓存的经纬度：那是上一个城市解析出来的坐标，
+    /// 留着会拿"新城市名 + 旧坐标"去查天气，挂着北京的皮显示上海的天气。
+    /// </remarks>
+    public string SetWeatherCity(string? city)
+    {
+        string normalized = string.IsNullOrWhiteSpace(city)
+            ? CalendarWidgetWeather.DefaultCity
+            : city.Trim();
+
+        _options.WeatherCity = normalized;
+        _options.WeatherLatitude = null;
+        _options.WeatherLongitude = null;
+        _options.Save();
+
+        if (_window is { } window)
+        {
+            _ = window.RefreshWeatherAsync(force: true);
+        }
+
+        return normalized;
     }
 
     /// <summary>

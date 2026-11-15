@@ -156,6 +156,53 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
+    /// 设置挂件天气条开关（设置页与挂件右键菜单同一份偏好）。
+    /// </summary>
+    /// <param name="enabled"><c>true</c> 显示天气；其它值视为关闭（桥接参数只支持字符串）。</param>
+    /// <returns>统一响应；<c>data</c> 为最新挂件状态。</returns>
+    public Task<string> CalendarWidgetSetWeather(string enabled)
+    {
+        try
+        {
+            bool value = string.Equals(enabled?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+            _dispatcher.Invoke(() => CalendarWidgetManager.Current.SetWeatherEnabled(value));
+            return Task.FromResult(BuildCalendarWidgetStateJson());
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[挂件] 设置天气开关失败");
+            return Task.FromResult(
+                BridgeResult.FailJson("WidgetWeatherFailed", ex.Message, "pages.host.detail.writeFailed",
+                    new { detail = ex.Message }));
+        }
+    }
+
+    /// <summary>
+    /// 设置挂件天气城市（设置页输入框保存时调用；留空回默认城市）。
+    /// </summary>
+    /// <param name="city">城市名（中英文均可）；空串表示用默认城市。</param>
+    /// <returns>统一响应；<c>data</c> 为最新挂件状态（<c>weatherCity</c> 为归一化后的城市名）。</returns>
+    /// <remarks>
+    /// 🔴 城市名到经纬度的解析放在挂件侧异步做（<c>CalendarWidgetWeather</c>）：
+    /// 桥接方法要保持"调用即返回"，不能因为一次网络请求把设置页的保存按钮卡住。
+    /// </remarks>
+    public Task<string> CalendarWidgetSetWeatherCity(string city)
+    {
+        try
+        {
+            _dispatcher.Invoke(() => CalendarWidgetManager.Current.SetWeatherCity(city));
+            return Task.FromResult(BuildCalendarWidgetStateJson());
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[挂件] 设置天气城市失败");
+            return Task.FromResult(
+                BridgeResult.FailJson("WidgetWeatherCityFailed", ex.Message, "pages.host.detail.writeFailed",
+                    new { detail = ex.Message }));
+        }
+    }
+
+    /// <summary>
     /// 组装挂件状态的统一响应。
     /// </summary>
     /// <returns>序列化后的 <c>BridgeResult</c> 字符串。</returns>
@@ -169,6 +216,8 @@ public sealed partial class NativeBridge
             visible = manager.IsVisible,
             preset = manager.Preset,
             autoShow = manager.AutoShow,
+            weatherEnabled = manager.WeatherEnabled,
+            weatherCity = manager.WeatherCity,
         });
     }
 }

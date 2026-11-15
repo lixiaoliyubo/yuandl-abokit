@@ -33,6 +33,40 @@ internal static class SpaAssets
     public const string VirtualHost = "app.yuandl";
 
     /// <summary>
+    /// 封面缓存的虚拟主机名，对应 URL <c>https://covers.yuandl/&lt;文件名&gt;</c>。
+    /// </summary>
+    /// <remarks>
+    /// 封面图落在 <c>cache/covers</c>（宿主侧），WebView2 不能直接读 <c>file://</c>；
+    /// 映射成虚拟主机后前端只需拼一个普通 https 地址，dev server 与产物模式都适用。
+    /// </remarks>
+    public const string CoverHost = "covers.yuandl";
+
+    /// <summary>
+    /// 把封面缓存目录映射成虚拟主机（播放页与灵动岛共用；目录不存在时先建）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 必须在**导航之前**调用：等页面渲染时再映射，已加载的 <c>img</c> 不会重试。
+    /// </remarks>
+    /// <param name="core">已就绪的 <see cref="CoreWebView2"/>。</param>
+    public static void MapCoverHost(CoreWebView2 core)
+    {
+        string coverDirectory = Path.Combine(AppContext.BaseDirectory, "cache", "covers");
+        try
+        {
+            Directory.CreateDirectory(coverDirectory);
+            core.SetVirtualHostNameToFolderMapping(
+                CoverHost,
+                coverDirectory,
+                CoreWebView2HostResourceAccessKind.Allow);
+        }
+        catch (Exception ex)
+        {
+            // 映射失败只是没有封面（占位图上场），不能拖垮启动
+            StartupDiagnostics.Write($"封面虚拟主机映射失败（已忽略）：{ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// 产物在输出目录中的文件夹名（与 Yuandl.Web.targets 的 $(WebOutDir) 保持一致）
     /// </summary>
     private const string DistFolderName = "web";
@@ -57,6 +91,9 @@ internal static class SpaAssets
     /// <exception cref="FileNotFoundException">dev server 不可达，且输出目录中也找不到前端产物。</exception>
     public static async Task<string> ResolveEntryUriAsync(CoreWebView2 core)
     {
+        // 封面虚拟主机与入口形态无关（dev / 产物都要能显示封面）
+        MapCoverHost(core);
+
         string distDirectory = Path.Combine(AppContext.BaseDirectory, DistFolderName);
         string entryPath = Path.Combine(distDirectory, EntryFileName);
         bool distAvailable = File.Exists(entryPath);
@@ -112,6 +149,9 @@ internal static class SpaAssets
     public static async Task<string> ResolveIslandUriAsync(CoreWebView2 core)
     {
         const string islandEntry = "island.html";
+        // 灵动岛同样要显示封面（与主窗口各有一份 WebView2，映射要各建各的）
+        MapCoverHost(core);
+
         string distDirectory = Path.Combine(AppContext.BaseDirectory, DistFolderName);
         string islandPath = Path.Combine(distDirectory, islandEntry);
         bool distAvailable = File.Exists(islandPath);

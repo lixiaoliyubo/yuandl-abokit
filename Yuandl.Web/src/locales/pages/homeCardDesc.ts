@@ -201,6 +201,7 @@ const zh = {
   utilityWebServerConfig: "生成 Nginx / Caddy 反向代理与静态站点配置",
   utilityLinuxCheat: "常用 Linux 命令与参数组合速查",
   utilityPostalCode: "按行政区查询邮政编码与归属地区",
+  utilityWeather: "查任意城市的实况天气、未来 24 小时与 7 天预报，含空气质量",
   utilityFontZoom: "预览字体渲染效果，并放大查看字形细节",
   utilityConnString: "解析数据库连接串各字段，或按模板拼装",
   utilityVault: "本地加密保存 API 密钥与令牌，按条目分组管理",
@@ -580,6 +581,8 @@ const en: PageMessages<typeof zh> = {
     "Quick reference for common Linux commands and argument combinations",
   utilityPostalCode:
     "Look up postal codes and their administrative region",
+  utilityWeather:
+    "Live weather for any city, plus the next 24 hours, a 7-day forecast and air quality",
   utilityFontZoom:
     "Preview font rendering and magnify glyph details",
   utilityConnString:

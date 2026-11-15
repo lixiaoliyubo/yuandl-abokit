@@ -693,6 +693,13 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'utilityPostalCode', icon: 'Location' },
   },
   {
+    // 天气查询：Open-Meteo 免 Key 接口，实况 + 逐小时 + 7 天 + 空气质量，纯前端直连
+    path: '/utility/weather',
+    name: 'utility-weather',
+    component: () => import('@/views/utility/WeatherView.vue'),
+    meta: { titleKey: 'utilityWeather', icon: 'Sunny' },
+  },
+  {
     // 图片格式转换：等尺寸不缩放不加水印，批量 PNG/JPEG/WebP/BMP 互转，复用压缩页 Canvas 链路
     path: '/mediaing/image-convert',
     name: 'mediaing-image-convert',

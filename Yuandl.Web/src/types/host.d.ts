@@ -1338,6 +1338,10 @@ export interface CalendarWidgetState {
   preset: CalendarWidgetPreset;
   /** 是否随宿主启动自动显示（默认 false，需用户显式开启） */
   autoShow: boolean;
+  /** 挂件是否显示天气条（设置页与挂件右键菜单共用一份偏好） */
+  weatherEnabled: boolean;
+  /** 天气城市名（宿主侧已归一化；空串不会出现，未设置时为默认城市） */
+  weatherCity: string;
 }
 
 /**

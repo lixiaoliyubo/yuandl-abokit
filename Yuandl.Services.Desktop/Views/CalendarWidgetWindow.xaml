@@ -103,6 +103,9 @@
             <!-- 🔴 启动自动显示是**显式开启**的设置（用户 2026-11-14 要求：默认不随宿主自启） -->
             <MenuItem x:Name="MenuAutoShow" Header="启动时自动显示" Style="{StaticResource WidgetMenuItem}"
                       IsCheckable="True" Click="OnAutoShowClick" />
+            <!-- 天气条：数据来自 Open-Meteo，城市在设置页「桌面日历挂件」卡里改 -->
+            <MenuItem x:Name="MenuWeather" Header="显示天气" Style="{StaticResource WidgetMenuItem}"
+                      IsCheckable="True" Click="OnWeatherClick" />
             <MenuItem Header="隐藏挂件" Style="{StaticResource WidgetMenuItem}" Click="OnHideClick" />
         </ContextMenu>
     </Window.ContextMenu>
@@ -170,6 +173,34 @@
                 <TextBlock Grid.Column="2" x:Name="ClockText" FontSize="24" FontWeight="SemiBold"
                            Foreground="{StaticResource SubInkBrush}" VerticalAlignment="Bottom"
                            Margin="10,0,0,5" FontFamily="Segoe UI, Microsoft YaHei" />
+            </Grid>
+
+            <!--
+              天气条：图标 + 当前气温 + 天气描述 +（右对齐）今日最高/最低。
+              数据由宿主侧拉取（CalendarWidgetWeather），**不走绑定** —— 和顶部时钟一样
+              是异步到达的独立数据源，直接改控件比让整份黄历数据重算更省。
+              关闭天气 / 拉取失败时整条收起，卡片回到纯黄历形态。
+            -->
+            <Grid x:Name="WeatherStrip" Margin="0,8,0,0" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path x:Name="WeatherIcon" Width="17" Height="17" Stretch="Uniform"
+                          Stroke="{StaticResource SubInkBrush}" StrokeThickness="1.7"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          VerticalAlignment="Center" />
+                    <TextBlock x:Name="WeatherTemp" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{StaticResource InkBrush}" Margin="7,0,0,0"
+                               VerticalAlignment="Center" FontFamily="Segoe UI, Microsoft YaHei" />
+                    <TextBlock x:Name="WeatherDesc" FontSize="13" Foreground="{StaticResource SubInkBrush}"
+                               Margin="7,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" x:Name="WeatherRange" FontSize="12.5"
+                           Foreground="{StaticResource SubInkBrush}" VerticalAlignment="Center"
+                           FontFamily="Segoe UI, Microsoft YaHei" />
             </Grid>
 
             <!-- 节气 / 节日小标签 -->

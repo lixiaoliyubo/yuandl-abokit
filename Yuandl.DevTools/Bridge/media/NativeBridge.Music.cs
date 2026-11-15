@@ -285,12 +285,30 @@ public sealed partial class NativeBridge
         return session.SetLyricAsync(options.SongId, options.Lyric ?? string.Empty);
     });
 
+    /// <summary>
+    /// 设置 / 更换 / 移除封面。参数：<c>{ songId, coverUrl?, coverPath? }</c>。
+    /// </summary>
+    /// <param name="optionsJson">参数 JSON：<c>{ songId, coverUrl?, coverPath? }</c>；两者都空 = 移除封面。</param>
+    /// <returns>桥接 JSON：成功为新播放快照，失败为错误码 <c>MusicActionFailed</c>。</returns>
+    public Task<string> MusicSetCover(string optionsJson) => InvokeMusicAsync(session =>
+    {
+        MusicSetCoverOptions? options = BridgeJson.Deserialize<MusicSetCoverOptions>(optionsJson);
+
+        // 与 MusicSetLyric 同口径：只判 0（本地曲库歌曲的 Id 恒为负）
+        if (options is null || options.SongId == 0)
+        {
+            throw new HostMessageException("pages.music.errors.invalidParams");
+        }
+
+        return session.SetCoverAsync(options.SongId, options.CoverUrl, options.CoverPath);
+    });
+
     // 云音乐（添加歌曲地址）
 
     /// <summary>
-    /// 添加一个音频地址到歌库（下载后入库）。参数：<c>{ url, name?, author? }</c>。
+    /// 添加一个音频地址到歌库（下载后入库）。参数：<c>{ url, name?, author?, lyricUrl?, coverUrl? }</c>。
     /// </summary>
-    /// <param name="optionsJson">参数 JSON：<c>{ url, name?, author?, lyricUrl? }</c>；<c>url</c> 为必填的 http/https 地址。</param>
+    /// <param name="optionsJson">参数 JSON：<c>{ url, name?, author?, lyricUrl?, coverUrl? }</c>；<c>url</c> 为必填的 http/https 地址。</param>
     /// <returns>桥接 JSON：成功为 <c>{ song, lyricWarning* }</c>，失败为错误码 <c>AddByUrlFailed</c>。</returns>
     public async Task<string> MusicAddByUrl(string optionsJson)
     {
@@ -303,7 +321,8 @@ public sealed partial class NativeBridge
             }
 
             (Music_Info song, MusicWarning? lyricWarning) = await UiAsync(() =>
-                GetOrCreateMusicSession().AddByUrlAsync(options.Url.Trim(), options.Name, options.Author, options.LyricUrl));
+                GetOrCreateMusicSession().AddByUrlAsync(
+                    options.Url.Trim(), options.Name, options.Author, options.LyricUrl, options.CoverUrl));
             return BridgeResult.OkJson(new
             {
                 song,
@@ -434,7 +453,7 @@ public sealed partial class NativeBridge
 
             CloudPlayOutcome outcome = await UiAsync(() =>
                 GetOrCreateMusicSession().PlayCloudCachedAsync(
-                    options.Url!.Trim(), name, artist, lyric, options.Enqueue));
+                    options.Url!.Trim(), name, artist, lyric, options.Enqueue, options.CoverUrl));
 
             return BridgeResult.OkJson(new
             {
@@ -483,7 +502,8 @@ public sealed partial class NativeBridge
             string lyric = options.Lyric?.Trim() ?? string.Empty;
 
             (Music_Info song, bool added, bool downloaded) = await UiAsync(() =>
-                GetOrCreateMusicSession().AddCloudToLibraryAsync(options.Url!.Trim(), name, artist, lyric));
+                GetOrCreateMusicSession().AddCloudToLibraryAsync(
+                    options.Url!.Trim(), name, artist, lyric, options.CoverUrl));
 
             return BridgeResult.OkJson(new
             {
@@ -695,7 +715,8 @@ public sealed partial class NativeBridge
                     snapshot.SongName,
                     snapshot.Author,
                     snapshot.LyricLine,
-                    snapshot.HasLyric));
+                    snapshot.HasLyric,
+                    snapshot.CoverImage));
         }
         catch (Exception ex)
         {
@@ -739,6 +760,27 @@ internal sealed class MusicSetLyricOptions
 }
 
 /// <summary>
+/// <see cref="NativeBridge.MusicSetCover"/> 的参数。
+/// </summary>
+internal sealed class MusicSetCoverOptions
+{
+    /// <summary>
+    /// 歌曲 Id。
+    /// </summary>
+    public int SongId { get; set; }
+
+    /// <summary>
+    /// 封面图地址（http/https）；宿主下载进 <c>cache/covers</c>。
+    /// </summary>
+    public string? CoverUrl { get; set; }
+
+    /// <summary>
+    /// 本地图片绝对路径（用户从磁盘选的图）；优先于 <see cref="CoverUrl"/>。
+    /// </summary>
+    public string? CoverPath { get; set; }
+}
+
+/// <summary>
 /// <see cref="NativeBridge.MusicAddByUrl"/> 的参数。
 /// </summary>
 internal sealed class MusicAddByUrlOptions
@@ -763,6 +805,12 @@ internal sealed class MusicAddByUrlOptions
     /// 添加时下载文本存 <c>Lyric</c> 列。
     /// </summary>
     public string? LyricUrl { get; set; }
+
+    /// <summary>
+    /// 封面图地址（可选；用户 2026-11-16 需求）—— http/https 图片直链，
+    /// 添加时下载进 <c>cache/covers</c> 并记进 <c>PicUrl</c> / <c>LocalPicUrl</c>。
+    /// </summary>
+    public string? CoverUrl { get; set; }
 }
 
 /// <summary>
@@ -811,6 +859,15 @@ internal sealed class MusicCloudSongOptions
     /// 歌词全文（LRC，来自搜索结果的 <c>lrcText</c>）；为空则不写歌词。
     /// </summary>
     public string? Lyric { get; set; }
+
+    /// <summary>
+    /// 封面地址（来自搜索结果的 <c>coverUrl</c>）；为空则这首没有封面。
+    /// </summary>
+    /// <remarks>
+    /// 宿主把它下载到 <c>cache/covers</c> 并记进 <c>PicUrl</c> / <c>LocalPicUrl</c> ——
+    /// 只存远程地址的话，地址过期或离线时封面就没了。
+    /// </remarks>
+    public string? CoverUrl { get; set; }
 
     /// <summary>
     /// 只加入待播列表（true）还是直接开播（false，默认）。

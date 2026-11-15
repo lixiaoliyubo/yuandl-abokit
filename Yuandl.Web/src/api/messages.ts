@@ -1418,6 +1418,20 @@ export interface MusicStatePayload {
   hasLyric: boolean;
   /** 桌面歌词窗是否显示 */
   lyricVisible: boolean;
+  /**
+   * 封面：本地缓存文件的绝对路径优先，云端歌未缓存图时给远程地址；无封面为空串。
+   *
+   * 🔴 本地路径要经宿主虚拟主机 `https://covers.yuandl/<文件名>` 加载
+   * （WebView2 不能直接读 `file://`），远程地址可直接使用。
+   */
+  coverImage: string;
+  /**
+   * 封面本地文件的版本戳（写入时刻 Ticks，无本地图时为空串）。
+   *
+   * 🔴 封面文件名按稳定键生成，换封面后文件名不变 —— 不拼版本戳的话
+   * WebView2 会命中图片缓存，"换了封面却还是旧图"。
+   */
+  coverVersion?: string;
 }
 
 /** `music.library`（及 `music.library` 查询结果）里的一首歌 —— C# `Music_Info` 的 camelCase 投影。 */

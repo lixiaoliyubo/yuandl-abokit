@@ -3825,12 +3825,14 @@ export const hostApi = {
       );
     },
 
-    /** 添加一个音频地址到歌库（宿主下载后入库，歌名/歌手/歌词地址可选；歌词地址失败回 lyricWarning*） */
+    /** 添加一个音频地址到歌库（宿主下载后入库，歌名/歌手/歌词/封面地址可选；歌词地址失败回 lyricWarning*） */
     async addByUrl(options: {
       url: string;
       name?: string;
       author?: string;
       lyricUrl?: string;
+      /** 封面图地址（可选）：宿主下载进 `cache/covers`，界面上立即能看到封面 */
+      coverUrl?: string;
     }): Promise<{
       song: MusicSongPayload;
       /** 歌词拉取失败的词条键（界面用它渲染当前语言的提示）。 */
@@ -3854,6 +3856,22 @@ export const hostApi = {
       lyric: string;
     }): Promise<MusicStatePayload> {
       return invokeDomain<MusicStatePayload>("native", "MusicSetLyric", [
+        JSON.stringify(options),
+      ]);
+    },
+
+    /**
+     * 设置 / 更换 / 移除封面（操作列的「封面」入口）。
+     *
+     * 三种用法：传 `coverPath`（本地图片，宿主复制进 `cache/covers`）> 传 `coverUrl`
+     * （宿主下载进缓存并记下远程地址）> 两者都不传 = **移除封面**。
+     */
+    async setCover(options: {
+      songId: number;
+      coverUrl?: string;
+      coverPath?: string;
+    }): Promise<MusicStatePayload> {
+      return invokeDomain<MusicStatePayload>("native", "MusicSetCover", [
         JSON.stringify(options),
       ]);
     },
@@ -3928,6 +3946,8 @@ export const hostApi = {
       name: string;
       artist?: string;
       lyric?: string;
+      /** 封面地址（搜索结果里的 `coverUrl`）；宿主会下载到 `cache/covers` 供界面显示 */
+      coverUrl?: string;
       enqueue?: boolean;
     }): Promise<{
       song: MusicSongPayload;
@@ -3959,6 +3979,8 @@ export const hostApi = {
       name: string;
       artist?: string;
       lyric?: string;
+      /** 封面地址（搜索结果里的 `coverUrl`）；入库时一并缓存到本地 */
+      coverUrl?: string;
     }): Promise<{
       song: MusicSongPayload;
       /** 本次是否新插了歌库行（false = 之前就已经在本地音乐里） */
@@ -3985,7 +4007,7 @@ export const hostApi = {
      * 超时给到 5 分钟：一页 10 首都要先下到缓存。
      */
     async cloudPlayAll(
-      songs: { url: string; name: string; artist?: string; lyric?: string }[],
+      songs: { url: string; name: string; artist?: string; lyric?: string; coverUrl?: string }[],
     ): Promise<{
       songs: MusicSongPayload[];
       queuedCount: number;
@@ -5287,6 +5309,18 @@ export const calendarWidget = {
     return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetSetAutoShow", [
       autoShow ? "true" : "false",
     ]);
+  },
+
+  /** 设置挂件是否显示天气条（设置页开关与挂件右键菜单共用一个设置） */
+  async setWeather(enabled: boolean): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetSetWeather", [
+      enabled ? "true" : "false",
+    ]);
+  },
+
+  /** 设置天气城市（中英文名均可，宿主侧异步解析经纬度；留空回默认城市） */
+  async setWeatherCity(city: string): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetSetWeatherCity", [city]);
   },
 };
 

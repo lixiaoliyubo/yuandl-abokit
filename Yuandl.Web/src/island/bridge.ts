@@ -60,6 +60,7 @@ export const MOCK_STATE: IslandState = {
     author: '',
     lyricLine: '',
     hasLyric: false,
+    coverImage: '',
   },
   pomodoro: null,
   record: { active: false, elapsedText: '00:00', detailText: '' },
