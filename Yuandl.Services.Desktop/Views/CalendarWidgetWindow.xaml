@@ -8,9 +8,10 @@
   为它常驻一个 Chromium 渲染进程不划算；改纯 XAML 后窗口创建是毫秒级、
   内存只有几百 KB，数据在宿主侧用 lib/lunar.dll 直接算。
 
-  【为什么不跟主题】用户明确要求挂件"不需要主题"：配色写死（半透明白卡 + 墨色字），
-  不读主界面的主题变量（ydl / Element Plus 那两套 CSS 变量），深浅桌面下都是同一张"纸"。
-  因此这里出现十六进制颜色是**刻意的**，与主界面的 token 规范不冲突。
+  【主题】2026-11-16 用户要求**跟随系统主题**（推翻 2026-11-14 的"不跟主题"）：
+  纱颜色与文字画笔由 xaml.cs 按注册表 AppsUseLightTheme 套亮/暗两套，
+  不读主界面的主题变量（ydl / Element Plus 那两套 CSS 变量），二者独立。
+  XAML 里出现十六进制颜色是**浅色主题初始值**，与主界面 token 规范不冲突。
 
   🔴 毛玻璃背景（2026-11-14 第四次返工：**自绘模糊壁纸**，不再依赖系统亚克力）：
      上一版试过 DWM 系统亚克力（DWMWA_SYSTEMBACKDROP_TYPE），启动瞬间能糊，
@@ -22,14 +23,17 @@
      好处：不依赖系统版本、不依赖窗口激活状态，Win10 / Win11 表现一致。
      抓屏时用 WDA_EXCLUDEFROMCAPTURE 把挂件自身排除掉，不会拍到自己的卡片。
 
-     卡片 Border 再叠一层薄白纱（#26FFFFFF ≈ 15%）：模糊层负责"糊"、白纱负责"亮"，
-     落在深色壁纸上时文字才不会发闷。用户 2026-11-14 三轮反馈「透明度不够」，
-     白纱从 60% → 35% → 20% → **15%**（#99 → #59 → #33 → #26），模糊图直接当底，
-     卡面就是一块真玻璃；文字对比靠加深的墨色（Ink/SubInk/BodyInk）保证。
+     🔴 快照会过期（2026-11-16 用户实测「换主题背景还是旧壁纸」）：已加
+        WM_SETTINGCHANGE 监听，换壁纸（"Wallpaper"）/换主题（"ImmersiveColorSet"）
+        自动重抓，无需轮询。
 
-  🔴 不跟主题：用户明确要求挂件"不需要主题"，配色写死（白纱卡 + 墨色字），
-     不读主界面的主题变量（ydl / Element Plus 那两套 CSS 变量），深浅桌面下都是同一张"纸"。
-     因此这里出现十六进制颜色是**刻意的**，与主界面的 token 规范不冲突。
+     卡片 Border 再叠一层薄白纱（浅色主题 #1AFFFFFF = 10%，用户 2026-11-16 定）：
+     模糊层负责"糊"、白纱负责"亮"；深色主题换暗纱（见 ApplySystemTheme）。
+
+  🔴 跟随系统主题（2026-11-16 用户要求，推翻此前"不跟主题"）：卡片纱颜色与文字画笔
+     由 xaml.cs 的 ApplySystemTheme() 按注册表 AppsUseLightTheme 套用，换主题时
+     WM_SETTINGCHANGE("ImmersiveColorSet") 触发重套 + 重抓背景。
+     因此 XAML 里的十六进制颜色只是**浅色主题的初始值**，运行时会被覆盖。
 
   🔴 鼠标穿透（2026-11-14 用户要求"不能挡住其它窗口操作"）：
      窗口默认带 WS_EX_TRANSPARENT —— 点击/滚轮直接落到下层窗口，挂件只是贴在屏上的一张纸。
@@ -61,7 +65,7 @@
         SnapsToDevicePixels="True">
 
     <Window.Resources>
-        <!-- 固定配色：不参与主题切换（见文件头说明） -->
+        <!-- 浅色主题的初始配色：运行时由 ApplySystemTheme() 按系统主题覆盖（见文件头） -->
         <SolidColorBrush x:Key="InkBrush" Color="#12161C" />
         <SolidColorBrush x:Key="SubInkBrush" Color="#333B47" />
         <SolidColorBrush x:Key="BodyInkBrush" Color="#232B35" />
@@ -111,12 +115,14 @@
     </Window.ContextMenu>
 
     <!--
-      卡片 = 三层：①模糊壁纸层（自绘，CaptureBackdrop 抓窗口背后的桌面像素）
-                     ②薄白纱（#26 ≈ 15%，负责提亮、保证墨色字可读）
+      卡片 = 三层：①模糊壁纸层（自绘，CaptureBackdrop 抓窗口背后的桌面像素，
+                     换壁纸/主题会收到系统广播自动重抓，快照永不过期）
+                     ②薄白纱（#1A = 10%，用户 2026-11-16 定：降到 10%，透出模糊壁纸）
                      ③内容
       🔴 模糊层的 Margin 是**负的**：抓屏时四周多抓 Padding 像素，
          图片放大后向内偏移，模糊边缘才不会在卡片边上留下一圈透明渐隐。
          圆角由 xaml.cs 里的圆角矩形 Clip 裁出来（分层窗口不能用 DWM 圆角）。
+      🔴 无边框（与全局「卡片无边框、靠分层」规范一致）。
     -->
     <Grid x:Name="Card" MouseLeftButtonDown="OnCardMouseLeftButtonDown">
         <Image x:Name="BackdropImage" Stretch="Fill" Margin="-40" IsHitTestVisible="False"
@@ -128,10 +134,9 @@
 
         <!-- 🔴 内边距四边一致（14）：三档共用同一个 Border，上下左右留白必须等宽，
              否则小档看起来"底部空、顶部挤"（用户 2026-11-14 明确要求对齐） -->
-        <Border CornerRadius="10"
+        <Border x:Name="CardVeil"
+                CornerRadius="10"
                 Background="#1AFFFFFF"
-                BorderBrush="#4DFFFFFF"
-                BorderThickness="1"
                 Padding="14">
         <StackPanel x:Name="CardBody">
             <!-- 顶栏：年月 · 星期 -->
@@ -142,11 +147,11 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
                     <Ellipse Width="7" Height="7" Fill="#2A6FDB" VerticalAlignment="Center" Margin="0,0,7,0" />
-                    <TextBlock Text="{Binding YearMonth}" FontSize="14" Foreground="{StaticResource SubInkBrush}"
+                    <TextBlock Text="{Binding YearMonth}" FontSize="14" Foreground="{DynamicResource SubInkBrush}"
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="{Binding Weekday}" FontSize="14"
-                           Foreground="{StaticResource SubInkBrush}" VerticalAlignment="Center" />
+                           Foreground="{DynamicResource SubInkBrush}" VerticalAlignment="Center" />
             </Grid>
 
             <!-- 主视觉：公历大日 + 农历 / 干支生肖 + 当前时间（用户 2026-11-14 要求红圈位置显示 HH:mm:ss） -->
@@ -157,21 +162,21 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" x:Name="DayText" Text="{Binding DayNumber}"
-                           FontSize="70" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"
+                           FontSize="70" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
                            LineHeight="65" LineStackingStrategy="BlockLineHeight"
                            FontFamily="Segoe UI, Microsoft YaHei" />
                 <StackPanel Grid.Column="1" Margin="12,0,0,4" VerticalAlignment="Bottom">
                     <TextBlock Text="{Binding LunarDay}" FontSize="21" FontWeight="SemiBold"
-                               Foreground="{StaticResource InkBrush}" TextTrimming="CharacterEllipsis" />
+                               Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding GanZhiZodiac}" FontSize="13.5" Margin="0,4,0,0"
-                               Foreground="{StaticResource SubInkBrush}" TextTrimming="CharacterEllipsis" />
+                               Foreground="{DynamicResource SubInkBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <!--
                   当前时间：不进数据绑定（秒级刷新走独立的时钟，见 OnClockTick）。
                   🔴 24px 时带秒宽约 93px；紧凑/标准档窗口宽度已加宽到 312 给农历留出可读宽度。
                 -->
                 <TextBlock Grid.Column="2" x:Name="ClockText" FontSize="24" FontWeight="SemiBold"
-                           Foreground="{StaticResource SubInkBrush}" VerticalAlignment="Bottom"
+                           Foreground="{DynamicResource SubInkBrush}" VerticalAlignment="Bottom"
                            Margin="10,0,0,5" FontFamily="Segoe UI, Microsoft YaHei" />
             </Grid>
 
@@ -189,17 +194,17 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <Path x:Name="WeatherIcon" Width="17" Height="17" Stretch="Uniform"
-                          Stroke="{StaticResource SubInkBrush}" StrokeThickness="1.7"
+                          Stroke="{DynamicResource SubInkBrush}" StrokeThickness="1.7"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                           VerticalAlignment="Center" />
                     <TextBlock x:Name="WeatherTemp" FontSize="15" FontWeight="SemiBold"
-                               Foreground="{StaticResource InkBrush}" Margin="7,0,0,0"
+                               Foreground="{DynamicResource InkBrush}" Margin="7,0,0,0"
                                VerticalAlignment="Center" FontFamily="Segoe UI, Microsoft YaHei" />
-                    <TextBlock x:Name="WeatherDesc" FontSize="13" Foreground="{StaticResource SubInkBrush}"
+                    <TextBlock x:Name="WeatherDesc" FontSize="13" Foreground="{DynamicResource SubInkBrush}"
                                Margin="7,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Grid.Column="2" x:Name="WeatherRange" FontSize="12.5"
-                           Foreground="{StaticResource SubInkBrush}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource SubInkBrush}" VerticalAlignment="Center"
                            FontFamily="Segoe UI, Microsoft YaHei" />
             </Grid>
 
@@ -212,8 +217,8 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Background="#F3E7E5" CornerRadius="11" Padding="10,2" Margin="0,0,6,0">
-                            <TextBlock Text="{Binding}" FontSize="13" Foreground="{StaticResource JiBrush}" />
+                        <Border Background="{DynamicResource JiBackgroundBrush}" CornerRadius="11" Padding="10,2" Margin="0,0,6,0">
+                            <TextBlock Text="{Binding}" FontSize="13" Foreground="{DynamicResource JiBrush}" />
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -222,8 +227,8 @@
             <!-- 节气单独一枚（绿色，与节日红标签区分） -->
             <StackPanel x:Name="JieQiPanel" Orientation="Horizontal" Margin="0,10,0,0"
                         Visibility="Collapsed">
-                <Border Background="#E4F2EA" CornerRadius="11" Padding="10,2">
-                    <TextBlock Text="{Binding JieQi}" FontSize="13" Foreground="{StaticResource YiBrush}" />
+                <Border Background="{DynamicResource YiBackgroundBrush}" CornerRadius="11" Padding="10,2">
+                    <TextBlock Text="{Binding JieQi}" FontSize="13" Foreground="{DynamicResource YiBrush}" />
                 </Border>
             </StackPanel>
 
@@ -234,14 +239,14 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" x:Name="YiBadge" Background="{StaticResource YiBackgroundBrush}"
+                    <Border Grid.Column="0" x:Name="YiBadge" Background="{DynamicResource YiBackgroundBrush}"
                             CornerRadius="7" Width="25" Height="25" VerticalAlignment="Top">
                         <TextBlock Text="宜" FontSize="13.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource YiBrush}"
+                                   Foreground="{DynamicResource YiBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <TextBlock Grid.Column="1" Text="{Binding Yi}" FontSize="14" Margin="9,2,0,0"
-                               Foreground="{StaticResource BodyInkBrush}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource BodyInkBrush}" TextWrapping="Wrap"
                                LineHeight="22" />
                 </Grid>
                 <Grid>
@@ -249,25 +254,25 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" x:Name="JiBadge" Background="{StaticResource JiBackgroundBrush}"
+                    <Border Grid.Column="0" x:Name="JiBadge" Background="{DynamicResource JiBackgroundBrush}"
                             CornerRadius="7" Width="25" Height="25" VerticalAlignment="Top">
                         <TextBlock Text="忌" FontSize="13.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource JiBrush}"
+                                   Foreground="{DynamicResource JiBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <TextBlock Grid.Column="1" Text="{Binding Ji}" FontSize="14" Margin="9,2,0,0"
-                               Foreground="{StaticResource BodyInkBrush}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource BodyInkBrush}" TextWrapping="Wrap"
                                LineHeight="22" />
                 </Grid>
             </StackPanel>
 
             <!-- 标准档底部三行 -->
             <StackPanel x:Name="MetaPanel" Margin="0,12,0,0">
-                <Border Height="1" Background="{StaticResource HairLineBrush}" Margin="0,0,0,9" />
+                <Border Height="1" Background="{DynamicResource HairLineBrush}" Margin="0,0,0,9" />
                 <ItemsControl ItemsSource="{Binding MetaLines}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding}" FontSize="13" Foreground="{StaticResource SubInkBrush}"
+                            <TextBlock Text="{Binding}" FontSize="13" Foreground="{DynamicResource SubInkBrush}"
                                        TextWrapping="Wrap" Margin="0,0,0,4" LineHeight="20" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -277,7 +282,7 @@
             <!-- 完整档：13 项明细（label 列按最长者对齐） -->
             <Grid x:Name="DetailPanel" Margin="0,12,0,0" IsSharedSizeScope="True" Visibility="Collapsed">
                 <StackPanel>
-                    <Border Height="1" Background="{StaticResource HairLineBrush}" Margin="0,0,0,10" />
+                    <Border Height="1" Background="{DynamicResource HairLineBrush}" Margin="0,0,0,10" />
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -287,10 +292,10 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13.5"
-                                               Foreground="{StaticResource SubInkBrush}" Margin="0,0,10,0"
+                                               Foreground="{DynamicResource SubInkBrush}" Margin="0,0,10,0"
                                                VerticalAlignment="Top" />
                                     <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13.5"
-                                               Foreground="{StaticResource BodyInkBrush}" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource BodyInkBrush}" TextWrapping="Wrap"
                                                LineHeight="20" />
                                 </Grid>
                             </DataTemplate>

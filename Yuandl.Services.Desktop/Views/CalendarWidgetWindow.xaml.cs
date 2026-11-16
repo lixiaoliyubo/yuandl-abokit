@@ -3,6 +3,7 @@
 // 【性质】桌面日历挂件的窗口本体：无边框、不占任务栏、**置底**、可拖动、DWM 亚克力毛玻璃背景
 
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -179,6 +180,7 @@ public partial class CalendarWidgetWindow : Window
 
         InitializeComponent();
 
+        ApplySystemTheme();
         ApplyPresetSize(options.Preset);
         RestorePlacement(options);
         RefreshData();
@@ -214,6 +216,89 @@ public partial class CalendarWidgetWindow : Window
         base.OnSourceInitialized(e);
 
         UpdateBackdropClip();
+
+        // 🔴 毛玻璃是壁纸快照，壁纸/主题变了必须跟着重抓：系统换壁纸会广播
+        //    WM_SETTINGCHANGE（lParam 指向 "Wallpaper"），换亮暗主题广播
+        //    "ImmersiveColorSet"。不监听的话快照永远停在启动那次（2026-11-16 用户
+        //    实测「换个电脑主题背景还是上次的壁纸」）。
+        if (HwndSource.FromHwnd(new WindowInteropHelper(this).Handle) is HwndSource source)
+        {
+            source.AddHook(OnWndProc);
+        }
+    }
+
+    /// <summary>
+    /// 系统消息钩子：监听壁纸/主题变更广播，收到后重抓毛玻璃快照。
+    /// </summary>
+    /// <param name="hwnd">窗口句柄。</param>
+    /// <param name="msg">消息标识。</param>
+    /// <param name="wParam">附加参数（未使用）。</param>
+    /// <param name="lParam">WM_SETTINGCHANGE 时指向变更项名称字符串。</param>
+    /// <param name="handled">是否已处理。</param>
+    /// <returns>恒为零（未处理的消息交还系统）。</returns>
+    private IntPtr OnWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WmSettingChange = 0x001A;
+        if (msg != WmSettingChange || lParam == IntPtr.Zero)
+        {
+            return IntPtr.Zero;
+        }
+
+        string? section = Marshal.PtrToStringUni(lParam);
+        if (section is "Wallpaper" or "ImmersiveColorSet")
+        {
+            // 🔴 主题切换（ImmersiveColorSet）要同时换卡片配色 + 重抓背景：
+            //    背景是壁纸快照，壁纸本身变了走 "Wallpaper"；主题亮暗只影响纱与文字颜色
+            ApplySystemTheme();
+            ScheduleBackdropRecapture();
+        }
+
+        return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// 当前系统应用主题是否为深色（读注册表，刷新时机见 <see cref="OnWndProc"/>）。
+    /// </summary>
+    /// <returns>深色返回 <see langword="true"/>；读不到按浅色处理。</returns>
+    private static bool IsSystemDarkTheme()
+    {
+        try
+        {
+            using Microsoft.Win32.RegistryKey? key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("AppsUseLightTheme") is 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 按系统主题套用卡片配色（纱颜色 + 文字画笔；宜忌徽章底色随主题微调）。
+    /// </summary>
+    /// <remarks>
+    /// 2026-11-16 用户要求挂件跟随系统主题（此前写死白纱 + 墨色）。画笔在 XAML 里
+    /// 全部以 DynamicResource 引用，这里直接覆盖 Resources 即可全卡生效。
+    /// </remarks>
+    private void ApplySystemTheme()
+    {
+        bool dark = IsSystemDarkTheme();
+
+        CardVeil.Background = dark
+            ? new SolidColorBrush(Color.FromArgb(0x66, 0x10, 0x14, 0x18))
+            : new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
+
+        Resources["InkBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0xE9, 0xED, 0xF3) : Color.FromRgb(0x12, 0x16, 0x1C));
+        Resources["SubInkBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0xA8, 0xB2, 0xBF) : Color.FromRgb(0x33, 0x3B, 0x47));
+        Resources["BodyInkBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0xD6, 0xDC, 0xE4) : Color.FromRgb(0x23, 0x2B, 0x35));
+        Resources["HairLineBrush"] = new SolidColorBrush(dark ? Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x1A, 0x00, 0x00, 0x00));
+
+        // 宜忌徽章：深色主题下换暗底亮字，浅色主题维持原配色
+        Resources["YiBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0x63, 0xD2, 0xA2) : Color.FromRgb(0x17, 0x73, 0x4A));
+        Resources["YiBackgroundBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0x23, 0x34, 0x2B) : Color.FromRgb(0xE4, 0xF2, 0xEA));
+        Resources["JiBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0xE8, 0x70, 0x5F) : Color.FromRgb(0xC0, 0x39, 0x2B));
+        Resources["JiBackgroundBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0x3A, 0x26, 0x22) : Color.FromRgb(0xFA, 0xE9, 0xE7));
     }
 
     /// <summary>
@@ -368,6 +453,46 @@ public partial class CalendarWidgetWindow : Window
                 CaptureBackdrop();
             }),
             DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// 壁纸 / 主题广播后的重抓调度：延迟抓一次，再追抓一次兜底。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 广播到达那一刻桌面还没按新壁纸 / 新主题重绘完（Explorer 的壁纸过渡与
+    /// 主题资源刷新要几百毫秒），立刻抓只能抓到上一个主题的背景（2026-11-16 用户
+    /// 实测「切了主题背景还是上一次的」）。这里只排两个一次性定时器 —— 每次广播
+    /// 总共就抓两帧，保持低频，避免反复过合成造成闪烁。
+    /// </remarks>
+    private void ScheduleBackdropRecapture()
+    {
+        CaptureAfterDelay(600);
+        CaptureAfterDelay(1800);
+    }
+
+    /// <summary>
+    /// 排一个一次性定时器，到点后走 <see cref="CaptureBackdropDeferred"/> 抓背景。
+    /// </summary>
+    /// <param name="delayMs">延迟毫秒数（从调用时刻起算）。</param>
+    private void CaptureAfterDelay(int delayMs)
+    {
+        var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(delayMs), DispatcherPriority.Background, OnRecaptureTick, Dispatcher);
+        timer.Start();
+    }
+
+    /// <summary>
+    /// 定时器到点：停掉自己（一次性）再抓背景。
+    /// </summary>
+    /// <param name="sender">触发到点的定时器。</param>
+    /// <param name="e">定时器参数（未使用）。</param>
+    private void OnRecaptureTick(object? sender, EventArgs e)
+    {
+        if (sender is DispatcherTimer timer)
+        {
+            timer.Stop();
+        }
+
+        CaptureBackdropDeferred();
     }
 
     /// <summary>
