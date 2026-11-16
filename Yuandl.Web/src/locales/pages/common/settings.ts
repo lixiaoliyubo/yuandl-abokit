@@ -68,9 +68,8 @@ const zh = {
       "在日期下方显示当前气温、天气与今日高低温；数据来自 Open-Meteo，免 Key，约每 20 分钟更新一次。",
     weatherCity: "天气城市",
     weatherCityDesc:
-      "中英文城市名均可，宿主会自动换算经纬度；留空则用默认城市。",
-    weatherCityPlaceholder: "如 上海 / Tokyo",
-    weatherCitySave: "保存",
+      "搜索并选择城市（选中即生效，坐标由前端下发，不再二次解析）；占位显示当前城市。",
+    weatherCityPlaceholder: "搜索城市，如 上海 / Tokyo",
     weatherCitySaved: "天气城市已设为 {city}",
   },
   island: {
@@ -386,9 +385,8 @@ const en: PageMessages<typeof zh> = {
       "Shows the current temperature, condition and today's high/low under the date; data comes from Open-Meteo (no API key) and refreshes about every 20 minutes.",
     weatherCity: "Weather city",
     weatherCityDesc:
-      "Chinese or English city names both work — the host resolves coordinates automatically; leave empty to use the default city.",
-    weatherCityPlaceholder: "e.g. Shanghai / Tokyo",
-    weatherCitySave: "Save",
+      "Search and pick a city (applied on selection with coordinates sent from here — no re-geocoding); the placeholder shows the current city.",
+    weatherCityPlaceholder: "Search a city, e.g. Shanghai / Tokyo",
     weatherCitySaved: "Weather city set to {city}",
   },
   island: {

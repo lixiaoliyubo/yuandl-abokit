@@ -4,6 +4,9 @@
   【前后端链路】本窗口 WebView2 加载前端 island.html（Yuandl.Web/src/island/）；
                C# → JS 推 island.state 全量状态，JS → C# 发 island.cmd 命令
   【性质】XAML 壳（锚点/尺寸动画/置顶/不抢焦点/圆角裁剪）+ WebView2 内容（全部场景 UI 由前端渲染）
+  🔴 MinWidth/MinHeight 必须是所有状态里最小的一档（左/右吸附的竖排收起胶囊 46×186）：
+     MinWidth 钳到 186 会把竖排胶囊撑成 186 宽的正方形（2026-11-16 用户实测
+     「放左边宽度变成顶部宽度」的根因；WPF 尺寸属性永远受 Min* 钳制）
 -->
 <Window x:Class="Yuandl.Services.Desktop.Views.DynamicIslandWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -11,7 +14,7 @@
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="灵动岛"
         Width="186" Height="38"
-        MinWidth="186" MinHeight="38"
+        MinWidth="46" MinHeight="38"
         WindowStyle="None"
         AllowsTransparency="False"
         Background="#F9FFFFFF"

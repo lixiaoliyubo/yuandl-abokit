@@ -22,7 +22,7 @@ const BLANK_STATE: IslandState = {
   task: null,
   clipboard: null,
   color: null,
-  status: { cpu: 0, memPercent: 0, memUsed: 0, net: '0 KB/s', netPercent: 0 },
+  status: { cpu: 0, memPercent: 0, memUsed: 0, net: '0 KB/s', netPercent: 0, optimize: null },
 }
 
 /** 当前状态快照（C# 每次变化推全量）。 */
@@ -199,7 +199,7 @@ const sceneMeta = computed<string>(() => {
     case 'brightness':
       return '主显示器'
     case 'status':
-      return '实时'
+      return state.value.status.optimize?.running ? '优化中' : state.value.status.optimize ? '已完成' : '实时'
     case 'search':
       return `${s.tools.length} 个工具`
     default:
@@ -287,6 +287,86 @@ const musicLyric = computed(() => {
 const compactMarquee = computed(
   () => state.value.scene === 'music' && state.value.music.playing && state.value.music.hasLyric && !!state.value.music.lyricLine,
 )
+
+/** 一键优化状态（null = 待机，圆盘显示「一键优化」按钮）。 */
+const optimize = computed(() => state.value.status.optimize)
+
+/** 一键优化是否已结束（显示释放量，几秒后宿主清空回待机）。 */
+const isOptimizeDone = computed(() => !!optimize.value && !optimize.value.running)
+
+/** 一键优化进度 0~1（圆盘描边）。 */
+const optimizeProgress = computed(() => Math.min(Math.max(optimize.value?.progress ?? 0, 0), 100) / 100)
+
+/** 圆盘中心的辅助小字：执行中显阶段、结束显「已释放」；待机无小字（aria 兜底「一键加速」）。 */
+const optimizeSubText = computed<string>(() => {
+  const o = optimize.value
+  if (!o) return '一键加速'
+  if (o.running) return o.phase || '正在优化…'
+  if (o.freedMb != null) return '已释放'
+  return o.phase || '优化完成'
+})
+
+/** 已释放内存的展示文本（小于 1MB 显示「完成」，避免出现 0 MB 的挫败感）。 */
+const freedText = computed<string>(() => {
+  const mb = optimize.value?.freedMb
+  if (mb == null || mb < 1) return '完成'
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`
+})
+
+/**
+ * 点击圆盘启动一键优化。
+ *
+ * 🔴 执行中点击直接忽略：连击会有「命令在途但状态未到」的窗口期，真正的重入
+ * 保护在宿主侧（Interlocked 闸），前端这里只是第一道。
+ */
+function onOptimizeClick(): void {
+  if (optimize.value?.running) return
+  sendIslandCmd('optimizeStart')
+}
+
+/** 按下起点（null = 未按下）；超过移动阈值才发 dragStart，普通点击不触发拖动。 */
+let dragOrigin: { x: number; y: number; sent: boolean } | null = null
+
+/** 移动阈值平方（4px 内视为点击抖动）。 */
+const DRAG_THRESHOLD_SQ = 16
+
+/** 拖在这些元素上不发起窗口拖动（按钮/输入/滑杆的按压有自己的语义）。 */
+const DRAG_SKIP_SELECTOR = 'button, input, textarea, select, a, [role="slider"], [data-drag-skip]'
+
+/** 卡片按下：记录起点并挂全局跟随（mouseup 一次性摘除）。 */
+function onCardMouseDown(event: MouseEvent): void {
+  if (event.button !== 0 || state.value.scene === 'search') return
+  if (event.target instanceof Element && event.target.closest(DRAG_SKIP_SELECTOR)) return
+
+  // 🔴 按下即阻止默认行为：否则 WebView2 会把随后的移动当成文本选择拖拽，
+  //    拖动开始前先拖出一片蓝色选区（preventDefault 不影响 click 正常触发）
+  event.preventDefault()
+
+  dragOrigin = { x: event.clientX, y: event.clientY, sent: false }
+  window.addEventListener('mousemove', onDragIntentMove)
+  window.addEventListener('mouseup', onDragIntentUp, { once: true })
+}
+
+/** 移动超过阈值 → 发一次 dragStart（宿主接管拖动循环，此后前端只等松手清理）。 */
+function onDragIntentMove(event: MouseEvent): void {
+  if (!dragOrigin || dragOrigin.sent) return
+
+  const dx = event.clientX - dragOrigin.x
+  const dy = event.clientY - dragOrigin.y
+  if (dx * dx + dy * dy > DRAG_THRESHOLD_SQ) {
+    dragOrigin.sent = true
+    document.body.classList.add('island-dragging')
+    sendIslandCmd('dragStart')
+  }
+}
+
+/** 松手/失焦：清理拖动意图。 */
+function onDragIntentUp(): void {
+  dragOrigin = null
+  document.body.classList.remove('island-dragging')
+  window.removeEventListener('mousemove', onDragIntentMove)
+}
+
 
 /** 音乐封面地址（本地缓存走宿主虚拟主机，远程地址直接用；无封面为空串 → 渐变占位）。 */
 const musicCoverSrc = computed(() => {
@@ -529,6 +609,7 @@ onBeforeUnmount(() => {
       { 'is-vertical': isVertical, 'is-dark': isDarkTheme, 'is-entering': entering },
     ]"
     :style="cardStyle"
+    @mousedown="onCardMouseDown"
   >
     <div v-if="!state.expanded" class="compact">
       <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -740,17 +821,59 @@ onBeforeUnmount(() => {
         </section>
 
         <section v-else-if="state.scene === 'status'" key="status" class="scene scene-status">
-          <div v-for="row in [
-            { label: 'CPU', percent: state.status.cpu, text: `${state.status.cpu}%`, tone: 'cpu' },
-            { label: '内存', percent: state.status.memPercent, text: `${state.status.memUsed} GB`, tone: 'mem' },
-            { label: '网络', percent: state.status.netPercent, text: state.status.net, tone: 'net' },
-          ]" :key="row.tone" class="status-row">
-            <span class="status-label">{{ row.label }}</span>
-            <div class="status-track">
-              <div class="status-fill" :class="`fill-${row.tone}`" :style="{ width: `${Math.min(row.percent, 100)}%` }" />
+          <div class="status-list">
+            <div v-for="row in [
+              { label: 'CPU', percent: state.status.cpu, text: `${state.status.cpu}%`, tone: 'cpu' },
+              { label: '内存', percent: state.status.memPercent, text: `${state.status.memUsed} GB`, tone: 'mem' },
+              { label: '网络', percent: state.status.netPercent, text: state.status.net, tone: 'net' },
+            ]" :key="row.tone" class="status-row">
+              <span class="status-label">{{ row.label }}</span>
+              <div class="status-track">
+                <div class="status-fill" :class="`fill-${row.tone}`" :style="{ width: `${Math.min(row.percent, 100)}%` }" />
+              </div>
+              <span class="status-value">{{ row.text }}</span>
             </div>
-            <span class="status-value">{{ row.text }}</span>
           </div>
+          <button
+            class="optimize-dial"
+            :class="{ 'is-running': !!state.status.optimize?.running, 'is-done': isOptimizeDone }"
+            type="button"
+            :aria-label="optimizeSubText"
+            @click="onOptimizeClick"
+          >
+            <span class="optimize-ring-wrap">
+              <span class="optimize-pond" aria-hidden="true">
+                <span class="pond-waves">
+                  <svg class="pond-wave wave-a" viewBox="0 0 120 34" preserveAspectRatio="none">
+                    <path d="M0 14 Q7.5 7 15 14 T30 14 T45 14 T60 14 T75 14 T90 14 T105 14 T120 14 V34 H0 Z" />
+                  </svg>
+                  <svg class="pond-wave wave-b" viewBox="0 0 120 34" preserveAspectRatio="none">
+                    <path d="M0 16 Q7.5 9 15 16 T30 16 T45 16 T60 16 T75 16 T90 16 T105 16 T120 16 V34 H0 Z" />
+                  </svg>
+                </span>
+              </span>
+              <svg class="optimize-ring" viewBox="0 0 76 76" aria-hidden="true">
+                <circle class="ring-track" cx="38" cy="38" r="33" />
+                <circle
+                  class="ring-fill optimize-fill"
+                  cx="38"
+                  cy="38"
+                  r="33"
+                  :stroke-dasharray="`${optimizeProgress * RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`"
+                />
+                <circle v-if="state.status.optimize?.running" class="optimize-sweep" cx="38" cy="38" r="27" />
+              </svg>
+              <span
+                class="optimize-center"
+                :class="{ 'has-sub': state.status.optimize?.running || isOptimizeDone }"
+              >
+                <b v-if="state.status.optimize?.running">{{ Math.round(state.status.optimize.progress) }}<i>%</i></b>
+                <b v-else-if="isOptimizeDone">{{ freedText }}</b>
+                <b v-else class="optimize-cta">一键加速</b>
+                <span v-if="state.status.optimize?.running || isOptimizeDone" class="optimize-sub">{{ optimizeSubText }}</span>
+              </span>
+            </span>
+          </button>
         </section>
 
         <section v-else-if="state.scene === 'settings'" key="settings" class="scene scene-settings">

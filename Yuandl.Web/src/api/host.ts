@@ -5318,9 +5318,20 @@ export const calendarWidget = {
     ]);
   },
 
-  /** 设置天气城市（中英文名均可，宿主侧异步解析经纬度；留空回默认城市） */
-  async setWeatherCity(city: string): Promise<CalendarWidgetState> {
-    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetSetWeatherCity", [city]);
+  /**
+   * 设置天气城市。
+   *
+   * 🔴 优先带经纬度（前端搜索结果自带准确坐标，宿主直接用，不再二次地理编码）；
+   *    不带坐标时宿主才按城市名自行解析（可能命中同名村级点）。
+   */
+  async setWeatherCity(options: {
+    city: string;
+    latitude?: number;
+    longitude?: number;
+  }): Promise<CalendarWidgetState> {
+    return invokeDomain<CalendarWidgetState>("native", "CalendarWidgetSetWeatherCity", [
+      JSON.stringify(options),
+    ]);
   },
 };
 

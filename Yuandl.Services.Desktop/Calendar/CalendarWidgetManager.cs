@@ -204,23 +204,40 @@ internal sealed class CalendarWidgetManager : IDisposable
     }
 
     /// <summary>
-    /// 设置天气城市（设置页输入后调用）。
+    /// 设置天气城市（设置页下拉选中后调用）。
     /// </summary>
     /// <param name="city">城市名；空串表示回到默认城市。</param>
+    /// <param name="latitude">前端选点下发的纬度（可选）。</param>
+    /// <param name="longitude">前端选点下发的经度（可选）。</param>
     /// <returns>实际生效的城市名。</returns>
     /// <remarks>
-    /// 🔴 改城市必须清掉缓存的经纬度：那是上一个城市解析出来的坐标，
-    /// 留着会拿"新城市名 + 旧坐标"去查天气，挂着北京的皮显示上海的天气。
+    /// <para>
+    /// 🔴 前端选点带了坐标时直接存用（Open-Meteo 中文库里不少地级市搜不到，
+    /// 同名村级点还会抢位 —— 2026-11-16 实测「东莞」解析成了湛江的村子）；
+    /// 没带坐标才清掉缓存，让挂件按城市名自行解析。
+    /// </para>
+    /// <para>
+    /// 🔴 改城市必须重置坐标（带新坐标或清空），否则会拿"新城市名 + 旧坐标"查天气，
+    /// 挂着北京的皮显示上海的天气。
+    /// </para>
     /// </remarks>
-    public string SetWeatherCity(string? city)
+    public string SetWeatherCity(string? city, double? latitude = null, double? longitude = null)
     {
         string normalized = string.IsNullOrWhiteSpace(city)
             ? CalendarWidgetWeather.DefaultCity
             : city.Trim();
 
         _options.WeatherCity = normalized;
-        _options.WeatherLatitude = null;
-        _options.WeatherLongitude = null;
+        if (latitude is { } lat && longitude is { } lon)
+        {
+            _options.WeatherLatitude = lat;
+            _options.WeatherLongitude = lon;
+        }
+        else
+        {
+            _options.WeatherLatitude = null;
+            _options.WeatherLongitude = null;
+        }
         _options.Save();
 
         if (_window is { } window)

@@ -132,7 +132,7 @@ internal sealed record IslandColorInfo(
     System.Windows.Media.Color Color);
 
 /// <summary>
-/// 系统状态三格（CPU / 内存 / 网络）。
+/// 系统状态三格（CPU / 内存 / 网络）+ 一键优化。
 /// </summary>
 internal sealed class IslandStatusInfo
 {
@@ -150,6 +150,29 @@ internal sealed class IslandStatusInfo
 
     /// <summary>网络负载 0~100（画进度条，按"当前速率 ÷ 峰值速率"估算）。</summary>
     public double NetPercent { get; set; }
+
+    /// <summary>
+    /// 一键优化状态（<see langword="null"/> = 待机态，前端显示圆盘按钮）。
+    /// </summary>
+    public IslandOptimizeInfo? Optimize { get; set; }
+}
+
+/// <summary>
+/// 一键优化（内存清理）的进行时状态：圆盘进度 + 阶段文案 + 释放量。
+/// </summary>
+internal sealed class IslandOptimizeInfo
+{
+    /// <summary>是否正在执行（false = 已结束，看 <see cref="FreedMb"/> 是否有值）。</summary>
+    public bool Running { get; set; }
+
+    /// <summary>进度 0~100（圆盘描边）。</summary>
+    public int Progress { get; set; }
+
+    /// <summary>阶段文案（宿主侧中文常量：「正在整理进程内存…」等）。</summary>
+    public string Phase { get; set; } = string.Empty;
+
+    /// <summary>释放出的物理内存（MB）；结束时才有值，执行中为 <see langword="null"/>。</summary>
+    public double? FreedMb { get; set; }
 }
 
 /// <summary>

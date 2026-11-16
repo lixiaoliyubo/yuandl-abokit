@@ -77,6 +77,8 @@ import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, E
 
 import { calendarWidget, dynamicIsland, hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
+import { searchPlaces } from "@/utils/weather";
+import type { WeatherPlace } from "@/utils/weather";
 import { useFontStore, FONT_SCALES } from "@/stores/font";
 import { useDensityStore, TABLE_DENSITIES } from "@/stores/density";
 import { useDependencyGuard } from "@/composables/useDependencyGuard";
@@ -344,8 +346,17 @@ const widgetAutoShowBusy = ref(false);
 /** 挂件是否显示天气条（设置页与挂件右键菜单共用同一份偏好） */
 const widgetWeather = ref(true);
 
-/** 天气城市名（输入框内容，失焦/回车/点保存时提交） */
+/** 天气城市名（宿主返回的当前城市，用于下拉占位显示） */
 const widgetWeatherCity = ref("");
+
+/** 天气城市下拉的当前选中项（null = 用户还没选，占位显示宿主城市名） */
+const widgetWeatherPlace = ref<WeatherPlace | null>(null);
+
+/** 天气城市远程搜索的候选列表 */
+const widgetWeatherCityOptions = ref<WeatherPlace[]>([]);
+
+/** 天气城市远程搜索中 */
+const widgetWeatherCitySearching = ref(false);
 
 /** 天气开关切换中 */
 const widgetWeatherBusy = ref(false);
@@ -365,6 +376,10 @@ function applyWidgetState(state: CalendarWidgetState): void {
   widgetAutoShow.value = state.autoShow;
   widgetWeather.value = state.weatherEnabled;
   widgetWeatherCity.value = state.weatherCity;
+  // 宿主城市与选中项不一致（宿主归一化了名字 / 换了城市）时清掉选中，让占位显示新城市
+  if (widgetWeatherPlace.value && widgetWeatherPlace.value.name !== state.weatherCity) {
+    widgetWeatherPlace.value = null;
+  }
 }
 
 /**
@@ -462,17 +477,44 @@ async function changeWidgetWeather(): Promise<void> {
 }
 
 /**
- * 提交天气城市（中英文名均可；宿主侧异步解析经纬度并立刻重拉天气）。
- *
- * 🔴 空值不报错：宿主会回落到默认城市，返回的状态里给出实际生效的城市名。
+ * 远程搜索天气城市（复用天气页的 Open-Meteo 封装：行政级别排序 + 拼音回退）。
  */
-async function submitWidgetWeatherCity(): Promise<void> {
-  if (!widgetSupported || widgetWeatherCityBusy.value) return;
+async function searchWidgetWeatherCity(query: string): Promise<void> {
+  const keyword = query.trim();
+  if (!keyword) {
+    widgetWeatherCityOptions.value = [];
+    return;
+  }
 
-  const city = widgetWeatherCity.value.trim();
+  widgetWeatherCitySearching.value = true;
+  try {
+    widgetWeatherCityOptions.value = await searchPlaces(keyword, locale.value);
+  } catch {
+    // 搜索失败不弹错：下拉保持空列表，用户可改关键词重试
+    widgetWeatherCityOptions.value = [];
+  } finally {
+    widgetWeatherCitySearching.value = false;
+  }
+}
+
+/**
+ * 选中城市后立刻生效。
+ *
+ * 🔴 必须把经纬度一起下发：Open-Meteo 中文库里不少地级市搜不到（「东莞」只有
+ *    湛江的同名村），前端选点结果自带准确坐标，宿主就不再自己做地理编码，
+ *    避免歧义（同名村抢位）与数据缺失双重坑。
+ */
+async function onWidgetWeatherCityChange(place: WeatherPlace | null): Promise<void> {
+  if (!widgetSupported || widgetWeatherCityBusy.value || !place) return;
+  if (!Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) return;
+
   widgetWeatherCityBusy.value = true;
   try {
-    const state = await calendarWidget.setWeatherCity(city);
+    const state = await calendarWidget.setWeatherCity({
+      city: place.name,
+      latitude: place.latitude,
+      longitude: place.longitude,
+    });
     applyWidgetState(state);
     ElMessage.success(t("pages.settings.widget.weatherCitySaved", { city: state.weatherCity }));
   } catch (cause: unknown) {
@@ -1699,22 +1741,30 @@ function messageOf(cause: unknown): string {
                 t("pages.settings.widget.weatherCityDesc")
               }}</span>
             </div>
-            <div class="settings__inline">
-              <el-input
-                v-model="widgetWeatherCity"
-                :placeholder="t('pages.settings.widget.weatherCityPlaceholder')"
-                class="settings__city-input"
-                clearable
-                @keyup.enter="submitWidgetWeatherCity"
-              />
-              <el-button
-                type="primary"
-                plain
-                :loading="widgetWeatherCityBusy"
-                @click="submitWidgetWeatherCity"
-                >{{ t("pages.settings.widget.weatherCitySave") }}</el-button
+            <el-select
+              v-model="widgetWeatherPlace"
+              value-key="key"
+              class="settings__city-select"
+              filterable
+              remote
+              clearable
+              :remote-method="searchWidgetWeatherCity"
+              :loading="widgetWeatherCitySearching"
+              :placeholder="widgetWeatherCity || t('pages.settings.widget.weatherCityPlaceholder')"
+              @change="onWidgetWeatherCityChange"
+            >
+              <el-option
+                v-for="item in widgetWeatherCityOptions"
+                :key="item.key"
+                :label="item.name"
+                :value="item"
               >
-            </div>
+                <span>{{ item.name }}</span>
+                <span v-if="item.admin1 || item.country" class="settings__city-opt-meta">
+                  {{ [item.admin1, item.country].filter(Boolean).join(" · ") }}
+                </span>
+              </el-option>
+            </el-select>
           </div>
         </div>
       </el-card>
@@ -3123,8 +3173,16 @@ function messageOf(cause: unknown): string {
   flex: none;
 }
 
-.settings__city-input {
-  width: 190px;
+/* 天气城市远程搜索下拉：占位显示当前城市，选项右侧给省/国归属 */
+.settings__city-select {
+  width: 220px;
+  flex: none;
+}
+
+.settings__city-opt-meta {
+  float: right;
+  font-size: var(--ydl-font-xs);
+  color: var(--el-text-color-secondary);
 }
 
 

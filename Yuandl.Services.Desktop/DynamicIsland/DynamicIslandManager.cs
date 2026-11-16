@@ -313,9 +313,28 @@ internal sealed class DynamicIslandManager : IDisposable
     public bool Enabled => _options.Enabled;
 
     /// <summary>
-    /// 当前吸附位置（<see cref="IslandAnchor"/> 四档之一）。
+    /// 当前吸附位置（<see cref="IslandAnchor"/> 四档 + 自由停靠之一）。
     /// </summary>
     public string Anchor => _options.Anchor;
+
+    /// <summary>
+    /// 自由停靠点（<see cref="IslandAnchor.Free"/> 时的窗口左上角，屏幕 DIP 坐标）。
+    /// </summary>
+    /// <remarks>
+    /// <c>null</c> = 尚未自由放置过（此时自由档按屏幕顶部居中兜底）。
+    /// </remarks>
+    public System.Windows.Point? FreePoint
+    {
+        get => _options.FreeX is { } x && _options.FreeY is { } y
+            ? new System.Windows.Point(x, y)
+            : null;
+        set
+        {
+            _options.FreeX = value?.X;
+            _options.FreeY = value?.Y;
+            _options.Save();
+        }
+    }
 
     /// <summary>
     /// 场景数据或优先级发生变化 —— 岛窗口订阅它重渲染。

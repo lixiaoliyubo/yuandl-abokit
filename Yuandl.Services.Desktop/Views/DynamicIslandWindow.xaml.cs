@@ -6,7 +6,9 @@
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
+using System.Runtime;
 using System.Text.Json;
+using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -107,6 +109,18 @@ public partial class DynamicIslandWindow : Window
     /// </summary>
     private const double ScreenMargin = 14;
 
+    /// <summary>OpenProcess 权限位：PROCESS_SET_QUOTA（EmptyWorkingSet 需要）。</summary>
+    private const uint ProcessSetQuota = 0x0100;
+
+    /// <summary>OpenProcess 权限位：PROCESS_QUERY_INFORMATION。</summary>
+    private const uint ProcessQueryInformation = 0x0400;
+
+    /// <summary>NtSetSystemInformation 信息类别：SystemMemoryListInformation。</summary>
+    private const int SystemMemoryListInformation = 80;
+
+    /// <summary>系统内存列表命令：清空待机列表（需要 SeProfileSingleProcessPrivilege）。</summary>
+    private const int MemoryPurgeStandbyList = 4;
+
     /// <summary>
     /// 底部吸附时距工作区底边（任务栏上方）的留白（DIP）。
     /// </summary>
@@ -163,6 +177,21 @@ public partial class DynamicIslandWindow : Window
     private bool _expanded;
 
     /// <summary>
+    /// 自由拖动进行中（true 时悬停轮询/收起缓冲全部短路，避免拖动中途展开收起抢窗口矩形）。
+    /// </summary>
+    private bool _dragging;
+
+    /// <summary>
+    /// 拖动循环计时器（16ms 一步：读光标 → 挪窗口；松手即停并做靠边吸附判定）。
+    /// </summary>
+    private DispatcherTimer? _dragTimer;
+
+    /// <summary>
+    /// 上一帧光标物理坐标（拖动增量计算的基准）。
+    /// </summary>
+    private POINT _dragLastCursor;
+
+    /// <summary>
     /// 当前渲染的场景名（用于"场景没变就不重摆尺寸"的短路）。
     /// </summary>
     private string _renderedScene = string.Empty;
@@ -198,9 +227,30 @@ public partial class DynamicIslandWindow : Window
     private DispatcherTimer? _statusTimer;
 
     /// <summary>
+    /// 一键优化进行中闸（Interlocked：<c>1</c> = 在跑，重入请求直接忽略）。
+    /// </summary>
+    private int _optimizeRunning;
+
+    /// <summary>
+    /// 优化完成态的"保留展示"计时器：展示释放量几秒后清空，圆盘回到待机按钮。
+    /// </summary>
+    private DispatcherTimer? _optimizeResetTimer;
+
+    /// <summary>
     /// 是否允许真正关闭（仅退出流程置真）。
     /// </summary>
     private bool _allowClose;
+
+    /// <summary>
+    /// 阴影垫底窗（投影 + 盖住 region 锯齿的同色 AA 圆角实底；随本窗口逐帧同步）。
+    /// </summary>
+    private DynamicIslandShadowWindow? _shadow;
+
+    /// <summary>
+    /// 阴影窗布局动画的失效时刻（Environment.TickCount64 毫秒）：窗口期内忽略
+    /// <c>LocationChanged</c> 的直同步，否则动画会被 WPF 属性赋值触发的回调截断。
+    /// </summary>
+    private long _shadowAnimUntil;
 
     /// <summary>
     /// 创建岛窗口。
@@ -223,6 +273,10 @@ public partial class DynamicIslandWindow : Window
         Closing += OnIslandClosing;
         SizeChanged += OnIslandSizeChanged;
         IsVisibleChanged += OnIslandVisibilityChanged;
+        LocationChanged += OnIslandLocationChanged;
+
+        // 阴影垫底窗：投影 + 盖住 region 锯齿（生命周期跟随本窗口，隐藏时同步隐藏）
+        _shadow = new DynamicIslandShadowWindow();
 
         _manager.SceneInvalidated += OnSceneInvalidated;
         _manager.BrightnessChanged += OnManagerBrightnessChanged;
@@ -423,11 +477,17 @@ public partial class DynamicIslandWindow : Window
                 case "openTool":
                     _manager.RequestAction("openTool", value.GetString() ?? string.Empty);
                     break;
+                case "optimizeStart":
+                    StartOptimize();
+                    break;
                 case "brightness":
                     _manager.SetBrightness(value.GetDouble());
                     break;
                 case "anchor":
                     _manager.SetAnchor(value.GetString());
+                    break;
+                case "dragStart":
+                    BeginFreeDrag();
                     break;
                 case "copyColor":
                     CopyColorToClipboard(value.GetString() ?? string.Empty);
@@ -500,7 +560,8 @@ public partial class DynamicIslandWindow : Window
     /// <param name="e">事件参数（未使用）。</param>
     private void OnHoverPollTick(object? sender, EventArgs e)
     {
-        if (!IsVisible)
+        // 拖动中不判定悬停：光标快速甩动会闪进闪出，触发"离开→收起"在拖动中途改窗口矩形
+        if (_dragging || !IsVisible)
         {
             return;
         }
@@ -615,6 +676,11 @@ public partial class DynamicIslandWindow : Window
     /// </summary>
     private void Expand()
     {
+        if (_dragging)
+        {
+            return;
+        }
+
         _expanded = true;
         _renderedScene = string.Empty; // 展开目标尺寸可能随场景变化（如搜索）
         SyncLayout();
@@ -625,10 +691,145 @@ public partial class DynamicIslandWindow : Window
     /// </summary>
     private void Collapse()
     {
+        if (_dragging)
+        {
+            return;
+        }
+
         _expanded = false;
         _keyboardHold = false;
         _renderedScene = string.Empty;
         SyncLayout();
+    }
+
+    /// <summary>
+    /// 开始自由拖动（前端按下并移动超过阈值后触发一次）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 <b>不用 <see cref="System.Windows.Window.DragMove"/></b>：WebView2 的鼠标输入
+    /// 在 Chrome 子进程里，<c>DragMove</c> 的系统移动模态循环与它抢捕获不可靠；
+    /// 改用 16ms 手动循环 —— 每帧读光标增量挪窗口（只动 Left/Top，不触发布局），
+    /// 按 Win32 <c>GetAsyncKeyState(VK_LBUTTON)</c> 检测松手。
+    /// </para>
+    /// <para>
+    /// 拖动期间悬停轮询与收起缓冲全部短路（<see cref="_dragging"/>），
+    /// 否则拖到屏幕外沿会触发"鼠标离开→收起"，窗口矩形在拖动中途被改写。
+    /// </para>
+    /// </remarks>
+    private void BeginFreeDrag()
+    {
+        if (_dragging)
+        {
+            return;
+        }
+
+        // 🔴 判按键只用 Win32 GetAsyncKeyState，不能用 WPF Mouse.LeftButton：
+        //    按下动作发生在 WebView2 的 Chromium 子窗口里，WPF 的 Mouse 设备收不到
+        //    那条 WM_LBUTTONDOWN，Mouse.LeftButton 会一直是 Released ——
+        //    用它做闸拖动永远开始不了（2026-11-16 用户实测「拖不动」根因）。
+        // 前端 mousedown 到消息抵达之间可能有几毫秒延迟，此时键已松开就没必要拖了
+        if ((NativeMethods.GetAsyncKeyState(NativeMethods.VkLButton) & 0x8000) == 0)
+        {
+            return;
+        }
+
+        _collapseTimer?.Stop();
+        _collapseTimer = null;
+        _dragging = true;
+
+        // 🔴 拖动是逐帧直同步：切断阴影窗在途动画并清动画窗口期，
+        //    否则 440ms 内 LocationChanged 的同步会被忽略、阴影脱节错位
+        _shadowAnimUntil = 0;
+        _shadow?.KillAnimations();
+
+        if (!NativeMethods.GetCursorPos(out POINT pt))
+        {
+            _dragging = false;
+            return;
+        }
+
+        _dragLastCursor = pt;
+        _dragTimer ??= new DispatcherTimer(DispatcherPriority.Input, Dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(16),
+        };
+        _dragTimer.Tick -= OnDragTick;
+        _dragTimer.Tick += OnDragTick;
+        _dragTimer.Start();
+    }
+
+    /// <summary>
+    /// 拖动帧：左键已松开 → 结束并做吸附判定；否则按光标增量挪窗口。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnDragTick(object? sender, EventArgs e)
+    {
+        if ((NativeMethods.GetAsyncKeyState(NativeMethods.VkLButton) & 0x8000) == 0)
+        {
+            StopDrag();
+            EndDragSnap();
+            return;
+        }
+
+        if (!NativeMethods.GetCursorPos(out POINT pt))
+        {
+            return;
+        }
+
+        double scale = GetDeviceScale();
+        if (scale <= 0)
+        {
+            return;
+        }
+
+        // 光标物理像素增量 → DIP 增量；只改位置，尺寸不动（不触发 WebView2 重布局）
+        Left += (pt.X - _dragLastCursor.X) / scale;
+        Top += (pt.Y - _dragLastCursor.Y) / scale;
+        _dragLastCursor = pt;
+    }
+
+    /// <summary>
+    /// 结束拖动（不吸附）。
+    /// </summary>
+    private void StopDrag()
+    {
+        _dragTimer?.Stop();
+        _dragging = false;
+    }
+
+    /// <summary>
+    /// 拖动松手后的落位判定：靠近哪条工作区边就吸附成对应锚点档；不靠边则自由停靠。
+    /// </summary>
+    /// <param name="snapThreshold">吸附阈值（DIP，窗口边缘距工作区边小于该值即吸附）。</param>
+    /// <remarks>
+    /// 🔴 吸附与自由停靠都经 <see cref="DynamicIslandManager.SetAnchor"/> /
+    /// <see cref="DynamicIslandManager.FreePoint"/> 落盘 —— 下次启动按同一位置恢复。
+    /// </remarks>
+    private void EndDragSnap(double snapThreshold = 40)
+    {
+        Rect wa = SystemParameters.WorkArea;
+        (string Anchor, double Gap)[] candidates =
+        {
+            (IslandAnchor.Top, Top - wa.Top),
+            (IslandAnchor.Bottom, wa.Bottom - (Top + ActualHeight)),
+            (IslandAnchor.Left, Left - wa.Left),
+            (IslandAnchor.Right, wa.Right - (Left + ActualWidth)),
+        };
+
+        (string Anchor, double Gap) nearest = candidates.OrderBy(c => c.Gap).First();
+        if (nearest.Gap <= snapThreshold)
+        {
+            _manager.SetAnchor(nearest.Anchor); // 内部会 ApplyAnchor → SyncLayout（吸附到标准位）
+            return;
+        }
+
+        // 自由停靠：记录松手点（钳进工作区），锚点切 free
+        _manager.FreePoint = new System.Windows.Point(
+            Math.Clamp(Left, wa.Left + ScreenMargin, Math.Max(wa.Left + ScreenMargin, wa.Right - ActualWidth - ScreenMargin)),
+            Math.Clamp(Top, wa.Top + ScreenMargin, Math.Max(wa.Top + ScreenMargin, wa.Bottom - ActualHeight - ScreenMargin)));
+        _manager.SetAnchor(IslandAnchor.Free);
     }
 
     /// <summary>
@@ -646,7 +847,11 @@ public partial class DynamicIslandWindow : Window
         _renderedScene = scene;
 
         _currentRadius = _expanded ? ExpandedRadius : CompactRadius;
-        ApplyWindowGeometry(ComputeRect(_expanded));
+        Rect target = ComputeRect(_expanded);
+        // 🔴 先推阴影动画（设 _shadowAnimUntil 窗口期）再赋 WPF 几何属性 —— 否则
+        //    Left/Top 赋值同步触发的 LocationChanged 会直接落位阴影、截断展开动画。
+        UpdateShadow(target, animate: true);
+        ApplyWindowGeometry(target);
         ApplyRegion(_currentRadius);
         ApplyThemeBackground();
         AppLog.Debug(
@@ -664,12 +869,27 @@ public partial class DynamicIslandWindow : Window
     /// WebView2 底色已设透明（见 <c>InitBrowserAsync</c>），透出的就是这把画刷。
     /// 卡面色改版时这里必须同步。
     /// </remarks>
+    /// <summary>
+    /// 卡片底色（与 island.scss 的 <c>--island-bg</c> 保持一致，alpha F9 ≈ 97.6% 不透明）。
+    /// </summary>
+    /// <remarks>
+    /// 窗口 Background 与阴影垫底窗的实底共用这一把颜色 —— 两处必须同源，改版只动这里。
+    /// </remarks>
+    private System.Windows.Media.Color CardColor => _manager.IsDarkTheme
+        ? System.Windows.Media.Color.FromArgb(0xF9, 0x1E, 0x20, 0x26)
+        : System.Windows.Media.Color.FromArgb(0xF9, 0xFF, 0xFF, 0xFF);
+
+    /// <summary>
+    /// 窗口底色跟随主题卡面（暗色主题下不再挂白底；与前端 CSS 卡面同值）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 窗口 Background 只在**页面透明区**（卡片生长动画期间卡外区域）可见 ——
+    /// WebView2 底色已设透明（见 <c>InitBrowserAsync</c>），透出的就是这把画刷。
+    /// 卡面色改版时这里必须同步。
+    /// </remarks>
     private void ApplyThemeBackground()
     {
-        // 与 island.scss 的 --island-bg 保持一致（alpha F9 ≈ 97.6% 不透明）
-        System.Windows.Media.Color color = _manager.IsDarkTheme
-            ? System.Windows.Media.Color.FromArgb(0xF9, 0x1E, 0x20, 0x26)
-            : System.Windows.Media.Color.FromArgb(0xF9, 0xFF, 0xFF, 0xFF);
+        System.Windows.Media.Color color = CardColor;
 
         if (Background is System.Windows.Media.SolidColorBrush brush
             && brush.Color == color)
@@ -678,6 +898,59 @@ public partial class DynamicIslandWindow : Window
         }
 
         Background = new System.Windows.Media.SolidColorBrush(color);
+    }
+
+    /// <summary>
+    /// 同步阴影垫底窗到给定矩形（位置/尺寸/圆角/明暗）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 动画时设置 <see cref="_shadowAnimUntil"/> 窗口期 —— 期间 <see cref="OnIslandLocationChanged"/>
+    /// 的直同步被忽略，动画才能完整跑完（WPF Left/Top 赋值会同步触发 LocationChanged）。
+    /// </remarks>
+    /// <param name="islandRect">岛目标矩形（DIP，屏幕坐标）。</param>
+    /// <param name="animate">是否播 440ms 布局动画（展开/收起）；拖动逐帧同步用 false。</param>
+    private void UpdateShadow(Rect islandRect, bool animate)
+    {
+        if (_shadow is null)
+        {
+            return;
+        }
+
+        if (animate)
+        {
+            _shadowAnimUntil = Environment.TickCount64 + DynamicIslandShadowWindow.AnimWindowMilliseconds;
+        }
+
+        _shadow.SyncTo(islandRect, _currentRadius, CardColor, _manager.IsDarkTheme, animate, handle);
+    }
+
+    /// <summary>
+    /// 本窗口的 Win32 句柄（未创建时为 Zero）。
+    /// </summary>
+    private IntPtr handle => new WindowInteropHelper(this).Handle;
+
+    /// <summary>
+    /// 岛窗口位置变化（拖动逐帧 / 几何跳变）：阴影窗直接跟随落位。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 布局动画窗口期内跳过（动画自己推进到位）；拖动开始时会清窗口期并切断动画，
+    ///     保证拖动逐帧同步不被吞。
+    /// </remarks>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnIslandLocationChanged(object? sender, EventArgs e)
+    {
+        if (_shadow is null || !IsVisible)
+        {
+            return;
+        }
+
+        if (Environment.TickCount64 < _shadowAnimUntil)
+        {
+            return;
+        }
+
+        _shadow.SyncTo(new Rect(Left, Top, ActualWidth, ActualHeight), _currentRadius, CardColor, _manager.IsDarkTheme, animate: false, handle);
     }
 
     /// <summary>
@@ -729,6 +1002,8 @@ public partial class DynamicIslandWindow : Window
                 wa.Top + (wa.Height - height) / 2,
                 width,
                 height),
+            // 自由停靠：窗口左上角钉在用户松手点（无记录时按顶部居中兜底），钳进工作区
+            IslandAnchor.Free => ComputeFreeRect(width, height),
             // 顶部：垂直方向锚在上边、向下生长
             _ => new Rect(
                 wa.Left + (wa.Width - width) / 2,
@@ -736,6 +1011,25 @@ public partial class DynamicIslandWindow : Window
                 width,
                 height),
         };
+    }
+
+    /// <summary>
+    /// 自由停靠档的目标矩形：左上角钉在 <see cref="DynamicIslandManager.FreePoint"/>，
+    /// 尺寸随开合变化，位置钳进工作区（显示器拔掉 / 分辨率变小后不至于悬在屏幕外）。
+    /// </summary>
+    /// <param name="width">目标宽（DIP）。</param>
+    /// <param name="height">目标高（DIP）。</param>
+    /// <returns>屏幕坐标（DIP）矩形。</returns>
+    private Rect ComputeFreeRect(double width, double height)
+    {
+        Rect wa = SystemParameters.WorkArea;
+        System.Windows.Point? free = _manager.FreePoint;
+        double x = free?.X ?? wa.Left + (wa.Width - width) / 2;
+        double y = free?.Y ?? wa.Top + ScreenMargin;
+
+        x = Math.Clamp(x, wa.Left + ScreenMargin, Math.Max(wa.Left + ScreenMargin, wa.Right - width - ScreenMargin));
+        y = Math.Clamp(y, wa.Top + ScreenMargin, Math.Max(wa.Top + ScreenMargin, wa.Bottom - height - ScreenMargin));
+        return new Rect(x, y, width, height);
     }
 
     /// <summary>
@@ -869,6 +1163,11 @@ public partial class DynamicIslandWindow : Window
     /// </summary>
     internal void HideIsland()
     {
+        if (_dragging)
+        {
+            StopDrag();
+        }
+
         Collapse();
         Hide();
     }
@@ -891,6 +1190,9 @@ public partial class DynamicIslandWindow : Window
     {
         if (_allowClose)
         {
+            // 真退出：阴影垫底窗一并关闭
+            _shadow?.Close();
+            _shadow = null;
             return;
         }
 
@@ -922,6 +1224,8 @@ public partial class DynamicIslandWindow : Window
         _keyboardHold = false;
         _statusTimer?.Stop();
         _statusTimer = null;
+        _shadow?.Hide();
+        _shadowAnimUntil = 0;
     }
 
     /// <summary>
@@ -963,6 +1267,15 @@ public partial class DynamicIslandWindow : Window
                     memUsed = Math.Round(s.MemUsedGb, 1),
                     net = s.NetText,
                     netPercent = Math.Round(s.NetPercent, 1),
+                    optimize = s.Optimize is null
+                        ? null
+                        : new
+                        {
+                            running = s.Optimize.Running,
+                            progress = s.Optimize.Progress,
+                            phase = s.Optimize.Phase,
+                            freedMb = s.Optimize.FreedMb,
+                        },
                 },
             };
 
@@ -1083,6 +1396,261 @@ public partial class DynamicIslandWindow : Window
         GetSystemTimes(out long idle, out long kernel, out long user);
         _lastCpuTimes = (idle, kernel + user);
     }
+
+    /// <summary>
+    /// 启动一键优化（内存清理）：圆盘进度由各阶段实时推送。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 重入保护用 Interlocked 闸：圆盘点击后到"优化中"状态推达前端有延迟，
+    /// 只靠前端 <c>running</c> 判断会漏掉连击。
+    /// </remarks>
+    private void StartOptimize()
+    {
+        if (Interlocked.CompareExchange(ref _optimizeRunning, 1, 0) != 0)
+        {
+            return;
+        }
+
+        // 优化会持续数秒，先抢住状态场景（若用户已切走，圆盘的进度推达后仍可见，属可接受）
+        _manager.Status.Optimize = new IslandOptimizeInfo { Running = true, Progress = 0, Phase = "正在准备…" };
+        PushState();
+
+        _ = Task.Run(RunOptimizeAsync);
+    }
+
+    /// <summary>
+    /// 优化主体（后台线程执行，进度经 UI 线程推送）。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 清理动作按"安全 → 有效"排列：
+    /// ① 宿主自身 GC（含 LOH 压缩，顺手把 WebView2 宿主的托管开销压下来）；
+    /// ② 全进程 <c>EmptyWorkingSet</c>（把各进程工作集换出物理内存，免管理员也可作用于
+    ///    本进程 + 有权限的进程；没权限的进程静默跳过）；
+    /// ③ 尝试清空系统待机列表（需要 SeProfileSingleProcessPrivilege，非管理员会失败 ——
+    ///    静默忽略，不影响前两步的收益）。
+    /// </para>
+    /// <para>
+    /// 🔴 全程不碰任何进程数据，只动工作集（系统按需换回），无数据风险；
+    /// 🔴 释放量按"可用物理内存前后差"计，可能为负（工作集换回波动），负值按 0 展示。
+    /// </para>
+    /// </remarks>
+    private async Task RunOptimizeAsync()
+    {
+        try
+        {
+            MEMORYSTATUSEX before = ReadPhysicalMemory();
+
+            void Report(int progress, string phase)
+            {
+                IslandOptimizeInfo? o = _manager.Status.Optimize;
+                if (o is null)
+                {
+                    return;
+                }
+
+                o.Progress = Math.Min(progress, 100);
+                o.Phase = phase;
+                PushState();
+            }
+
+            // 🔴 PushState/改状态必须回 UI 线程：WebView2 与 IslandStatusInfo 都不是线程安全的
+            void ReportOnUiThread(int progress, string phase)
+            {
+                Dispatcher.InvokeAsync(() => Report(progress, phase));
+            }
+
+            ReportOnUiThread(6, "正在准备…");
+            await Task.Delay(350).ConfigureAwait(false);
+
+            // ① 宿主自身 GC + LOH 压缩
+            ReportOnUiThread(14, "正在清理应用缓存…");
+            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            await Task.Delay(300).ConfigureAwait(false);
+
+            // ② 全进程工作集整理（分批推进度）
+            ReportOnUiThread(24, "正在整理进程内存…");
+            Process[] processes;
+            try
+            {
+                processes = Process.GetProcesses();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[灵动岛] 枚举进程失败（跳过该阶段）：{ex.Message}");
+                processes = [];
+            }
+
+            int total = processes.Length;
+            int done = 0;
+            int trimmed = 0;
+            foreach (Process process in processes)
+            {
+                try
+                {
+                    IntPtr handle = OpenProcess(ProcessSetQuota | ProcessQueryInformation, false, (uint)process.Id);
+                    if (handle != IntPtr.Zero)
+                    {
+                        if (EmptyWorkingSet(handle))
+                        {
+                            trimmed++;
+                        }
+
+                        CloseHandle(handle);
+                    }
+                }
+                catch
+                {
+                    // 系统进程 / 无权限进程：跳过即可
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+
+                done++;
+                if (done % 8 == 0 || done == total)
+                {
+                    ReportOnUiThread(24 + (int)(38.0 * done / Math.Max(total, 1)), "正在整理进程内存…");
+                }
+            }
+
+            await Task.Delay(250).ConfigureAwait(false);
+
+            // ③ 系统待机列表（需要特权，失败静默）
+            ReportOnUiThread(70, "正在清理系统缓存…");
+            try
+            {
+                int command = MemoryPurgeStandbyList;
+                NtSetSystemInformation(SystemMemoryListInformation, ref command, sizeof(int));
+            }
+            catch
+            {
+                // 非管理员：该操作不可用，忽略
+            }
+
+            await Task.Delay(400).ConfigureAwait(false);
+
+            MEMORYSTATUSEX after = ReadPhysicalMemory();
+            double freedMb = Math.Max(0, (after.ullAvailPhys - before.ullAvailPhys) / (1024.0 * 1024));
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (_manager.Status.Optimize is not { } o)
+                {
+                    return;
+                }
+
+                o.Running = false;
+                o.Progress = 100;
+                o.Phase = trimmed > 0 ? $"已整理 {trimmed} 个进程" : "优化完成";
+                o.FreedMb = freedMb;
+                PushState();
+                StartOptimizeResetTimer();
+            });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"[灵动岛] 一键优化失败：{ex.Message}");
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (_manager.Status.Optimize is not { } o)
+                {
+                    return;
+                }
+
+                o.Running = false;
+                o.Progress = 100;
+                o.Phase = "优化中断";
+                o.FreedMb = null;
+                PushState();
+                StartOptimizeResetTimer();
+            });
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _optimizeRunning, 0);
+        }
+    }
+
+    /// <summary>
+    /// 完成态展示几秒后清空优化状态（圆盘回到「一键优化」按钮）。
+    /// </summary>
+    private void StartOptimizeResetTimer()
+    {
+        _optimizeResetTimer?.Stop();
+        _optimizeResetTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, OnOptimizeResetTick, Dispatcher);
+        _optimizeResetTimer.Start();
+    }
+
+    /// <summary>
+    /// 完成态展示计时器到点：清空优化状态并推送。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnOptimizeResetTick(object? sender, EventArgs e)
+    {
+        _optimizeResetTimer?.Stop();
+        _optimizeResetTimer = null;
+
+        if (_manager.Status.Optimize is not null)
+        {
+            _manager.Status.Optimize = null;
+            PushState();
+        }
+    }
+
+    /// <summary>
+    /// 读一次可用物理内存（优化前后各读一次求差）。
+    /// </summary>
+    /// <returns>填好 <c>dwLength</c> 的内存状态结构。</returns>
+    private static MEMORYSTATUSEX ReadPhysicalMemory()
+    {
+        MEMORYSTATUSEX mem = new() { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+        GlobalMemoryStatusEx(ref mem);
+        return mem;
+    }
+
+    /// <summary>
+    /// <c>kernel32.OpenProcess</c>：打开进程句柄（工作集整理用）。
+    /// </summary>
+    /// <param name="access">访问权限（<see cref="ProcessSetQuota"/> | <see cref="ProcessQueryInformation"/>）。</param>
+    /// <param name="inherit">句柄可继承性（恒 false）。</param>
+    /// <param name="pid">进程 ID。</param>
+    /// <returns>进程句柄；失败为零。</returns>
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+
+    /// <summary>
+    /// <c>kernel32.CloseHandle</c>：关闭进程句柄。
+    /// </summary>
+    /// <param name="handle">待关闭句柄。</param>
+    /// <returns>成功返回非零。</returns>
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    /// <summary>
+    /// <c>psapi.EmptyWorkingSet</c>：把进程工作集换出物理内存（系统按需换回，无数据风险）。
+    /// </summary>
+    /// <param name="handle">进程句柄（需 SET_QUOTA + QUERY_INFORMATION 权限）。</param>
+    /// <returns>成功返回非零。</returns>
+    [DllImport("psapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EmptyWorkingSet(IntPtr handle);
+
+    /// <summary>
+    /// <c>ntdll.NtSetSystemInformation</c>：系统信息设置（待机列表清理用；非管理员会失败）。
+    /// </summary>
+    /// <param name="infoClass">信息类别（恒 <see cref="SystemMemoryListInformation"/>）。</param>
+    /// <param name="info">命令值（<see cref="MemoryPurgeStandbyList"/>）。</param>
+    /// <param name="length">命令值长度。</param>
+    /// <returns>NTSTATUS（0 = 成功；失败静默忽略）。</returns>
+    [DllImport("ntdll.dll")]
+    private static extern uint NtSetSystemInformation(int infoClass, ref int info, int length);
 
     /// <summary>
     /// <c>gdi32.CreateRoundRectRgn</c>：圆角矩形区域（物理像素，第四/五参数是圆角椭圆的宽高即直径）。

@@ -16,6 +16,8 @@ namespace Yuandl.Services.Desktop.DynamicIsland;
 /// 展开时只朝屏幕内侧生长（<c>top</c>/<c>bottom</c> 垂直生长、
 /// <c>left</c>/<c>right</c> 水平生长），与原型
 /// <c>docs/DYNAMIC_ISLAND_PROTOTYPE.html</c> 的 <c>data-anchor</c> 一致。
+/// <see cref="Free"/> 是用户自由拖放后不靠边的档位：位置由用户松手点决定，
+/// 展开时从停靠点向下生长（放不下则向上），不与任何一条边绑定。
 /// </remarks>
 internal static class IslandAnchor
 {
@@ -31,6 +33,9 @@ internal static class IslandAnchor
     /// <summary>吸附在屏幕右侧垂直居中。</summary>
     public const string Right = "right";
 
+    /// <summary>自由停靠（用户拖放松手点，不靠边）。</summary>
+    public const string Free = "free";
+
     /// <summary>默认锚点。</summary>
     public const string Default = Top;
 
@@ -45,6 +50,7 @@ internal static class IslandAnchor
             Bottom => Bottom,
             Left => Left,
             Right => Right,
+            Free => Free,
             _ => Top,
         };
 }
@@ -67,9 +73,19 @@ internal sealed class DynamicIslandOptions
     public bool Enabled { get; set; }
 
     /// <summary>
-    /// 吸附位置（<see cref="IslandAnchor"/> 四档之一）。
+    /// 吸附位置（<see cref="IslandAnchor"/> 四档 + 自由停靠之一）。
     /// </summary>
     public string Anchor { get; set; } = IslandAnchor.Default;
+
+    /// <summary>
+    /// 自由停靠点的左坐标（屏幕 DIP；<see cref="Anchor"/> 为 <see cref="IslandAnchor.Free"/> 时使用）。
+    /// </summary>
+    public double? FreeX { get; set; }
+
+    /// <summary>
+    /// 自由停靠点的上坐标（屏幕 DIP；<see cref="Anchor"/> 为 <see cref="IslandAnchor.Free"/> 时使用）。
+    /// </summary>
+    public double? FreeY { get; set; }
 
     /// <summary>
     /// 上次退出时岛是否处于显示状态（启用时下次启动据此恢复）。

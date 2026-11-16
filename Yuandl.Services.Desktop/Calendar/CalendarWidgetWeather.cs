@@ -260,15 +260,21 @@ internal static class CalendarWidgetWeather
     }
 
     /// <summary>
-    /// 城市名 → 经纬度（Open-Meteo Geocoding，取第一条结果）。
+    /// 城市名 → 经纬度（Open-Meteo Geocoding，结果按行政级别优选）。
     /// </summary>
     /// <param name="keyword">城市名（中英文均可，接口按中文优先返回）。</param>
     /// <returns>经纬度；查不到或请求失败返回 <see langword="null"/>。</returns>
+    /// <remarks>
+    /// 🔴 不能取第一条：Open-Meteo（GeoNames）里同名村级聚落常常排在地级市前面
+    /// （2026-11-16 实测：中文搜「东莞」第一条是湛江市下辖的小村 20.3,109.99，
+    /// 而真正的东莞市条目根本不带中文记录 —— 只能用英文名「Dongguan」搜到）。
+    /// 因此一次取多条，按「人口多的 + 行政级别高的」优选。
+    /// </remarks>
     private static async Task<(double Latitude, double Longitude)?> GeocodeAsync(string keyword)
     {
         try
         {
-            string url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&format=json&name="
+            string url = "https://geocoding-api.open-meteo.com/v1/search?count=10&language=zh&format=json&name="
                          + Uri.EscapeDataString(keyword);
 
             using JsonDocument document = JsonDocument.Parse(await Http.GetStringAsync(url).ConfigureAwait(false));
@@ -279,20 +285,64 @@ internal static class CalendarWidgetWeather
                 return null;
             }
 
-            JsonElement first = results[0];
-            if (!first.TryGetProperty("latitude", out JsonElement latElement)
-                || !first.TryGetProperty("longitude", out JsonElement lonElement))
+            JsonElement? best = null;
+            long bestScore = long.MinValue;
+            foreach (JsonElement item in results.EnumerateArray())
+            {
+                if (!item.TryGetProperty("latitude", out JsonElement latElement)
+                    || !item.TryGetProperty("longitude", out JsonElement lonElement))
+                {
+                    continue;
+                }
+
+                long score = RankPlace(item);
+                if (best is null || score > bestScore)
+                {
+                    best = item;
+                    bestScore = score;
+                }
+            }
+
+            if (best is not { } chosen)
             {
                 return null;
             }
 
-            return (latElement.GetDouble(), lonElement.GetDouble());
+            return (chosen.GetProperty("latitude").GetDouble(), chosen.GetProperty("longitude").GetDouble());
         }
         catch (Exception ex)
         {
             AppLog.Warn($"[挂件] 城市定位失败（{keyword}）：{ex.Message}");
             return null;
         }
+    }
+
+    /// <summary>
+    /// 给一条地理编码结果打分：人口越多、行政级别越高分越高。
+    /// </summary>
+    /// <param name="item">Geocoding 的单条结果。</param>
+    /// <returns>排序分（大者优先）。</returns>
+    private static long RankPlace(JsonElement item)
+    {
+        long population = item.TryGetProperty("population", out JsonElement popElement)
+                          && popElement.ValueKind == JsonValueKind.Number
+            ? popElement.GetInt64()
+            : 0;
+
+        // 行政级别权重压过人口差（PPLC 首都 / PPLA 省会级 / PPLA2 地级 / PPL 普通聚落），
+        // 一档 10 亿，保证「东莞市的 964 万」压得过「同名村子的 0」
+        long level = item.TryGetProperty("feature_code", out JsonElement codeElement)
+                     && codeElement.ValueKind == JsonValueKind.String
+            ? codeElement.GetString() switch
+            {
+                "PPLC" => 4,
+                "PPLA" => 3,
+                "PPLA2" or "PPLA3" or "PPLA4" => 2,
+                _ => 0,
+            }
+            : 0;
+
+        return population + level * 1_000_000_000;
     }
 
     /// <summary>

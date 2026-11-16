@@ -2,7 +2,8 @@
  * 天气数据客户端（Open-Meteo，免 Key、支持浏览器直连）。
  *
  * 三个接口分工：
- *   1. `geocoding-api.open-meteo.com` —— 城市名 → 经纬度（中文城市名可直接搜）；
+ *   1. `geocoding-api.open-meteo.com` —— 城市名 → 经纬度（中文可搜，村级同名点靠
+ *      行政级别/人口排序压掉；中文库里缺地级市记录时自动按拼音回退查询）；
  *   2. `api.open-meteo.com/v1/forecast` —— 实况 + 逐小时 + 逐日；
  *   3. `air-quality-api.open-meteo.com` —— 空气质量（欧洲 AQI / PM2.5 / PM10）。
  *
@@ -14,6 +15,7 @@
  *    不能丢给 `new Date()` 解析 —— 那会按浏览器本地时区解释，跨时区查询会整体错位。
  *    本文件与页面一律按**字符串切片**处理时间，只做展示，不做时区换算。
  */
+import Pinyin from 'tiny-pinyin'
 
 /** 温度单位（直接对应接口的 `temperature_unit` 参数） */
 export type TemperatureUnit = 'celsius' | 'fahrenheit'
@@ -330,6 +332,10 @@ interface GeocodeResult {
   admin1?: string
   country?: string
   timezone?: string
+  /** 常住人口（大城市才有；村级同名点没有） */
+  population?: number
+  /** GeoNames 行政级别代码：PPLC 首都 / PPLA 省会级 / PPLA2 地级 / PPL 普通聚落 */
+  feature_code?: string
 }
 
 /** 地理编码接口应答 */
@@ -345,6 +351,57 @@ interface GeocodeResponse {
  * @param signal 中止信号
  * @returns 归一化后的地点列表；无匹配返回空数组
  */
+/** 一条候选结果：地点 + 排序依据（接口原始字段） */
+interface PlaceCandidate {
+  place: WeatherPlace
+  item: GeocodeResult
+}
+
+/**
+ * 给一条地理编码结果打分：人口越多、行政级别越高分越靠前。
+ *
+ * 🔴 Open-Meteo（GeoNames）的同名村级聚落常常排在地级市前面（实测：中文搜「北京」
+ * 第 2 条就是重庆的村子），不排序会把村子顶到下拉第一位。
+ */
+function rankPlace(item: GeocodeResult): number {
+  const level = { PPLC: 4, PPLA: 3, PPLA2: 2, PPLA3: 2, PPLA4: 2 }[item.feature_code ?? ''] ?? 0
+  return (item.population ?? 0) + level * 1_000_000_000
+}
+
+/** tiny-pinyin 多音字兜底不了的常见城市名（按词组整体修正） */
+const PINYIN_FIX: Record<string, string> = {
+  重庆: 'chongqing',
+}
+
+/**
+ * 把中文关键词转成全拼（仅含中文时转换）；不含中文或转换失败返回 null。
+ *
+ * 🔴 这是搜索回退手段：Open-Meteo 中文库里不少地级市只存英文名记录。
+ */
+function toPinyin(keyword: string): string | null {
+  if (!/[\u4e00-\u9fff]/.test(keyword)) {
+    return null
+  }
+  const fixed = PINYIN_FIX[keyword]
+  if (fixed) {
+    return fixed
+  }
+  try {
+    const pinyin = Pinyin.convertToPinyin(keyword, '', true).toLowerCase()
+    return /^[a-z]+$/.test(pinyin) ? pinyin : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 城市搜索（Open-Meteo Geocoding）。
+ *
+ * @param keyword 关键词（中英文名均可）
+ * @param lang 界面语言（影响返回的地名字段）
+ * @param signal 中止信号
+ * @returns 候选地点（已按行政级别/人口排序）
+ */
 export async function searchPlaces(
   keyword: string,
   lang: string,
@@ -355,6 +412,31 @@ export async function searchPlaces(
     return []
   }
 
+  /** 把接口结果归一化成候选（带原始条目，供排序取人口/行政级别）。 */
+  const toCandidates = (results: GeocodeResult[] | undefined): PlaceCandidate[] => {
+    const candidates: PlaceCandidate[] = []
+    for (const item of results ?? []) {
+      if (typeof item.latitude !== 'number' || typeof item.longitude !== 'number') {
+        continue
+      }
+      const name = item.name ?? trimmed
+      candidates.push({
+        item,
+        place: {
+          key: `${item.latitude},${item.longitude}`,
+          name,
+          admin1: item.admin1,
+          country: item.country,
+          latitude: item.latitude,
+          longitude: item.longitude,
+          timezone: item.timezone,
+        },
+      })
+    }
+    // 🔴 接口原始顺序不可信（同名村子常排在地级市前面），按行政级别/人口重排
+    return candidates.sort((a, b) => rankPlace(b.item) - rankPlace(a.item))
+  }
+
   const query = new URLSearchParams({
     name: trimmed,
     count: '8',
@@ -362,24 +444,36 @@ export async function searchPlaces(
     format: 'json',
   })
   const data = await requestJson<GeocodeResponse>(`${GEOCODE_URL}?${query}`, { signal })
+  const candidates = toCandidates(data.results)
 
-  const places: WeatherPlace[] = []
-  for (const item of data.results ?? []) {
-    if (typeof item.latitude !== 'number' || typeof item.longitude !== 'number') {
-      continue
+  // 🔴 拼音回退：中文库里不少地级市只存英文名（「东莞」的中文结果只有湛江/金华的同名村，
+  //    连东莞市都搜不到），主查询结果全是村级（无人口、非行政中心）时，按拼音再查一次合并去重
+  const hasCity = candidates.some((candidate) => rankPlace(candidate.item) >= 1_000_000_000)
+  if (!hasCity && candidates.length > 0) {
+    const pinyin = toPinyin(trimmed)
+    if (pinyin) {
+      const fallbackQuery = new URLSearchParams({
+        name: pinyin,
+        count: '8',
+        language: lang,
+        format: 'json',
+      })
+      const fallback = await requestJson<GeocodeResponse>(`${GEOCODE_URL}?${fallbackQuery}`, {
+        signal,
+      }).catch(() => null)
+      if (fallback) {
+        const known = new Set(candidates.map((candidate) => candidate.place.key))
+        for (const candidate of toCandidates(fallback.results)) {
+          if (!known.has(candidate.place.key)) {
+            candidates.push(candidate)
+          }
+        }
+        candidates.sort((a, b) => rankPlace(b.item) - rankPlace(a.item))
+      }
     }
-    const name = item.name ?? trimmed
-    places.push({
-      key: `${item.latitude},${item.longitude}`,
-      name,
-      admin1: item.admin1,
-      country: item.country,
-      latitude: item.latitude,
-      longitude: item.longitude,
-      timezone: item.timezone,
-    })
   }
-  return places
+
+  return candidates.map((candidate) => candidate.place)
 }
 
 /** 预报接口应答（只声明用到的字段） */

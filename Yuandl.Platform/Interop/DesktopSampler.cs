@@ -370,3 +370,179 @@ internal sealed class ScreenSampleSurface : IDisposable
         }
     }
 }
+
+/// <summary>
+/// 桌面壁纸层采样 —— 日历挂件毛玻璃的"背景眼睛"。
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>为什么不直接抓屏</b>：挂件永远置底，屏幕抓取会把"抓屏那一刻盖在挂件上的
+/// 任何窗口"一起烤进玻璃 —— 挂件挪位置后背景可能突然变成某窗口的纯色
+/// （2026-11-16 用户实测：挂件移到右上角后毛玻璃变纯白）。改为对桌面宿主窗口
+/// <c>Progman</c> 调 <c>PrintWindow(PW_RENDERFULLCONTENT)</c>，拿到的永远是
+/// 壁纸 + 桌面图标层，与哪些窗口盖在上面无关（2026-11-16 与壁纸文件逐像素对照验证：
+/// RGB 一致，如天空 (97,153,202) vs 文件 (96,154,202)）。
+/// </para>
+/// <para>
+/// <b>实现路线</b>（全部经过 Python 原型实测）：<c>PrintWindow</c> 的目标 DC 选
+/// <see cref="NativeMethods.CreateCompatibleBitmap"/>（DDB）—— DIB 段会让
+/// <c>PrintWindow</c> 返回失败；读回用 <see cref="NativeMethods.GetDIBits"/> 的
+/// 32bpp <c>BI_RGB</c>（BGRA，每行 4 字节对齐无补位）。
+/// </para>
+/// <para>
+/// <b>范围</b>：<c>Progman</c> 只覆盖主屏（副屏壁纸在独立的 <c>WorkerW</c> 上），
+/// 挂件在副屏或桌面比请求区域还小时返回失败，由调用方回退到旧抓屏路径；
+/// 区域只越出边缘（模糊余量伸到屏外）时平移进界照抓。
+/// </para>
+/// </remarks>
+internal static class WallpaperSampler
+{
+    /// <summary>
+    /// <c>PW_RENDERFULLCONTENT</c> —— 连 DWM 合成内容一起渲染（Win 8.1+）。
+    /// </summary>
+    private const uint PwRenderFullContent = 0x2;
+
+    /// <summary>
+    /// <c>BI_RGB</c>
+    /// </summary>
+    private const uint BiRgb = 0;
+
+    /// <summary>
+    /// 抓取指定物理像素矩形下的壁纸层，拷成一张已冻结的位图。
+    /// </summary>
+    /// <param name="left">矩形左上角物理像素 X。</param>
+    /// <param name="top">矩形左上角物理像素 Y。</param>
+    /// <param name="width">矩形宽（物理像素），须大于 0。</param>
+    /// <param name="height">矩形高（物理像素），须大于 0。</param>
+    /// <param name="frame">输出位图（已 <c>Freeze()</c>，<c>Bgr32</c> 96 DPI）；失败时为 <see langword="null"/>。</param>
+    /// <returns>成功返回 <see langword="true"/>；桌面宿主不存在 / 区域越出主屏 / 渲染或读回失败返回 <see langword="false"/>（调用方回退抓屏）。</returns>
+    public static bool TryCaptureRegion(int left, int top, int width, int height, out BitmapSource? frame)
+    {
+        frame = null;
+        if (width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        IntPtr progman = NativeMethods.FindWindow("Progman", null);
+        if (progman == IntPtr.Zero || !NativeMethods.GetWindowRect(progman, out RECT desktop))
+        {
+            return false;
+        }
+
+        int desktopWidth = desktop.Right - desktop.Left;
+        int desktopHeight = desktop.Bottom - desktop.Top;
+        if (desktopWidth <= 0 || desktopHeight <= 0)
+        {
+            return false;
+        }
+
+        // 区域（含模糊余量）越出桌面矩形时**平移进界**而不是放弃：挂件贴屏幕上/左/右
+        // 边缘时余量会伸出屏外（如右上角挂件 top-padding 为负），壁纸快照少一圈余量
+        // 最多造成模糊边缘轻微错位，不该因此回退到会闪的抓屏路径（2026-11-16 实测：
+        // 直接判失败导致每 30s 走一次 WDA 开关回退，挂件肉眼可见地一闪一闪）
+        left = Math.Clamp(left, desktop.Left, Math.Max(desktop.Left, desktop.Right - width));
+        top = Math.Clamp(top, desktop.Top, Math.Max(desktop.Top, desktop.Bottom - height));
+        if (left + width > desktop.Right || top + height > desktop.Bottom)
+        {
+            return false; // 桌面比请求区域还小，无法满足
+        }
+
+        IntPtr hdcWindow = NativeMethods.GetDC(progman);
+        if (hdcWindow == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            IntPtr hdcMemory = NativeMethods.CreateCompatibleDC(hdcWindow);
+            if (hdcMemory == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            try
+            {
+                IntPtr bitmap = NativeMethods.CreateCompatibleBitmap(hdcWindow, desktopWidth, desktopHeight);
+                if (bitmap == IntPtr.Zero)
+                {
+                    return false;
+                }
+
+                try
+                {
+                    IntPtr previous = NativeMethods.SelectObject(hdcMemory, bitmap);
+                    bool printed;
+                    try
+                    {
+                        printed = NativeMethods.PrintWindow(progman, hdcMemory, PwRenderFullContent);
+                    }
+                    finally
+                    {
+                        NativeMethods.SelectObject(hdcMemory, previous);
+                    }
+
+                    if (!printed)
+                    {
+                        return false;
+                    }
+
+                    BITMAPINFO info = new()
+                    {
+                        bmiHeader = new BITMAPINFOHEADER
+                        {
+                            biSize = Marshal.SizeOf<BITMAPINFOHEADER>(),
+                            biWidth = desktopWidth,
+                            biHeight = -desktopHeight, // 负值 = 自顶向下，行序与屏幕一致
+                            biPlanes = 1,
+                            biBitCount = 32,
+                            biCompression = BiRgb,
+                        },
+                    };
+
+                    byte[] full = new byte[desktopWidth * 4 * desktopHeight];
+                    if (NativeMethods.GetDIBits(hdcMemory, bitmap, 0, (uint)desktopHeight, full, ref info, 0) != desktopHeight)
+                    {
+                        return false;
+                    }
+
+                    // 整幅里裁出挂件区域（含四周模糊余量）
+                    int cropStride = width * 4;
+                    byte[] crop = new byte[cropStride * height];
+                    int sourceStart = ((top - desktop.Top) * desktopWidth + (left - desktop.Left)) * 4;
+                    for (int row = 0; row < height; row++)
+                    {
+                        Buffer.BlockCopy(full, sourceStart + (row * desktopWidth * 4), crop, row * cropStride, cropStride);
+                    }
+
+                    BitmapSource result = BitmapSource.Create(
+                        width,
+                        height,
+                        96,
+                        96,
+                        PixelFormats.Bgr32,
+                        null,
+                        crop,
+                        cropStride);
+
+                    result.Freeze();
+                    frame = result;
+                    return true;
+                }
+                finally
+                {
+                    NativeMethods.DeleteObject(bitmap);
+                }
+            }
+            finally
+            {
+                NativeMethods.DeleteDC(hdcMemory);
+            }
+        }
+        finally
+        {
+            NativeMethods.ReleaseDC(progman, hdcWindow);
+        }
+    }
+}

@@ -628,6 +628,53 @@ internal static class NativeMethods
     public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
     /// <summary>
+    /// 按类名/标题找顶层窗口。
+    /// </summary>
+    /// <param name="lpClassName">窗口类名（如桌面宿主 <c>Progman</c>）；<see langword="null"/> 表示不按类名过滤。</param>
+    /// <param name="lpWindowName">窗口标题；<see langword="null"/> 表示不按标题过滤。</param>
+    /// <returns>窗口句柄；找不到返回 <see cref="IntPtr.Zero"/>。</returns>
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr FindWindow(string? lpClassName, string? lpWindowName);
+
+    /// <summary>
+    /// 把窗口（含其 DWM 合成内容）渲染到指定 DC。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 🔴 <c>PW_RENDERFULLCONTENT</c>(0x2) 必须带上：Win 8.1+ 的窗口由 DWM 合成，
+    /// 不带这个标志只能拿到窗口自己 GDI 绘制的部分（对 <c>Progman</c> 桌面宿主
+    /// 就是全黑/空白）。目标 DC 选中的位图用 <see cref="CreateCompatibleBitmap"/>
+    /// （DDB）创建 —— 实测（2026-11-16）DIB 段会让 <c>PrintWindow</c> 直接返回失败。
+    /// </para>
+    /// <para>
+    /// 对桌面宿主 <c>Progman</c> 调用即得「壁纸 + 桌面图标」层的像素快照，
+    /// **不含任何覆盖在上面的普通窗口** —— 日历挂件毛玻璃用它做背景，
+    /// 才不会把当时盖在挂件上的窗口烤进玻璃里。
+    /// </para>
+    /// </remarks>
+    /// <param name="hWnd">源窗口句柄。</param>
+    /// <param name="hdcBlt">目标 DC（已选入尺寸足够的位图）。</param>
+    /// <param name="nFlags">渲染标志；本工程恒用 <c>PW_RENDERFULLCONTENT</c>(0x2)。</param>
+    /// <returns>成功返回 <see langword="true"/>。</returns>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
+
+    /// <summary>
+    /// 把 GDI 位图的像素按 <c>BITMAPINFO</c> 描述的格式读进托管/本机缓冲。
+    /// </summary>
+    /// <param name="hdc">设备上下文（与位图兼容的 DC 即可）。</param>
+    /// <param name="hBitmap">源位图（DDB 或 DIB 段）。</param>
+    /// <param name="startScan">起始扫描行（0 = 从顶开始）。</param>
+    /// <param name="scanLines">读取的行数。</param>
+    /// <param name="lpBits">接收像素的缓冲区；为 <see cref="IntPtr.Zero"/> 时仅填充 <paramref name="lpbmi"/>。</param>
+    /// <param name="lpbmi">位图格式描述（入参出参两用）。</param>
+    /// <param name="usage">调色板用法；<c>BI_RGB</c> 恒传 0。</param>
+    /// <returns>成功返回实际读取的行数；失败返回 0。</returns>
+    [DllImport("gdi32.dll")]
+    public static extern int GetDIBits(IntPtr hdc, IntPtr hBitmap, uint startScan, uint scanLines, byte[] lpBits, ref BITMAPINFO lpbmi, uint usage);
+
+    /// <summary>
     /// 创建圆角矩形区域（GDI）。
     /// </summary>
     /// <param name="left">左边界（含）。</param>

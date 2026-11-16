@@ -120,7 +120,7 @@ export interface IslandClipboard {
   meta: string
 }
 
-/** 系统状态三格。 */
+/** 系统状态三格 + 一键优化。 */
 export interface IslandStatus {
   /** CPU 占用 0~100。 */
   cpu: number
@@ -132,4 +132,18 @@ export interface IslandStatus {
   net: string
   /** 网络负载 0~100。 */
   netPercent: number
+  /** 一键优化状态（null = 待机态，圆盘显示「一键优化」按钮）。 */
+  optimize: IslandOptimize | null
+}
+
+/** 一键优化（内存清理）的进行时状态。 */
+export interface IslandOptimize {
+  /** 是否正在执行（false = 已结束，看 freedMb）。 */
+  running: boolean
+  /** 进度 0~100（圆盘描边）。 */
+  progress: number
+  /** 阶段文案（宿主侧中文常量）。 */
+  phase: string
+  /** 释放出的物理内存（MB）；结束时才有值。 */
+  freedMb: number | null
 }

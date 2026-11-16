@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Yuandl.Platform.Interop;
 using Yuandl.Services.Desktop.Calendar;
@@ -113,6 +114,13 @@ public partial class CalendarWidgetWindow : Window
     private bool _restoringPlacement;
 
     /// <summary>
+    /// 无历史位置时是否锚定在工作区右上角：内容高度会随宜忌折行 / 天气条增减变化，
+    /// 锚定状态下每次高度实测后都按"右上角 + 边距"重摆，保证四边始终留白。
+    /// 用户拖动过挂件后即失效，位置完全交给用户。
+    /// </summary>
+    private bool _anchorTopRight;
+
+    /// <summary>
     /// 当前是否已处于鼠标穿透状态（<c>WS_EX_TRANSPARENT</c>）。
     /// </summary>
     private bool _clickThroughApplied;
@@ -209,7 +217,7 @@ public partial class CalendarWidgetWindow : Window
     }
 
     /// <summary>
-    /// 抓取挂件背后的桌面像素，作为模糊背景层。
+    /// 抓取挂件背后的像素，作为模糊背景层：优先抓壁纸层，失败回退抓屏幕。
     /// </summary>
     /// <remarks>
     /// <para>
@@ -219,7 +227,13 @@ public partial class CalendarWidgetWindow : Window
     /// 点一下别处就变灰卡）。自绘模糊不依赖系统版本与激活状态。
     /// </para>
     /// <para>
-    /// 🔴 <b>为什么不会拍到自己的卡片</b>：抓屏前给窗口设
+    /// 🔴 <b>为什么优先抓壁纸层而不是屏幕</b>：挂件永远置底，屏幕抓取会把"抓屏
+    /// 那一刻盖在挂件上的窗口"一起烤进玻璃（2026-11-16 用户实测：挂件挪到右上角后
+    /// 毛玻璃变纯白，就是抓到了盖着的窗口）。壁纸层快照（<see cref="WallpaperSampler"/>，
+    /// 对桌面宿主 Progman 做 PrintWindow）与覆盖窗口无关，挂件在桌面上的观感恒定。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>抓屏回退路径不会拍到自己的卡片</b>：抓屏前给窗口设
     /// <c>WDA_EXCLUDEFROMCAPTURE</c>（屏幕照常显示、捕获拍不到），抓完立刻还原，
     /// 不影响用户自己录屏。系统太旧（Win10 2004 之前）设不上时，
     /// 降级为"临时把窗口设为全透明再抓"。
@@ -253,6 +267,19 @@ public partial class CalendarWidgetWindow : Window
         int height = (rect.Bottom - rect.Top) + (padding * 2);
         if (width <= 0 || height <= 0)
         {
+            return;
+        }
+
+        // 🔴 优先抓桌面壁纸层（Progman 渲染）：挂件永远置底，屏幕抓取会把"抓屏那一刻
+        //    盖在挂件上的窗口"烤进玻璃 —— 表现为背景变成一整块窗口的纯色
+        //    （2026-11-16 用户实测：挂件挪到右上角后毛玻璃变纯白，就是抓到了盖着的窗口）。
+        //    壁纸层快照与覆盖窗口无关，且不需要 WDA_EXCLUDEFROMCAPTURE / 透明度 hack。
+        //    挂件在副屏（Progman 只覆盖主屏）或渲染失败时，走下面的抓屏回退。
+        if (WallpaperSampler.TryCaptureRegion(
+                rect.Left - padding, rect.Top - padding, width, height, out BitmapSource? wallpaperFrame)
+            && wallpaperFrame is not null)
+        {
+            BackdropImage.Source = wallpaperFrame;
             return;
         }
 
@@ -369,7 +396,7 @@ public partial class CalendarWidgetWindow : Window
         ApplyPresetSize(normalized);
         ApplyPresetLayout(normalized);
         UpdateHeightToFit();
-        ClampToVirtualScreen();
+        ClampToWorkArea();
         UpdateMenuState(normalized);
 
         _options.Preset = normalized;
@@ -422,6 +449,8 @@ public partial class CalendarWidgetWindow : Window
         }
         finally
         {
+            // 用户拖过 = 位置归用户管，右上角锚定就此失效
+            _anchorTopRight = false;
             SendToBottom();
         }
     }
@@ -580,6 +609,10 @@ public partial class CalendarWidgetWindow : Window
             _options.WeatherLongitude = longitude;
             _options.Save();
         }
+
+        // 🔴 天气拉取只更新天气条本身，不动背景：毛玻璃快照与天气无关，重抓会让
+        //    整张卡片的模糊层重渲染一遍（用户 2026-11-16 明确要求）。壁纸轮换导致的
+        //    背景过期可接受 —— 重抓只在启动/显示/拖动/换档这些几何真正变化的时机做。
 
         if (result.Snapshot is { } snapshot)
         {
@@ -1048,6 +1081,27 @@ public partial class CalendarWidgetWindow : Window
         // 30 = Border 上下内边距 14×2 + 边框 1×2
         double need = Math.Ceiling(CardBody.DesiredSize.Height + 30);
         Height = Math.Clamp(need, MinWindowHeight, MaxWindowHeight);
+
+        // 🔴 高度变了位置必须跟着处理：锚定模式按右上角重摆（向下生长不会被任务栏挡），
+        //    拖动过的位置也要钳回工作区
+        if (_anchorTopRight)
+        {
+            // 🔴 程序化锚定不落盘：保持"无历史位置"状态，下次启动（以及这次内容
+            //    再长高）都能按实测高度重新锚在右上角；用户一旦拖动即失效
+            _restoringPlacement = true;
+            try
+            {
+                AnchorTopRight();
+            }
+            finally
+            {
+                _restoringPlacement = false;
+            }
+        }
+        else
+        {
+            ClampToWorkArea();
+        }
     }
 
     /// <summary>
@@ -1072,7 +1126,7 @@ public partial class CalendarWidgetWindow : Window
     }
 
     /// <summary>
-    /// 按偏好恢复位置；没有历史位置或历史位置已不在任何屏幕内时，落到工作区右下角。
+    /// 按偏好恢复位置；没有历史位置或历史位置已不在任何屏幕内时，落到工作区右上角。
     /// </summary>
     /// <param name="options">持久化偏好。</param>
     /// <remarks>
@@ -1090,12 +1144,18 @@ public partial class CalendarWidgetWindow : Window
             {
                 Left = left;
                 Top = top;
+                // 🔴 历史位置是按旧高度记的，天气条等新内容会把窗口撑高 ——
+                //    恢复后立刻按工作区钳一次（UpdateHeightToFit 实测完高度还会再钳）
+                ClampToWorkArea();
                 return;
             }
 
+            _anchorTopRight = true;
             Rect workArea = SystemParameters.WorkArea;
             Left = Math.Max(workArea.Left, workArea.Right - Width - DefaultMargin);
-            Top = Math.Max(workArea.Top, workArea.Bottom - Height - DefaultMargin);
+            // 🔴 此时 Height 还是 XAML 初始值（264），实际内容更高 —— 这里只给个大概，
+            //    精确落点交给 UpdateHeightToFit 实测完高度后的 AnchorTopRight
+            Top = workArea.Top + DefaultMargin;
         }
         finally
         {
@@ -1121,7 +1181,51 @@ public partial class CalendarWidgetWindow : Window
     }
 
     /// <summary>
-    /// 把窗口拽回虚拟屏幕内（换档位导致变大、或显示器变小之后调用）。
+    /// 把窗口钳回**工作区**内（换档位导致变大、内容长高之后调用）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 不能只对虚拟屏幕钳制：任务栏不在虚拟屏幕之外，窗口底部压进任务栏区域
+    /// 时依然"合法"，但任务栏是置顶的，会把挂件盖住 —— 表现为挂件最底下几行被截断
+    /// （2026-11-16 用户实测：天气条把窗口撑高后"下一条日程"整行看不见）。
+    /// 因此窗口横向落在主屏范围内时按 <see cref="SystemParameters.WorkArea"/> 钳制；
+    /// 挂在副屏上时 WorkArea 覆盖不到，退回虚拟屏幕钳制。
+    /// </remarks>
+    private void ClampToWorkArea()
+    {
+        Rect workArea = SystemParameters.WorkArea;
+
+        // 横向与主屏工作区有交集才按任务栏钳制，避免把挂在副屏的窗口拽回主屏
+        bool overlapsPrimary = Left + Width > workArea.Left && Left < workArea.Right;
+        if (overlapsPrimary)
+        {
+            double maxLeft = workArea.Right - Width;
+            double maxTop = workArea.Bottom - Height;
+            Left = Math.Clamp(Left, workArea.Left, Math.Max(workArea.Left, maxLeft));
+            Top = Math.Clamp(Top, workArea.Top, Math.Max(workArea.Top, maxTop));
+        }
+        else
+        {
+            ClampToVirtualScreen();
+        }
+    }
+
+    /// <summary>
+    /// 无历史位置时按「工作区右上角 + 边距」重新落位（高度按当前实测值）。
+    /// </summary>
+    /// <remarks>
+    /// <see cref="RestorePlacement"/> 落默认位置时窗口还没完成布局，用的 Height 是 XAML
+    /// 初始值；<see cref="UpdateHeightToFit"/> 实测完内容高度后再调这里，挂件才不会
+    /// 越出工作区。顶部锚定天然向下生长，内容再长也不会被任务栏挡住。
+    /// </remarks>
+    private void AnchorTopRight()
+    {
+        Rect workArea = SystemParameters.WorkArea;
+        Left = Math.Max(workArea.Left, workArea.Right - Width - DefaultMargin);
+        Top = workArea.Top + DefaultMargin;
+    }
+
+    /// <summary>
+    /// 把窗口拽回虚拟屏幕内（仅副屏场景由 <see cref="ClampToWorkArea"/> 回退调用）。
     /// </summary>
     private void ClampToVirtualScreen()
     {

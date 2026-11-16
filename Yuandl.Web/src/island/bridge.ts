@@ -31,7 +31,7 @@ export function onIslandState(callback: (state: IslandState) => void): () => voi
 /**
  * 向 C# 壳层发一条命令。
  *
- * @param action 命令动作（nav/music/pomodoro/recordStart/recordStop/pickColor/taskAction/openTool/brightness/anchor/copyColor/collapse/activate/hold/setEnabled）
+ * @param action 命令动作（nav/music/pomodoro/recordStart/recordStop/pickColor/taskAction/openTool/brightness/anchor/dragStart/copyColor/collapse/activate/hold/setEnabled）
  * @param value 命令参数（可选）
  */
 export function sendIslandCmd(action: string, value?: unknown): void {
@@ -67,5 +67,12 @@ export const MOCK_STATE: IslandState = {
   task: null,
   clipboard: null,
   color: null,
-  status: { cpu: 12.3, memPercent: 61.4, memUsed: 17.5, net: '86 KB/s', netPercent: 4.2 },
+  status: {
+    cpu: 12.3,
+    memPercent: 61.4,
+    memUsed: 17.5,
+    net: '86 KB/s',
+    netPercent: 4.2,
+    optimize: null,
+  },
 }

@@ -178,19 +178,26 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 设置挂件天气城市（设置页输入框保存时调用；留空回默认城市）。
+    /// 设置挂件天气城市（设置页下拉选中后调用）。
     /// </summary>
-    /// <param name="city">城市名（中英文均可）；空串表示用默认城市。</param>
+    /// <param name="optionsJson">
+    /// 参数 JSON：<c>{ city, latitude?, longitude? }</c>；<c>city</c> 空串表示用默认城市。
+    /// 带经纬度时宿主直接使用（前端搜索结果自带准确坐标），不带才按城市名自行解析。
+    /// </param>
     /// <returns>统一响应；<c>data</c> 为最新挂件状态（<c>weatherCity</c> 为归一化后的城市名）。</returns>
     /// <remarks>
-    /// 🔴 城市名到经纬度的解析放在挂件侧异步做（<c>CalendarWidgetWeather</c>）：
+    /// 🔴 剩余的城市名解析（没带坐标时）放在挂件侧异步做（<c>CalendarWidgetWeather</c>）：
     /// 桥接方法要保持"调用即返回"，不能因为一次网络请求把设置页的保存按钮卡住。
     /// </remarks>
-    public Task<string> CalendarWidgetSetWeatherCity(string city)
+    public Task<string> CalendarWidgetSetWeatherCity(string optionsJson)
     {
         try
         {
-            _dispatcher.Invoke(() => CalendarWidgetManager.Current.SetWeatherCity(city));
+            WidgetWeatherCityOptions? options = BridgeJson.Deserialize<WidgetWeatherCityOptions>(optionsJson);
+            _dispatcher.Invoke(() => CalendarWidgetManager.Current.SetWeatherCity(
+                options?.City,
+                options?.Latitude,
+                options?.Longitude));
             return Task.FromResult(BuildCalendarWidgetStateJson());
         }
         catch (Exception ex)
@@ -220,4 +227,25 @@ public sealed partial class NativeBridge
             weatherCity = manager.WeatherCity,
         });
     }
+}
+
+/// <summary>
+/// <see cref="NativeBridge.CalendarWidgetSetWeatherCity"/> 的参数。
+/// </summary>
+internal sealed class WidgetWeatherCityOptions
+{
+    /// <summary>
+    /// 城市名；空串/null 表示用默认城市。
+    /// </summary>
+    public string? City { get; set; }
+
+    /// <summary>
+    /// 纬度（可选）—— 前端搜索选点时下发，宿主直接使用，跳过城市名解析。
+    /// </summary>
+    public double? Latitude { get; set; }
+
+    /// <summary>
+    /// 经度（可选）—— 与 <see cref="Latitude"/> 成对出现才生效。
+    /// </summary>
+    public double? Longitude { get; set; }
 }
