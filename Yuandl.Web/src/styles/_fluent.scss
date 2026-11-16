@@ -144,17 +144,13 @@
 //   c) el-input 底线延展动画**挂在 .el-input 根元素**上 —— wrapper 有左右
 //      padding，挂在 wrapper 上 (::after) 会被 padding 缩进，线到不了边；
 //      el-select 没有这层问题（wrapper 就是最外层盒子，伪元素 left/right:0 到边）；
-//   d) textarea 保留圆角与四边概念，焦点时描边从左侧起画完一整圈
-//      （conic-gradient 角度扫描 + mask 镂空 1.5px 环），动画放慢到 --ydl-dur-slower；
+//   d) textarea 保留圆角与四边概念，焦点时沿边框描完一整圈（SVG stroke-dasharray），
+//      动画放慢到 --ydl-dur-slower；
 //   e) 按压/hover 一律不做内阴影。
-// 🔴 .el-textarea__inner 是替换元素，伪元素不渲染 → 绘制环挂在 .el-textarea
-//    容器（::before），由 :focus-within 触发。@property 必须注册角度类型，
-//    否则 conic-gradient 的自定义属性无法插值（会跳变而不是动画）。
-@property --ydl-draw {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
+// 🔴 描边环用 SVG（见 textareaFocusRing.ts 注入），不用 conic-gradient：
+//    conic 按中心角度扫描，「角度→矩形周长」非线性（边中段飞快、角上极慢），
+//    且环叠在 EP 1px 边框上会出现「描到 2px / 没描到 1px」的宽度差。
+//    SVG rect 的 dasharray 按真实周长推进、stroke-width 恒定，二者都解决。
 
 .el-input__wrapper {
   // 用户 2026-11-01（第 3 版）：圆角回归 radius-md（6px）
@@ -363,51 +359,53 @@
   background-color: var(--ydl-input-focus-bg);
 }
 
-// 绘制环：conic-gradient 从 270deg（左边缘中点）顺时针扫描，
-// 显现点沿周长跑一圈 —— 即「从左到右画完整个一圈」；时长 slower 档。
-.el-textarea {
-  position: relative;
+// 焦点描边环（SVG，由 textareaFocusRing.ts 注入到 .el-textarea 容器）。
+// 🔴 用 SVG stroke-dasharray 而非 conic-gradient：前者按真实周长均匀推进、
+//    stroke-width 恒定；后者按中心角度扫描，在矩形上「边中段飞快、角上极慢」，
+//    且环叠在 EP 1px 边框上会有「描到 2px / 没描到 1px」的宽度差（用户 2026-11-17 反馈）。
+// rect 贴容器外缘内缩 1px、stroke-width 2px（描边完全落在容器内），圆角比容器小 1px；
+// focus 时 EP 的 inset box-shadow 已被上面设为 none，环是唯一描边 → 宽度始终一致。
+.ydl-textarea-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: var(--ydl-radius-md); // 与 textarea 内体统一
-    padding: 1.5px; // 环厚（mask 镂空出描边环）
-    background: conic-gradient(
-      from 270deg,
-      var(--el-color-primary) var(--ydl-draw),
-      transparent 0deg
-    );
-    // 镂空中间：只留 padding 环（双 mask 求异；色度键走 token，mask 只取 alpha）
-    -webkit-mask:
-      linear-gradient(var(--ydl-mask-key) 0 0) content-box,
-      linear-gradient(var(--ydl-mask-key) 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(var(--ydl-mask-key) 0 0) content-box,
-      linear-gradient(var(--ydl-mask-key) 0 0);
-    mask-composite: exclude;
+  rect {
+    fill: none;
+    stroke: var(--el-color-primary);
+    stroke-width: 1.5px;
+    // SVG 几何属性走 CSS（现代 Chromium 支持）；路径内缩 0.75px，
+    // 配合 1.5px stroke 正好落在容器边缘内 → 与 EP 内阴影边框同宽同位。
+    x: 0.75px;
+    y: 0.75px;
+    width: calc(100% - 1.5px);
+    height: calc(100% - 1.5px);
+    rx: calc(var(--ydl-radius-md) - 0.75px);
+    ry: calc(var(--ydl-radius-md) - 0.75px);
+    // pathLength=100（JS 注入时设置）→ dasharray 100 即整圈长度；
+    // dashoffset 100=整圈隐藏，0=整圈画满，中间值=按比例描出的一段弧。
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
     opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--ydl-dur-fast) var(--ydl-ease-standard);
-  }
-
-  &:focus-within::before {
-    opacity: 1;
-    animation: yd-draw-border var(--ydl-dur-slower) var(--ydl-ease-decelerate) forwards;
+    // 失焦：从当前进度平滑退回 0（回弹清空）+ 同步淡出
+    transition:
+      stroke-dashoffset var(--ydl-dur-slow) var(--ydl-ease-out),
+      opacity var(--ydl-dur-slow) var(--ydl-ease-standard);
   }
 }
 
-@keyframes yd-draw-border {
-  from {
-    --ydl-draw: 0deg;
-  }
-
-  to {
-    --ydl-draw: 360deg;
-  }
+// is-ready 由 JS 注入后下一帧挂上（让浏览器先落一帧 idle 态，动画才播）。
+.el-textarea:focus-within .ydl-textarea-ring.is-ready rect {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  // 进入焦点：匀速填充一圈（linear 才看得清「进度推进」）。
+  transition:
+    stroke-dashoffset var(--ydl-dur-slower) linear,
+    opacity var(--ydl-dur-fast) var(--ydl-ease-standard);
 }
 
 // 勾选框尺寸（用户 2026-11-01 第 3 轮第 3 条：el-checkbox 太小了）

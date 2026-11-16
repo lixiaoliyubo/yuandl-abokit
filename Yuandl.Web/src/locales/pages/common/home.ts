@@ -11,11 +11,36 @@
 import type { PageMessages } from "../../catalog-types/types";
 
 const zh = {
-  // 工具条
-  /** 卡片统计（占位符拼接，英文态不会被拆散） */
-  cardStats: "共 {cards} 张卡片 · 已设快捷键 {shortcuts}",
-  cardStatsUnmigrated:
-    "共 {cards} 张卡片 · 已设快捷键 {shortcuts} · 未迁移 {unmigrated}",
+  // 搜索与规模统计
+  /** 顶部全局搜索框占位符 */
+  searchPlaceholder: "搜索工具名称，如 base64 / json / 端口",
+  /** 分类与工具总量（占位符拼接，英文语序不被拆散） */
+  catalogStats: "{groups} 个分类 · {tools} 个工具",
+  /** 搜索结果计数 */
+  resultsCount: "{count} 条结果",
+  /** 搜索无结果 */
+  noResults: "没有匹配「{keyword}」的工具",
+  /** 搜索键盘提示 */
+  searchTips: "↑↓ 选择 · Enter 打开 · Esc 关闭",
+
+  // 常用工具（收藏，数据库）
+  favoritesTitle: "常用工具",
+  /** 收藏为空时的一行引导（不是大空盒：下面分类浏览照常可用） */
+  favoritesEmpty: "还没有常用工具。在任意页面点右上角星标，就会固定到这里。",
+
+  // 最近使用（本机记录）
+  recentTitle: "最近使用",
+  recentClear: "清空记录",
+  recentCleared: "已清空最近使用记录",
+
+  // 按分类浏览
+  categoriesTitle: "按分类浏览",
+  categoriesHint: "点分类展开该组全部工具",
+  /** 条目计数（常用工具） */
+  countItems: "{count} 个",
+  /** 工具计数（分类卡） */
+  countTools: "{count} 个工具",
+
   /** 热键摘要的入口（摘要内容由 key + 参数拼出，见 hotkeysSummary） */
   globalHotkeys: "全局热键",
   /** 卡片热键重建摘要（占位符名与宿主 `NavCardHotkeyStats.Params` 一致） */
@@ -25,24 +50,9 @@ const zh = {
   hotkeysUnavailable: "卡片库不可用，卡片热键未注册（{error}）",
   refresh: "刷新",
 
-  // 分类筛选 chips
-  categoryAll: "全部",
-  categoryDev: "开发",
-  categoryNetwork: "网络",
-  categoryUtility: "工具",
-  categorySystem: "系统",
-  categoryMedia: "自媒体",
-  categoryCommon: "常用",
-
   // 卡片墙
   /** 加载失败时的目标库说明（库名来自宿主） */
   dbTarget: "目标库：{db}",
-  /** 空状态：整个卡片墙为空（说清「为什么空 + 下一步」） */
-  emptyAll: "还没有收藏任何工具。在任意页面点右上角的星标即可加入收藏。",
-  /** 空状态：当前分类筛选下为空 */
-  emptyFiltered: "当前分类下还没有收藏的工具",
-  /** 空状态操作：清空分类筛选 */
-  showAll: "显示全部",
   /** 未迁移卡片的后缀（接在宿主给的描述后面） */
   notMigratedSuffix: "（该页尚未迁移）",
   /** 卡片右下角徽标 */
@@ -87,9 +97,25 @@ const zh = {
 } as const;
 
 const en: PageMessages<typeof zh> = {
-  cardStats: "{cards} cards in total · {shortcuts} with a shortcut",
-  cardStatsUnmigrated:
-    "{cards} cards in total · {shortcuts} with a shortcut · {unmigrated} not migrated yet",
+  searchPlaceholder: "Search tools, e.g. base64 / json / port",
+  catalogStats: "{groups} categories · {tools} tools",
+  resultsCount: "{count} results",
+  noResults: "No tool matches “{keyword}”",
+  searchTips: "↑↓ select · Enter open · Esc close",
+
+  favoritesTitle: "Favorites",
+  favoritesEmpty:
+    "No favorites yet. Click the star at the top-right of any page to pin it here.",
+
+  recentTitle: "Recently used",
+  recentClear: "Clear",
+  recentCleared: "Recent history cleared",
+
+  categoriesTitle: "Browse by category",
+  categoriesHint: "Click a category to expand its tools",
+  countItems: "{count}",
+  countTools: "{count} tools",
+
   globalHotkeys: "Global hotkeys",
   hotkeysSummary:
     "Card hotkeys: {registered} registered, {notSet} without a shortcut, {notMigrated} on unmigrated pages, {badCombo} invalid, {blocked} taken",
@@ -97,19 +123,7 @@ const en: PageMessages<typeof zh> = {
     "The card database is unavailable, so card hotkeys are not registered ({error})",
   refresh: "Refresh",
 
-  categoryAll: "All",
-  categoryDev: "Development",
-  categoryNetwork: "Network",
-  categoryUtility: "Utilities",
-  categorySystem: "System",
-  categoryMedia: "Media",
-  categoryCommon: "Common",
-
   dbTarget: "Target database: {db}",
-  emptyAll:
-    "No tools saved yet. Click the star in the top-right of any page to add one.",
-  emptyFiltered: "No saved tools in this category",
-  showAll: "Show all",
   notMigratedSuffix: " (this page has not been migrated yet)",
   notMigratedBadge: "Not migrated",
 

@@ -253,6 +253,37 @@ public partial class DynamicIslandWindow : Window
     private long _shadowAnimUntil;
 
     /// <summary>
+    /// region 生长/收缩动画时长（毫秒）：与前端 CSS 卡片 transition、阴影窗动画对齐。
+    /// </summary>
+    private const int RegionAnimMilliseconds = DynamicIslandShadowWindow.AnimMilliseconds;
+
+    /// <summary>
+    /// 可见卡片的当前矩形（屏幕坐标 DIP）：region 补间的起点追踪与锚点边判定依据。
+    /// </summary>
+    private Rect _visibleRect;
+
+    /// <summary>region 动画计时器（16ms 一步，逐帧 <c>SetWindowRgn</c>）。</summary>
+    private DispatcherTimer? _regionTimer;
+
+    /// <summary>region 动画起点矩形（屏幕坐标 DIP）。</summary>
+    private Rect _regionFrom;
+
+    /// <summary>region 动画终点矩形（屏幕坐标 DIP）。</summary>
+    private Rect _regionTo;
+
+    /// <summary>region 动画起始时刻（TickCount64 毫秒）。</summary>
+    private long _regionAnimStart;
+
+    /// <summary>region 动画进行中（<c>SizeChanged</c> 回调据此跳过全尺寸重裁）。</summary>
+    private bool _regionAnimating;
+
+    /// <summary>
+    /// 收起动画结束后才允许缩窗口（true 时 <see cref="OnRegionAnimTick"/> 收尾
+    /// 会执行 <c>ApplyWindowGeometry</c> + region 重裁）。
+    /// </summary>
+    private bool _deferCollapseFinish;
+
+    /// <summary>
     /// 创建岛窗口。
     /// </summary>
     /// <param name="manager">归属的管理器。</param>
@@ -268,6 +299,7 @@ public partial class DynamicIslandWindow : Window
         _currentRadius = CompactRadius;
         ApplyWindowGeometry(ComputeRect(false));
         ApplyRegion(CompactRadius);
+        _visibleRect = ComputeRect(false);
 
         Loaded += OnIslandLoaded;
         Closing += OnIslandClosing;
@@ -743,6 +775,11 @@ public partial class DynamicIslandWindow : Window
         _shadowAnimUntil = 0;
         _shadow?.KillAnimations();
 
+        // region 在途动画同理切断并回退为整窗裁剪：逐帧挪窗时补间区域会与窗口错位
+        StopRegionAnimation();
+        _deferCollapseFinish = false;
+        ApplyRegion(_currentRadius);
+
         if (!NativeMethods.GetCursorPos(out POINT pt))
         {
             _dragging = false;
@@ -833,13 +870,20 @@ public partial class DynamicIslandWindow : Window
     }
 
     /// <summary>
-    /// 同步布局与前端状态：窗口矩形一次跳变到目标（生长动画由页面 CSS 过渡承担），并推送全量状态。
+    /// 同步布局与前端状态：窗口矩形跳变到目标，region/阴影/页面 CSS 三者同曲线同时长地生长或合拢。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>窗口几何只跳变、不做逐帧动画</b>：逐帧改窗口尺寸时 WebView2 的页面视口
-    /// 异步跟随（滞后 1~2 帧），内容会忽大忽小 —— 这是「鼠标移入窗口抖动」的根因。
-    /// 窗口一次到位后，页面里的卡片用 CSS transition 从旧尺寸平滑长到新尺寸，
-    /// 卡片外区域透明，视觉上等效于窗口在生长。
+    /// 🔴 <b>动画分工（2026-11-16 重构：解决「展开收起不丝滑」）</b>：逐帧改窗口尺寸会让
+    /// WebView2 页面视口异步滞后（忽大忽小抖动），窗口尺寸仍是一次跳变；但直接把 region
+    /// 裁到全尺寸会让「卡片生长」变成瞬移 —— 窗口底色与卡面同色，页面 CSS 过渡完全被
+    /// 窗口实底盖住，肉眼只剩「啪一下变大一圈」。现在改由 C# 逐帧动画 <c>SetWindowRgn</c>
+    /// 裁剪区域（不触发布局、不触发 WebView2 视口变化，成本极低），与前端 CSS 卡片过渡
+    /// 和阴影窗动画用同一条 cubic-bezier 同步推进；region 与 CSS 卡片的毫秒级错位区域
+    /// 露出的窗口底色恰好就是卡面同色，肉眼无缝。
+    /// 🔴 <b>收起特殊处理</b>：窗口必须保持展开矩形直到收起动画结束 —— 若立刻缩小窗口，
+    /// 页面瞬间重排、region 却大着，会裁出「半截卡片」的怪相。窗口缩小
+    /// (<c>ApplyWindowGeometry</c>) 延迟到动画结束（<see cref="_deferCollapseFinish"/>）；
+    /// 内容推送照常在开场立即执行，页面卡片与 region 同步合拢。
     /// </remarks>
     private void SyncLayout()
     {
@@ -851,13 +895,30 @@ public partial class DynamicIslandWindow : Window
         // 🔴 先推阴影动画（设 _shadowAnimUntil 窗口期）再赋 WPF 几何属性 —— 否则
         //    Left/Top 赋值同步触发的 LocationChanged 会直接落位阴影、截断展开动画。
         UpdateShadow(target, animate: true);
-        ApplyWindowGeometry(target);
-        ApplyRegion(_currentRadius);
+
+        // 收起补间的判定：贴同一条锚点边 + 尺寸要变 —— 此时窗口缩小延迟到动画结束，
+        // 否则页面瞬间重排而 region 还大着，会裁出「半截卡片」的怪相。
+        // 🔴 无条件赋值（不是只置 true）：中断的收起若被重新展开，悬挂标记必须清掉
+        bool shrinkLater = !_expanded
+            && SharesAnchorEdge(_visibleRect, target)
+            && (Math.Abs(_visibleRect.Width - target.Width) > 0.5
+                || Math.Abs(_visibleRect.Height - target.Height) > 0.5);
+        _deferCollapseFinish = shrinkLater;
+
+        if (!shrinkLater)
+        {
+            // 展开（或无需补间）：窗口直接跳到目标矩形（WebView2 视口按目标尺寸重排）
+            ApplyWindowGeometry(target);
+        }
+
+        AnimateRegionTo(target);
         ApplyThemeBackground();
         AppLog.Debug(
             $"[灵动岛] SyncLayout expanded={_expanded} scene={scene} geom={ActualWidth:0.#}x{ActualHeight:0.#} web={IslandBrowser.ActualWidth:0.#}x{IslandBrowser.ActualHeight:0.#}");
 
         EnsureStatusTimer(scene);
+        // 🔴 内容推送展开/收起都在开场立即执行：页面卡片（CSS transition）与 region
+        //    同曲线同时长收缩/生长，两者毫秒级错位区域露出的窗口底色就是卡面同色。
         PushState();
     }
 
@@ -1086,6 +1147,199 @@ public partial class DynamicIslandWindow : Window
 
         IntPtr region = CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
         _ = SetWindowRgn(handle, region, true);
+        _visibleRect = new Rect(Left, Top, ActualWidth, ActualHeight);
+    }
+
+    /// <summary>
+    /// 把可见卡片矩形动画到目标矩形（逐帧 <c>SetWindowRgn</c>，展开/收起丝滑生长的核心）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 与前端 CSS 卡片过渡、阴影窗动画共用同一条 cubic-bezier(0.32, 0.72, 0, 1)、
+    ///     同一个 440ms 时长；region 与 CSS 卡片的毫秒级错位区域露出的窗口底色就是
+    ///     卡面同色（见 <see cref="ApplyThemeBackground"/>），肉眼无缝。
+    /// 🔴 锚点边未对齐（换吸附位 / 自由点变动 / 首次显示）时直接落位不补间，
+    ///     否则会从旧位置斜着飘过来。
+    /// </remarks>
+    /// <param name="target">目标可见矩形（DIP，屏幕坐标）。</param>
+    private void AnimateRegionTo(Rect target)
+    {
+        StopRegionAnimation();
+
+        Rect from = _visibleRect;
+        bool sameSize = Math.Abs(from.Width - target.Width) < 0.5
+            && Math.Abs(from.Height - target.Height) < 0.5;
+        if (sameSize || !SharesAnchorEdge(from, target) || handle == IntPtr.Zero)
+        {
+            // 直接落位（换锚点 / 尺寸没变 / 句柄未建）：收起收尾标记作废，窗口几何
+            // 已由 SyncLayout 同步到位，不会出现「标记挂着却没有动画收尾」的悬挂态
+            _deferCollapseFinish = false;
+            _visibleRect = target;
+            ApplyRegionRect(target, _currentRadius);
+            return;
+        }
+
+        _regionFrom = from;
+        _regionTo = target;
+        _regionAnimStart = Environment.TickCount64;
+        _regionAnimating = true;
+        _regionTimer = new DispatcherTimer(DispatcherPriority.Render)
+        {
+            Interval = TimeSpan.FromMilliseconds(16),
+        };
+        _regionTimer.Tick += OnRegionAnimTick;
+        _regionTimer.Start();
+    }
+
+    /// <summary>
+    /// region 动画的每一帧：按缓动进度插值可见矩形并重新裁剪窗口区域。
+    /// </summary>
+    /// <param name="sender">事件源（未使用）。</param>
+    /// <param name="e">事件参数（未使用）。</param>
+    private void OnRegionAnimTick(object? sender, EventArgs e)
+    {
+        double elapsed = Environment.TickCount64 - _regionAnimStart;
+        double progress = Math.Clamp(elapsed / (double)RegionAnimMilliseconds, 0, 1);
+        ApplyRegionRect(LerpRect(_regionFrom, _regionTo, CubicBezierEase(progress)), _currentRadius);
+
+        if (progress < 1)
+        {
+            return;
+        }
+
+        StopRegionAnimation();
+
+        if (_deferCollapseFinish)
+        {
+            // 收起动画结束：窗口缩到目标矩形，region 按新原点重裁。
+            // 🔴 region 必须按新窗口原点重算 —— 合拢最后一帧的本地坐标是相对旧展开原点的；
+            //    内容（PushState）早在收起开始时就推过了，页面卡片与 region 同步合拢，
+            //    此刻窗口缩小时页面正好已是胶囊尺寸，无残留形变。
+            _deferCollapseFinish = false;
+            ApplyWindowGeometry(_regionTo);
+            ApplyRegionRect(_regionTo, _currentRadius);
+        }
+    }
+
+    /// <summary>
+    /// 停止 region 动画（不清 <see cref="_deferCollapseFinish"/>，收起收尾要用）。
+    /// </summary>
+    private void StopRegionAnimation()
+    {
+        _regionAnimating = false;
+        if (_regionTimer is null)
+        {
+            return;
+        }
+
+        _regionTimer.Stop();
+        _regionTimer.Tick -= OnRegionAnimTick;
+        _regionTimer = null;
+    }
+
+    /// <summary>
+    /// 按屏幕坐标矩形裁剪窗口区域（本地坐标 = 矩形 - 窗口左上角）。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 region 是物理像素坐标，必须按窗口 DPI 换算；SetWindowRgn 成功后 region
+    /// 所有权归系统，不需要（也不应该）DeleteObject。
+    /// </remarks>
+    /// <param name="rect">可见矩形（DIP，屏幕坐标）。</param>
+    /// <param name="radiusDip">圆角半径（DIP）。</param>
+    private void ApplyRegionRect(Rect rect, double radiusDip)
+    {
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        double scale = GetDeviceScale();
+        int x = (int)Math.Round((rect.Left - Left) * scale);
+        int y = (int)Math.Round((rect.Top - Top) * scale);
+        int width = Math.Max(1, (int)Math.Ceiling(rect.Width * scale));
+        int height = Math.Max(1, (int)Math.Ceiling(rect.Height * scale));
+        int diameter = Math.Max(1, (int)Math.Round(radiusDip * 2 * scale));
+
+        IntPtr region = CreateRoundRectRgn(x, y, x + width + 1, y + height + 1, diameter, diameter);
+        _ = SetWindowRgn(handle, region, true);
+        _visibleRect = rect;
+    }
+
+    /// <summary>
+    /// 两个矩形是否贴着同一条锚点边（同锚点才有资格做生长/合拢补间）。
+    /// </summary>
+    /// <param name="from">起始矩形。</param>
+    /// <param name="to">目标矩形。</param>
+    /// <returns>true = 同锚点边；false = 锚点变了，应直接落位。</returns>
+    private bool SharesAnchorEdge(Rect from, Rect to)
+    {
+        return _anchor switch
+        {
+            IslandAnchor.Bottom => Math.Abs(from.Bottom - to.Bottom) < 0.5,
+            IslandAnchor.Left => Math.Abs(from.Left - to.Left) < 0.5,
+            IslandAnchor.Right => Math.Abs(from.Right - to.Right) < 0.5,
+            IslandAnchor.Free => Math.Abs(from.Left - to.Left) < 0.5 && Math.Abs(from.Top - to.Top) < 0.5,
+            _ => Math.Abs(from.Top - to.Top) < 0.5,
+        };
+    }
+
+    /// <summary>
+    /// 矩形逐分量线性插值。
+    /// </summary>
+    /// <param name="from">起始矩形。</param>
+    /// <param name="to">目标矩形。</param>
+    /// <param name="t">进度（0~1）。</param>
+    /// <returns>插值结果。</returns>
+    private static Rect LerpRect(Rect from, Rect to, double t) => new(
+        from.Left + ((to.Left - from.Left) * t),
+        from.Top + ((to.Top - from.Top) * t),
+        from.Width + ((to.Width - from.Width) * t),
+        from.Height + ((to.Height - from.Height) * t));
+
+    /// <summary>
+    /// cubic-bezier(0.32, 0.72, 0, 1) 缓动求值（与前端 CSS、阴影窗 KeySpline 完全同曲线）。
+    /// </summary>
+    /// <remarks>
+    /// 贝塞尔 x(t) 单调（该组控制点实测恒增），二分 24 次求 x(u)=t 的参数 u 后取 y(u)。
+    /// </remarks>
+    /// <param name="t">时间进度（0~1）。</param>
+    /// <returns>缓动后的进度（0~1）。</returns>
+    private static double CubicBezierEase(double t)
+    {
+        const double X1 = 0.32;
+        const double Y1 = 0.72;
+        const double X2 = 0.0;
+        const double Y2 = 1.0;
+
+        double lo = 0;
+        double hi = 1;
+        for (int i = 0; i < 24; i++)
+        {
+            double mid = (lo + hi) / 2;
+            if (BezierComponent(mid, X1, X2) < t)
+            {
+                lo = mid;
+            }
+            else
+            {
+                hi = mid;
+            }
+        }
+
+        return BezierComponent((lo + hi) / 2, Y1, Y2);
+    }
+
+    /// <summary>
+    /// 三次贝塞尔单分量求值。
+    /// </summary>
+    /// <param name="u">贝塞尔参数（0~1）。</param>
+    /// <param name="p1">第一控制点分量。</param>
+    /// <param name="p2">第二控制点分量。</param>
+    /// <returns>分量值。</returns>
+    private static double BezierComponent(double u, double p1, double p2)
+    {
+        double v = 1 - u;
+        return (3 * v * v * u * p1) + (3 * v * u * u * p2) + (u * u * u);
     }
 
     /// <summary>
@@ -1099,9 +1353,21 @@ public partial class DynamicIslandWindow : Window
     /// <summary>
     /// 窗口尺寸变化（如 DPI 变化）：region 回退时重新裁一次。
     /// </summary>
+    /// <remarks>
+    /// 🔴 region 动画进行中必须跳过 —— 几何跳变触发的 SizeChanged 会把在途补间
+    ///     一把裁成全尺寸，丝滑生长就没了；动画收尾帧会自己落到正确的最终区域。
+    /// </remarks>
     /// <param name="sender">事件源（未使用）。</param>
     /// <param name="e">事件参数（未使用）。</param>
-    private void OnIslandSizeChanged(object sender, SizeChangedEventArgs e) => ApplyRegion(_currentRadius);
+    private void OnIslandSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_regionAnimating)
+        {
+            return;
+        }
+
+        ApplyRegion(_currentRadius);
+    }
 
     /// <summary>
     /// 把窗口提到最顶层且不抢激活。
@@ -1218,6 +1484,8 @@ public partial class DynamicIslandWindow : Window
 
         // 🔴 隐藏时必须把这些都清干净：残留的收起倒计时会在下次显示时立刻把岛收掉，
         //    键盘焦点保持位不 reset 会让岛永远不收（隐藏期间搜索框早就不存在了）。
+        StopRegionAnimation();
+        _deferCollapseFinish = false;
         _hoverTimer?.Stop();
         _collapseTimer?.Stop();
         _collapseTimer = null;

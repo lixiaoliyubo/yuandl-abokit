@@ -167,6 +167,22 @@ public partial class CalendarWidgetWindow : Window
     private bool _weatherLoading;
 
     /// <summary>
+    /// 天气拉取失败后的快速重试间隔。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 正常节奏是 20 分钟一轮，但失败后若也等 20 分钟，「天气暂不可用」会把一次
+    /// 瞬时的网络抖动（启动时网络未就绪 / 接口偶发超时）粘住半个钟头
+    /// （2026-11-16 用户实测「天气获取失败」，而接口本身可达）。失败改 90 秒快速重试，
+    /// 成功即停。
+    /// </remarks>
+    private static readonly TimeSpan WeatherRetryInterval = TimeSpan.FromSeconds(90);
+
+    /// <summary>
+    /// 天气失败快速重试定时器（一次性；成功后停用）。
+    /// </summary>
+    private DispatcherTimer? _weatherRetryTimer;
+
+    /// <summary>
     /// 创建挂件窗口。
     /// </summary>
     /// <param name="options">持久化偏好（位置 / 尺寸档位）。</param>
@@ -275,11 +291,17 @@ public partial class CalendarWidgetWindow : Window
     }
 
     /// <summary>
-    /// 按系统主题套用卡片配色（纱颜色 + 文字画笔；宜忌徽章底色随主题微调）。
+    /// 按系统主题套用卡片配色（纱颜色；文字画笔恒白）。
     /// </summary>
     /// <remarks>
-    /// 2026-11-16 用户要求挂件跟随系统主题（此前写死白纱 + 墨色）。画笔在 XAML 里
-    /// 全部以 DynamicResource 引用，这里直接覆盖 Resources 即可全卡生效。
+    /// <para>
+    /// 2026-11-16 用户要求：跟随系统主题的只剩**纱颜色**（浅色 10% 白纱 / 深色暗纱）；
+    /// 字体一律恒白（同日用户要求"所有字体颜色换成白色"），不再按亮暗主题分支。
+    /// 宜忌/节日标签底色改为半透明深底 —— 浅色底上白字看不见，深底保证任意壁纸可读。
+    /// </para>
+    /// <para>
+    /// 画笔在 XAML 里全部以 DynamicResource 引用，这里直接覆盖 Resources 即可全卡生效。
+    /// </para>
     /// </remarks>
     private void ApplySystemTheme()
     {
@@ -289,16 +311,17 @@ public partial class CalendarWidgetWindow : Window
             ? new SolidColorBrush(Color.FromArgb(0x66, 0x10, 0x14, 0x18))
             : new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
 
-        Resources["InkBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0xE9, 0xED, 0xF3) : Color.FromRgb(0x12, 0x16, 0x1C));
-        Resources["SubInkBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0xA8, 0xB2, 0xBF) : Color.FromRgb(0x33, 0x3B, 0x47));
-        Resources["BodyInkBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0xD6, 0xDC, 0xE4) : Color.FromRgb(0x23, 0x2B, 0x35));
-        Resources["HairLineBrush"] = new SolidColorBrush(dark ? Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x1A, 0x00, 0x00, 0x00));
+        // 🔴 字体恒白（2026-11-16 用户定）：主字 / 次要字 / 正文 / 分隔线 / 宜忌文字，一律白系
+        Resources["InkBrush"] = new SolidColorBrush(Colors.White);
+        Resources["SubInkBrush"] = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF));
+        Resources["BodyInkBrush"] = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF));
+        Resources["HairLineBrush"] = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
+        Resources["YiBrush"] = new SolidColorBrush(Colors.White);
+        Resources["JiBrush"] = new SolidColorBrush(Colors.White);
 
-        // 宜忌徽章：深色主题下换暗底亮字，浅色主题维持原配色
-        Resources["YiBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0x63, 0xD2, 0xA2) : Color.FromRgb(0x17, 0x73, 0x4A));
-        Resources["YiBackgroundBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0x23, 0x34, 0x2B) : Color.FromRgb(0xE4, 0xF2, 0xEA));
-        Resources["JiBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0xE8, 0x70, 0x5F) : Color.FromRgb(0xC0, 0x39, 0x2B));
-        Resources["JiBackgroundBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0x3A, 0x26, 0x22) : Color.FromRgb(0xFA, 0xE9, 0xE7));
+        // 宜忌 / 节日标签底色：半透明深底（白字的对比度保障，与壁纸明暗无关）
+        Resources["YiBackgroundBrush"] = new SolidColorBrush(Color.FromArgb(0x59, 0x00, 0x00, 0x00));
+        Resources["JiBackgroundBrush"] = new SolidColorBrush(Color.FromArgb(0x59, 0x00, 0x00, 0x00));
     }
 
     /// <summary>
@@ -550,6 +573,7 @@ public partial class CalendarWidgetWindow : Window
         _saveTimer?.Stop();
         _refreshTimer?.Stop();
         _clockTimer?.Stop();
+        _weatherRetryTimer?.Stop();
         Close();
     }
 
@@ -705,17 +729,65 @@ public partial class CalendarWidgetWindow : Window
             AppLog.Warn($"[挂件] 天气拉取异常（已忽略）：{ex.Message}");
             if (Dispatcher.CheckAccess())
             {
-                ShowWeatherUnavailable();
+                OnWeatherFailed();
             }
             else
             {
-                await Dispatcher.InvokeAsync(ShowWeatherUnavailable);
+                await Dispatcher.InvokeAsync(OnWeatherFailed);
             }
         }
         finally
         {
             _weatherLoading = false;
         }
+    }
+
+    /// <summary>
+    /// 天气失败后的统一收尾：降级文案 + 排一次快速重试（只能在 UI 线程调用）。
+    /// </summary>
+    private void OnWeatherFailed()
+    {
+        ShowWeatherUnavailable();
+        ScheduleWeatherRetry();
+    }
+
+    /// <summary>
+    /// 排一次失败快速重试（到点后自动停表再拉，成功后不再排）。
+    /// </summary>
+    private void ScheduleWeatherRetry()
+    {
+        if (_weatherRetryTimer is null)
+        {
+            _weatherRetryTimer = new DispatcherTimer(
+                WeatherRetryInterval, DispatcherPriority.Background, OnWeatherRetryTick, Dispatcher);
+        }
+
+        // 一次性语义：先停再启，连续失败也只保留最近一次排队
+        _weatherRetryTimer.Stop();
+        _weatherRetryTimer.Start();
+    }
+
+    /// <summary>
+    /// 停掉失败快速重试（成功上屏后调用）。
+    /// </summary>
+    private void StopWeatherRetry()
+    {
+        _weatherRetryTimer?.Stop();
+    }
+
+    /// <summary>
+    /// 天气快速重试到点：停表并再拉一次。
+    /// </summary>
+    /// <param name="sender">事件源（定时器本体）。</param>
+    /// <param name="e">定时器参数（未使用）。</param>
+    private void OnWeatherRetryTick(object? sender, EventArgs e)
+    {
+        if (sender is DispatcherTimer timer)
+        {
+            timer.Stop();
+        }
+
+        _ = RefreshWeatherAsync(force: false);
     }
 
     /// <summary>
@@ -742,12 +814,13 @@ public partial class CalendarWidgetWindow : Window
         if (result.Snapshot is { } snapshot)
         {
             _weatherSnapshot = snapshot;
+            StopWeatherRetry();
             ApplyWeather(snapshot);
             return;
         }
 
         AppLog.Info($"[挂件] 天气暂不可用：{result.Error}");
-        ShowWeatherUnavailable();
+        OnWeatherFailed();
     }
 
     /// <summary>

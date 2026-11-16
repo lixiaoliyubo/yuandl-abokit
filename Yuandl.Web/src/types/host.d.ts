@@ -2094,8 +2094,18 @@ export interface RawNativeApi {
   ListProcesses(): Promise<string>;
   /** 结束进程 */
   KillProcess(pid: string): Promise<string>;
-  /** 用 cmdkey 保存凭据 + mstsc 连接远程桌面 */
+  /** 用 cmdkey 保存凭据 + mstsc 连接远程桌面（旧签名，内部改走凭据管理器） */
   ConnectRdp(host: string, username: string, password: string): Promise<string>;
+  /** 用 Credential Manager 保存凭据 + mstsc 连接（参数为 RdpConnectPayload 的 JSON） */
+  ConnectRdpEx(payloadJson: string): Promise<string>;
+  /** 测试远程桌面端口可达性 */
+  TestRdpPort(host: string, port: string): Promise<string>;
+  /** 列出已保存的 RDP 凭据（不含密码） */
+  ListRdpCredentials(): Promise<string>;
+  /** 清除一条 RDP 凭据 */
+  DeleteRdpCredential(target: string): Promise<string>;
+  /** 删除分组并把其下连接的 GroupId 归零 */
+  RdpDeleteGroupCascade(id: string): Promise<string>;
   /** 列出已安装软件（HKLM/HKCU Uninstall 键） */
   ListInstalledApps(): Promise<string>;
   /** 启动卸载程序（cmd /c 运行 UninstallString） */
@@ -2565,6 +2575,8 @@ export interface RdpConnectionDto extends AuditDto {
   domain: string;
   userName: string;
   passWord: string;
+  /** 是否收藏（数据库列 `RdpConnection_Info.Favorite`，2026-11-16 起收藏入库） */
+  favorite?: boolean;
 }
 
 /** 远程桌面分组（`RdpConnectionGroup_Info`） */
@@ -2572,6 +2584,28 @@ export interface RdpConnectionGroupDto extends AuditDto {
   id: number;
   name: string;
   rank: number;
+}
+
+/** 远程桌面连接参数（传给宿主 ConnectRdpEx 的 JSON） */
+export interface RdpConnectPayload {
+  host: string;
+  port: number;
+  domain: string;
+  userName: string;
+  password: string;
+  saveCredential: boolean;
+}
+
+/** 端口连通性测试结果 */
+export interface RdpTestResult {
+  reachable: boolean;
+  elapsedMs: number;
+}
+
+/** 已保存凭据的展示信息（不含密码） */
+export interface RdpCredentialItem {
+  target: string;
+  userName: string;
 }
 
 /**

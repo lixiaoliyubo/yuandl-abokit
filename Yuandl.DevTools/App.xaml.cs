@@ -563,7 +563,7 @@ public partial class App : Application
                 new
                 {
                     id = card.Id,
-                    name = card.LegacyPageName,
+                    name = card.PageKey,
                     // 🔴 只回词条 key，界面文案由前端按当前语言渲染
                     titleKey = card.TitleKey,
                     route = card.Route,

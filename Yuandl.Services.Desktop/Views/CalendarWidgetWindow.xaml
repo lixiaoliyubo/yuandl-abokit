@@ -65,15 +65,19 @@
         SnapsToDevicePixels="True">
 
     <Window.Resources>
-        <!-- 浅色主题的初始配色：运行时由 ApplySystemTheme() 按系统主题覆盖（见文件头） -->
-        <SolidColorBrush x:Key="InkBrush" Color="#12161C" />
-        <SolidColorBrush x:Key="SubInkBrush" Color="#333B47" />
-        <SolidColorBrush x:Key="BodyInkBrush" Color="#232B35" />
-        <SolidColorBrush x:Key="HairLineBrush" Color="#1A000000" />
-        <SolidColorBrush x:Key="YiBrush" Color="#17734A" />
-        <SolidColorBrush x:Key="YiBackgroundBrush" Color="#E4F2EA" />
-        <SolidColorBrush x:Key="JiBrush" Color="#C0392B" />
-        <SolidColorBrush x:Key="JiBackgroundBrush" Color="#FAE9E7" />
+        <!--
+          🔴 字体恒白（2026-11-16 用户要求：挂件里所有文字一律白色，不随系统主题分支）：
+          运行时 ApplySystemTheme() 会再次写入同一组键（值相同），亮暗主题只影响白纱/暗纱。
+          宜忌/节日标签底色随之改为半透明深底（浅底上白字看不见），保证任意壁纸上可读。
+        -->
+        <SolidColorBrush x:Key="InkBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="SubInkBrush" Color="#CCFFFFFF" />
+        <SolidColorBrush x:Key="BodyInkBrush" Color="#E6FFFFFF" />
+        <SolidColorBrush x:Key="HairLineBrush" Color="#33FFFFFF" />
+        <SolidColorBrush x:Key="YiBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="YiBackgroundBrush" Color="#59000000" />
+        <SolidColorBrush x:Key="JiBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="JiBackgroundBrush" Color="#59000000" />
 
         <!-- 右键菜单：原生 Menu 观感（无边框细投影 + 极轻圆角） -->
         <Style x:Key="WidgetMenuItem" TargetType="MenuItem">

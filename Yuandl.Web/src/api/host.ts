@@ -85,6 +85,9 @@ import type {
   DataInsertResult,
   DataListResult,
   DataUpdateResult,
+  RdpConnectPayload,
+  RdpCredentialItem,
+  RdpTestResult,
   DatabaseConnectionConfigDto,
   DatabaseSyncConfigDto,
   DbSyncAddTaskResult,
@@ -732,7 +735,7 @@ export const hostApi = {
       ]);
     },
 
-    /** 用 cmdkey 保存凭据 + mstsc 连接远程桌面 */
+    /** 用 cmdkey 保存凭据 + mstsc 连接远程桌面（旧签名兼容） */
     async connectRdp(
       host: string,
       username: string,
@@ -743,6 +746,56 @@ export const hostApi = {
         username,
         password,
       ]);
+    },
+
+    /** 通过凭据管理器保存凭据并连接远程桌面 */
+    async connectRdpEx(
+      payload: RdpConnectPayload,
+    ): Promise<{ connected: boolean; targets: string[] }> {
+      return invokeDomain<{ connected: boolean; targets: string[] }>(
+        "native",
+        "ConnectRdpEx",
+        [JSON.stringify(payload)],
+      );
+    },
+
+    /** 测试远程桌面端口可达性（3 秒超时） */
+    async testRdpPort(
+      host: string,
+      port: number,
+    ): Promise<RdpTestResult> {
+      return invokeDomain<RdpTestResult>("native", "TestRdpPort", [
+        host,
+        String(port),
+      ]);
+    },
+
+    /** 列出已保存的 RDP 凭据（不含密码） */
+    async listRdpCredentials(): Promise<{ items: RdpCredentialItem[] }> {
+      return invokeDomain<{ items: RdpCredentialItem[] }>(
+        "native",
+        "ListRdpCredentials",
+      );
+    },
+
+    /** 清除一条 RDP 凭据 */
+    async deleteRdpCredential(
+      target: string,
+    ): Promise<{ removed: boolean }> {
+      return invokeDomain<{ removed: boolean }>("native", "DeleteRdpCredential", [
+        target,
+      ]);
+    },
+
+    /** 删除分组并把其下连接归零（宿主侧事务性级联） */
+    async deleteRdpGroup(
+      id: number,
+    ): Promise<{ removed: number; ungrouped: number }> {
+      return invokeDomain<{ removed: number; ungrouped: number }>(
+        "native",
+        "RdpDeleteGroupCascade",
+        [String(id)],
+      );
     },
 
     /** 列出已安装软件 */

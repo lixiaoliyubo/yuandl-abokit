@@ -69,6 +69,16 @@ public class RdpConnection_Info : DateEntityTkey<int>
     public string PassWord { get; set; } = string.Empty;
 
     /// <summary>
+    /// 是否收藏（首页/列表的「收藏」筛选依据）。
+    /// </summary>
+    /// <remarks>
+    /// 远程库需先执行 <c>docs/sql/2026-11-16-rdp-favorite.sql</c> 加列；
+    /// 列默认 0，既有连接不受影响。
+    /// </remarks>
+    [SugarColumn(IsNullable = false, ColumnDescription = "是否收藏")]
+    public bool Favorite { get; set; }
+
+    /// <summary>
     /// 分组名称（非数据库字段，用于显示）。
     /// </summary>
     [SugarColumn(IsIgnore = true)]

@@ -14,12 +14,12 @@ namespace Yuandl.Services.Desktop.Home;
 /// 一条已解析、可被全局热键触发的导航卡片。
 /// </summary>
 /// <param name="Id">卡片主键（<c>NavigationCard.Id</c>）。</param>
-/// <param name="LegacyPageName">页面类名（<c>NavigationCard.Name</c>）。</param>
+/// <param name="PageKey">收藏键（前端路由路径，即 <c>FavoriteToolInfo.Route</c>）。</param>
 /// <param name="TitleKey">卡片标题的**词条 key**（界面文案归前端渲染）。</param>
 /// <param name="Route">解析出的前端路由；无路由落点时为 <see langword="null"/>。</param>
 /// <param name="DisplayText">组合键文本，如 <c>Ctrl + D</c>。</param>
 /// <param name="Shortcut">组合键原始 JSON（<c>NavigationCard.Shortcut</c>）；缓存恢复路径用它重建注册，查库路径同样携带以便注册成功后落盘缓存。缺省空串（仅影响缓存写回，不影响注册）。</param>
-internal sealed record NavCardHotkey(int Id, string LegacyPageName, string TitleKey, string? Route, string DisplayText, string Shortcut = "");
+internal sealed record NavCardHotkey(int Id, string PageKey, string TitleKey, string? Route, string DisplayText, string Shortcut = "");
 
 /// <summary>
 /// 卡片热键重建结果的**结构化**摘要 —— 界面文案 100% 归前端词条。
@@ -123,7 +123,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
     private readonly GlobalHotkeyService _hotkeys;
     private readonly object _gate = new();
     private readonly object _storeGate = new();
-    private NavigationCardStore? _store;
+    private FavoriteToolStore? _store;
     private readonly List<string> _registeredNames = [];
 
     private bool _disposed;
@@ -307,7 +307,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
             string? storeError = null;
             if (_store is null)
             {
-                (NavigationCardStore? store, string? error) = NavigationCardStore.Create();
+                (FavoriteToolStore? store, string? error) = FavoriteToolStore.Create();
                 _store = store;
                 storeError = error;
             }
@@ -317,10 +317,10 @@ internal sealed class NavigationCardHotkeys : IDisposable
                 return NavCardBuild.Unavailable(storeError);
             }
 
-            List<NavigationCard> rows;
+            List<FavoriteToolInfo> rows;
             try
             {
-                rows = _store.QueryEnabled();
+                rows = _store.QueryAll();
             }
             catch (Exception ex)
             {
@@ -334,34 +334,23 @@ internal sealed class NavigationCardHotkeys : IDisposable
             int notSet = 0;
             int badCombo = 0;
 
-            foreach (NavigationCard card in rows)
+            foreach (FavoriteToolInfo card in rows)
             {
-                // 🔴 只认 KeyboardValue 非空的行（存量第 4、6、9 行 Shortcut 有值而它为 NULL，
-                //    本来就不生效，照留）
+                // 🔴 只认 KeyboardValue 非空的行（Shortcut 有值而它为 NULL 的行本来就不生效）
                 if (string.IsNullOrWhiteSpace(card.KeyboardValue))
                 {
                     notSet++;
                     continue;
                 }
 
-                // 🔴 路由解析不出 = 页面无落点 → 不注册（见类型注释），但卡片仍返回给前端
-                string? route = LegacyPageRoutes.TryResolve(card.Name);
+                string route = card.Route;
                 HotkeyCode shortcut = HotkeyCode.Parse(card.Shortcut);
 
-                // 标题只保留**词条 key**（存量中文行按路由推导），事件与日志都不再携带界面文案
-                string titleKey = !string.IsNullOrEmpty(card.Title)
-                    && card.Title.StartsWith(RouteTitleKey.Prefix, StringComparison.Ordinal)
-                    ? card.Title
-                    : RouteTitleKey.TryFromRoute(route) ?? string.Empty;
+                // 标题只保留**词条 key**（按路由推导），事件与日志都不再携带界面文案
+                string titleKey = RouteTitleKey.TryFromRoute(route) ?? string.Empty;
 
-                var snapshot = new NavCardHotkey(card.Id, card.Name ?? string.Empty, titleKey, route, card.KeyboardValue, card.Shortcut ?? string.Empty);
+                var snapshot = new NavCardHotkey(card.Id, route, titleKey, route, card.KeyboardValue, card.Shortcut ?? string.Empty);
                 cards.Add(snapshot);
-
-                if (route is null)
-                {
-                    notMigrated++;
-                    continue;
-                }
 
                 if (shortcut.IsEmpty() || !shortcut.IsValid())
                 {
@@ -473,7 +462,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
             if (!fromCache)
             {
                 HotkeyCacheFile.SaveNavCards(_cards
-                    .Select(static c => new NavCardCacheEntry(c.Id, c.LegacyPageName, c.TitleKey, c.Route, c.DisplayText, c.Shortcut))
+                    .Select(static c => new NavCardCacheEntry(c.Id, c.PageKey, c.TitleKey, c.Route, c.DisplayText, c.Shortcut))
                     .ToList());
             }
         }

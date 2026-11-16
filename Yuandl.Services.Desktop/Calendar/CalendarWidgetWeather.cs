@@ -101,8 +101,16 @@ internal static class CalendarWidgetWeather
     /// <remarks>
     /// 🔴 超时 10 秒：Open-Meteo 实测 1 秒内返回，10 秒还没回来说明网络有问题，
     /// 让挂件一直转不如尽快显示"取不到"。
+    /// 🔴 必须设 <c>PooledConnectionLifetime</c>：宿主常驻运行，网络切换（Wi-Fi ↔ 有线、
+    /// 代理开关）后连接池里的旧连接会一直失败，不轮换的话天气会"死"到重启。
     /// </remarks>
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HttpClient Http = new(new SocketsHttpHandler
+    {
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+    })
+    {
+        Timeout = TimeSpan.FromSeconds(10),
+    };
 
     /// <summary>
     /// WMO 天气代码 → 现象枚举。

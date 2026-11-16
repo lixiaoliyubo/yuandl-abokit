@@ -20,7 +20,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <b>为什么走宿主</b>：① 卡片数据在远程 TiDB；② **全局热键**只能在宿主注册
 /// （Win32 <c>RegisterHotKey</c> 需要窗口句柄，网页侧拿不到"其他程序前台时"的按键）；
 /// ③ 组合键 → 键名 / 文本的换算必须只有一份实现（<see cref="HotkeyCode"/>），
-/// 否则写进 <c>NavigationCard.KeyboardValue</c> 的值就会与全局热键的匹配值漂移。
+/// 否则写进 <c>FavoriteToolInfo.KeyboardValue</c> 的值就会与全局热键的匹配值漂移。
 /// </para>
 /// <para>
 /// <b>留给前端的部分</b>：卡片墙布局与省略显示（纯展示）、快捷键对话框的**按键捕获**
@@ -56,9 +56,9 @@ public sealed partial class NativeBridge
     private bool GlobalHookActive => _mouseKeySession?.IsRecording == true;
 
     /// <summary>
-    /// 导航卡片库实例；<c>null</c> 表示尚未连接（由 <see cref="ResolveNavCardStoreLocked"/> 懒建）。
+    /// 导航卡片库实例；<c>null</c> 表示尚未连接（由 <see cref="ResolveFavoriteStoreLocked"/> 懒建）。
     /// </summary>
-    private NavigationCardStore? _navCardStore;
+    private FavoriteToolStore? _favoriteStore;
 
     /// <summary>
     /// 导航卡片的全局热键注册表；<c>null</c> 表示尚未建立或热键服务未就绪。
@@ -76,14 +76,14 @@ public sealed partial class NativeBridge
     {
         lock (_homeGate)
         {
-            (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
+            (FavoriteToolStore? store, string? dbError) = ResolveFavoriteStoreLocked();
             if (store is null)
             {
                 return Task.FromResult(FailDbNotConfigured(dbError));
             }
 
             NavigationCardHotkeys? hotkeys = ResolveNavCardHotkeysLocked();
-            List<object> cards = store.QueryEnabled()
+            List<object> cards = store.QueryAll()
                 .Select(card => ProjectCard(card, hotkeys))
                 .ToList<object>();
 
@@ -198,7 +198,7 @@ public sealed partial class NativeBridge
 
         lock (_homeGate)
         {
-            (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
+            (FavoriteToolStore? store, string? dbError) = ResolveFavoriteStoreLocked();
             if (store is null)
             {
                 return Task.FromResult(FailDbNotConfigured(dbError));
@@ -253,9 +253,7 @@ public sealed partial class NativeBridge
             // 热键注册必须回 UI 线程（RegisterHotKey 投递到注册线程的消息队列）
             NavCardHotkeyStats stats = RefreshNavCardHotkeysOnUi();
 
-            NavigationCard? updated = store
-                .QueryEnabled()
-                .FirstOrDefault(c => c.Id == cardId);
+            FavoriteToolInfo? updated = store.FindById(cardId);
 
             return Task.FromResult(BridgeResult.OkJson(new
             {
@@ -267,89 +265,45 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 取**当前页**在导航卡片里的状态（页头「加入收藏」按钮画什么、点了做什么）。
+    /// 取**当前页**的收藏状态（页头「加入收藏」星标画什么、点了做什么）。
     /// </summary>
     /// <param name="route">前端当前路由 path，如 <c>/utility/adb</c>。</param>
-    /// <param name="title">**已不消费**（旧版由前端传入当前语言标题）。保留参数是为了不改桥接调用签名；标题现在由 <see cref="RouteTitleKey"/> 从路由推导成词条 key。</param>
-    /// <returns>页面状态 JSON：是否已知路由、词条 key、是否系统页、是否已收藏、卡片主键与当前热键；<c>dbError</c> 非空表示数据库不可用。</returns>
+    /// <param name="title">**已不消费**（保留参数是为了不改桥接调用签名）。</param>
+    /// <returns>页面状态 JSON：词条 key、是否系统页、是否已收藏、收藏项主键与当前热键；<c>dbError</c> 非空表示数据库不可用。</returns>
     /// <remarks>
     /// <para>
-    /// 对应旧 <c>MainWindowViewModel.Navigate</c> 里给 <c>SelectedItem</c> 打的三个标记：
-    /// <c>IsSystem</c>（<c>ToolType == Node</c>）、<c>IsFollow</c>（<c>Queryable&lt;NavigationCard&gt;().Any(a =&gt; a.Name == …)</c>）。
-    /// 前端据此决定「星标是否点亮」「按钮是否显示」。
+    /// 收藏键是**前端路由**（<see cref="FavoriteToolInfo.Route"/>），宿主不再维护
+    /// 「路由 → 旧页面类名」的收藏映射；旧类名表只用来判断「是否系统页」这类展示属性。
     /// </para>
     /// <para>
-    /// 🔴 <b>为什么由宿主算而不是前端算</b>：收藏键是 <c>NavigationCard.Name</c>（旧页面类名），
-    /// 前端只有路由 —— 路由 → 类名 的映射表（<see cref="LegacyPageRoutes.TryResolveName"/>）
-    /// 与「类名 → 标题/图标/组」的元数据表（<see cref="LegacyPageCatalog"/>）都只在宿主，
-    /// 前端自己拼就等于复制这两张表，必然漂移。
-    /// </para>
-    /// <para>
-    /// <b>未迁移页也照常可用</b>：这类路由在 <see cref="LegacyPageRoutes"/> 里查不到类名
-    /// （如 <c>RecorderPage</c> 尚无落点），此时回 <c>known:false</c>，
-    /// 前端据此**隐藏**收藏按钮 —— 没有落点的页面谈不上"收藏后能点开"。
+    /// <b>系统页（Node 组）仍回 <c>isSystem:true</c></b>：前端据此隐藏收藏按钮，
+    /// 本方法不拦（拦在 <see cref="HomeToggleFavorite"/>）。
     /// </para>
     /// </remarks>
     public Task<string> HomePageState(string route, string title = "")
     {
-        string? legacyName = LegacyPageRoutes.TryResolveName(route);
-        LegacyPageMeta? meta = LegacyPageCatalog.Find(legacyName);
-
-        if (legacyName is null || meta is null)
-        {
-            // 首页 / 未迁移路由：以路由路径本身为收藏键（Name=route），
-            // 标题用前端传入的 route.meta.title —— 未迁移页同样可收藏。
-            lock (_homeGate)
-            {
-                (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
-                NavigationCard? card = store?.FindByName(route);
-                bool favorited = card is not null;
-
-                return Task.FromResult(BridgeResult.OkJson(new
-                {
-                    known = true,
-                    route,
-                    name = (string?)route,
-                    // 🔴 标题只回**词条 key**，文案由前端按当前语言渲染
-                    titleKey = RouteTitleKey.TryFromRoute(route),
-                    isSystem = false,
-                    favorited,
-                    cardId = card?.Id,
-                    dbAvailable = store is not null,
-                    dbError,
-                    hotkey = card is null
-                        ? null
-                        : HotkeyCode.Parse(card.Shortcut).ToString(),
-                    hotkeyRegistered = false,
-                }));
-            }
-        }
+        LegacyPageMeta? meta = LegacyPageCatalog.Find(LegacyPageRoutes.TryResolveName(route));
 
         lock (_homeGate)
         {
-            (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
-            NavigationCard? card = store?.FindByName(legacyName);
-            bool favorited = card is not null;
+            (FavoriteToolStore? store, string? dbError) = ResolveFavoriteStoreLocked();
+            FavoriteToolInfo? card = store?.FindByRoute(route);
 
             return Task.FromResult(BridgeResult.OkJson(new
             {
                 known = true,
                 route,
-                name = legacyName,
-                // 🔴 标题只回**词条 key**；描述已迁前端 `pages.homeCardDesc.<key>`
+                // 🔴 标题只回**词条 key**，文案由前端按当前语言渲染
                 titleKey = RouteTitleKey.TryFromRoute(route),
-                iconFluent = meta.Icon,
-                iconGlyph = NavCardIcons.Resolve(route, meta.Icon),
-                toolType = meta.ToolType.ToString(),
-                isSystem = meta.IsSystem,
-                favorited,
+                iconFluent = meta?.Icon ?? string.Empty,
+                iconGlyph = NavCardIcons.Resolve(route, meta?.Icon ?? string.Empty),
+                toolType = meta?.ToolType.ToString(),
+                isSystem = meta?.IsSystem ?? false,
+                favorited = card is not null,
                 cardId = card?.Id,
                 dbAvailable = store is not null,
                 dbError,
-                // 该卡片当前的全局热键注册情况（页头按钮的 tooltip 用得上）
-                hotkey = card is null
-                    ? null
-                    : HotkeyCode.Parse(card.Shortcut).ToString(),
+                hotkey = card is null ? null : HotkeyCode.Parse(card.Shortcut).ToString(),
                 hotkeyRegistered = card is not null
                     && ResolveNavCardHotkeysLocked() is { } hk
                     && hk.Registered.Any(h => h.Id == card.Id),
@@ -361,131 +315,60 @@ public sealed partial class NativeBridge
     /// 切换**当前页**的收藏状态（页头星标点击）。
     /// </summary>
     /// <param name="route">前端当前路由 path。</param>
-    /// <param name="title">**已不消费**（旧版由前端传入当前语言标题）。保留参数是为了不改桥接调用签名；写库的 <c>Title</c> 现在只存词条 key（见 <see cref="RouteTitleKey"/>）。</param>
-    /// <returns>成功为 <c>{ route, name, titleKey, favorited, card, hotkeysKey, hotkeysParams }</c> 的 JSON；系统页 / 数据库未配置时为失败 JSON。</returns>
+    /// <param name="title">**已不消费**（保留参数是为了不改桥接调用签名）。</param>
+    /// <returns>成功为 <c>{ route, titleKey, favorited, card, hotkeysKey, hotkeysParams }</c> 的 JSON；首页 / 系统页 / 数据库未配置时为失败 JSON。</returns>
     /// <remarks>
     /// <para>
-    /// 逐条对齐旧 <c>MainWindowViewModel.OnFollowButton</c>（<c>:272-303</c>）：
-    /// 已存在 → 按 <c>Name</c> 删行 + <c>IsFollow = false</c>；
-    /// 不存在 → 插入新行（<c>Status=true / IsFollow=true / Title / Icon / ToolType / Shortcut={}</c>；
-    /// <c>Description</c> 已停用，写空串）
+    /// 已收藏 → 按路由删行；未收藏 → 插入新行（<c>Rank</c> 排末尾、<c>Shortcut={}</c>、无热键），
     /// 并回读自增主键，<c>Id &gt; 0</c> 才算成功。
     /// </para>
     /// <para>
-    /// 🔴 <b>系统页（<c>ToolType == Node</c>）直接拒绝</b>：前端对这类页
-    /// 隐藏收藏按钮 —— 这里再挡一道，避免任何旁路把「首页」收藏成卡片。
+    /// 🔴 <b>首页与系统页直接拒绝</b>：前端对这类页隐藏星标，这里再挡一道，
+    /// 避免任何旁路把「首页」收藏成一条记录。
     /// </para>
     /// <para>
-    /// <b>收藏后顺手重建全局热键</b>：新卡片 <c>KeyboardValue</c> 为空，注册表不会多出条目；
-    /// 但删除收藏会连带注销原热键 —— 不重建的话，那个组合键会一直被占着却没人响应。
+    /// <b>收藏 / 取消后顺手重建全局热键</b>：删行会连带注销原热键 ——
+    /// 不重建的话那个组合键会一直被占着却没人响应。
     /// </para>
     /// </remarks>
     public Task<string> HomeToggleFavorite(string route, string title = "")
     {
-        string? legacyName = LegacyPageRoutes.TryResolveName(route);
-        LegacyPageMeta? meta = LegacyPageCatalog.Find(legacyName);
+        LegacyPageMeta? meta = LegacyPageCatalog.Find(LegacyPageRoutes.TryResolveName(route));
 
-        // 未迁移路由：以路由路径为收藏键（Name=route），图标空串走兜底字形，
-        // 工具组给 Converters（非 Node，不会命中系统页拒绝）。
-        if (legacyName is null || meta is null)
-        {
-            if (string.IsNullOrWhiteSpace(route) || route == "/")
-            {
-                return Task.FromResult(BridgeResult.FailJson("SystemPage", string.Empty, "pages.host.errors.SystemPage"));
-            }
-
-            lock (_homeGate)
-            {
-                (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
-                if (store is null)
-                {
-                    return Task.FromResult(FailDbNotConfigured(dbError));
-                }
-
-                bool existed = store.ExistsByName(route);
-                bool favorited;
-                if (existed)
-                {
-                    store.RemoveFavorite(route);
-                    favorited = false;
-                }
-                else
-                {
-                    // 🔴 Title 列只存**词条 key**：界面文案由前端按当前语言解析，库里不留中文。
-                    //    路由推导不出 key 时才退回路由本身（只影响未登记的新页面）。
-                    int newId = store.AddFavorite(
-                        route,
-                        RouteTitleKey.TryFromRoute(route) ?? route,
-                        string.Empty,
-                        string.Empty,
-                        PageToolEnum.Converters,
-                        isSystem: false);
-                    favorited = newId > 0;
-                }
-
-                NavCardHotkeyStats stats = RefreshNavCardHotkeysOnUi();
-                NavigationCard? card = store.FindByName(route);
-
-                return Task.FromResult(BridgeResult.OkJson(new
-                {
-                    route,
-                    name = route,
-                    // 🔴 未迁移页也写词条 key（按路由推导），库里不再存界面文案
-                    titleKey = RouteTitleKey.TryFromRoute(route),
-                    favorited,
-                    card = card is null ? null : ProjectCard(card, ResolveNavCardHotkeysLocked()),
-                    hotkeysKey = stats.MessageKey,
-                    hotkeysParams = stats.Params,
-                }));
-            }
-        }
-
-        if (meta.IsSystem)
+        if (string.IsNullOrWhiteSpace(route) || route == "/" || meta?.IsSystem == true)
         {
             return Task.FromResult(BridgeResult.FailJson("SystemPage", string.Empty, "pages.host.errors.SystemPage"));
         }
 
         lock (_homeGate)
         {
-            (NavigationCardStore? store, string? dbError) = ResolveNavCardStoreLocked();
+            (FavoriteToolStore? store, string? dbError) = ResolveFavoriteStoreLocked();
             if (store is null)
             {
                 return Task.FromResult(FailDbNotConfigured(dbError));
             }
 
-            bool existed = store.ExistsByName(legacyName);
             bool favorited;
-
-            if (existed)
+            if (store.FindByRoute(route) is not null)
             {
-                store.RemoveFavorite(legacyName);
+                store.RemoveFavorite(route);
                 favorited = false;
             }
             else
             {
-                // 🔴 Title 列只存**词条 key**（`pages.routeTitles.<key>`），描述不再写库
-                int newId = store.AddFavorite(
-                    legacyName,
-                    RouteTitleKey.TryFromRoute(route) ?? string.Empty,
-                    string.Empty,
-                    meta.Icon,
-                    meta.ToolType,
-                    meta.IsSystem);
-                favorited = newId > 0;
+                favorited = store.AddFavorite(route) > 0;
             }
 
             // 热键注册必须回 UI 线程（RegisterHotKey 投递到注册线程的消息队列）。
             NavCardHotkeyStats stats = RefreshNavCardHotkeysOnUi();
-
-            NavigationCard? card = store.FindByName(legacyName);
+            FavoriteToolInfo? card = store.FindByRoute(route);
 
             return Task.FromResult(BridgeResult.OkJson(new
             {
                 route,
-                name = legacyName,
                 titleKey = RouteTitleKey.TryFromRoute(route),
                 favorited,
-                // 收藏成功后回卡片投影（前端可直接把它并进卡片墙，不必整表重拉）
+                // 收藏成功后回卡片投影（前端可直接并进卡片墙，不必整表重拉）
                 card = card is null ? null : ProjectCard(card, ResolveNavCardHotkeysLocked()),
                 hotkeysKey = stats.MessageKey,
                 hotkeysParams = stats.Params,
@@ -494,61 +377,33 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 解析卡片的标题**词条 key**。
+    /// 把收藏项投影成前端渲染所需的形状（JSON 键 camelCase）。
     /// </summary>
-    /// <param name="card">卡片行。</param>
-    /// <param name="route">已解析出的前端路由（可为空）。</param>
-    /// <returns>词条 key（形如 <c>pages.routeTitles.&lt;key&gt;</c>）；库里的存量中文标题会按路由重新推导，推不出时返回 <c>null</c>。</returns>
-    /// <remarks>
-    /// <para>
-    /// 新写入的行 <c>Title</c> 已经是 <c>pages.routeTitles.&lt;key&gt;</c>，直接采用。
-    /// </para>
-    /// <para>
-    /// 🔴 <b>存量行兼容</b>：远程库里历史行的 <c>Title</c> 仍是中文标题。
-    /// 这里不做「像不像 key」的模糊判断，而是明确地：只要不是词条前缀开头，
-    /// 就按**路由**重新推导 key —— 路由是确定性映射，不会把中文误当 key，
-    /// 也不会让存量卡片显示成空白。等库完成一次性迁移后，该分支自然不再命中。
-    /// </para>
-    /// </remarks>
-    private static string? ResolveTitleKey(NavigationCard card, string? route)
-    {
-        if (!string.IsNullOrWhiteSpace(card.Title)
-            && card.Title.StartsWith(RouteTitleKey.Prefix, StringComparison.Ordinal))
-        {
-            return card.Title;
-        }
-
-        return RouteTitleKey.TryFromRoute(route);
-    }
-
-    /// <summary>
-    /// 把卡片投影成前端渲染所需的形状（JSON 键 camelCase）。
-    /// </summary>
-    /// <param name="card">卡片行。</param>
+    /// <param name="card">收藏项行。</param>
     /// <param name="hotkeys">全局热键注册表，可为 <c>null</c>（此时 <c>hotkeyRegistered</c> 恒为 <c>false</c>）。</param>
-    /// <returns>匿名对象，含主键、名称、词条 key、图标、路由、快捷键与热键注册状态。</returns>
-    private static object ProjectCard(NavigationCard card, NavigationCardHotkeys? hotkeys)
+    /// <returns>匿名对象，含主键、路由、词条 key、图标兜底码位、快捷键与热键注册状态。</returns>
+    /// <remarks>
+    /// 🔴 收藏表**不存标题 / 描述 / 图标**：标题与描述由前端按路由从词条解析，
+    /// 图标优先由前端菜单常量给出码位，这里只回兜底字形（见 <see cref="NavCardIcons"/>）。
+    /// </remarks>
+    private static object ProjectCard(FavoriteToolInfo card, NavigationCardHotkeys? hotkeys)
     {
         HotkeyCode shortcut = HotkeyCode.Parse(card.Shortcut);
-        // 路由键卡片（未迁移页收藏，Name = 路由路径）：TryResolve 查不到时直接把 Name 当路由。
-        string? route = LegacyPageRoutes.TryResolve(card.Name)
-            ?? (card.Name?.StartsWith('/') == true ? card.Name : null);
-        bool registered = hotkeys is not null && route is not null
+        string route = card.Route;
+        bool registered = hotkeys is not null
             && hotkeys.Registered.Any(h => h.Id == card.Id);
 
         return new
         {
             id = card.Id,
-            name = card.Name,
+            name = route,
             // 🔴 标题只回**词条 key**（`pages.routeTitles.<key>`）；描述已迁前端词条
-            titleKey = ResolveTitleKey(card, route),
-            iconFluent = card.Icon,
-            // 卡片与侧边栏同功能项必须是同一个图标：路由级码位由前端菜单常量优先解析，
-            // 这里给的是「Fluent 名 → MDL2」的兜底值（见 NavCardIcons 注释）
-            iconGlyph = NavCardIcons.Resolve(card.Icon),
-            iconKnown = !NavCardIcons.IsFallback(route, card.Icon),
+            titleKey = RouteTitleKey.TryFromRoute(route),
+            iconFluent = string.Empty,
+            iconGlyph = NavCardIcons.Resolve(route, string.Empty),
+            iconKnown = true,
             route,
-            migrated = route is not null,
+            migrated = true,
             keys = shortcut.GetKeysList(),
             keysText = shortcut.ToString(),
             keyboardValue = card.KeyboardValue,
@@ -637,15 +492,15 @@ public sealed partial class NativeBridge
     /// 取（或建）卡片库。调用方须持 <see cref="_homeGate"/>。
     /// </summary>
     /// <returns>失败（数据库未配置）时 <c>Store</c> 为空、<c>Error</c> 给出脱敏原因。</returns>
-    private (NavigationCardStore? Store, string? Error) ResolveNavCardStoreLocked()
+    private (FavoriteToolStore? Store, string? Error) ResolveFavoriteStoreLocked()
     {
-        if (_navCardStore is not null)
+        if (_favoriteStore is not null)
         {
-            return (_navCardStore, null);
+            return (_favoriteStore, null);
         }
 
-        (NavigationCardStore? store, string? error) = NavigationCardStore.Create();
-        _navCardStore = store;
+        (FavoriteToolStore? store, string? error) = FavoriteToolStore.Create();
+        _favoriteStore = store;
         return (store, error);
     }
 

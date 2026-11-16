@@ -37,8 +37,8 @@ public partial class DynamicIslandShadowWindow : Window
     /// <summary>窗口底部比岛矩形多出的留白（DIP）：投影 ShadowDepth=4 向下偏移，底部多留。</summary>
     public const double PadBottom = 44;
 
-    /// <summary>位置/尺寸动画时长（毫秒）：与前端 CSS 卡片 transition 440ms 对齐。</summary>
-    private const int AnimMilliseconds = 440;
+    /// <summary>位置/尺寸动画时长（毫秒）：与前端 CSS 卡片 transition 440ms 对齐（岛窗口的 region 动画共用此值）。</summary>
+    public const int AnimMilliseconds = 440;
 
     /// <summary>动画结束后仍忽略位置直同步的缓冲（毫秒），避免 WPF 属性触发的回调抢跑。</summary>
     private const int AnimTailMilliseconds = 80;

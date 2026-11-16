@@ -12,6 +12,7 @@ import { hostApi, isDomainAvailable } from '@/api/host'
 import { useThemeStore } from '@/stores/theme'
 import { vDropLoad } from '@/directives/dropLoad'
 import { installButtonRipple } from '@/utils/buttonRipple'
+import { installTextareaFocusRing } from '@/utils/textareaFocusRing'
 import { installDesktopShell } from '@/composables/desktopShell'
 import i18n from '@/locales'
 
@@ -25,6 +26,10 @@ installDesktopShell()
 // 按钮点击涟漪（WPF Ripple 语义：点击点起、1.2s ease-in 生长、松开后淡出）。
 // 全局 document 级监听，组件侧零改动；样式见 _fluent.scss `.yd-ripple`。
 installButtonRipple()
+
+// textarea 焦点描边环：聚焦时沿边框匀速描满一圈，未满松开回弹清空。
+// 全局 focusin 委托，首次聚焦时注入 SVG 环；样式见 _fluent.scss `.ydl-textarea-ring`。
+installTextareaFocusRing()
 
 // 「拖入文件载入」通用指令（文本工具页根容器上一行接入）
 app.directive('drop-load', vDropLoad)

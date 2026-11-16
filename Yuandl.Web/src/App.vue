@@ -39,6 +39,7 @@ import PageSkeleton from "@/components/PageSkeleton.vue";
 import { routeLoading } from "@/router";
 import { skeletonVariant } from "@/router/skeletons";
 import { requestReload } from "@/composables/desktopShell";
+import { recordRecentTool } from "@/composables/useRecentTools";
 import { useTabsWheelScroll } from "@/composables/useTabsWheelScroll";
 import { mountBackgroundParallax } from "@/utils/backgroundParallax";
 import { usePageTasksStore } from "@/stores/pageTasks";
@@ -211,18 +212,22 @@ watch(
       // 高亮滑块跟着激活页签走（等 is-active 类落到新页签上再量位置）
       syncTabGlider();
     });
+    // 🔴 404 / 无法解析的路由既不能进 tab，也不能进「最近使用」
+    //    —— 否则首页会列出点不开的死链。
+    //    catch-all（name === 'not-found'）**有** matched 记录，
+    //    matched.length 判断拦不住它，必须按名字过滤。
+    const resolved = router.resolve(path);
+    if (resolved.matched.length === 0 || resolved.name === "not-found") {
+      return;
+    }
+    // 首页「最近使用」：首页自身不算工具，不记录（见 composables/useRecentTools）
+    if (path !== "/") {
+      recordRecentTool(path);
+    }
     if (openedTabs.value.some((t) => t.path === path)) {
       // 已存在的 tab 顺带把标题规整（修复早期以路径入栈的「/」标题）
       const tab = openedTabs.value.find((t) => t.path === path)!;
       if (tab.title !== tabTitle(path)) tab.title = tabTitle(path);
-      return;
-    }
-    // 🔴 404 / 无法解析的路由不进 tab：否则「页面不存在」会被持久化，
-    //    重启后残留死选卡（用户实测启动时 tabs 里挂着历史 404 页）。
-    //    🔴 catch-all（name === 'not-found'）**有** matched 记录，
-    //       matched.length 判断拦不住它，必须按名字过滤。
-    const resolved = router.resolve(path);
-    if (resolved.matched.length === 0 || resolved.name === "not-found") {
       return;
     }
     openedTabs.value.push({ path, title: tabTitle(path) });

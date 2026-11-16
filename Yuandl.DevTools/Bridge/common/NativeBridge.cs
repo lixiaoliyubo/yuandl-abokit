@@ -1492,60 +1492,28 @@ public sealed partial class NativeBridge
     // 远程桌面连接
 
     /// <summary>
-    /// 用 cmdkey 保存凭据 + mstsc 连接远程桌面。
+    /// 保存凭据并启动 mstsc 连接远程桌面（兼容旧三参数签名）。
     /// </summary>
-    /// <param name="host">远程主机名或 IP。</param>
-    /// <param name="username">登录用户名（原样传给 cmdkey）。</param>
-    /// <param name="password">登录密码（原样传给 cmdkey，会短暂出现在命令行上）。</param>
+    /// <param name="host">远程主机名或 IP，可含 <c>:端口</c>。</param>
+    /// <param name="username">登录用户名。</param>
+    /// <param name="password">登录密码，经 Credential Manager 写入，不经过命令行。</param>
     /// <returns>成功返回 <c>{ connected: true }</c>；主机为空、凭据保存失败或启动 mstsc 失败时返回错误码。</returns>
+    /// <remarks>
+    /// 🔴 保留旧签名给既有调用方；内部统一走 <see cref="ConnectRdpEx"/>，
+    /// 避免两处各自维护凭据写入逻辑（DRY）。
+    /// </remarks>
     public Task<string> ConnectRdp(string host, string username, string password)
     {
-        if (string.IsNullOrWhiteSpace(host))
+        string payload = JsonSerializer.Serialize(new
         {
-            return Task.FromResult(BridgeResult.FailJson("InvalidHost", string.Empty, "pages.host.errors.InvalidHost"));
-        }
-
-        try
-        {
-            string target = $"TERMSRV/{host}";
-
-            // 第一步：cmdkey 保存凭据
-            using (Process cmdkeyProcess = new())
-            {
-                cmdkeyProcess.StartInfo = new ProcessStartInfo
-                {
-                    FileName = "cmdkey.exe",
-                    Arguments = $"/generic:{target} /user:{username} /pass:{password}",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                };
-                cmdkeyProcess.Start();
-                cmdkeyProcess.WaitForExit();
-
-                if (cmdkeyProcess.ExitCode != 0)
-                {
-                    string error = cmdkeyProcess.StandardError.ReadToEnd();
-                    return Task.FromResult(BridgeResult.FailJson("CredentialFailed", string.Empty, "pages.host.detail.credentialFailed", new { detail = error }));
-                }
-            }
-
-            // 第二步：mstsc 连接
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "mstsc.exe",
-                Arguments = $"/v:{host}",
-                UseShellExecute = true,
-                CreateNoWindow = false,
-            })?.Dispose();
-
-            return Task.FromResult(BridgeResult.OkJson(new { connected = true }));
-        }
-        catch (Exception ex)
-        {
-            return Task.FromResult(BridgeResult.FailJson("ConnectFailed", ex.Message, "pages.host.detail.connectFailed", new { detail = ex.Message }));
-        }
+            host,
+            port = 3389,
+            domain = string.Empty,
+            userName = username,
+            password,
+            saveCredential = true,
+        });
+        return ConnectRdpEx(payload);
     }
 
     // 软件管理（保留「列装 + 卸载」核心：纯 Microsoft.Win32.Registry BCL + Process）；
