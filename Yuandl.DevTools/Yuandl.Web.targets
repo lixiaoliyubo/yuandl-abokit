@@ -74,17 +74,20 @@
                 Condition="'$(NodeDir)' != ''" />
   </ItemGroup>
 
-  <!-- 1) 安装依赖：仅当 package.json 更新时才重新执行 -->
-  <Target Name="WebNpmInstall" Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json')" Inputs="$(WebProjectDir)package.json"  Outputs="$(WebProjectDir)node_modules\.install-stamp">
+  <!-- 1) 安装依赖：仅当 package.json 更新时才重新执行
+       WebSkipNpmBuild=true 时跳过（脚本已在外部完成 npm install/build，避免重复）。 -->
+  <Target Name="WebNpmInstall" Condition="'$(WebBuildEnabled)' == 'true' AND '$(WebSkipNpmBuild)' != 'true' AND Exists('$(WebProjectDir)package.json')" Inputs="$(WebProjectDir)package.json"  Outputs="$(WebProjectDir)node_modules\.install-stamp">
     <Message Importance="high" Text="[Yuandl.Web] npm install …" />
     <Exec Command="$(NpmCommand) install --no-audit --no-fund" WorkingDirectory="$(WebProjectDir)" EnvironmentVariables="@(WebExecEnv)" />
     <Touch Files="$(WebProjectDir)node_modules\.install-stamp" AlwaysCreate="true" />
   </Target>
 
-  <!-- 2) 构建前端并把产物复制到 $(OutDir)web\ -->
+  <!-- 2) 构建前端并把产物复制到 $(OutDir)web\
+       WebSkipNpmBuild=true 时跳过 npm run build（dist 由外部脚本提前构建好），
+       但仍执行下方的 dist→web 复制，保证 bin 输出目录也有完整前端产物。 -->
   <Target Name="WebBuild" DependsOnTargets="WebNpmInstall" AfterTargets="Build"  Condition="'$(WebBuildEnabled)' == 'true' AND Exists('$(WebProjectDir)package.json')">
-    <Message Importance="high" Text="[Yuandl.Web] npm run build …" />
-    <Exec Command="$(NpmCommand) run build" WorkingDirectory="$(WebProjectDir)" EnvironmentVariables="@(WebExecEnv)" />
+    <Message Importance="high" Text="[Yuandl.Web] npm run build …" Condition="'$(WebSkipNpmBuild)' != 'true'" />
+    <Exec Command="$(NpmCommand) run build" WorkingDirectory="$(WebProjectDir)" EnvironmentVariables="@(WebExecEnv)" Condition="'$(WebSkipNpmBuild)' != 'true'" />
 
     <ItemGroup>
       <WebDistFiles Include="$(WebDistDir)**\*" />
@@ -96,6 +99,9 @@
       <WebOutDir>$(OutDir)$(WebOutSubDir)\</WebOutDir>
     </PropertyGroup>
 
+    <!-- 🔴 先清空目标目录再复制：否则每次构建的新 hash 文件（index-xxx.js 等）会不断堆积，
+         SkipUnchangedFiles 只跳过相同文件、不会删除过时文件，发布目录 web\ 体积逐次膨胀。 -->
+    <RemoveDir Directories="$(WebOutDir)" />
     <Copy SourceFiles="@(WebDistFiles)" DestinationFiles="@(WebDistFiles->'$(WebOutDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 
     <Message Importance="high"
@@ -135,6 +141,9 @@
       <WebPublishDir>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))$(WebOutSubDir)\</WebPublishDir>
     </PropertyGroup>
 
+    <!-- 🔴 先清空发布目录的 web\ 再复制：与 WebBuild 同理，避免旧 hash 文件残留累积
+         （实测 1257 个历史文件、36MB 垃圾常驻发布包）。 -->
+    <RemoveDir Directories="$(WebPublishDir)" />
     <Copy SourceFiles="@(WebPublishFiles)"
           DestinationFiles="@(WebPublishFiles->'$(WebPublishDir)%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />

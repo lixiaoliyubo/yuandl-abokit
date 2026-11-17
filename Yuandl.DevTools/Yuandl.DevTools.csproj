@@ -165,4 +165,30 @@
 
   <Import Project="Yuandl.Web.targets" />
 
+  <!--
+    ============================================================================
+    发布体积裁剪（2026-11-17）：仅作用于 Publish，不影响 Debug/普通 Build。
+    ============================================================================
+    1) Whisper.net.Runtime 的 build targets 无条件把 win-x64/x86/arm64 三套原生
+       DLL 都拷进 runtimes\（只判断目标框架是否 windows，不判断具体架构）。
+       发布固定 win-x64，x86/arm64 永远用不到 → 删除，省约 3.5MB。
+    2) SqlSugarCore 强依赖带出达梦/金仓/Oscar 三个 provider，但全项目代码与 UI
+       均无任何引用（数据库类型只有 SQLite/MySQL/SQLServer/PostgreSQL/Oracle）→
+       删除，省约 2.1MB。Oracle/Npgsql/SqlClient/BouncyCastle 均在用，保留。
+  -->
+  <Target Name="TrimUnusedPublishAssets" AfterTargets="Publish" Condition="'$(PublishDir)' != ''">
+    <ItemGroup>
+      <_UnusedWhisperRuntimes Include="$(PublishDir)runtimes\win-x86" />
+      <_UnusedWhisperRuntimes Include="$(PublishDir)runtimes\win-arm64" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_UnusedWhisperRuntimes)" />
+    <ItemGroup>
+      <_UnusedProviderDlls Include="$(PublishDir)DM.DmProvider.dll" />
+      <_UnusedProviderDlls Include="$(PublishDir)Kdbndp.dll" />
+      <_UnusedProviderDlls Include="$(PublishDir)Oscar.Data.SqlClient.dll" />
+    </ItemGroup>
+    <Delete Files="@(_UnusedProviderDlls)" />
+    <Message Importance="high" Text="[发布裁剪] 已删除 Whisper win-x86/arm64 runtime 与 DM/Kdbndp/Oscar provider（省约 5.6MB）" />
+  </Target>
+
 </Project>

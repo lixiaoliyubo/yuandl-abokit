@@ -85,12 +85,12 @@
 
 | 脚本 | 作用 |
 | :-- | :-- |
-| `一键启动前端.bat` | 按需 `npm install` + 启动 Vite dev server（http://localhost:8868） |
-| `一键启动宿主.bat` | `dotnet run`（Debug）直连 dev server，探测不到自动回退到 `web\` 产物 |
-| `一键发布前端.bat` | 门禁 + 类型检查 + `vite build`，产物在 `Yuandl.Web\dist` |
-| `一键发布宿主.bat` | `dotnet publish -c Release -r win-x64`，产物在 `publish\win-x64` |
+| `一键启动.bat` | 一次拉起前后端：先启 Vite dev server（http://localhost:8868），确认端口监听后再启 WPF 宿主（Debug） |
+| `一键启动前端.bat` | 仅前端 dev server（按需 `npm install`，依赖变更自动 `--force` 重建预打包缓存），供单独调试 |
+| `一键启动宿主.bat` | 仅 `dotnet run`（Debug）直连 dev server，探测不到自动回退到 `web\` 产物 |
+| `一键发布.bat` | **唯一发布入口**：自动构建前端 + `dotnet publish -c Release -r win-x64`，前后端产物都在 `publish\win-x64` |
 
-> 日常开发：先「一键启动前端」再「一键启动宿主」，前端保存即热更新。对外发包用「一键发布宿主」。
+> 日常开发双击 `一键启动.bat`（前端保存即热更新）；对外发包双击 `一键发布.bat`，一步完成前后端，不需要也不存在单独的「发布前端 / 发布宿主」两步。
 
 ### 手动构建
 

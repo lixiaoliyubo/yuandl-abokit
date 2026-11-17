@@ -576,12 +576,17 @@ function onDrop(
       </el-empty>
     </div>
 
-    <div
-      v-if="menuVisible && menuTarget"
-      class="row-menu"
-      :style="{ left: `${menuX}px`, top: `${menuY}px` }"
-      @click.stop
-    >
+    <!-- 🔴 Teleport 到 body：.shell__main 上有 contain: layout paint，会为内部
+         position:fixed 元素建立包含块，导致用 clientX/clientY（视口坐标）定位的
+         菜单整体偏移（跑到右下方）。挂到 body 后 fixed 重新相对视口定位。
+         scoped 样式靠 Vue 注入的 data-v 属性仍然生效。 -->
+    <Teleport to="body">
+      <div
+        v-if="menuVisible && menuTarget"
+        class="row-menu"
+        :style="{ left: `${menuX}px`, top: `${menuY}px` }"
+        @click.stop
+      >
       <template v-if="menuTarget.kind === 'node'">
         <button type="button" class="row-menu__item" @click="menuAddRequest">
           {{ t('pages.apiClientTree.menuNewRequest') }}
@@ -619,7 +624,8 @@ function onDrop(
           {{ t('pages.apiClientTree.menuDelete') }}
         </button>
       </template>
-    </div>
+      </div>
+    </Teleport>
 
     <el-dialog
       v-model="renameVisible"

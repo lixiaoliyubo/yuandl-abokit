@@ -2162,16 +2162,24 @@ async function flushSidePanelSave(): Promise<void> {
   &__tabtools {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     flex: none;
   }
 
   &__tool {
-    padding: 5px;
-    font-size: var(--ydl-font-base);
+    padding: 3px;
+    font-size: var(--ydl-font-lg); // 20px（16px 仍偏小）
     color: var(--el-text-color-secondary);
     cursor: pointer;
     border-radius: 4px;
+
+    // EP 图标 SVG 只有 viewBox、无固有 width，尺寸全靠 .el-icon svg{width:1em}。
+    // 本元素是 .apiclient__tabtools(flex) 的直接子项 → 被 blockify 成 display:flex，
+    // SVG 随之成为 flex item，按 viewBox 比例被压成 4px 宽（显示为「点点点」）。
+    // flex:none 让 SVG 保持 1em×1em 的设定尺寸。
+    svg {
+      flex: none;
+    }
 
     &:hover {
       color: var(--el-color-primary);

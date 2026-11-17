@@ -27,4 +27,16 @@
     <AllowedReferenceRelatedFileExtensions></AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
 
+  <!--
+    🔴 发布产物不带调试符号（.pdb）：上面的 AllowedReferenceRelatedFileExtensions
+    只挡「引用包自带」的 *.pdb，项目自身的 PDB 由 DebugType 控制（Release 默认
+    portable，实测 publish\win-x64 下有 6 个）。本地与 CI 发布均走 -c Release，
+    故在 Release 统一关闭；Debug 保留 portable 以便本地断点调试。
+    如需临时产出符号，命令行覆盖 -p:DebugType=portable 即可。
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
 </Project>
