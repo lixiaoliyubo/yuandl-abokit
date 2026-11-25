@@ -64,6 +64,10 @@ cert.b64
 .workbuddy/
 /appsettings.local.json
 
+# 本机 Agent 配置（保留在本地，不入库、不上传）
+.agents/
+.rules/
+
 # 本地临时编译输出（验证用）
 .tmp-build/
 .tmp-build2/
