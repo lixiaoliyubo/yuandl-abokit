@@ -1,13 +1,13 @@
 /**
  * Tailwind ↔ CSS 互转页（TailwindView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 生成的 CSS / 类名是**数据**，不进词条；
  * - 分组名（layout / spacing …）与 Tailwind 工具名一样属于术语，页面内映射成
- *   简短英文标签，不翻译（Tailwind 用户认的就是这些词）；
+ *  简短英文标签，不翻译（Tailwind 用户认的就是这些词）；
  * - 未识别类名、未转换声明都原样展示，不做二次加工。
  */
 

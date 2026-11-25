@@ -17,29 +17,28 @@
  * ## 能力边界（见宿主 `NativeBridge.Settings.cs` / `AppSettingsStore`）
  * | 段 | 读 | 写 |
  * | --- | --- | --- |
- * | `App` / `Features` / `Ffmpeg` / `Adb` / `Music` | ✅ 整树 | ✅ 按键合并 |
- * | `Database` / `AiApiKeys` | ✅ **整树（含明文口令 / 密钥）** | ✅ 按键合并 |
- * | `AiProviders`（自定义供应商） | 由 `ListAiProviders` 从注册表给 | ✅ 按键合并 |
+ * | `App` / `Features` / `Ffmpeg` / `Adb` / `Music` | 整树 | 按键合并 |
+ * | `Database` / `AiApiKeys` | **整树（含明文口令 / 密钥）** | 按键合并 |
+ * | `AiProviders`（自定义供应商） | 由 `ListAiProviders` 从注册表给 | 按键合并 |
  *
- * 🔴 本页是 `appsettings.json` 的**唯一视图**：文件里存的是什么，界面就显示什么 ——
- * v3 起数据库连接串与 AI Key 也**回显原值**（用户 2026-10-12 定案："所有设置页面中的
- * 配置都需要从 appsettings.json 读取，包括数据库配置"）。v2 的"掩码 + 只写不读"已撤销：
+ * 本页是 `appsettings.json` 的**唯一视图**：文件里存的是什么，界面就显示什么 ——
+ * 数据库连接串与 AI Key 也**回显原值**：
  * 本应用是本机桌面程序，宿主与页面同机同用户，配置文件本来就是该用户可读可写的普通文件，
  * 挡住值只让表单变成半盲的（"连接串看不到、Key 只有掩码"），不增加任何安全性。
  *
- * ⚠️ 随之而来的纪律：这些原值**只许出现在 `GetAppSettings` 的返回里** ——
+ * 随之而来的纪律：这些原值**只许出现在 `GetAppSettings` 的返回里** ——
  * 不许进日志、错误提示或事件回推（数据库那份已有现成的脱敏描述 `AppDatabase.Description`）。
  *
- * ⚠️ 保存语义：**与快照差异比对**（没动过的键不提交）。对象段是按键合并，
+ * 保存语义：**与快照差异比对**（没动过的键不提交）。对象段是按键合并，
  * 所以"没动"就等于"不碰"；清空一个 Key 才是显式删除（写 `null`）。
  * 这样即使页面某处漏读了值，也不会把文件里的其它键误删。
  *
  * ## 工具路径段：两种写法都认（且读写同形）
  * `Ffmpeg` / `Adb` 是"路径型"段，文件里可能是**标准形态** `{ "Path": "…" }`，
- * 也可能是手写更顺的**简写** `"Ffmpeg": "…"`（用户 2026-10-12 就是简写）。
- * 读：两种都取（`readToolPath`）；写：**沿用原来的写法**回写，不擅自把简写改成对象形态。
+ * 也可能是手写更顺的**简写** `"Ffmpeg": "…"`。
+ * 读：两种都取（`readToolPath`）；写：**按文件中的写法**回写，不擅自把简写改成对象形态。
  *
- * 🔴 简写形态必须一并支持：只认 `{ Path }` 会让简写下两个输入框恒为空，
+ * 简写形态必须一并支持：只认 `{ Path }` 会让简写下两个输入框恒为空，
  * 且保存时 `{ ...字符串 }` 会把该段展开成 `{"0":"D","1":":",…}` 的垃圾对象（整段替换，原文一并丢）。
  * 宿主侧 `FFmpegLocator` / `AdbSession` 同步两种都认（`AppSettingsFile.ReadPathValue`），
  * 否则界面填好了、功能页依旧找不到 exe。
@@ -50,14 +49,13 @@
  * ## 卡片（可折叠，折叠状态落 `App:SettingsCollapsed`）
  * 通用 → 桌面日历挂件 → 外观 → 功能开关 → 工具路径 → AI 模型配置 → 云音乐 → 数据库配置 → 关于。
  *
- * 桌面日历挂件卡（2026-11-14 从日历页页头迁入）：钉住开关 / 尺寸档位 / 启动显示。
+ * 桌面日历挂件卡：钉住开关 / 尺寸档位 / 启动显示。
  * 状态**不走 appsettings.json** —— 挂件偏好单独落 `calendar-widget.json`，
  * 读写走 `calendarWidget.*`（与挂件右键菜单共用同一份宿主偏好）；所以这张卡
  * 不参与本页的「保存」按钮，开关拨上去即写盘即生效。
  *
- * 🔴 折叠状态也进 `appsettings.json`（用户 2026-10-12 要求"设置页的所有配置都在
- * appsettings.json"）：原先记 localStorage，导致本页出现**第三个存储**；
- * 现在读来自 `GetAppSettings` 的 `App:SettingsCollapsed`，写走
+ * 折叠状态也进 `appsettings.json`（设置页的所有配置统一落 appsettings.json）：
+ * 读来自 `GetAppSettings` 的 `App:SettingsCollapsed`，写走
  * `SaveAppSettings({ App: { SettingsCollapsed } })`（对象段按键合并，只动这一个键）。
  *
  * ## AI 模型配置
@@ -75,7 +73,7 @@
 
 import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, Expand, Fold, FolderOpened, Plus, Refresh, RefreshLeft } from "@element-plus/icons-vue";
 
-import { calendarWidget, dynamicIsland, hostApi, isDomainAvailable } from "@/api/host";
+import { calendarWidget, hostApi, isDomainAvailable } from "@/api/host";
 import { formatHostError } from "@/api/bridge";
 import { searchPlaces } from "@/utils/weather";
 import type { WeatherPlace } from "@/utils/weather";
@@ -91,8 +89,6 @@ import type {
   AppSettingsResult,
   CalendarWidgetPreset,
   CalendarWidgetState,
-  DynamicIslandAnchor,
-  DynamicIslandState,
   DatabaseTestResult,
   ToolPathCheckResult,
 } from "@/types/host";
@@ -111,7 +107,7 @@ const density = useDensityStore();
 /**
  * 把宿主返回的「结果文本」渲染成当前语言。
  *
- * 🔴 宿主优先给 `messageKey`（界面文案归前端）；只给 `message` 时那是
+ * 宿主优先给 `messageKey`（界面文案归前端）；只给 `message` 时那是
  *    外部 API 的错误或异常原文 —— 属数据，原样显示，不翻译。
  */
 function resultText(
@@ -138,7 +134,7 @@ function resultText(
 /**
  * 字号档位 → 显示名（走词条，切语言自动重算）。
  *
- * 🔴 `FONT_SCALES` 在共享 store 里（`src/stores/font.ts`），它的 `label` 是中文常量。
+ * `FONT_SCALES` 在共享 store 里（`src/stores/font.ts`），它的 `label` 是中文常量。
  *    那份常量属于共享层，别处也可能引用 —— **不改它**，
  *    在本页自建一份「档位 → 词条」的显示名映射。
  */
@@ -158,14 +154,14 @@ const densityLabels = computed<Record<string, string>>(() => ({
 /**
  * 列表连接符 —— 中文用「、」，英文用「, 」。
  *
- * 🔴 只用于**分隔展示项**（保存的段名、模型清单），项本身是数据。
+ * 只用于**分隔展示项**（保存的段名、模型清单），项本身是数据。
  */
 function joinList(items: string[]): string {
   return items.join(locale.value === "en-US" ? ", " : "、");
 }
 
 /* 卡片折叠（偏好落 appsettings.json 的 App:SettingsCollapsed —— 组件会被路由销毁重建，
-   所以不能只放在组件里；也**不再**记 localStorage，本页只认 appsettings.json 这一处）      */
+   所以不能只放在组件里；本页只认 appsettings.json 这一处） */
 
 /** 历史遗留的 localStorage 折叠状态键 —— 启动时清理残留用。 */
 const LEGACY_COLLAPSE_KEY = "yd-settings-collapsed";
@@ -174,7 +170,6 @@ const LEGACY_COLLAPSE_KEY = "yd-settings-collapsed";
 type CardKey =
   | "app"
   | "widget"
-  | "island"
   | "appearance"
   | "features"
   | "tools"
@@ -187,7 +182,6 @@ type CardKey =
 const CARD_KEYS: readonly CardKey[] = [
   "app",
   "widget",
-  "island",
   "appearance",
   "features",
   "tools",
@@ -202,7 +196,6 @@ const CARD_KEYS: readonly CardKey[] = [
 const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
   app: false,
   widget: false,
-  island: false,
   appearance: true,
   features: true,
   tools: true,
@@ -216,7 +209,7 @@ const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
 /**
  * 把配置里读到的原始值收成一份合法状态。
  *
- * 🔴 必须逐键校验：这一段是**用户手改得动的 JSON**（也可能来自别的工具），
+ * 必须逐键校验：这一段是**用户手改得动的 JSON**（也可能来自别的工具），
  * 直接 `{...default, ...raw}` 会把 `"tools": "true"`（字符串）这种脏值带进界面。
  */
 function parseCollapsed(raw: unknown): Record<CardKey, boolean> {
@@ -239,7 +232,7 @@ const collapsed = ref<Record<CardKey, boolean>>({ ...COLLAPSE_DEFAULT });
 /**
  * 把当前折叠状态写回 `appsettings.json`。
  *
- * 🔴 只提交 `SettingsCollapsed` 一个键：`App` 段是**按键合并**（见 `AppSettingsStore.Merge`），
+ * 只提交 `SettingsCollapsed` 一个键：`App` 段是**按键合并**（见 `AppSettingsStore.Merge`），
  * 所以这一个键的补丁不会碰同段的 `Theme` / `restoreLastRoute` 等。
  * 失败只提示不阻断 —— 折叠状态记不住不影响用户改配置。
  */
@@ -273,7 +266,7 @@ function toggleAll(expand: boolean): void {
   void persistCollapsed();
 }
 
-/** 读取旧版折叠的。 */
+/** 读取 localStorage 里的折叠状态（兜底用）。 */
 function readLegacyCollapsed(): Record<CardKey, boolean> | null {
   try {
     const raw = localStorage.getItem(LEGACY_COLLAPSE_KEY);
@@ -286,7 +279,7 @@ function readLegacyCollapsed(): Record<CardKey, boolean> | null {
   }
 }
 
-/** 清空旧版折叠的。 */
+/** 清空 localStorage 里的折叠状态。 */
 function clearLegacyCollapsed(): void {
   try {
     localStorage.removeItem(LEGACY_COLLAPSE_KEY);
@@ -318,7 +311,7 @@ const { websiteOnly: dependencyWebsiteOnly, setWebsiteOnly } =
 watch(dependencyWebsiteOnly, (value) => setWebsiteOnly(value));
 
 /* 桌面日历挂件
-   2026-11-14 从日历页页头迁入（用户要求）：钉住开关 / 尺寸档位 / 启动显示。
+   钉住开关 / 尺寸档位 / 启动显示。
    状态不走 appsettings.json —— 挂件偏好单独落在 calendar-widget.json，
    读写走 native.CalendarWidget*（与挂件右键菜单共用同一份宿主偏好）。      */
 
@@ -367,7 +360,7 @@ const widgetWeatherCityBusy = ref(false);
 /**
  * 用宿主返回的状态刷新挂件控件。
  *
- * 🔴 一律以宿主返回值为准，不在前端本地取反：用户可以按住 Ctrl 在挂件右键菜单
+ * 一律以宿主返回值为准，不在前端本地取反：用户可以按住 Ctrl 在挂件右键菜单
  *    改档位/收起挂件，两处必须看同一份真相。
  */
 function applyWidgetState(state: CalendarWidgetState): void {
@@ -385,7 +378,7 @@ function applyWidgetState(state: CalendarWidgetState): void {
 /**
  * 读取挂件状态。
  *
- * 🔴 只在「宿主可用」时调用：浏览器环境下调用本身就会失败，没必要让它抛一次再吞掉。
+ * 只在「宿主可用」时调用：浏览器环境下调用本身就会失败，没必要让它抛一次再吞掉。
  */
 async function refreshWidgetState(): Promise<void> {
   if (!widgetSupported) return;
@@ -500,8 +493,8 @@ async function searchWidgetWeatherCity(query: string): Promise<void> {
 /**
  * 选中城市后立刻生效。
  *
- * 🔴 必须把经纬度一起下发：Open-Meteo 中文库里不少地级市搜不到（「东莞」只有
- *    湛江的同名村），前端选点结果自带准确坐标，宿主就不再自己做地理编码，
+ * 必须把经纬度一起下发：Open-Meteo 中文库里不少地级市搜不到（「东莞」只有
+ *    湛江的同名村），前端选点结果自带准确坐标，宿主无需自己做地理编码，
  *    避免歧义（同名村抢位）与数据缺失双重坑。
  */
 async function onWidgetWeatherCityChange(place: WeatherPlace | null): Promise<void> {
@@ -522,80 +515,6 @@ async function onWidgetWeatherCityChange(place: WeatherPlace | null): Promise<vo
     void refreshWidgetState();
   } finally {
     widgetWeatherCityBusy.value = false;
-  }
-}
-
-/* 灵动岛
-   吸附在屏幕边缘的悬浮胶囊：悬停展开、离开收起，音乐播放器为默认场景。
-   状态与日历挂件同款口径：偏好单独落在 dynamic-island.json，
-   读写走 native.DynamicIsland*（与岛内设置场景共用同一份宿主偏好）。      */
-
-/** 灵动岛是否已启用（关闭时岛隐藏且不再自动恢复） */
-const islandEnabled = ref(false);
-
-/** 灵动岛吸附位置（上/下/左/右，与岛内设置场景共用同一份宿主偏好） */
-const islandAnchor = ref<DynamicIslandAnchor>("top");
-
-/** 启用开关切换中（防连点导致宿主连续开关窗口） */
-const islandBusy = ref(false);
-
-/** 吸附位置切换中（防连点导致宿主连续重摆窗口） */
-const islandAnchorBusy = ref(false);
-
-/**
- * 用宿主返回的状态刷新灵动岛控件。
- *
- * 🔴 一律以宿主返回值为准：岛内设置场景也能切吸附位置，两处必须看同一份真相。
- */
-function applyIslandState(state: DynamicIslandState): void {
-  islandEnabled.value = state.enabled;
-  islandAnchor.value = state.anchor;
-}
-
-/**
- * 读取灵动岛状态（宿主可用时才调，与挂件同款口径）。
- */
-async function refreshIslandState(): Promise<void> {
-  if (!widgetSupported) return;
-
-  try {
-    applyIslandState(await dynamicIsland.state());
-  } catch {
-    // 读不到状态不阻塞设置页：控件保持当前值，用户操作时会重试
-  }
-}
-
-/**
- * 切换灵动岛启用开关（开启立即显示，关闭隐藏）。
- */
-async function changeIslandEnabled(): Promise<void> {
-  if (!widgetSupported || islandBusy.value) return;
-
-  islandBusy.value = true;
-  try {
-    applyIslandState(await dynamicIsland.setEnabled(islandEnabled.value));
-  } catch (cause: unknown) {
-    ElMessage.error(messageOf(cause));
-    void refreshIslandState();
-  } finally {
-    islandBusy.value = false;
-  }
-}
-
-/**
- * 切换吸附位置（上/下/左/右）；岛未显示时也能设，下次显示生效。
- */
-async function changeIslandAnchor(): Promise<void> {
-  if (!widgetSupported || islandAnchorBusy.value) return;
-
-  islandAnchorBusy.value = true;
-  try {
-    applyIslandState(await dynamicIsland.setAnchor(islandAnchor.value));
-  } catch (cause: unknown) {
-    ElMessage.error(messageOf(cause));
-    void refreshIslandState();
-  } finally {
-    islandAnchorBusy.value = false;
   }
 }
 
@@ -623,8 +542,8 @@ const toolChecks = ref<Record<ToolKind, ToolPathCheckResult | null>>({
 /**
  * 工具类型 → 配置段名。
  *
- * 🔴 名字两边不同：段名是 `Ffmpeg` / `Adb` / `Scrcpy`（配置文件里的键），而值 / 校验用
- * 小写 kind（`CheckToolPath` 的入参）。混用是踩过的坑 —— 拿 `Ffmpeg` 去索引
+ * 名字两边不同：段名是 `Ffmpeg` / `Adb` / `Scrcpy`（配置文件里的键），而值 / 校验用
+ * 小写 kind（`CheckToolPath` 的入参）。混用会导致索引错位 —— 拿 `Ffmpeg` 去索引
  * 以小写为键的形状表会取到 `undefined`，于是"简写形态"判定永远不成立。
  */
 const TOOL_SECTIONS = {
@@ -653,7 +572,7 @@ const TOOL_DIALOG_KEYS: Record<ToolKind, string> = {
 /**
  * 从配置里取出一个工具路径段的**值与写法**。
  *
- * 🔴 两种写法都要认：这是用户手改的 JSON，"路径就是个字符串"的直觉写法必然出现。
+ * 两种写法都要认：这是用户手改的 JSON，"路径就是个字符串"的直觉写法必然出现。
  * 只认 `{ Path }` 会让输入框恒为空（"设置页没加载配置"的假象）。
  */
 function readToolPath(raw: unknown): { value: string; shape: ToolPathShape } {
@@ -670,7 +589,7 @@ function readToolPath(raw: unknown): { value: string; shape: ToolPathShape } {
 /**
  * 取某个段**现有的对象内容**（非对象 —— 字符串/数组/数字/缺失 —— 一律回空对象）。
  *
- * 🔴 不能直接 `{ ...sections[name] }`：段值是字符串时展开会得到
+ * 不能直接 `{ ...sections[name] }`：段值是字符串时展开会得到
  * `{"0":"D","1":":",…}` 这种把路径拆成字符的垃圾对象，而合并是"整段替换"，原文一并丢。
  */
 function sectionObject(name: string): Record<string, unknown> {
@@ -742,7 +661,7 @@ const providerForms = ref<
 
 /**
  * 基地址输入框的占位文案。
- * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释，
+ * 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释，
  * 导致该行之后 `v-for` 作用域丢失（TS2304）。改成绑定表达式即可规避。
  */
 const BASE_URL_PLACEHOLDER = "https://api.example.com/v1/";
@@ -762,14 +681,14 @@ const providerSaving = ref(false);
 
 /**
  * 云音乐接口地址的占位文案。
- * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释，
+ * 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释，
  * 导致该行之后的作用域丢失（TS2304）。所有含 `//` 的文案都必须绑定。
  */
 const CLOUD_API_PLACEHOLDER = "http://localhost:5050";
 
 /**
  * 云音乐接口说明文案（走词条）。
- * 🔴 词条里的字面花括号 `{地址}` 必须转义成 `\{地址\}` ——
+ * 词条里的字面花括号 `{地址}` 必须转义成 `\{地址\}` ——
  * 否则 vue-i18n 把它当具名占位符解析，非 ASCII 标识符直接抛编译错误。
  */
 const cloudApiHint = computed(() => t("pages.settings.cloud.hint"));
@@ -802,7 +721,7 @@ const musicForm = ref({
 /**
  * 自定义翻译 API 的表单（`Translator:Api` 段）。
  *
- * 🔴 为什么只有它进设置页：其余引擎的「密钥」是引擎自身的凭据，配在翻译页的
+ * 为什么只有它进设置页：其余引擎的「密钥」是引擎自身的凭据，配在翻译页的
  *    「引擎配置」弹窗里刚刚好（离使用场景近）；而自定义 API 是**服务端点**，
  *    填错的表现是"翻译一直失败"，属于"系统连通性"级别的配置，且需要说清协议格式
  *    —— 那种长说明放不进弹窗，只能放设置页。
@@ -817,7 +736,7 @@ const translateApi = ref({
 /**
  * 自定义 API 的请求样例（**代码**，不翻译；渲染在 `<pre>` 里）。
  *
- * 🔴 用常量而不是写进词条：词条里的 `{` `}` 是 vue-i18n 的占位符语法，
+ * 用常量而不是写进词条：词条里的 `{` `}` 是 vue-i18n 的占位符语法，
  *    转义错一处就编译报错；而且这段是协议本身，不该随界面语言变形。
  */
 const TRANSLATE_API_REQUEST_SAMPLE = [
@@ -837,7 +756,7 @@ const TRANSLATE_API_RESPONSE_SAMPLE = ["{", '  "data": "Hello, world"', "}"].joi
 
 /**
  * 接口地址输入框的占位文案。
- * 🔴 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释
+ * 走常量而不是直接写在模板属性里：模板静态属性值含 `//` 会被 Volar 误当注释
  * （与 AI 基地址、云音乐接口地址同一个坑）。
  */
 const TRANSLATE_API_PLACEHOLDER = "https://your-service.example.com/translate";
@@ -846,7 +765,7 @@ const TRANSLATE_API_PLACEHOLDER = "https://your-service.example.com/translate";
 
 /**
  * 可选数据库类型。
- * 🔴 `label` 是中文常量 → 改存 `labelKey`，显示时用 `t()` 取。
+ * `label` 是中文常量 → 改存 `labelKey`，显示时用 `t()` 取。
  */
 const DB_PROVIDERS = [
   { value: "Sqlite", labelKey: "pages.settings.db.provider.sqlite" },
@@ -877,7 +796,7 @@ const webview2Text = computed(() => {
 /**
  * 浏览器直开时的运行环境标识（关于卡用）。
  *
- * 🔴 只认主流内核对外的名字：UA 里 Chromium 系都含 `Chrome/`、Edge 还额外带
+ * 只认主流内核对外的名字：UA 里 Chromium 系都含 `Chrome/`、Edge 还额外带
  *    `Edg/`，所以 Edge 必须先判，否则一律显示成 Chrome；Safari 的 `Safari/605`
  *    是 WebKit 版本不是浏览器版本，得取 `Version/`。
  */
@@ -1034,7 +953,7 @@ async function loadSettings(): Promise<void> {
     if (templateResult) templates.value = templateResult.templates;
 
     // 供应商表单：模型名/基地址来自注册表，**Key 回填 appsettings.json 里的原值**
-    // （v3 起不再只写不读 —— 打开页面就要看到文件里真正存的是什么）
+    // （打开页面就要看到文件里真正存的是什么）
     const forms: typeof providerForms.value = {};
     for (const provider of providers.value) {
       const previous = providerForms.value[provider.name];
@@ -1057,9 +976,9 @@ async function loadSettings(): Promise<void> {
       appSettings.value.enableDiagnostics = app.enableDiagnostics;
 
     // 折叠状态：以 appsettings.json 的 App:SettingsCollapsed 为唯一来源。
-    // 🔴 localStorage 折叠状态已废弃，但必须清理残留：
+    // localStorage 里可能残留折叠状态，必须清理：
     //    只在"配置里没值"时才取 localStorage 的值兜底（否则拿陈旧值覆盖用户当前设置），
-    //    无论迁不迁都要把那个键删掉，不然它会永久躺在盘上当第二份真相（踩过）。
+    //    兜底后也要把那个键删掉，不然它会永久躺在盘上当第二份真相。
     const storedCollapsed = app.SettingsCollapsed;
     collapsed.value = parseCollapsed(storedCollapsed);
 
@@ -1111,7 +1030,7 @@ async function loadSettings(): Promise<void> {
       typeof apiObject.Token === "string" ? apiObject.Token : "";
 
     // 数据库：类型与连接串都以配置段为准（没有 Provider 键时退回宿主推断出的生效类型）。
-    // 🔴 连接串回显**原值**（v3）—— 否则用户面对一个空文本框，根本不知道文件里存着什么。
+    // 连接串回显**原值** —— 否则用户面对一个空文本框，根本不知道文件里存着什么。
     const configuredProvider = sectionString("Database", "Provider");
     const effectiveProvider = database.value?.configured
       ? (database.value.provider ?? "")
@@ -1141,8 +1060,6 @@ onMounted(() => {
   void loadSettings();
   // 挂件状态与 appsettings.json 无关，单独读一份（读不到不阻塞设置加载）
   void refreshWidgetState();
-  // 灵动岛同款口径：单独读状态对齐开关与吸附位置
-  void refreshIslandState();
 });
 
 /* 保存                                                                         */
@@ -1164,7 +1081,7 @@ async function save(): Promise<void> {
       restoreLastRoute: appSettings.value.restoreLastRoute,
       minimizeToTrayOnClose: appSettings.value.minimizeToTrayOnClose,
       enableDiagnostics: appSettings.value.enableDiagnostics,
-      // 🔴 折叠状态必须**以当前界面为准**：`existingApp` 是进页面时那份快照，
+      // 折叠状态必须**以当前界面为准**：`existingApp` 是进页面时那份快照，
       // 用户先折了一张卡再点保存时，照搬快照会把刚折的卡又弹回去（合并是按键粒度，
       // 传什么就写什么）。同段其余键照旧沿用快照，别的段不受影响。
       // 负向测试：删掉这一行 → `tools/_probe-settings-collapse-save.mjs` 必红。
@@ -1184,7 +1101,7 @@ async function save(): Promise<void> {
       Features: mergedFeatures,
     };
 
-    // 工具路径：按文件里原来的写法回写（简写 → 字符串，对象 → { Path }）
+    // 工具路径：按文件中的写法回写（简写 → 字符串，对象 → { Path }）
     patch.Ffmpeg = buildToolPathPatch("ffmpeg", toolPaths.value.ffmpeg);
     patch.Adb = buildToolPathPatch("adb", toolPaths.value.adb);
     patch.Scrcpy = buildToolPathPatch("scrcpy", toolPaths.value.scrcpy);
@@ -1288,7 +1205,7 @@ async function browseTool(kind: ToolKind): Promise<void> {
   try {
     const result = await hostApi.file.pickOpen({
       title: t(TOOL_DIALOG_KEYS[kind]),
-      // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+      // 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
       //    → 词条里拆开存，这里拼回去。
       filter: [
         t("pages.settings.filter.progDesc", { kind: kind.toUpperCase() }),
@@ -1765,72 +1682,6 @@ function messageOf(cause: unknown): string {
                 </span>
               </el-option>
             </el-select>
-          </div>
-        </div>
-      </el-card>
-
-      <el-card shadow="never" class="settings__card" v-if="nativeBridgeAvailable && widgetSupported">
-        <template #header>
-          <div class="settings__head" @click="toggleCard('island')">
-            <el-icon
-              class="settings__caret"
-              :class="{ 'is-open': !collapsed.island }"
-            >
-              <ArrowRight />
-            </el-icon>
-            <span class="settings__card-title">{{
-              t("pages.settings.card.island")
-            }}</span>
-            <el-tag size="small" type="info" effect="plain">Dynamic Island</el-tag>
-          </div>
-        </template>
-
-        <div v-show="!collapsed.island" class="settings__rows">
-          <div class="settings__row">
-            <div class="settings__row-main">
-              <span class="settings__row-label">{{
-                t("pages.settings.island.enabled")
-              }}</span>
-              <span class="settings__row-desc">{{
-                t("pages.settings.island.enabledDesc")
-              }}</span>
-            </div>
-            <el-switch
-              v-model="islandEnabled"
-              :loading="islandBusy"
-              @change="changeIslandEnabled"
-            />
-          </div>
-
-          <div class="settings__row">
-            <div class="settings__row-main">
-              <span class="settings__row-label">{{
-                t("pages.settings.island.anchor")
-              }}</span>
-              <span class="settings__row-desc">{{
-                t("pages.settings.island.anchorDesc")
-              }}</span>
-            </div>
-          </div>
-          <div class="settings__widget-presets">
-            <el-radio-group
-              v-model="islandAnchor"
-              :disabled="islandAnchorBusy"
-              @change="changeIslandAnchor"
-            >
-              <el-radio-button value="top">
-                {{ t("pages.settings.island.anchorTop") }}
-              </el-radio-button>
-              <el-radio-button value="bottom">
-                {{ t("pages.settings.island.anchorBottom") }}
-              </el-radio-button>
-              <el-radio-button value="left">
-                {{ t("pages.settings.island.anchorLeft") }}
-              </el-radio-button>
-              <el-radio-button value="right">
-                {{ t("pages.settings.island.anchorRight") }}
-              </el-radio-button>
-            </el-radio-group>
           </div>
         </div>
       </el-card>
@@ -2994,7 +2845,7 @@ function messageOf(cause: unknown): string {
 }
 
 .settings__card {
-  /* 🔴 禁止卡片在 flex 列里被压缩：内容超出视口时由 .settings__body 统一滚动。
+  /* 禁止卡片在 flex 列里被压缩：内容超出视口时由 .settings__body 统一滚动。
      不加这条，卡片会被 flex 压扁 —— 表现为 card body 出现内部滚动条、
      折叠卡标题被裁掉一截。 */
   flex-shrink: 0;

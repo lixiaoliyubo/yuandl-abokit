@@ -11,7 +11,7 @@
  * 2. **命名卷自动补到顶层 `volumes:`**：用户填 `mysql-data:/var/lib/mysql` 时不该
  *    还要记得去下面声明一次；绑定挂载（`./x.conf:/...`、`C:\x:/...`）不声明。
  * 3. **`version:` 不写**：Compose v2 已弃用该字段，写了只会得到一条警告。
- *    需要旧版兼容时由用户自己在输出里加。
+ *    需要 Compose v1 兼容时由用户自己在输出里加。
  */
 
 /** 重启策略（字面量，不翻译）。 */
@@ -168,7 +168,7 @@ export const COMPOSE_PRESETS: readonly ComposePreset[] = [
       { key: 'MINIO_ROOT_PASSWORD', value: 'minioadmin' },
     ],
     command: 'server /data --console-address ":9001"',
-    // 🔴 MinIO 镜像里既没有 curl 也没有 mc，写个跑不通的健康检查只会让容器永远 unhealthy
+    // MinIO 镜像里既没有 curl 也没有 mc，写个跑不通的健康检查只会让容器永远 unhealthy
     healthcheck: '',
   },
   {
@@ -482,7 +482,7 @@ export function generateCompose(project: ComposeProject): string {
     const ports = service.ports.map((spec) => spec.trim()).filter((spec) => spec.length > 0)
     if (ports.length > 0) {
       lines.push('    ports:')
-      // 🔴 端口必须加引号：裸写 `3306:3306` 会被 YAML 当成六十进制整数
+      // 端口必须加引号：裸写 `3306:3306` 会被 YAML 当成六十进制整数
       for (const spec of ports) {
         lines.push(`      - ${JSON.stringify(spec)}`)
       }

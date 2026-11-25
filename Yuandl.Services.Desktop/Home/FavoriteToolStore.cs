@@ -61,7 +61,7 @@ internal sealed class FavoriteToolStore : IDisposable
     /// 解析连接并创建收藏库。
     /// </summary>
     /// <remarks>
-    /// 🔴 本方法不抛：建表 / 连库失败一律折成 <c>Error</c> 返回 —— 收藏与快捷键是**可降级**功能，
+    /// 本方法不抛：建表 / 连库失败一律折成 <c>Error</c> 返回 —— 收藏与快捷键是**可降级**功能，
     /// 抛出去会穿过没有 try/catch 的桥接方法直达界面。
     /// </remarks>
     /// <returns>成功时 <c>Store</c> 非空；失败（数据库未配置 / 连不上 / 建表失败）时返回 <see langword="null"/> 与原因。</returns>
@@ -209,7 +209,7 @@ internal sealed class FavoriteToolStore : IDisposable
     /// 收藏一个路由（已存在则原样返回既有主键），新行排在末尾。
     /// </summary>
     /// <remarks>
-    /// 🔴 <c>Id</c> 是 <c>IsIdentity</c> —— 插入必须走 <c>ExecuteReturnIdentity</c> 回读真实主键。
+    /// <c>Id</c> 是 <c>IsIdentity</c> —— 插入必须走 <c>ExecuteReturnIdentity</c> 回读真实主键。
     /// </remarks>
     /// <param name="route">前端路由路径（收藏键）。</param>
     /// <returns>该收藏项的真实主键；已存在时返回既有主键，<paramref name="route"/> 为空时返回 <c>0</c>。</returns>
@@ -243,7 +243,7 @@ internal sealed class FavoriteToolStore : IDisposable
                 Route = key,
                 Rank = (last?.Rank ?? 0) + 10,
                 Shortcut = "{}",
-                // 🔴 新收藏不带全局热键
+                // 新收藏不带全局热键
                 KeyboardValue = null,
             };
 
@@ -276,7 +276,7 @@ internal sealed class FavoriteToolStore : IDisposable
     /// 只更新快捷键三列（<c>Shortcut</c> / <c>KeyboardValue</c> / <c>ModifyTime</c>）。
     /// </summary>
     /// <remarks>
-    /// 🔴 必须显式列列名，不能用 <c>Updateable(entity)</c> 一把梭 —— 那会把未提交的列以
+    /// 必须显式列列名，不能用 <c>Updateable(entity)</c> 一把梭 —— 那会把未提交的列以
     /// CLR 默认值落库。
     /// </remarks>
     /// <param name="id">目标收藏项主键。</param>

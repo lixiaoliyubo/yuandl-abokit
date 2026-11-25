@@ -100,8 +100,8 @@ const saving = ref(false)
 /**
  * 最近一次保存到的目录。
  *
- * 🔴 生成结果只存在内存（Blob），不落盘 —— 用户看到表格却不知道文件在哪，
- *    所以保存成功时记下目录，结果卡片里给一个「打开文件夹」按钮直达。
+ * 生成结果只存在内存（Blob），不落盘；保存成功时记下目录，
+ *    结果卡片里给一个「打开文件夹」按钮直达。
  */
 const lastSavedDir = ref('')
 
@@ -233,7 +233,7 @@ async function renderPng(
 /**
  * 把异常翻成当前语言的文案。
  *
- * 🔴 `utils/ico.ts` 抛的是**词条 key**（`pages.favicon.errNoSizes`），
+ * `utils/ico.ts` 抛的是**词条 key**（`pages.favicon.errNoSizes`），
  *    直接用 `formatHostError` 会把 key 原样显示在界面上。
  */
 function errorText(error: unknown): string {

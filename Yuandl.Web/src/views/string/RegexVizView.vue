@@ -48,8 +48,8 @@ const railroadLabels = computed<RailroadLabels>(() => ({
 /**
  * 可视化布局宽度：短表达式用舒适宽度，长表达式线性放宽（上限 8000）。
  *
- * 🔴 2026-10-27 按 UI/UX 优化方案：原先固定 980，长表达式会被压缩排布
- *    （节点变窄、文字被挤）。现在按长度放宽 → 容器横向滚动，文字保持 12px。
+ * 不能固定 980：长表达式会被压缩排布（节点变窄、文字被挤）。
+ *    按长度放宽 → 容器横向滚动，文字保持 12px。
  */
 const layoutWidth = computed(() => {
   const len = pattern.value.length
@@ -81,7 +81,7 @@ function applyExample(p: { label: string; pattern: string }): void {
 /**
  * 「常用正则」按钮的标题词条 slug。
  *
- * 🔴 `COMMON_PATTERNS` 与 `RegexMatchView` 共用，**不改动它**，
+ * `COMMON_PATTERNS` 与 `RegexMatchView` 共用，**不改动它**，
  *    所以这里用「下标 → slug」的映射把它的 label 换成词条 key。
  *    顺序必须与 `COMMON_PATTERNS` 一致（18 条）。
  */
@@ -118,7 +118,7 @@ const hasPattern = computed(() => pattern.value.trim().length > 0)
 /**
  * 当前输入框里的表达式是否正好等于某个「常用正则」。
  *
- * 🔴 用户 2026-11-01：这排按钮点哪个就只能有一个生效，用户需要一眼看出「现在这个
+ * 这排按钮是「单选」语义：点哪个就只能有一个生效，需要一眼看出「现在这个
  *    表达式是我刚点了哪个按钮」——所以匹配到的那颗按钮要有 active 态。
  *    用「值相等」而不是「记住最后点击的下标」：用户手改输入框内容后 active 会自然消失，
  *    不会出现「按钮高亮但表达式已经不是它」的假象。
@@ -250,9 +250,9 @@ async function copyPattern(): Promise<void> {
 }
 
 /**
- * 常用正则的 active 态（用户 2026-11-01 第 4 条）。
+ * 常用正则的 active 态。
  *
- * 🔴 这排按钮是「单选」语义，但视觉上是 text 按钮 —— 不标出当前用的是哪一条，
+ * 这排按钮是「单选」语义，但视觉上是 text 按钮 —— 不标出当前用的是哪一条，
  *    用户看不出输入框里的表达式来自哪次点击。
  *    加 `.presets` 前缀是为了压过 EP `.el-button.is-text:not(.is-disabled):hover`（0,4,0）。
  */

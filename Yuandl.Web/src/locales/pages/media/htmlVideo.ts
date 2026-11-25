@@ -1,9 +1,9 @@
 /**
  * htmlVideo 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 命名空间用 `htmlVideo` —— 视图 `HtmlVideoView.vue` 去 `View` 后缀 + 首字母小写；
  * - 编码器名（libx264 / h264_mf）、格式名（MP4 / WebM）、分辨率属**数据**，不翻译；

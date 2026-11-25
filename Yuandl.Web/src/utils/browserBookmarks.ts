@@ -4,9 +4,8 @@
  * 360 极速 / QQ 浏览器），它们的 `Bookmarks` 文件格式完全一致（同一份 JSON 结构），
  * 差别只在**安装目录**与**配置文件目录名**。
  *
- * 🔴 为什么单独抽一层：原「浏览器书签浏览」页与「书签管理」的导入逻辑各自
- *    硬编码了 `Microsoft\Edge` / `Google\Chrome` 两条路径，加一种浏览器要改两处，
- *    且错误提示也各写一遍。这里把「浏览器 → 路径候选」收敛为数据表，
+ * 为什么单独抽一层：把「浏览器 → 路径候选」收敛为数据表，避免各页面
+ *    各自硬编码 `Microsoft\Edge` / `Google\Chrome` 两条路径、错误提示各写一遍；
  *    新增浏览器只加一条 {@link BROWSER_PROFILES} 即可。
  *
  * Firefox 走 `places.sqlite`（SQLite），WebView2 侧无法直接解析，
@@ -140,7 +139,7 @@ export function chromeTimeToLocal(value?: string): string {
     return ''
   }
   const ms = n / 1000 - 11_644_473_600_000
-  // 🔴 toLocaleString('zh-CN') 出斜杠格式（2026/10/30…），与全站 yyyy-MM-dd HH:mm:ss 不一致
+  // toLocaleString('zh-CN') 出斜杠格式（2026/10/30…），与全站 yyyy-MM-dd HH:mm:ss 不一致
   return formatDateTimeFull(new Date(ms))
 }
 

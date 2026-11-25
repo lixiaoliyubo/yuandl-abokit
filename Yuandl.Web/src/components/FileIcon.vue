@@ -11,9 +11,9 @@ import { fileIcon } from '@/composables/useFileIcons'
 
 const props = withDefaults(
   defineProps<{
-    /** 图标来源路径（进程用可执行文件路径，软件用 DisplayIcon）；空串走占位块 */
+    /**图标来源路径（进程用可执行文件路径，软件用 DisplayIcon）；空串走占位块 */
     source: string
-    /** 图标边长（px） */
+    /**图标边长（px） */
     size?: number
   }>(),
   { size: 20 },
@@ -53,7 +53,7 @@ const src = computed(() => fileIcon(props.source))
   object-fit: contain;
 }
 
-/* 占位块：只用 token 的浅色差 + 小圆角，不加阴影（与全局区域区分口径一致） */
+/*占位块：只用 token 的浅色差 + 小圆角，不加阴影（与全局区域区分口径一致） */
 .file-icon--empty {
   background: var(--el-fill-color-lighter);
   border: 1px solid var(--el-border-color-lighter);

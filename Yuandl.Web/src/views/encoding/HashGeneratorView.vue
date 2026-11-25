@@ -55,7 +55,7 @@ const ALGORITHMS: { key: keyof HashResult; label: string }[] = [
 
 /**
  * 文件过滤器。
- * 🔴 `|` 是 vue-i18n 的复数分隔符 —— 词条里存整条 filter 会被静默截断，
+ * `|` 是 vue-i18n 的复数分隔符 —— 词条里存整条 filter 会被静默截断，
  *    所以这里只存**描述**（走词条），通配符是纯数据，直接内联。
  */
 const FILE_FILTER_PARTS: { descKey: string; pattern: string }[] = [

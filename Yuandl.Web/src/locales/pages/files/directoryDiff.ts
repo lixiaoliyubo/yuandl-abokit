@@ -1,9 +1,9 @@
 /**
  * directoryDiff 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `kinds.*` 是四种差异类型（新增 / 删除 / 修改 / 相同）；
  * - `reasons.*` 是「为什么不一样」的三种原因（宿主给的 reason key 查表）；

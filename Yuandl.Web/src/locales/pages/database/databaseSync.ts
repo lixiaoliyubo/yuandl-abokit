@@ -1,13 +1,13 @@
 /**
  * databaseSync 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 数据库类型（MySQL / Oracle …）是**产品名**，不翻译；
  * - 原生文件对话框的 filter 含竖线 —— vue-i18n 会把竖线当复数分隔符，
- *   所以拆成「描述 / 匹配式」四条无竖线词条，由页面 `join('|')` 拼回；
+ *  所以拆成「描述 / 匹配式」四条无竖线词条，由页面 `join('|')` 拼回；
  * - 宿主回推的 `payload.message` 是**宿主侧产生的数据**，不翻译（与 Socket 页一致）。
  */
 
@@ -128,11 +128,11 @@ const zh = {
   msgStartFail: "启动同步失败：{msg}",
   msgScheduledStopped: "定时同步已停止",
   msgSyncStopped: "同步已停止",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskRunning: "数据库同步进行中",
   msgCompleted: "同步完成：{name},时间：{time}",
   msgFailed: "同步失败：{msg},时间：{time}",
-  /** 宿主进度回推的模板文案（宿主只回 messageKey + 参数） */
+  /**宿主进度回推的模板文案（宿主只回 messageKey + 参数） */
   progress: {
     syncingTable: "正在同步表：{table}",
     syncingTableWithRows: "正在同步表：{table}（{synced}/{total}）",
@@ -142,9 +142,9 @@ const zh = {
     taskFailed: "任务失败：{detail}",
     taskCanceled: "任务已取消",
   },
-  /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
+  /**宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
   errors: {
-    /** 异常原文（属数据，原样透出，由页面套动作话术） */
+    /**异常原文（属数据，原样透出，由页面套动作话术） */
     detail: "{detail}",
     invalidId: "任务 ID 不合法：{id}",
     configEmpty: "配置内容为空",
@@ -281,11 +281,11 @@ const en: PageMessages<typeof zh> = {
   msgStartFail: "Failed to start the sync: {msg}",
   msgScheduledStopped: "Scheduled sync stopped",
   msgSyncStopped: "Sync stopped",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskRunning: "Database sync in progress",
   msgCompleted: "Sync completed: {name}, time: {time}",
   msgFailed: "Sync failed: {msg}, time: {time}",
-  /** 宿主进度回推的模板文案（宿主只回 messageKey + 参数） */
+  /**宿主进度回推的模板文案（宿主只回 messageKey + 参数） */
   progress: {
     syncingTable: "Syncing table: {table}",
     syncingTableWithRows: "Syncing table: {table} ({synced}/{total})",
@@ -295,9 +295,9 @@ const en: PageMessages<typeof zh> = {
     taskFailed: "Task failed: {detail}",
     taskCanceled: "Task cancelled",
   },
-  /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
+  /**宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
   errors: {
-    /** 异常原文（属数据，原样透出，由页面套动作话术） */
+    /**异常原文（属数据，原样透出，由页面套动作话术） */
     detail: "{detail}",
     invalidId: "Invalid task ID: {id}",
     configEmpty: "The configuration content is empty",

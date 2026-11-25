@@ -1,12 +1,12 @@
 /**
  * cheatSheet 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
- * 🔴 本页的**数据**（状态码含义 / UA 说明 / Content-Type 用途 / MIME 描述）
- *    是静态表，中英两份文案都放在数据源里（`utils/cheatSheet.ts`、`utils/mimeType.ts`），
- *    视图按当前语言二选一渲染 —— 不进词条表。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
+ * 本页的**数据**（状态码含义 / UA 说明 / Content-Type 用途 / MIME 描述）
+ *   是静态表，中英两份文案都放在数据源里（`utils/cheatSheet.ts`、`utils/mimeType.ts`），
+ *   视图按当前语言二选一渲染 —— 不进词条表。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

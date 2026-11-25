@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * 代码编辑器（CodeMirror 6）
- * 替换格式化类页面原来的 `<el-input type="textarea">`：在原有编辑能力之上补
- * **语法高亮 / 行号 / 括号匹配 / 折叠 / 撤销历史 / Ctrl+F 搜索**。
+ * 供格式化类页面使用：在文本输入的基本能力之上补
+ **语法高亮 / 行号 / 括号匹配 / 折叠 / 撤销历史 / Ctrl+F 搜索**。
  *
  * ## 用法
  * ```vue
@@ -12,13 +12,13 @@
  *
  * ## 设计要点
  * · **v-model 双向**：内部监听 docChanged 往外 emit；外部赋值（格式化结果、示例、
- *   拖入文件）通过对比文档内容再 dispatch，避免回环；
+ *  拖入文件）通过对比文档内容再 dispatch，避免回环；
  * · **语言异步加载**：语言包动态 import（见 `utils/codeLanguages.ts`），只加载当前
- *   语言；切换语言走 Compartment reconfigure，不重建编辑器（保留撤销栈与光标）；
+ *  语言；切换语言走 Compartment reconfigure，不重建编辑器（保留撤销栈与光标）；
  * · **只读模式**用 `EditorState.readOnly + editable(false)`：可选中等仍能滚动、复制、
- *   搜索，不会误改结果；
+ *  搜索，不会误改结果；
  * · **配色全走 CSS**（`styles/code-editor.scss`）：容器与 token 都用变量，`html.dark`
- *   下切一套 One Dark 色板，四个主题自动跟随。
+ *  下切一套 One Dark 色板，四个主题自动跟随。
  */
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import {
@@ -56,7 +56,7 @@ import '@/styles/code-editor.scss'
 const props = withDefaults(
   defineProps<{
     modelValue: string
-    /** 语法高亮语言；传 `null` 表示纯文本（不加载任何语言包） */
+    /**语法高亮语言；传 `null` 表示纯文本（不加载任何语言包） */
     language: CodeLanguage | null
     readonly?: boolean
     /**
@@ -70,12 +70,12 @@ const props = withDefaults(
     /**
      * 额外扩展（如按库表结构动态生成的补全源）。
      *
-     * 🔴 用 `shallowRef` 语义传入并把变化当成「整体替换」：语言补全源通常是
+     * 用 `shallowRef` 语义传入并把变化当成「整体替换」：语言补全源通常是
      * 由**异步拉到的元数据**算出来的，内容一变就要重建扩展，不能就地 mutate
      * （Compartment.reconfigure 只认引用变化）。
      */
     extraExtensions?: Extension
-    /** 额外按键映射（优先级高于内置 defaultKeymap） */
+    /**额外按键映射（优先级高于内置 defaultKeymap） */
     extraKeymap?: KeyBinding[]
   }>(),
   { readonly: false, decorative: false, lineNumbers: true, placeholder: '' },
@@ -86,7 +86,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const host = ref<HTMLDivElement | null>(null)
 let view: EditorView | null = null
 
-/** 各可变能力的隔间：改配置只 reconfigure，不重建编辑器 */
+/**各可变能力的隔间：改配置只 reconfigure，不重建编辑器 */
 const languageCompartment = new Compartment()
 const readonlyCompartment = new Compartment()
 const lineNumbersCompartment = new Compartment()
@@ -94,7 +94,7 @@ const placeholderCompartment = new Compartment()
 const extraCompartment = new Compartment()
 const extraKeymapCompartment = new Compartment()
 
-/** 语言异步加载的竞态令牌：连续切语言时只认最后一次 */
+/**语言异步加载的竞态令牌：连续切语言时只认最后一次 */
 let languageToken = 0
 
 const { guard: guardKind, reset: resetKindGuard } = useKindGuard()
@@ -135,23 +135,23 @@ const highlightStyle = HighlightStyle.define([
   { tag: [t.invalid], class: 'cm-hl-invalid' },
 ])
 
-/** 只读扩展：可滚动/可复制，但内容不可编辑 */
+/**只读扩展：可滚动/可复制，但内容不可编辑 */
 function readonlyExtensions(readonly: boolean): Extension {
   return readonly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []
 }
 
-/** 行号 + 活动行槽（关掉行号时一并去掉槽上的高亮） */
+/**行号 + 活动行槽（关掉行号时一并去掉槽上的高亮） */
 function lineNumberExtensions(show: boolean): Extension {
   return show ? [lineNumbers(), highlightActiveLineGutter()] : []
 }
 
-/** 应用语言。 */
+/**应用语言。 */
 async function applyLanguage(language: CodeLanguage | null): Promise<void> {
   languageToken += 1
   const token = languageToken
-  // 换语言后重新允许提示（同一份内容在新工具里仍可能是不匹配的）
+  //换语言后重新允许提示（同一份内容在新工具里仍可能是不匹配的）
   resetKindGuard()
-  // null = 纯文本：不加载任何语言包，也清掉上一门语言的高亮
+  //null = 纯文本：不加载任何语言包，也清掉上一门语言的高亮
   if (!language) {
     if (view && token === languageToken) {
       view.dispatch({ effects: languageCompartment.reconfigure([]) })
@@ -185,8 +185,8 @@ onMounted(() => {
       indentUnit.of('  '),
       bracketMatching(),
       closeBrackets(),
-      // 纯展示模式：不挂活动行 / 选区 / 选区匹配高亮（这三个是"点击出现高亮背景
-      // 且焦点离开仍残留"的来源），只保留语法着色
+      //纯展示模式：不挂活动行 / 选区 / 选区匹配高亮（这三个是"点击出现高亮背景
+      //且焦点离开仍残留"的来源），只保留语法着色
       ...(props.decorative
         ? []
         : [highlightActiveLine(), drawSelection(), highlightSelectionMatches()]),
@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
   }
 })
 
-// 外部赋值（示例 / 格式化结果 / 拖入文件）→ 同步进编辑器
+//外部赋值（示例 / 格式化结果 / 拖入文件）→ 同步进编辑器
 watch(
   () => props.modelValue,
   (value) => {
@@ -245,7 +245,7 @@ watch(
   },
 )
 
-// 语言切换（如 JS 页在 JS / TS / JSON 之间切换）
+//语言切换（如 JS 页在 JS / TS / JSON 之间切换）
 watch(() => props.language, (language) => void applyLanguage(language))
 
 watch(
@@ -271,7 +271,7 @@ watch(
   },
 )
 
-// 额外扩展（SQL 库表补全源）变化 → 整体 reconfigure
+//额外扩展（SQL 库表补全源）变化 → 整体 reconfigure
 watch(
   () => props.extraExtensions,
   (ext) => {
@@ -286,7 +286,7 @@ watch(
   },
 )
 
-/** 聚焦元素。 */
+/**聚焦元素。 */
 function focus(): void {
   view?.focus()
 }
@@ -306,7 +306,7 @@ function gotoLine(line: number, column = 1): void {
   view.focus()
 }
 
-/** 获取值。 */
+/**获取值。 */
 function getValue(): string {
   return view?.state.doc.toString() ?? props.modelValue
 }

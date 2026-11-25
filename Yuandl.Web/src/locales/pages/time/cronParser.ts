@@ -1,20 +1,20 @@
 /**
  * cronParser 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 「解析」页签（反解表达式）的文案在本文件；
  * - 「构建」页签（`CronBuilderPanel` 组件）的文案也在本文件 ——
- *   那是本页的第二个页签，与本页同属一套词条；
+ *  那是本页的第二个页签，与本页同属一套词条；
  * - 常用表达式速查表的「名称 + 提示」成对出现（`preset*` / `preset*Hint`）。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // 解析页签
+  //解析页签
   tabParse: "解析",
   tabBuild: "构建",
   cronModeLabel: "Cron 模式",
@@ -36,14 +36,14 @@ const zh = {
   copied: "已复制",
   copyFailed: "复制失败：{msg}",
   pasteFailed: "粘贴失败：{msg}",
-  // 解析失败的提示
+  //解析失败的提示
   errInvalidFormat: "输出日期时间格式无效",
   errUnparsableTitle: "无法解析该 Cron 表达式",
   errUnparsable: "Cron 表达式无法解析：{msg}",
   errFieldCount: "Cron 表达式应为 {wanted} 段（{mode}），当前为 {actual} 段",
   modeWithSeconds: "含秒",
   modeWithoutSeconds: "不含秒",
-  // 构建页签
+  //构建页签
   fieldSecond: "秒",
   fieldMinute: "分",
   fieldHour: "时",
@@ -75,7 +75,7 @@ const zh = {
     "6": "六",
   },
   weekOption: "{index}（周{name}）",
-  // 常用表达式速查（名称 + 提示）
+  //常用表达式速查（名称 + 提示）
   presetEveryMinute: "每分钟",
   presetEveryMinuteHint: "整分执行",
   presetEvery5Minutes: "每 5 分钟",
@@ -101,7 +101,7 @@ const zh = {
 } as const
 
 const en: PageMessages<typeof zh> = {
-  // Parse tab
+  //Parse tab
   tabParse: "Parse",
   tabBuild: "Build",
   cronModeLabel: "Cron mode",
@@ -123,14 +123,14 @@ const en: PageMessages<typeof zh> = {
   copied: "Copied",
   copyFailed: "Copy failed: {msg}",
   pasteFailed: "Paste failed: {msg}",
-  // Parse failures
+  //Parse failures
   errInvalidFormat: "Invalid output date/time format",
   errUnparsableTitle: "Cannot parse this Cron expression",
   errUnparsable: "Cannot parse the Cron expression: {msg}",
   errFieldCount: "The Cron expression should have {wanted} fields ({mode}), but {actual} were given",
   modeWithSeconds: "with seconds",
   modeWithoutSeconds: "without seconds",
-  // Build tab
+  //Build tab
   fieldSecond: "second",
   fieldMinute: "minute",
   fieldHour: "hour",
@@ -162,7 +162,7 @@ const en: PageMessages<typeof zh> = {
     "6": "Sat",
   },
   weekOption: "{index} ({name})",
-  // Common expressions (name + hint)
+  //Common expressions (name + hint)
   presetEveryMinute: "Every minute",
   presetEveryMinuteHint: "Runs on the minute",
   presetEvery5Minutes: "Every 5 minutes",

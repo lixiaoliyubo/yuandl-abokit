@@ -1,14 +1,14 @@
 /**
  * jsonPath 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（按钮 / 面板标题 / 提示）在本文件；
  * - 「常用表达式」的说明在 `utils/jsonPath.ts` 的 `JSONPATH_SAMPLES` 里，
- *   那里存的是**词条 key**（`pages.jsonPath.samples.*` / `pages.jsonPath.sampleHints.*`），
- *   视图用 `t(item.labelKey)` 取值；
+ *  那里存的是**词条 key**（`pages.jsonPath.samples.*` / `pages.jsonPath.sampleHints.*`），
+ *  视图用 `t(item.labelKey)` 取值；
  * - 示例 JSON 的内容是**示例数据**，不翻译。
  */
 
@@ -21,7 +21,7 @@ const zh = {
   copyResult: "复制结果",
   clear: "清空",
   commonSamples: "常用：",
-  /** 常用表达式速查条（utils/jsonPath.ts 的 JSONPATH_SAMPLES 按 labelKey 取值） */
+  /**常用表达式速查条（utils/jsonPath.ts 的 JSONPATH_SAMPLES 按 labelKey 取值） */
   samples: {
     wholeDoc: "整个文档",
     recursiveName: "递归取所有 name",
@@ -30,7 +30,7 @@ const zh = {
     allNodes: "所有节点",
     byPath: "按路径取值",
   },
-  /** 速查条按钮的悬浮说明 */
+  /**速查条按钮的悬浮说明 */
   sampleHints: {
     wholeDoc: "根节点",
     recursiveName: "任意深度的 name 字段",
@@ -49,12 +49,12 @@ const zh = {
   copyValue: "复制值",
   noHit: "没有命中，换个表达式试试",
   selectedPane: "选中项",
-  /** {example} 是示例 JSON（数据，不是文案） */
+  /**{example} 是示例 JSON（数据，不是文案） */
   inputPlaceholder: "粘贴 JSON，例如 {example}",
   detailPlaceholder: "在上方结果里点一条查看",
   notInHost: "当前不在宿主中，无法调用原生文件对话框",
   pickFileTitle: "选择 JSON 文件",
-  /** 原生对话框过滤器：**不能含竖线**（vue-i18n 拿它当复数分隔符），由视图拼接 */
+  /**原生对话框过滤器：**不能含竖线**（vue-i18n 拿它当复数分隔符），由视图拼接 */
   pickFilterJson: "JSON 文件 (*.json)",
   pickFilterAll: "所有文件 (*.*)",
   readOk: "已读取 {path}",
@@ -62,7 +62,7 @@ const zh = {
   copyDone: "{label}已复制",
   copyFailed: "复制失败：{msg}",
   pasteFailed: "粘贴失败：{msg}",
-  /** 复制内容是什么（拼进 copyDone） */
+  /**复制内容是什么（拼进 copyDone） */
   labels: {
     result: "结果",
     pathList: "路径列表",

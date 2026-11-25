@@ -82,7 +82,7 @@ export function defaultOptions(platform: PipelinePlatform = 'github', scenario: 
     testCommand: preset.test,
     artifactPaths: scene.artifact,
     packageFormat: scene.packageFormat,
-    // 🔴 Gitee 的 caches 默认关：NuGet 缓存被 Windows 目标包撑到上 GB 时，回传缓存服务会挂死
+    // Gitee 的 caches 默认关：NuGet 缓存被 Windows 目标包撑到上 GB 时，回传缓存服务会挂死
     cache: platform !== 'gitee',
     project: '',
     solution: '',

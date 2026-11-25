@@ -19,8 +19,8 @@ namespace Yuandl.DevTools.Bridge;
 /// <see cref="HostMessageNames.FrontEnvDevProgress"/>、终态走 <see cref="HostMessageNames.FrontEnvDevDone"/>。
 /// </para>
 /// <para>
-/// 🔴 <b>权限</b>：写系统环境变量/Path 需要管理员。页面在发起前用
-/// <see cref="FrontEnvDevState"/> 拿 <c>isAdmin</c> 做提示，由<b>前端</b>弹确认（宿主不再弹
+/// <b>权限</b>：写系统环境变量/Path 需要管理员。页面在发起前用
+/// <see cref="FrontEnvDevState"/> 拿 <c>isAdmin</c> 做提示，由<b>前端</b>弹确认（宿主不弹
 /// WPF 对话框，保持"外壳原生、内容 Vue"的分工）。
 /// </para>
 /// </remarks>

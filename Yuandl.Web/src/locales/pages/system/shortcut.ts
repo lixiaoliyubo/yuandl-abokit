@@ -1,14 +1,14 @@
 /**
  * shortcut 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `group.<id>` —— 分组标题（速查表的页签）；
  * - `desc.<分组>.<条目>` —— 单条快捷键的说明文案。
- *   按键本身（`Win + D` 等）是**数据**，不翻译、也不进词条表。
- *   分组用稳定的 id（不是中文名）做 key —— 切语言时页签选中态不会错位。
+ *  按键本身（`Win + D` 等）是**数据**，不翻译、也不进词条表。
+ *  分组用稳定的 id（不是中文名）做 key —— 切语言时页签选中态不会错位。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -21,7 +21,7 @@ const zh = {
   tip: "共 {total} 条，当前显示 {shown} 条；{hint}；单击任意行复制「按键 — 功能」",
   hintSearchAll: "搜索中已跨全部分组",
   hintTabSwitch: "在左侧 Tab 切换分组",
-  /** 按键串里的中文片段（`{arrow}` 之类的占位符） */
+  /**按键串里的中文片段（`{arrow}` 之类的占位符） */
   keyFragment: {
     arrow: "方向键",
     rightClick: "右键",

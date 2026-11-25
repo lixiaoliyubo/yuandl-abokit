@@ -654,8 +654,8 @@
  * 音乐播放器。
  *
  * 分工：播放引擎 / 队列 / 播放模式 / 持久化全在宿主（MusicPlayerSession），
- * 本页只是它的一个"视图"（另有桌面歌词窗与灵动岛，共用同一份状态）。
- * 切页不断播放：引擎与会话独立于页面存活，离开页面后的播放控制由灵动岛承载。
+ * 本页只是它的一个"视图"（另有桌面歌词窗，共用同一份状态）。
+ * 切页不断播放：引擎与会话独立于页面存活，离开页面后播放继续。
  */
 
 import { ArrowLeft, ArrowRight, ChatLineSquare, Close, Cloudy, Delete, Document, DocumentChecked, Download, Folder, FolderOpened, Headset, Link, List, Loading, Microphone, Mute, Picture, Plus, Refresh, RefreshRight, Search, Star, Switch, UploadFilled, VideoPause, CaretRight } from "@element-plus/icons-vue";
@@ -681,7 +681,6 @@ const { t, te } = useI18n();
 /**
  * 跨路由存活的**页面级视图状态**（左侧选中项 + 云搜索面板）。
  *
- * 🔴 用户 2026-10-12 反馈："搜索了云音乐，再切到其它页面又切回播放器后被初始化了" ——
  * 本页没挂 `keep-alive`（也不能挂：宿主靠 `pageUnmounted` 落盘播放状态），
  * 组件一卸载局部 `ref` 就没了。所以这些"用户看得见的数据"必须放到 store 里。
  * 播放态 / 队列依旧在宿主（`MusicPlayerSession`），它们本来就跨页存活。
@@ -702,7 +701,7 @@ const {
 /**
  * 左侧菜单（对齐旧 MusicMenuInfo：全部歌曲 / 我喜欢 / 本地音乐 / 下载列表，另加云音乐）。
  *
- * 🔴 「云音乐」与其余四项不是同一类：前四项是**本地歌库的筛选视图**，
+ * 「云音乐」与其余四项不是同一类：前四项是**本地歌库的筛选视图**，
  * 云音乐是一个**在线搜索入口**（右侧换成搜索面板，不进 el-table 的歌库数据源）。
  */
 interface MusicMenu {
@@ -719,7 +718,7 @@ interface MusicMenu {
 /** 云音乐菜单项 Id（模板里要按它切换右侧面板，抽常量避免魔法数字）。 */
 const CLOUD_MENU_ID = 5;
 
-/** 🔴 菜单名要走词条 → 用 `computed`，切语言时刷新 */
+/** 菜单名要走词条 → 用 `computed`，切语言时刷新 */
 const menus = computed<MusicMenu[]>(() => [
   { id: 1, name: t("pages.music.menuAll"), panel: "All", icon: Headset },
   { id: 2, name: t("pages.music.menuLike"), panel: "Like", icon: Star },
@@ -763,7 +762,7 @@ const library = ref<MusicSongPayload[]>([]);
  * 本地缓存路径走宿主的封面虚拟主机（`cache/covers` → `https://covers.yuandl/`），
  * 远程地址（云端歌还没缓存图时）直接使用。
  *
- * 🔴 本地封面末尾拼 `?v=<写入时刻>`：文件按稳定键命名，换封面后名字不变，
+ * 本地封面末尾拼 `?v=<写入时刻>`：文件按稳定键命名，换封面后名字不变，
  * 不带版本戳 WebView2 会命中图片缓存，界面就一直是旧图。
  */
 const coverSrc = computed(() => {
@@ -945,7 +944,7 @@ function isMenuCtxTarget(menu: MusicMenu): boolean {
 /**
  * 是否禁用「删除歌曲」。
  *
- * 🔴 云音乐是**在线搜索入口**，不落在本地歌库里，"删除该分类"对它没有语义 —— 直接置灰；
+ * 云音乐是**在线搜索入口**，不落在本地歌库里，"删除该分类"对它没有语义 —— 直接置灰；
  * 空分类同理（没有可删的）。
  */
 const menuCtxDeleteDisabled = computed(
@@ -958,8 +957,8 @@ const menuCtxDeleteDisabled = computed(
 /**
  * 打开菜单的右键菜单。
  *
- * 🔴 弹窗**贴在命中的菜单项右侧**（而不是跟着鼠标），并用气泡尾巴指向该项 ——
- * 用户要一眼看出"这个菜单是删哪一个分类"（2026-11-15 用户要求）。
+ * 弹窗**贴在命中的菜单项右侧**（而不是跟着鼠标），并用气泡尾巴指向该项，
+ * 让用户一眼看出"这个菜单是删哪一个分类"。
  *
  * @param event 右键事件（只用来拿宿主项的矩形，不用鼠标坐标定位）
  * @param menu 命中的左侧菜单项
@@ -1041,7 +1040,7 @@ function onMenuCtxKeydown(event: KeyboardEvent): void {
 /**
  * 删除命中的分类里的全部歌曲（确认后批量删，单次落账）。
  *
- * 🔴 只摘歌库条目，**不碰用户的音频文件**（与单曲删除同一口径），确认框里会写明。
+ * 只摘歌库条目，**不碰用户的音频文件**（与单曲删除同一口径），确认框里会写明。
  */
 async function onMenuCtxDeleteAll(): Promise<void> {
   const menu = menuCtxTarget.value;
@@ -1084,7 +1083,7 @@ async function onMenuCtxDeleteAll(): Promise<void> {
 
 /** 响应行 Dbl 点击事件。 */
 async function onRowDblClick(row: MusicSongPayload) {
-  // 🔴 文件缺失（本地文件被移动/删除、缓存被清）时宿主会抛错，必须提示而不是静默失败
+  // 文件缺失（本地文件被移动/删除、缓存被清）时宿主会抛错，必须提示而不是静默失败
   try {
     await hostApi.music.playOrStop(row.id);
   } catch (err) {
@@ -1162,10 +1161,8 @@ async function onPlayAll() {
 
 /**
  * 播放控制类调用的统一兜底：失败弹提示，绝不让 Promise 裸奔成未处理拒绝。
- *
- * 🔴 之前底栏/队列的按钮是模板内联 `hostApi.music.xxx()`、部分函数没有 catch ——
- *    宿主一旦返回失败就成一条 unhandledrejection：控制台只有裸错误、界面毫无反馈。
- *    全部收口到这里（与 `onRowDblClick` 的 catch 同一口径）。
+ * 宿主一旦返回失败就成一条 unhandledrejection：控制台只有裸错误、界面毫无反馈，
+ *    因此底栏/队列等入口全部收口到这里（与 `onRowDblClick` 的 catch 同一口径）。
  */
 async function safePlayerCall(call: () => Promise<unknown>): Promise<void> {
   try {
@@ -1327,15 +1324,15 @@ async function onAddByUrl() {
  * 与「添加歌曲地址」的区别：那条路是用户自己拿一条直链；
  * 这里是在线搜索 → 一键下载入库 → 播放。
  *
- * 🔴 接口**不给歌曲 Id、也不给时长**，直链（`mp3Url`）与歌词（`lyric`）随搜索结果
+ * 接口**不给歌曲 Id、也不给时长**，直链（`mp3Url`）与歌词（`lyric`）随搜索结果
  * 一次给全 —— 所以点播时是把直链交给宿主，而不是回传 Id 让宿主再换一次地址。
  * 行身份只能用「歌名 + 歌手」（列表序号仅用于行内按钮的忙碌态）。
  *
- * 🔴 引擎只吃本地文件（NAudio AudioFileReader），所以「播放」必然先整首下载，
+ * 引擎只吃本地文件（NAudio AudioFileReader），所以「播放」必然先整首下载，
  * 首次点播有几秒等待（按钮转圈），二次点播命中库里已下载的文件则零网络秒开。
  * 接口地址在「设置 → 云音乐」写入 `appsettings.json` 的 `Music:CloudApiBaseUrl`。
  *
- * 🔴 **数据在 store、忙碌态在组件**：`cloudConfigured` / `cloudBaseUrl` / `cloudKeyword` /
+ * **数据在 store、忙碌态在组件**：`cloudConfigured` / `cloudBaseUrl` / `cloudKeyword` /
  * `cloudSongs` / `cloudSearchedKeyword` / `cloudSearchError` / `cloudPage` / `cloudTotalPages`
  * 来自 `stores/music.ts`（切页回来不丢）；下面这几个 busy 标志留在组件里 ——
  * 卸载即归零，不会把下次进入的界面锁死。
@@ -1355,7 +1352,7 @@ const cloudBusy = computed(
 );
 
 /**
- * 「播放全部」的可用性：**只有搜到歌曲列表才可以点**（用户明确要求）。
+ * 「播放全部」的可用性：**只有搜到歌曲列表才可以点**。
  * 没有直链的条目播不了，一页全无直链时也禁用 —— 点了必然空转。
  */
 const cloudAllDisabled = computed(
@@ -1436,7 +1433,7 @@ function cloudRowPlaying(row: MusicCloudSongPayload): boolean {
 }
 
 /**
- * 这一行是不是**已经在本地音乐里**（即之前下载过）。
+ * 这一行是不是**已经在本地音乐里**（即已下载过）。
  *
  * `library` 是整库（侧边四个菜单是它的客户端筛选视图），所以按「歌名 + 歌手」直接查是准的；
  * 歌手只比一边为空的情况（与 {@link isCloudCurrent} 同口径，容忍接口偶尔缺歌手）。
@@ -1463,9 +1460,9 @@ function cloudRowBusy(index: number): boolean {
 /**
  * 云搜索结果行的操作项（3 个 → 按项目规范走 RowActionMenu）。
  *
- * 🔴 「下载」是**唯一**能把云歌曲放进「本地音乐」的入口（用户 2026-10-12 要求）：
+ * 「下载」是**唯一**能把云歌曲放进「本地音乐」的入口：
  * 播放只缓存，所以已下载过的行把这一项显示成「已在本地」并禁用。
- * 有任意一行在忙时全部禁用 —— 与改造前按钮组的 `cloudBusyIndex` 守卫同口径。
+ * 有任意一行在忙时全部禁用 —— 与按钮组的 `cloudBusyIndex` 守卫同口径。
  */
 function cloudRowActions(
   row: MusicCloudSongPayload,
@@ -1517,7 +1514,7 @@ function onCloudRowCommand(
 
 /**
  * 搜索（翻页也走这里）。
- * 🔴 模板里必须写成 `@click="onCloudSearch(1)"` 而不是 `@click="onCloudSearch"` ——
+ * 模板里必须写成 `@click="onCloudSearch(1)"` 而不是 `@click="onCloudSearch"` ——
  * 直接挂函数会把 MouseEvent 当 page 传进来。
  */
 async function onCloudSearch(page = 1): Promise<void> {
@@ -1528,7 +1525,7 @@ async function onCloudSearch(page = 1): Promise<void> {
   }
   if (cloudLoading.value) return;
 
-  // 🔴 页码先夹到 [1, 已知总页数]。越界页服务端**不报 4xx**：totalPages 压成 1、perPage/count
+  // 页码先夹到 [1, 已知总页数]。越界页服务端**不报 4xx**：totalPages 压成 1、perPage/count
   // 归零、songs 回空数组（实测 page 361 / 400 / 5000 全是这样）。所以越界请求一旦发出去，
   // 状态就被写坏成「第 361 / 1 页」，「上一页」只能一路减下去 —— 翻页器等于废掉。
   // 界面上末页的「下一页」本来就是禁用的，这里再兜一道：只发合法页，不给服务端"压扁"的机会。
@@ -1572,8 +1569,7 @@ function onCloudRowDblClick(row: MusicCloudSongPayload): void {
 /**
  * 播放 / 加入待播一首云歌曲 —— **只缓存到本地，不加入「本地音乐」**。
  *
- * 🔴 用户 2026-10-12 要求：点播不该顺带把歌塞进本地音乐列表，只有「下载」才入库。
- * 所以这里**故意不调 `upsertLibrarySong`**（那会让搜索结果占用一个本地主键、凭空出现在左侧歌单里，
+ * 这里**故意不调 `upsertLibrarySong`**（那会让搜索结果占用一个本地主键、凭空出现在左侧歌单里，
  * 而宿主那边根本没有对应的库行）。
  *
  * 已在播的那首再点「播放」就是「停止」：直接走本地播放/停止，不绕一圈网络。
@@ -1618,7 +1614,7 @@ async function onCloudPlay(
         t("pages.music.msgEnqueued", { name: result.song.songName }),
       );
     } else if (result.inLibrary) {
-      // 之前下载过 → 播的是本地那行，不重复提示"仅缓存"
+      // 已下载过 → 播的是本地那行，不重复提示"仅缓存"
       ElMessage.success(
         t("pages.music.msgNowPlaying", { name: result.song.songName }),
       );
@@ -1710,10 +1706,10 @@ async function onCloudDownload(
 /**
  * 「播放全部」：把**当前页**的云歌曲加入待播列表，并从第一首开始播。
  *
- * 🔴 用户 2026-10-12 要求：「播放全部」只对当前页生效（不是"所有搜索结果"——
+ * 「播放全部」只对当前页生效（不是"所有搜索结果"——
  * 那些还得先翻页翻出来），且**只有搜到歌曲列表时**才能点（见 {@link cloudAllDisabled}）。
  *
- * 🔴 整批交给宿主**一次**桥接调用：一页 10 首要下 10 个文件，在前端循环会让
+ * 整批交给宿主**一次**桥接调用：一页 10 首要下 10 个文件，在前端循环会让
  * 「下一首」和「上一首还没下完」互相打架；串行编排在宿主侧（`PlayCloudAllAsync`）。
  * 与单曲「播放」同一语义：**只缓存、不入库** —— 不会因为点了「播放全部」就往本地音乐塞 10 首。
  */
@@ -1766,7 +1762,7 @@ async function onCloudPlayAll(): Promise<void> {
 /**
  * 把入库行并进本地库：宿主随后广播 `music.library` 再校正一次。
  *
- * 🔴 只给「下载」链路用（**播放不再调用**）—— 播放只缓存、不产生库行，
+ * 只给「下载」链路用（**播放不调用**）—— 播放只缓存、不产生库行，
  * 混进 `library` 会让左侧歌单出现一个宿主库里并不存在的条目。
  */
 function upsertLibrarySong(song: MusicSongPayload): void {
@@ -2009,7 +2005,7 @@ onMounted(async () => {
   } catch (err) {
     ElMessage.error(describeError(err));
   } finally {
-    // 🔴 失败也要结束首屏骨架，否则页面永远停在骨架屏
+    // 失败也要结束首屏骨架，否则页面永远停在骨架屏
     markLoaded();
   }
 
@@ -2048,8 +2044,7 @@ onUnmounted(async () => {
   min-height: 0;
 
   .menu-card {
-    /* 原 140px：中英文菜单项 + 计数标签挤在一行，英文下换行更明显。
-       2026-10-27 按 UI/UX 优化方案放宽到 190px（此前是 2026-10-12 主动收窄的结果）。 */
+    /* 宽度取 190px：中英文菜单项 + 计数标签要放得下一行（英文更宽）。 */
     width: 190px;
     min-width: 190px;
     flex-shrink: 0;
@@ -2058,10 +2053,7 @@ onUnmounted(async () => {
       padding: 8px;
     }
 
-    /* 🔴 用户 2026-10-12 晚：「左侧菜单没有向左对齐」—— 推翻白天那条"居中"：
-       五个菜单项文字长短不一，居中后图标竖着错开、参差不齐。改回 EP 默认的
-       左对齐（图标 + 文字统一贴左），计数用 margin-left:auto 靠右成一列，
-       这才是常规侧栏的样子。 */
+    /* 菜单项左对齐（图标 + 文字统一贴左），计数用 margin-left:auto 靠右成一列 */
     :deep(.el-menu) {
       border-right: none;
     }
@@ -2112,8 +2104,7 @@ onUnmounted(async () => {
         color: var(--el-text-color-secondary);
       }
 
-      /* 右侧：显示歌词 / 导入歌曲 / 添加歌曲地址 + 播放全部（用户 2026-11-15：
-         这三个从已删除的「现在播放」卡片搬到这里，排在播放全部前面） */
+      /* 右侧：显示歌词 / 导入歌曲 / 添加歌曲地址 + 播放全部 */
       .header-actions {
         display: flex;
         align-items: center;
@@ -2348,7 +2339,7 @@ onUnmounted(async () => {
     gap: 14px;
   }
 
-  /* 封面：有图铺满圆角块；无图回退渐变音符占位（与灵动岛音乐场景同一套观感） */
+  /* 封面：有图铺满圆角块；无图回退渐变音符占位 */
   .bar-cover {
     width: 44px;
     height: 44px;
@@ -2389,8 +2380,8 @@ onUnmounted(async () => {
     gap: 4px;
     flex-shrink: 0;
 
-    /* 🔴 主播放键的三角要明显大于其余控制图标（用户 2026-10-30：
-       CaretRight 本身字形偏小，默认 14px 的 el-icon 在 32px 圆钮里空旷） */
+    /* 主播放键的三角要明显大于其余控制图标（CaretRight 字形偏小，
+       默认 14px 的 el-icon 在 32px 圆钮里空旷） */
     .el-button--primary .el-icon {
       font-size: 22px;
     }
@@ -2414,7 +2405,7 @@ onUnmounted(async () => {
       }
     }
 
-    /* 进度条下方只放当前歌词（用户 2026-11-15：不再显示歌名） */
+    /* 进度条下方只放当前歌词 */
     .progress-info {
       min-height: 16px;
       padding: 0 2px;

@@ -175,7 +175,7 @@ export function jsonToXml(json: string, options: JsonToXmlOptions = DEFAULT_JSON
     format: true,
     indentBy: ' '.repeat(options.indent),
     suppressEmptyNode: true,
-    // 🔴 必须打开：否则键名里的空格/汉字会被原样写进标签，生成非法 XML
+    // 必须打开：否则键名里的空格/汉字会被原样写进标签，生成非法 XML
     suppressBooleanAttributes: false,
   })
 

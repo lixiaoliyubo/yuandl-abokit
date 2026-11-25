@@ -29,7 +29,7 @@ export interface GitignoreGroup {
   /**
    * 组名，写进 `# ---- 组名 ----` 注释。
    *
-   * 🔴 这里是**产品/技术专名**（Node、.NET、Rider、VS Code…），两种语言一致，不进词条。
+   * 这里是**产品/技术专名**（Node、.NET、Rider、VS Code…），两种语言一致，不进词条。
    */
   title: string
   /** 规则行（不含注释，空行会被丢弃） */
@@ -39,7 +39,7 @@ export interface GitignoreGroup {
 /**
  * 技术栈模板表。
  *
- * 🔴 每条规则都必须是**常见项目的真实产物**：模板里塞无用规则比漏掉更糟 ——
+ * 每条规则都必须是**常见项目的真实产物**：模板里塞无用规则比漏掉更糟 ——
  *    用户不会逐行核对，多出来的规则会在某天把该提交的文件挡住。
  */
 export const GITIGNORE_GROUPS: readonly GitignoreGroup[] = [
@@ -186,7 +186,7 @@ export interface DevConfigIssue {
 /**
  * 规则归一化 —— 只用于**去重比较**，不改变写进文件的原文。
  *
- * 🔴 去掉尾部 `/` 是必须的：`node_modules` 与 `node_modules/` 在 git 里等价，
+ * 去掉尾部 `/` 是必须的：`node_modules` 与 `node_modules/` 在 git 里等价，
  *    但两个技术栈很容易一个写带斜杠、一个不带，不去重就会重复两遍。
  */
 function normalizePattern(line: string): string {
@@ -346,7 +346,7 @@ export function generateEditorConfig(options: EditorConfigOptions): string {
     lines.push(`max_line_length = ${clampInt(options.maxLineLength, 40, 500, 100)}`)
   }
 
-  // 🔴 Markdown 的硬换行 = 行尾两个空格，全局 trim 会把它吃掉，故固定关掉
+  // Markdown 的硬换行 = 行尾两个空格，全局 trim 会把它吃掉，故固定关掉
   lines.push('', '[*.md]', 'trim_trailing_whitespace = false')
 
   return `${lines.join('\n')}\n`

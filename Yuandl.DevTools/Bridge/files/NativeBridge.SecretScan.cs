@@ -19,7 +19,7 @@ public sealed partial class NativeBridge
     /// 扫描目录或单个文件里的敏感信息。
     /// </summary>
     /// <param name="requestJson"><see cref="SecretScanRequest"/> 的 JSON。</param>
-    /// <returns><see cref="SecretScanResult"/> 的 JSON（🔴 只含掩码，不含明文）。</returns>
+    /// <returns><see cref="SecretScanResult"/> 的 JSON（只含掩码，不含明文）。</returns>
     public async Task<string> SecretScanRun(string requestJson)
     {
         try

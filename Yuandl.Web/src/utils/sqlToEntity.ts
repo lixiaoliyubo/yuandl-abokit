@@ -41,7 +41,7 @@ export interface ParsedTable {
 /**
  * 解析失败的语言中立错误码。
  *
- * 🔴 工具层不写死语言 —— 这里只给出**稳定的语义 id**，
+ * 工具层不写死语言 —— 这里只给出**稳定的语义 id**，
  *    完整话术由调用方按当前语言翻译（见 `src/locales/pages/jsonToCode.ts`
  *    的 `sql.errors` 子树）。
  */

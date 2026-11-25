@@ -1,8 +1,7 @@
 ﻿// 【模块】Yuandl.Services.Desktop/Calendar/CalendarWidgetManager.cs
 // 【前端入口】经宿主桥接 NativeBridge 暴露 —— 前端 hostApi.calendarWidget.*（Yuandl.Web/src/api/host.ts）
 // 【性质】桌面日历挂件的生命周期管理（单例）：显示 / 隐藏 / 尺寸档位 / 位置记忆
-// 🔴 2026-11-14 起挂件不置顶（Topmost 恒为 false），相关内容已整体移除；
-//    同日从 Yuandl.DevTools/Widgets 迁入桌面服务层（窗口 → Views，数据/管理 → Calendar）
+// 挂件不置顶（Topmost 恒为 false）。
 
 using System.Windows;
 using System.Windows.Threading;
@@ -20,7 +19,7 @@ namespace Yuandl.Services.Desktop.Calendar;
 /// 否则会出现"两个窗口各记一套、互相覆盖"的经典问题。
 /// </para>
 /// <para>
-/// 🔴 隐藏用 <see cref="System.Windows.Window.Hide"/> 而不是关闭：隐藏保留窗口实例与已算好的黄历数据，
+/// 隐藏用 <see cref="System.Windows.Window.Hide"/> 而不是关闭：隐藏保留窗口实例与已算好的黄历数据，
 /// 再次"钉住"是一帧之内的事；关掉再开要重走 XAML 加载 + 农历换算（肉眼可见的闪一下）。
 /// </para>
 /// </remarks>
@@ -47,7 +46,7 @@ internal sealed class CalendarWidgetManager : IDisposable
     private CalendarWidgetWindow? _window;
 
     /// <summary>
-    /// 是否已释放（退出流程之后不再响应任何显示请求）。
+    /// 是否已释放（退出流程之后不响应任何显示请求）。
     /// </summary>
     private bool _disposed;
 
@@ -85,7 +84,7 @@ internal sealed class CalendarWidgetManager : IDisposable
     /// 用户在挂件右键菜单点了「回到日历页」。
     /// </summary>
     /// <remarks>
-    /// 🔴 宿主（<c>App</c>）订阅它去唤出主窗口并推路由消息 —— 桌面服务层**不能**反向引用
+    /// 宿主（<c>App</c>）订阅它去唤出主窗口并推路由消息 —— 桌面服务层**不能**反向引用
     /// <c>Yuandl.DevTools</c> 的 <c>WindowManager</c>（会破坏单向依赖），所以用事件把
     /// "要跳转"这个意图抛给壳层，跳转细节由壳决定。
     /// </remarks>
@@ -95,9 +94,9 @@ internal sealed class CalendarWidgetManager : IDisposable
     /// 显示挂件（已显示时只把它显示出来，不重建窗口）。
     /// </summary>
     /// <remarks>
-    /// 🔴 刻意不调用 <see cref="System.Windows.Window.Activate"/>：挂件的定位是"瞥一眼"，
+    /// 刻意不调用 <see cref="System.Windows.Window.Activate"/>：挂件的定位是"瞥一眼"，
     /// 抢走焦点会把用户正在主程序里输入的光标打断。
-    /// 🔴 也不再设置 <see cref="System.Windows.Window.Topmost"/>：用户 2026-11-14 明确要求挂件不置顶。
+    /// 不设置 <see cref="System.Windows.Window.Topmost"/>：挂件不置顶。
     /// </remarks>
     public void Show()
     {
@@ -168,7 +167,7 @@ internal sealed class CalendarWidgetManager : IDisposable
     /// <param name="autoShow"><see langword="true"/> 表示下次启动自动显示。</param>
     /// <returns>设置后的值。</returns>
     /// <remarks>
-    /// 🔴 开启时同步把 <see cref="CalendarWidgetOptions.Visible"/> 置真：
+    /// 开启时同步把 <see cref="CalendarWidgetOptions.Visible"/> 置真：
     /// 用户在设置页开「启动时显示」表达的意图就是"以后启动要看到它"，
     /// 否则若此刻挂件是收起的，<see cref="RestoreOnStartup"/> 的双条件会把它拦住。
     /// </remarks>
@@ -212,12 +211,12 @@ internal sealed class CalendarWidgetManager : IDisposable
     /// <returns>实际生效的城市名。</returns>
     /// <remarks>
     /// <para>
-    /// 🔴 前端选点带了坐标时直接存用（Open-Meteo 中文库里不少地级市搜不到，
-    /// 同名村级点还会抢位 —— 2026-11-16 实测「东莞」解析成了湛江的村子）；
+    /// 前端选点带了坐标时直接存用（Open-Meteo 中文库里不少地级市搜不到，
+    /// 同名村级点还会抢位，如「东莞」会解析成湛江的村子）；
     /// 没带坐标才清掉缓存，让挂件按城市名自行解析。
     /// </para>
     /// <para>
-    /// 🔴 改城市必须重置坐标（带新坐标或清空），否则会拿"新城市名 + 旧坐标"查天气，
+    /// 改城市必须重置坐标（带新坐标或清空），否则会拿"新城市名 + 旧坐标"查天气，
     /// 挂着北京的皮显示上海的天气。
     /// </para>
     /// </remarks>
@@ -252,10 +251,9 @@ internal sealed class CalendarWidgetManager : IDisposable
     /// 按用户设置恢复挂件显示。
     /// </summary>
     /// <remarks>
-    /// 🔴 双条件才恢复：<see cref="CalendarWidgetOptions.AutoShow"/>（用户在挂件右键菜单
-    /// 显式开启，默认关）**且**上次退出时是显示状态 —— 用户 2026-11-14 明确要求
-    /// "系统启动时不要默认启动钉日历"，此前只看 Visible 导致每次启动都弹出来。
-    /// 🔴 延迟执行：启动期主窗口正在初始化，挂件不与之争夺渲染资源。
+    /// 双条件才恢复：<see cref="CalendarWidgetOptions.AutoShow"/>（用户在挂件右键菜单
+    /// 显式开启，默认关）**且**上次退出时是显示状态，系统启动不默认显示挂件。
+    /// 延迟执行：启动期主窗口正在初始化，挂件不与之争夺渲染资源。
     /// </remarks>
     public void RestoreOnStartup()
     {
@@ -270,7 +268,7 @@ internal sealed class CalendarWidgetManager : IDisposable
             return;
         }
 
-        // 🔴 用一次性 DispatcherTimer 而不是 InvokeAsync(delay)：后者带 delay 的重载
+        // 用一次性 DispatcherTimer 而不是 InvokeAsync(delay)：后者带 delay 的重载
         //    在部分目标框架组合上不可用，且计时器写法与宿主其它延迟动作保持一致。
         DispatcherTimer timer = new(
             StartupRestoreDelay,
@@ -303,7 +301,7 @@ internal sealed class CalendarWidgetManager : IDisposable
         CalendarWidgetWindow? window = _window;
         _window = null;
 
-        // 🔴 先记住"当前是否显示"，再关窗：ForceClose 会触发 Closing，
+        // 先记住"当前是否显示"，再关窗：ForceClose 会触发 Closing，
         //    此时不能再走 HideWidget 的"写入不可见"分支，否则下次启动不会恢复。
         _options.Visible = window?.IsVisible == true;
         _options.Save();

@@ -509,7 +509,7 @@ public sealed class WindowsRegistryKey : IRegistryKey, IDisposable
             }
             else
             {
-                // 🔴 必须用 **DeleteSubKeyTree**（递归），不能用 DeleteSubKey：
+                // 必须用 **DeleteSubKeyTree**（递归），不能用 DeleteSubKey：
                 //    DeleteSubKey(path, false) 在**该键还有子键时会直接抛 InvalidOperationException**
                 //    （Win32 RegDeleteKey 对含子键的键默认拒绝，除非传 REG_OPTION_... 递归标志）。
                 //    而本方法的契约是"删除整个子键（含其下所有值与子键）"（见 IRegistryKey 注释），
@@ -645,17 +645,17 @@ public static class WindowsRegistry
 /// 复用已打开的子键句柄，避免对同一个键反复 <c>OpenSubKey</c>。
 /// </summary>
 /// <remarks>
-/// 🔴 <b>为什么需要它</b>：设置页有 30+ 项，其中多数集中在少数几个键下
+/// <b>为什么需要它</b>：设置页有 30+ 项，其中多数集中在少数几个键下
 /// （<c>Explorer\Advanced</c> 一个键就占了 10 项以上）。若每项各开一次键，
 /// 一次刷新会发起 30+ 次注册表句柄打开 —— 每项都有内核态/用户态切换开销，
 /// 反映到界面上就是"打开系统优化页要卡一下"。
 /// <para>
-/// 🔴 <b>为什么必须用 <see cref="IDisposable"/> 作用域包住</b>：缓存里持有的是
+/// <b>为什么必须用 <see cref="IDisposable"/> 作用域包住</b>：缓存里持有的是
 /// **已打开的注册表句柄**（非托管资源）。不收口就会句柄泄漏，长时间反复切页
 /// 最终耗尽进程句柄表。用 <c>using</c> 包住读取循环，出作用域即全部关闭。
 /// </para>
 /// <para>
-/// ⚠️ 缓存**只在单个作用域内有效**，且**只读**。写入路径（<c>SetValue</c>/<c>DeleteValue</c>）
+/// 缓存**只在单个作用域内有效**，且**只读**。写入路径（<c>SetValue</c>/<c>DeleteValue</c>）
 /// 不用它 —— 写入后需要立即回读校验，缓存会返回陈旧句柄上的旧值。
 /// </para>
 /// </remarks>

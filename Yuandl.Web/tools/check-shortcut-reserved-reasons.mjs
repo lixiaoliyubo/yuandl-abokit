@@ -5,9 +5,9 @@
  * Windows 的保留快捷键，并回传一个**稳定标识**（如 `taskManager`）；
  * 前端（`Yuandl.Web/src/locales/common.ts`）拿标识查 i18n 词条渲染。
  *
- * 🔴 两边必须严格对齐：
- *    宿主多一个标识 → 前端查不到词条 → 界面上糊出 key 路径；
- *    前端多一个词条 → 宿主永远不会回它 → 死词条。
+ * 两边必须严格对齐：
+ *   宿主多一个标识 → 前端查不到词条 → 界面上糊出 key 路径；
+ *   前端多一个词条 → 宿主永远不会回它 → 死词条。
  *
  * 这个脚本就是防这两种漂移的门禁（可复跑）。
  *
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(root, '..')
 
-/** 读宿主的原因标识常量：`public const string ReasonXxx = "value";` */
+/**读宿主的原因标识常量：`public const string ReasonXxx = "value";` */
 function readHostReasonKeys() {
   const file = resolve(repoRoot, 'Yuandl.DevTools/Models/HotkeyCode.cs')
   const text = readFileSync(file, 'utf8')
@@ -33,12 +33,12 @@ function readHostReasonKeys() {
   return keys
 }
 
-/** 读前端 `shortcutReserved.reasons` 下的词条 key。 */
+/**读前端 `shortcutReserved.reasons` 下的词条 key。 */
 function readLocaleReasonKeys() {
   const file = resolve(root, 'src/locales/common.ts')
   const text = readFileSync(file, 'utf8')
 
-  // 只截 `shortcutReserved` 块里的 `reasons` 子块，避免误抓别处的同形结构
+  //只截 `shortcutReserved` 块里的 `reasons` 子块，避免误抓别处的同形结构
   const blockStart = text.indexOf('shortcutReserved: {')
   if (blockStart < 0) {
     throw new Error('common.ts 里找不到 shortcutReserved 块')
@@ -48,7 +48,7 @@ function readLocaleReasonKeys() {
     throw new Error('common.ts 里找不到 shortcutReserved.reasons 块')
   }
 
-  // 用括号配平截出 reasons 的内容（避免正则跨行误伤）
+  //用括号配平截出 reasons 的内容（避免正则跨行误伤）
   let depth = 0
   let end = -1
   for (let i = reasonsStart + 'reasons: '.length; i < text.length; i++) {

@@ -6,10 +6,10 @@
  * 反向（CSS → Tailwind）：先用「声明 → 类名」逆查表做精确匹配 —— 命中标准档位
  * 就给标准类（`padding: 1rem` → `p-4`）；未命中标准档位但该属性支持任意值时
  * 退化为任意值类（`width: 13px` → `w-[13px]`）；两者都不行才判为无法转换。
- * 🔴 刻意**不做「最接近但不等价」的猜测**：类名和声明只要差一点，用户拿去用
+ * 刻意**不做「最接近但不等价」的猜测**：类名和声明只要差一点，用户拿去用
  *    就会得到与预期不同的布局，比"没转换"更糟。
  *
- * 🔴 下面的 HEX 是 Tailwind 官方默认调色板的**字典数据**（与 utils/colorData.ts
+ * 下面的 HEX 是 Tailwind 官方默认调色板的**字典数据**（与 utils/colorData.ts
  *    同性质），不是界面配色，因此不进 --ydl-* 主题 token。
  */
 
@@ -668,7 +668,7 @@ function colorValue(token: string): string | null {
 function scaleValue(scale: ValueRule['scale'], token: string): string | null {
   const arbitrary = parseArbitrary(token)
   if (arbitrary) {
-    // 🔴 颜色标度的任意值必须真的是颜色：`bg-[url(...)]` 是背景图，不是背景色；
+    // 颜色标度的任意值必须真的是颜色：`bg-[url(...)]` 是背景图，不是背景色；
     //    不校验就会生成一条非法的 `background-color: url(...)`。
     if (scale === 'color') return isColorLiteral(arbitrary) ? arbitrary : null
     return arbitrary

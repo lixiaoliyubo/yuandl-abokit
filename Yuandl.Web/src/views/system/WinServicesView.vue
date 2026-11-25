@@ -11,7 +11,7 @@
  * Windows 服务 / 计划任务管理 —— 服务走宿主 ServiceController（native.ServiceList/ServiceAction），
  * 计划任务走 schtasks CSV（native.TaskList/TaskAction）
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/winServices.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/winServices.ts`
  *    的 `winServices` 命名空间下。
  */
 
@@ -50,7 +50,7 @@ const statusTag = (s: string): 'success' | 'info' | 'danger' | 'warning' =>
 /**
  * 服务状态文案。
  *
- * 🔴 宿主给的是原始枚举值（Running / Stopped / …），中文态与英文态各有一套说法，
+ * 宿主给的是原始枚举值（Running / Stopped / …），中文态与英文态各有一套说法，
  *    映射表的取值走 `t()` —— 切语言时表格里的状态标签会跟着刷新。
  */
 const statusText = (s: string): string =>
@@ -68,7 +68,7 @@ const START_MODES: WinServiceStartMode[] = ['auto', 'delayed-auto', 'manual', 'd
 /**
  * 启动模式文案。
  *
- * 🔴 用 `computed` 而不是模块级常量：`t()` 只在 setup 求值一次，
+ * 用 `computed` 而不是模块级常量：`t()` 只在 setup 求值一次，
  *    写成常量会导致运行时切语言后表格里的启动类型还停在旧语言。
  */
 const startModeText = computed<Record<string, string>>(() => ({
@@ -200,7 +200,7 @@ async function browseBinPath(): Promise<void> {
   try {
     const picked = await hostApi.file.pickOpen({
       title: t('pages.winServices.labelBinPath'),
-      // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+      // 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
       //    → 词条里拆成不含 `|` 的短句，这里再拼回去。
       filter: [
         t('pages.winServices.filter.exeDesc'),
@@ -344,7 +344,7 @@ async function deleteService(row: WinServiceItem): Promise<void> {
 /**
  * 分发服务行的操作命令。
  *
- * 🔴 `el-dropdown` 的 command 是**字符串**，必须在这里转回具体动作。
+ * `el-dropdown` 的 command 是**字符串**，必须在这里转回具体动作。
  *
  * @param command 下拉项的命令标识
  * @param row 目标服务
@@ -427,9 +427,9 @@ async function loadTasks(): Promise<void> {
 /**
  * 计划任务状态 → 标签类型。
  *
- * 🔴 宿主现在走 Task Scheduler COM，状态是**稳定英文标识**
- *    （Ready / Running / Disabled / Queued / Unknown），不再随系统语言变化。
- *    旧版 schtasks 文本的中文「就绪/禁用」匹配保留，兼容宿主旧版本。
+ * 宿主走 Task Scheduler COM，状态是**稳定英文标识**
+ *    （Ready / Running / Disabled / Queued / Unknown），不随系统语言变化。
+ *    同时保留 schtasks 文本中文「就绪/禁用」的匹配，兼容宿主旧版本。
  *    这些是**系统状态标识**，不是界面文案，不该进词条表。
  */
 const taskStatusTag = (s: string): 'success' | 'info' | 'danger' => {
@@ -484,7 +484,7 @@ async function taskAction(row: WinTaskItem, action: keyof typeof TASK_VERBS): Pr
 /**
  * 各 tab 是否已加载过数据。
  *
- * 🔴 切 tab 不重新查询 —— `schtasks /query` 要枚举全量任务（含 \Microsoft\Windows
+ * 切 tab 不重新查询 —— `schtasks /query` 要枚举全量任务（含 \Microsoft\Windows
  *    下几百个），一次好几秒；每次切换都查会让页面在 tab 之间来回卡住。
  *    已加载过的 tab 切回去直接用缓存，需要新数据点右上角「刷新」。
  */
@@ -770,7 +770,7 @@ function switchTab(name: string | number): void {
   .main-card {
     flex: 1;
     min-width: 0;
-    /* 🔴 flex 子项默认 min-height:auto → 表格内容会把卡片撑破，页面出现纵向滚动 */
+    /* flex 子项默认 min-height:auto → 表格内容会把卡片撑破，页面出现纵向滚动 */
     min-height: 0;
     display: flex;
     flex-direction: column;

@@ -15,7 +15,7 @@ export type CodecMode = 'encode' | 'decode'
 /**
  * URL 编码。
  *
- * ⚠️ **与 C# `Uri.EscapeDataString` 有细微差异，这里已补齐**：
+ * **与 C# `Uri.EscapeDataString` 有细微差异，这里已补齐**：
  * JS 的 `encodeURIComponent` 不编码 `! ' ( ) *`，而 `EscapeDataString` 会编码它们。
  * 不补这一步的话，同一段文本会产出**不同结果**（虽然都能解码），
  * 对"逐字符比对"式的验收会造成假失败。
@@ -104,7 +104,7 @@ function fromCodePoint(original: string, code: number): string {
 /**
  * 把不可见控制字符转成可见的转义序列。
  *
- * ⚠️ **必须转义反斜杠本身**：否则 `\n`（换行）与字面量 `\n`（两个字符）转义后**长得一样**，
+ * **必须转义反斜杠本身**：否则 `\n`（换行）与字面量 `\n`（两个字符）转义后**长得一样**，
  * 无法可靠还原。
  * 这里把 `\` 一并转义，保证 `unescape(escape(x)) === x`。
  */

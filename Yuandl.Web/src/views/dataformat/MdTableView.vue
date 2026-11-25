@@ -44,8 +44,8 @@ const { t } = useI18n()
 const sourceMode = ref<'delimited' | 'markdown'>('delimited')
 
 /**
- * 结果栏视图（UX 方案 #6，2026-10-30）：预览并入结果栏后用切换代替并排。
- * 🔴 默认「结果」—— 与旧行为一致；切「预览」看渲染表格，状态保留在会话内。
+ * 结果栏视图：预览并入结果栏，用切换代替并排。
+ * 默认「结果」；切「预览」看渲染表格，状态保留在会话内。
  */
 const resultView = ref<'result' | 'preview'>('result')
 const input = ref('')
@@ -163,7 +163,7 @@ async function pasteInput(): Promise<void> {
 /**
  * 原生「打开文件」对话框的过滤器。
  *
- * 🔴 `|` 是 vue-i18n 的**复数分隔符** —— 词条里不能直接写竖线，
+ * `|` 是 vue-i18n 的**复数分隔符** —— 词条里不能直接写竖线，
  *    所以拆成「描述」「通配符」两条，再由页面拼回去（见 `pages.mdTable.pickFilter*`）。
  */
 const pickFilter = computed(() =>

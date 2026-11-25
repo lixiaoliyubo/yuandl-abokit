@@ -230,7 +230,7 @@ async function render(
   context.imageSmoothingEnabled = true
   context.imageSmoothingQuality = 'high'
 
-  // 🔴 JPEG 没有 alpha 通道，不铺底色透明区会变黑
+  // JPEG 没有 alpha 通道，不铺底色透明区会变黑
   if (mime === 'image/jpeg') {
     context.fillStyle = 'white'
     context.fillRect(0, 0, width, height)

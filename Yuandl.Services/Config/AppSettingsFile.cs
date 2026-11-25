@@ -16,23 +16,18 @@ namespace Yuandl.Services.Config;
 /// （典型后果：一种配置在 exe 目录生效、另一种只在工作目录生效）。
 /// </para>
 /// <para>
-/// 🔴 <b>配置落点 = <c>Yuandl.DevTools</c> 项目根目录下的 <c>appsettings.json</c></b>
-/// （用户 2026-10-12 定案："设置页打开时读根目录的 appsettings.json，修改后也写入根目录的
-/// appsettings.json"）。判定方式不是写死绝对路径，而是**从 exe 目录向上找带
-/// <c>Yuandl.DevTools.csproj</c> 标记的目录** —— 于是
-/// <c>bin/Debug/…</c> 与 <c>bin/x64/Debug/…</c> 两个输出目录会**统一认同一份配置**
-/// （这是"两个输出目录各看各的"老毛病的根治）。
+/// <b>配置落点 = <c>Yuandl.DevTools</c> 项目根目录下的 <c>appsettings.json</c></b>：设置页读写同一份根目录配置。
+/// 判定方式不是写死绝对路径，而是从 exe 目录向上找带
+/// <c>Yuandl.DevTools.csproj</c> 标记的目录，使 <c>bin/Debug/…</c> 与
+/// <c>bin/x64/Debug/…</c> 两个输出目录共用同一份配置。
 /// </para>
 /// <para>
-/// 🔴 <b>为什么这个落点同时解决了"重启丢配置"</b>：老写法取"第一个已存在的文件"，
-/// 命中的是 exe 目录那份 —— 而它是 **MSBuild 按 <c>CopyToOutputDirectory="PreserveNewest"</c>
-/// 拷进去的**（并被写进 <c>obj/**/*.csproj.FileListAbsolute.txt</c>），
-/// <c>Clean</c>/<c>重新生成</c> 会把它**删掉再从项目目录覆盖**，用户存的东西随之清零。
-/// 现在可写落点在**源码树里**，构建永远不碰它。
+/// 可写落点位于源码树内，<c>Clean</c>/<c>重新生成</c> 不会改写它；
+/// exe 目录的副本由 MSBuild 按 <c>CopyToOutputDirectory="PreserveNewest"</c> 拷入，构建时会被覆盖。
 /// </para>
 /// <para>
-/// 🔴 <b>候选目录顺序</b>：可写落点（项目根 / exe 目录）→ exe 目录 → 当前工作目录（去重）。
-/// <c>%APPDATA%</c> 已**退出**配置链路（历史上短暂用过，现已废弃）。
+/// <b>候选目录顺序</b>：可写落点（项目根 / exe 目录）→ exe 目录 → 当前工作目录（去重）。
+/// <c>%APPDATA%</c> 不在候选目录内。
 /// </para>
 /// </remarks>
 internal static class AppSettingsFile
@@ -57,7 +52,7 @@ internal static class AppSettingsFile
     /// </summary>
     /// <remarks>
     /// e2e 需要一份一次性配置，绝不能往真实配置里写（与 <c>YUANDL_DB_TYPE</c> /
-    /// <c>YUANDL_DB_CONNECTION</c> 同一套路）。设置后不再做项目根探测。
+    /// <c>YUANDL_DB_CONNECTION</c> 同一套路）。设置后直接用该目录，不探测项目根。
     /// </remarks>
     public static string? OverrideDirectory { get; } = ResolveOverrideDirectory();
 

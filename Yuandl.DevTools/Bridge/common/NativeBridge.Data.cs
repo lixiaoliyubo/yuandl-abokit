@@ -22,7 +22,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <b>为什么在宿主侧</b>：数据库连接是进程级资源，且浏览器沙箱不允许页面直连数据库。
 /// </para>
 /// <para>
-/// 🔴 <b>安全</b>：表名来自前端字符串，必须过 <see cref="AppTableRegistry"/> 白名单，
+/// <b>安全</b>：表名来自前端字符串，必须过 <see cref="AppTableRegistry"/> 白名单，
 /// 未登记的表名回 <c>UnknownTable</c> —— 绝不允许把表名直接拼进 SQL。
 /// </para>
 /// <para>
@@ -195,10 +195,10 @@ public sealed partial class NativeBridge
     /// <param name="action">实际动作。</param>
     /// <returns>动作返回的 JSON；动作抛异常时返回 <c>DataError</c> 失败结果。</returns>
     /// <remarks>
-    /// 🔴 <b>必须 <c>Task.Run</c></b>：宿主对象的方法体是在 <b>UI 线程</b>（创建 WebView2 的线程）
+    /// <b>必须 <c>Task.Run</c></b>：宿主对象的方法体是在 <b>UI 线程</b>（创建 WebView2 的线程）
     /// 上同步执行的，而这里的动作是真实的数据库 IO（整表查询 / 批量插入 / DES 加解密）。
-    /// 在 UI 线程跑完会把主窗口连同 WebView 一起冻住 —— 表现为「切换页面时卡一下、
-    /// 有时直接无响应」（用户 2026-11-05 反馈）。同 <c>GetFileIcons</c> 的处理。
+    /// 在 UI 线程跑完会把主窗口连同 WebView 一起冻住，表现为「切换页面时卡一下、
+    /// 有时直接无响应」。同 <c>GetFileIcons</c> 的处理。
     /// <para>
     /// 线程安全：数据库客户端是 <c>SqlSugarScope</c>（官方文档明确可单例多线程使用，
     /// 内部按线程上下文取 client），无需额外加锁。

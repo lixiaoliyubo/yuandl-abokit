@@ -1,21 +1,21 @@
 /**
  * winStartup 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- * 🔴 **文件对话框 filter 的竖线**：`|` 是 vue-i18n 的复数分隔符，
- *    所以 filter 拆成不含 `|` 的若干条词条，由页面用 `join('|')` 拼回去
- *    （见 `WinStartupView.vue` 的 `pickFilter`）。
+ * **文件对话框 filter 的竖线**：`|` 是 vue-i18n 的复数分隔符，
+ *   所以 filter 拆成不含 `|` 的若干条词条，由页面用 `join('|')` 拼回去
+ *   （见 `WinStartupView.vue` 的 `pickFilter`）。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
 
 const zh = {
-  // 工具栏
+  //工具栏
   addStartup: "添加启动项",
   refresh: "刷新",
 
-  // 表格列
+  //表格列
   colIcon: "图标",
   colName: "名称",
   colCommand: "命令",
@@ -51,7 +51,7 @@ const zh = {
   scopeAllUsers: "所有用户",
   scopeCurrentUser: "当前用户",
 
-  // 行操作菜单
+  //行操作菜单
   actionEdit: "编辑",
   actionOpenRegistry: "打开所在注册表",
   actionOpenFileLocation: "打开所在文件位置",
@@ -59,7 +59,7 @@ const zh = {
   actionFileDetails: "文件详细信息",
   actionDelete: "删除",
 
-  // 添加 / 编辑对话框
+  //添加 / 编辑对话框
   dialogTitleEdit: "修改启动项",
   namePlaceholder: "启动项名称",
   fieldPath: "程序路径",
@@ -72,7 +72,7 @@ const zh = {
   confirm: "确定",
   save: "保存",
 
-  // 详情对话框
+  //详情对话框
   detailsTitle: "启动项详细信息",
   detailFileType: "文件类型",
   detailProductName: "产品名称",
@@ -91,9 +91,9 @@ const zh = {
   yes: "是",
   no: "否",
 
-  // 原生「打开文件」对话框
+  //原生「打开文件」对话框
   pickTitle: "选择启动程序",
-  /** filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
+  /**filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
   pickFilterExe: "可执行文件(*.exe)",
   pickFilterExePattern: "*.exe",
   pickFilterDll: "DLL文件(*.dll)",
@@ -105,7 +105,7 @@ const zh = {
   pickFilterAll: "所有文件(*.*)",
   pickFilterAllPattern: "*.*",
 
-  // 提示消息
+  //提示消息
   refreshFailed: "刷新失败：{msg}",
   pickFailed: "选择文件失败：{msg}",
   needNameAndPath: "请输入名称和程序路径",
@@ -124,7 +124,7 @@ const zh = {
   comFallback: "无法通过 COM 打开属性窗口，已改用资源管理器定位该文件",
   openPropertiesFailed: "打开文件属性失败：{msg}",
   readDetailsFailed: "读取文件详细信息失败：{msg}",
-  /** 文件类型（宿主只回受控标识：exe/dll/lnk/bat/扩展名/unknown） */
+  /**文件类型（宿主只回受控标识：exe/dll/lnk/bat/扩展名/unknown） */
   fileType: {
     exe: "应用程序（.exe）",
     dll: "动态链接库（.dll）",

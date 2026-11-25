@@ -1,8 +1,8 @@
 /**
  * 文件批量重命名（BatchRenameView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
- * 🔴 宿主错误码（invalidChars / reservedName / …）在本页映射为文案；示例不放色值。
+ * 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
+ * 宿主错误码（invalidChars / reservedName / …）在本页映射为文案；示例不放色值。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

@@ -255,7 +255,7 @@ async function sign(): Promise<void> {
 /**
  * 解码预览。
  *
- * 🔴 `parseJwt` 内部错误文案走 `translate()` 快照，切语言不会自动更新 ——
+ * `parseJwt` 内部错误文案走 `translate()` 快照，切语言不会自动更新 ——
  * 这里显式依赖 `locale` 触发重算。
  */
 const preview = computed<JwtParseResult | null>(() => {

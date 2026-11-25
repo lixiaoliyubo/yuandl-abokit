@@ -216,7 +216,7 @@ export function encodeText(text: string, encoding: string): { bytes: Uint8Array;
 
 /**
  * 单条评分依据。
- * 🔴 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
+ * 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
  *    由页面用 `t('pages.encodingFix.reasons.' + reason.key, reason.params)` 取值。
  */
 export interface FixReason {
@@ -401,7 +401,7 @@ export interface GuessResult {
 /**
  * 猜字节串的编码。
  * 判据，按可靠性从高到低：
- *   1. BOM —— 直接定案；
+ *   1. BOM —— 直接采信；
  *   2. UTF-8 合法性 —— 严格模式下能完整解码 ⇒ 极可能是 UTF-8；
  *   3. 解码后中文占比高 ⇒ 对应编码加分。
  */
@@ -450,7 +450,7 @@ export function guessEncoding(bytes: Uint8Array): GuessResult[] {
 /**
  * 把字节串转成「十六进制 + ASCII 侧栏」的十六进制视图（前 limit 字节）。
  *
- * 🔴 `overflowNote` 由调用方注入 —— 截断提示是**界面文案**，走词条表；
+ * `overflowNote` 由调用方注入 —— 截断提示是**界面文案**，走词条表；
  *    这里不写死中文（本函数只被编码修复页使用）。
  */
 export function toHexDump(

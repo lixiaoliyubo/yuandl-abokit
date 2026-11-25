@@ -12,7 +12,7 @@
  * 屏幕明暗调节页。
  *
  * GDI Gamma Ramp 系统级全屏调节：亮度 / 对比度 / 伽马 / 色温 / 饱和度（近似）+ RGB 通道微调。
- * 🔴 调节作用于**整个屏幕**（含本应用）：拖动滑杆即时生效，「复位」一键还原；
+ * 调节作用于**整个屏幕**（含本应用）：拖动滑杆即时生效，「复位」一键还原；
  *    若把手柄调到看不见，切到此页后滑杆仍在原位，复位按钮位置固定可盲操作。
  */
 
@@ -152,7 +152,7 @@ interface ScreenScene {
 /**
  * 自定义场景在 `Keyboard_Info` 里的定位标签。
  *
- * 🔴 为什么复用这张表而不是新建一张：它是**页面级键值表**
+ * 为什么复用这张表而不是新建一张：它是**页面级键值表**
  * （`PageType` + `ActionType` + `PageTitle` + `Value` 四件套），
  * 新建表要给远程生产库做 DDL —— 本项目明确规定不对生产库改结构。
  * 场景参数序列化后约 110 字符，塞得进 `Value`（nvarchar 255）。
@@ -827,7 +827,7 @@ const isNeutral = computed(
 }
 
 .slider.kelvin {
-  // 🔴 色温滑杆的渐变轨道：ElSlider 轨道用 CSS 变量注入渐变（纯展示，不参与状态着色）
+  // 色温滑杆的渐变轨道：ElSlider 轨道用 CSS 变量注入渐变（纯展示，不参与状态着色）
   :deep(.el-slider__runway) {
     background: linear-gradient(
       to right,

@@ -26,7 +26,7 @@ internal sealed class WindowManager : IDisposable
     /// 最后一个窗口被关闭（不是隐藏到托盘）后触发。
     /// </summary>
     /// <remarks>
-    /// 🔴 必须存在：<c>App.ShutdownMode</c> 是
+    /// 必须存在：<c>App.ShutdownMode</c> 是
     /// <c>OnExplicitShutdown</c>（常驻型应用），**窗口全关也不会退出进程**。
     ///    所以「关闭即退出」不能只靠窗口自己关掉，还得有人在这里补一次退出。
     /// </remarks>
@@ -63,7 +63,7 @@ internal sealed class WindowManager : IDisposable
 
         _windows.Add(window);
 
-        // 🔴 必须在 Show 之前：WindowStartupLocation 只在首次显示时生效
+        // 必须在 Show 前：WindowStartupLocation 只在首次显示时生效
         if (offscreen)
         {
             window.MoveOffscreenForStartup();

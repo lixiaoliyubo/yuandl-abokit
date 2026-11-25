@@ -34,7 +34,7 @@ interface Group {
 /**
  * 分组数据。
  *
- * 🔴 分两处来源维护：
+ * 分两处来源维护：
  *   - `SYSTEM_GROUPS`：操作系统 / 编辑器 / 浏览器等「别人定义」的快捷键；
  *   - `STACK_GROUPS`：本项目技术栈相关（.NET / WPF / 数据库），随开发需求增补。
  * 合并顺序决定 Tab 顺序 —— 高频的放前面，DataGrid 这类需要查的放中段。
@@ -406,7 +406,7 @@ function copy(item: Hit): void {
   flex-direction: column;
 
   /*
-   * 🔴 横向滚动容器（用户要求：「tab 宽度超出应该支持左右滚动」）。
+   * 横向滚动容器：tab 宽度超出时支持左右滚动。
    *
    * 触发场景：切到「Visual Studio」「WPF DataGrid」这类长条目分组时，
    * 窄窗口下 `.keys`(230px) + `.desc` 挤在一行，中文描述被压成竖排、

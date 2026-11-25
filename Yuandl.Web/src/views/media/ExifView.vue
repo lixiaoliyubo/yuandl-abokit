@@ -40,7 +40,7 @@ const gpsDecimal = computed(() => {
 
 /**
  * 标签名 → 成品文案。
- * 🔴 `utils/exif.ts` 产出的是**ASCII key**（如 `cameraMake`），这里查词条表翻译。
+ * `utils/exif.ts` 产出的是**ASCII key**（如 `cameraMake`），这里查词条表翻译。
  *    未知标签（`tag<hex>`）走 `unknownTag` 词条，避免直接显示裸 key。
  */
 function tagLabel(item: ExifItem): string {
@@ -167,7 +167,7 @@ async function clean(): Promise<void> {
 
 /**
  * 文件对话框的 filter。
- * 🔴 词条里拆成「描述」「通配符」两段（不含 `|`），
+ * 词条里拆成「描述」「通配符」两段（不含 `|`），
  *    这里用 `|` 拼回去 —— `|` 在 vue-i18n 里是复数分隔符，不能直接进词条。
  */
 function buildFilter(): string {

@@ -1,8 +1,8 @@
 /**
  * certificate 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
@@ -29,13 +29,13 @@ const zh = {
   copyOk: "复制成功",
   copyFailed: "复制失败：{msg}",
   pasteFailed: "粘贴失败：{msg}",
-  /** 宿主解码提示（按词条键渲染） */
+  /**宿主解码提示（按词条键渲染） */
   errors: {
     csrUnsupported: "目前尚不支持请求的证书格式。",
     invalidPassword: "无效的密码。",
   },
 
-  /* 巡检（清单 ⑧.71） */
+  /*巡检（清单 ⑧.71） */
   tabParse: "解析",
   tabInspect: "巡检",
   modeStore: "本机证书",

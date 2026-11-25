@@ -40,21 +40,21 @@ internal static class CalendarWidgetPresets
     /// <param name="preset">档位名（大小写不敏感）；未知值按标准档处理。</param>
     /// <returns>窗口宽度与**初始**高度（DIP）。</returns>
     /// <remarks>
-    /// 🔴 宽度是档位定值；高度只是初始值 —— 实际高度由
-    /// <c>CalendarWidgetWindow.UpdateHeightToFit</c> 按内容实测需求自适应
-    /// （2026-11-14 用户要求四边内边距等宽，写死高度必然在内容较矮的日子底部多空白）。
+    /// 宽度是档位定值；高度只是初始值 —— 实际高度由
+    /// <c>CalendarWidgetWindow.UpdateHeightToFit</c> 按内容自适应
+    /// （四边内边距等宽，写死高度会在内容较矮的日子底部多空白）。
     /// 宜忌折行数天天不同，高度跟着内容走才不会裁字或多空。
     /// </remarks>
     public static (double Width, double Height) SizeOf(string preset) =>
         Normalize(preset) switch
         {
             // 紧凑档：年月星期 + 大日期 + 农历/干支生肖（一行标签都不留）
-            // 🔴 高度 2026-11-14 起自适应；宽度随字号二调（大日 70 + 时钟 24 + 农历四字 → 312，
+            // 高度自适应；宽度随字号二调（大日 70 + 时钟 24 + 农历四字 → 312，
             //    与标准档同宽：字号加大后标准档 300 也放不下"大日 + 秒钟 + 农历四字"）
             Compact => (312, 126),
             // 完整档：主视觉 + 13 项明细（宜忌全量，值神/彭祖会折行）
             // 内容需求 435，留 7px：宜忌折行数随日期变，词条长的日子会多折一行（≈16px），
-            // 所以不能贴到 0（用户 2026-11-14 两次要求压掉底部空位，仍保留这一点缓冲）
+            // 所以不能贴到 0（需保留这一点缓冲）
             Full => (340, 442),
             // 标准档：主视觉 + 宜忌两行（忌折 3 行）+ 底部三行小字（宽度随字号二调 → 312）
             _ => (312, 283),
@@ -84,7 +84,7 @@ internal static class CalendarWidgetPresets
 /// 混进用户共享的配置文件里会让备份/迁移时把别人的屏位带过去。
 /// </para>
 /// <para>
-/// 🔴 读写全程吞异常：挂件是锦上添花的能力，偏好丢了最多回到默认位置，
+/// 读写全程吞异常：挂件是锦上添花的能力，偏好丢了最多回到默认位置，
 /// 绝不能因为磁盘只读或文件损坏让应用起不来。
 /// </para>
 /// </remarks>
@@ -94,7 +94,7 @@ internal sealed class CalendarWidgetOptions
     /// 窗口左上角 X（DIP，相对虚拟屏幕）；<see langword="null"/> 表示尚未定位过。
     /// </summary>
     /// <remarks>
-    /// 🔴 用可空类型而不是 <c>double.NaN</c>：<c>System.Text.Json</c> 默认拒绝序列化 NaN，
+    /// 用可空类型而不是 <c>double.NaN</c>：<c>System.Text.Json</c> 默认拒绝序列化 NaN，
     /// 存进去的那一刻就抛 <see cref="ArgumentException"/>，表现为"位置永远记不住"。
     /// </remarks>
     public double? Left { get; set; }
@@ -110,12 +110,12 @@ internal sealed class CalendarWidgetOptions
     public string Preset { get; set; } = CalendarWidgetPresets.Standard;
 
     /// <summary>
-    /// 历史遗留字段（旧版本记录过"是否置顶"）。
+    /// 历史遗留字段（兼容旧配置里的"是否置顶"）。
     /// </summary>
     /// <remarks>
-    /// 🔴 2026-11-14 起挂件**不再置顶**（用户要求），此字段只为兼容已经写在用户磁盘上的
+    /// 挂件不置顶，此字段只为兼容已写在用户磁盘上的
     /// <c>calendar-widget.json</c> 而保留：直接删字段会让旧文件里的 <c>"Pinned": true</c> 变孤儿属性，
-    /// 反序列化虽然不报错，但留着更明确地表达"这里曾经有过置顶，现在没有"。
+    /// 反序列化虽然不报错，但保留字段可明确表达该偏好已停用。
     /// </remarks>
     public bool Pinned { get; set; }
 
@@ -128,7 +128,7 @@ internal sealed class CalendarWidgetOptions
     /// 是否随宿主启动自动显示挂件（用户在挂件右键菜单里显式开启）。
     /// </summary>
     /// <remarks>
-    /// 🔴 2026-11-14 起默认 <see langword="false"/>：用户明确要求"系统启动时不要默认启动钉日历"，
+    /// 默认 <see langword="false"/>：系统启动时不默认显示钉日历，
     /// 只有用户勾选了挂件右键菜单的「启动时自动显示」，下次启动才恢复；
     /// 且恢复还需 <see cref="Visible"/> 同为真（上次退出时是显示状态）。
     /// </remarks>
@@ -138,8 +138,8 @@ internal sealed class CalendarWidgetOptions
     /// 是否在挂件顶部显示天气（默认开）。
     /// </summary>
     /// <remarks>
-    /// 🔴 2026-11-15 用户要求"日历挂件显示天气"：默认打开，右键菜单与设置页都能关掉
-    /// （关掉后天气条整块收起来，挂件回到纯黄历形态）。
+    /// 默认打开，右键菜单与设置页都能关掉
+    /// （关掉后天气条整块收起来，挂件只显示黄历）。
     /// </remarks>
     public bool WeatherEnabled { get; set; } = true;
 
@@ -152,7 +152,7 @@ internal sealed class CalendarWidgetOptions
     /// 已解析出的城市纬度；<see langword="null"/> 表示还没定位过。
     /// </summary>
     /// <remarks>
-    /// 🔴 缓存经纬度是为了省掉每次拉天气前的 Geocoding 请求（那一步只是把城市名换成坐标，
+    /// 缓存经纬度是为了省掉每次拉天气前的 Geocoding 请求（那一步只是把城市名换成坐标，
     /// 城市不变结果就不会变）。用户改城市时会被清空，下次拉取重新解析。
     /// </remarks>
     public double? WeatherLatitude { get; set; }

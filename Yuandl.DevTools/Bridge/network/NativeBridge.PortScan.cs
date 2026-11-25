@@ -16,11 +16,10 @@ namespace Yuandl.DevTools.Bridge;
 /// 的跨域策略还会把"连不上"和"被拦"混为一谈。只有原生 socket 能给出真实答案。
 /// </para>
 /// <para>
-/// 🔴 <b>为什么改成「异步启动 + 轮询进度」</b>：早期实现是一次调用同步等整轮扫完，
-/// 前端桥有 10s 超时保护 —— 扫 1 万个端口时必炸「宿主调用超时：native.PortScanStart
-/// （10000ms）」。现在 <see cref="PortScanStart"/> 只负责**启动**并立即返回 taskId，
+/// <b>异步启动 + 轮询进度</b>：<see cref="PortScanStart"/> 只负责**启动**并立即返回 taskId，
 /// 扫描在后台跑，进度与命中放进 <see cref="PortScanStatus"/> 轮询取。
-/// 这样总时长不再受桥超时约束，用户也能实时看到"扫到第几个端口 / 发现了哪些"。
+/// 前端桥有 10s 超时保护，这样总时长不受桥超时约束，
+/// 前端也能实时看到"扫到第几个端口 / 发现了哪些"。
 /// </para>
 /// <para>
 /// 同一时刻只允许一个扫描任务（页面只有一个扫描面板）：新启动会先取消旧的，
@@ -70,7 +69,7 @@ public sealed partial class NativeBridge
         public int Done;
 
         /// <summary>
-        /// 已发现开放端口（🔴 服务层每次进度推送都带快照，这里按端口去重合并；
+        /// 已发现开放端口（服务层每次进度推送都带快照，这里按端口去重合并；
         /// 取消/失败时这里已有的命中就是「部分结果」，前端据此保留）
         /// </summary>
         public ConcurrentDictionary<int, PortScanService.PortScanHit> Hits { get; } = new();
@@ -281,7 +280,7 @@ public sealed partial class NativeBridge
                 task.Cts.Token,
                 (snapshot, done) =>
                 {
-                    // 进度回调：完成数 + 实时快照合并进任务状态（🔴 服务层已命中即收，
+                    // 进度回调：完成数 + 实时快照合并进任务状态（服务层已命中即收，
                     // 这里把快照按端口去重合并，取消时已发现的命中自动保留）
                     Volatile.Write(ref task.Done, done);
                     task.ResolvedAddress = snapshot.ResolvedAddress;

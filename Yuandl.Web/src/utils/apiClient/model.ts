@@ -66,15 +66,14 @@ export type BodyKind = 'none' | 'raw' | 'urlencoded' | 'formdata' | 'binary'
 /**
  * 方法下拉候选 —— 配色沿用 Swagger UI 的一套。
  *
- * ⚠️ 顺序不是枚举值顺序：界面顺序是 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS，
+ * 顺序不是枚举值顺序：界面顺序是 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS，
  * 而枚举里 PATCH=2、PUT=4。故此处显式列出，不从枚举派生。
  */
-// 🔴 收敛说明（视觉值替换，非逻辑改动）：
-//   `color` 的取值由 HEX 字面量改为 CSS 变量引用。字段名、数组结构、返回类型（仍是 string）
+// `color` 的取值是 CSS 变量引用。字段名、数组结构、返回类型（仍是 string）
 //   与全部调用点均不变；消费方（ApiHistoryPanel / ApiTreePanel / ApiClientView）
 //   一律把它塞进 `:style="{ color|background: … }"`，浏览器对 inline style 里的 var() 完全支持。
 //   该字段是**展示元数据**，不是跨进程契约（`RequestInfoDto.method` 传的是数字序号），
-//   颜色从未参与序列化，故可安全 token 化 —— 主题切换后三种协议色自动跟随。
+//   颜色不参与序列化，故可安全 token 化 —— 主题切换后三种协议色自动跟随。
 export const HTTP_METHODS = [
   { code: HttpMethodCode.GET, name: 'GET', color: 'var(--ydl-method-get)' },
   { code: HttpMethodCode.POST, name: 'POST', color: 'var(--ydl-method-post)' },
@@ -88,11 +87,11 @@ export const HTTP_METHODS = [
 /**
  * 协议下拉候选。
  *
- * 🔴 **不含 gRPC —— 已明确不做**（见 README §6.50）。但 `ProtocolCode.Grpc` 与
+ * **不含 gRPC**（见 README §6.50）。但 `ProtocolCode.Grpc` 与
  * `protocolFromCode(4) === 'grpc'` 的解析**必须保留**：旧库里可能有 `Protocol = 4` 的行，
  * 读进来要能如实显示、并提示"请改用其它协议"，而不是崩在未知枚举上。
  *
- * 🔴 `hint` 存的是**词条 key**（`pages.apiClientRequest.protocolHint*`）而不是现成文案 ——
+ * `hint` 存的是**词条 key**（`pages.apiClientRequest.protocolHint*`）而不是现成文案 ——
  * 工具层不碰语言，由视图 `t(item.hintKey)` 翻译（切换语言立即生效）。
  */
 export const PROTOCOLS: Array<{
@@ -202,7 +201,7 @@ export interface ApiNodeModel {
   /**
    * 节点级变量。
    *
-   * 🔴 存 **Typed 列表**（不是扁平 `Record`）：变量编辑器要能展示
+   * 存 **Typed 列表**（不是扁平 `Record`）：变量编辑器要能展示
    * 名称 / 值 / 类型 / 启用状态四项，扁平表会把这四项塌成一项。
    * 压平成 `Record<string, string>` 是 `collectScopes` 的职责（`flattenTyped`），
    * 只在「算作用域」那一刻做一次。
@@ -382,7 +381,7 @@ export function createEmptyRequest(groupId: number, id = 0, name = 'New Request'
     dataFormat: BodyKindCode.None,
     protocol: ProtocolCode.Rest,
     sort: 0,
-    // 🔴 默认请求头为空（对齐 Postman / Bruno）——预置 9 个头（含 baidu 专用的
+    // 默认请求头为空（对齐 Postman / Bruno）——预置 9 个头（含 baidu 专用的
     // Host / referer 与 `Content-Type: text/html`）对通用 API 客户端是**负资产**，
     // 每次新建请求都要先删掉三个错头。那 9 个头改为「新建示例请求」菜单项按需一键带入。
     headers: [],
@@ -428,7 +427,7 @@ export function createRow(key = '', value = '', valueType = 1): HeaderParamsDto 
 /**
  * 节点类型名 → **词条 key**。
  *
- * 🔴 这里**不返回现成文案**（工具层不碰语言）：主视图的「已新建 XX」与
+ * 这里**不返回现成文案**（工具层不碰语言）：主视图的「已新建 XX」与
  *    树面板的节点徽标都要用它，由调用方 `t(nodeTypeLabelKey(nodeType))` 翻译。
  */
 export function nodeTypeLabelKey(nodeType: number): string {
@@ -549,7 +548,7 @@ export function parseAuth(json: string | null | undefined): ApiAuthModel {
 /**
  * 序列化回 `authJson`。
  *
- * 🔴 `kind === 'none'` 且各字段全空时回 **`null`** 而不是 `'{"kind":"none"}'`：
+ * `kind === 'none'` 且各字段全空时回 **`null`** 而不是 `'{"kind":"none"}'`：
  * 与 `stripDefaultOptions` 同一个理由 —— 让"用户明确选了无认证"和"用户没碰过认证"
  * 在库里不可区分，将来加新方案时老数据不会被钉死在旧缺省上。
  */

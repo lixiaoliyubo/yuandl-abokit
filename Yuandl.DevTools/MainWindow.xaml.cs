@@ -27,7 +27,7 @@ namespace Yuandl.DevTools;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>阶段 4 起侧边导航已移交前端</b>（<c>App.vue</c> 的 <c>el-aside</c>），
+/// 侧边导航由前端 <c>App.vue</c> 的 <c>el-aside</c> 承载，
 /// 原生侧只剩<b>标题栏</b>与<b>窗口按钮</b>两块常驻 UI。因此本窗口的职责收敛为：
 /// 承载 WebView2、提供窗口动作（最小化/最大化/托盘）、桥接消息分发。
 /// </para>
@@ -38,9 +38,8 @@ namespace Yuandl.DevTools;
 /// / 策略 6 首屏瘦身（前端侧）。
 /// </para>
 /// <para>
-/// 🔴 原「策略 1 原生壳先行」在本次改造后<b>含义变了</b>：标题栏仍先行渲染，
-/// 但菜单已与内容同生共死（都等 WebView2）。代价由骨架屏兜底 ——
-/// 骨架屏左列保留了菜单宽度的占位，避免加载完成时布局跳变。
+/// 标题栏仍先行渲染，但菜单与内容同生共死（都等 WebView2）。
+/// 骨架屏左列保留菜单宽度的占位，避免加载完成时布局跳变。
 /// </para>
 /// </remarks>
 public partial class MainWindow : Window, IShellWindowActions
@@ -69,7 +68,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 因此这里失败也不影响功能。
     /// </para>
     /// <para>
-    /// 🔴 <b>必须只在顶层文档执行</b>（<c>window.top === window</c>）。
+    /// <b>必须只在顶层文档执行</b>（<c>window.top === window</c>）。
     /// <c>AddScriptToExecuteOnDocumentCreatedAsync</c> 注册的脚本对**每个新建文档**都执行，
     /// 包括页面里动态插入的 <c>&lt;iframe&gt;</c>。Vditor 在 <c>initUI</c> 里为了导出 PDF
     /// 会插入一个 <c>&lt;iframe id="vditorExportIframe"&gt;</c>（about:blank），
@@ -137,7 +136,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// WebView2 首帧底色：按**启动主题**解析（<see cref="ResolveWebViewBackground"/>）。
     /// </summary>
     /// <remarks>
-    /// 🔴 不能写死一个值：写死暗色时浅色用户启动会先看一块暗板再跳成浅色，写死浅色则暗色用户反之。
+    /// 不能写死一个值：写死暗色时浅色用户启动会先看一块暗板再跳成浅色，写死浅色则暗色用户反之。
     /// <see cref="App.OnStartup"/> 已在窗口创建前从 appsettings 恢复
     /// <see cref="Yuandl.Services.Desktop.Shell.ShellThemePalette.CurrentTheme"/>，这里直接取它。
     /// </remarks>
@@ -173,7 +172,7 @@ public partial class MainWindow : Window, IShellWindowActions
 
         _shellBridge.PingReceived += OnShellPingReceived;
         // 前端上报「首屏页面已渲染完成」（main.ts：router.isReady + 双 rAF）→ 揭幕主信号。
-        // 🔴 不用根组件 onMounted 的 setNativeText 当信号：那时懒加载的首屏页面组件
+        // 不用根组件 onMounted 的 setNativeText 当信号：那时懒加载的首屏页面组件
         //    常常还没渲染，揭幕就是「侧栏有了、内容区空白」。
         _shellBridge.FrontendReady += (_, _) =>
         {
@@ -182,7 +181,7 @@ public partial class MainWindow : Window, IShellWindowActions
         };
         _eventHub.MessageReceived += OnMessageFromWeb;
 
-        // 🔴 Windows 10 走 SetWindowRgn 圆角降级：region 是按当时窗口物理尺寸算的，
+        // Windows 10 走 SetWindowRgn 圆角降级：region 是按当时窗口物理尺寸算的，
         //    尺寸 / DPI 变了不重算，圆角就会错位（Win11 的 DWM 属性写一次即生效，无需此步）。
         SizeChanged += (_, _) => RefreshRoundedRegion();
         DpiChanged += (_, _) => RefreshRoundedRegion();
@@ -269,7 +268,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <param name="sender">事件源（关闭按钮）。</param>
     /// <param name="e">路由事件参数。</param>
     /// <remarks>
-    /// 🔴 不要在这里直接 <c>HideToTray()</c>：绕开 <see cref="OnClosing"/> 会让
+    /// 不要在这里直接 <c>HideToTray()</c>：绕开 <see cref="OnClosing"/> 会让
     ///    「关闭即退出」这一开关在标题栏按钮上失效（Alt+F4 生效、点 X 不生效），
     ///    两条路径行为不一致最难排查。
     /// </remarks>
@@ -281,12 +280,8 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <returns>配置为「关闭即最小化到托盘」时回 <c>true</c>；显式配置为 <c>false</c> 或读不到时按 <c>true</c> 处理。</returns>
     /// <remarks>
     /// <para>
-    /// 🔴 **每次关闭都现读**：设置页改完立刻生效，不必重启应用。关闭是低频动作，
+    /// **每次关闭都现读**：设置页改完立刻生效，不必重启应用。关闭是低频动作，
     ///    一次文件读取的开销可以忽略。
-    /// </para>
-    /// <para>
-    /// 该开关此前**只有前端在保存，宿主从未读取** —— 于是无论怎么切都是「点关闭
-    /// 进程常驻」。开发期最难受的正是这一点：以为关掉了，发布时 DLL 却被自己锁住。
     /// </para>
     /// <para>
     /// 读不到 / 值非法时回 <c>true</c>（保持成品的常驻行为，不因为配置损坏就改变退出语义）。
@@ -295,7 +290,7 @@ public partial class MainWindow : Window, IShellWindowActions
     internal static bool MinimizeToTrayOnClose()
     {
         // 显式 false = 关闭即退出；缺省 / 读不到 / 值非法回 true（保持成品常驻行为）。
-        // 🔴 每次关闭都现读：设置页改完立刻生效，不必重启应用（关闭是低频动作）。
+        // 每次关闭都现读：设置页改完立刻生效，不必重启应用（关闭是低频动作）。
         return Yuandl.Services.Config.AppSettingsStore.ReadBoolSwitch("App", "minimizeToTrayOnClose", true);
     }
 
@@ -343,7 +338,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 收尾本窗口的取色会话（应用退出路径调用）。
     /// </summary>
     /// <remarks>
-    /// 🔴 取色期间会**改注册表里的系统光标**，退出前必须显式还原 ——
+    /// 取色期间会**改注册表里的系统光标**，退出前必须显式还原 ——
     /// 依赖终结器/GC 是来不及的（进程都退了，光标会一直停在吸管形态）。
     /// </remarks>
     internal void ShutdownColorPicker() => _nativeBridge?.ShutdownColorPicker();
@@ -352,7 +347,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 收尾本窗口的键鼠录制会话（应用退出路径调用）。
     /// </summary>
     /// <remarks>
-    /// 🔴 低层键鼠钩子若随进程一起消失，用户键盘可能仍停在"Ctrl 已按下"（回放中断），
+    /// 低层键鼠钩子若随进程一起消失，用户键盘可能仍停在"Ctrl 已按下"（回放中断），
     /// 且窗口可能留在最小化态 —— 退出前必须显式收干净。
     /// </remarks>
     internal void ShutdownMouseKey() => _nativeBridge?.ShutdownMouseKey();
@@ -389,7 +384,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 内容首帧就绪（导航完成，或已降级到错误兜底页）。
     /// </summary>
     /// <remarks>
-    /// 🔴 只触发一次：启动加载动画（<see cref="StartupSplash"/>）靠它收尾，
+    /// 只触发一次：启动加载动画（<see cref="StartupSplash"/>）靠它收尾，
     ///    而导航可能因为页面内跳转、失败重试再次触发 <c>NavigationCompleted</c> ——
     ///    重复触发会让"关动画"这件事在几百毫秒后又跑一遍。
     /// </remarks>
@@ -404,8 +399,8 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 内容是否已经就绪（导航完成或降级到错误页）。
     /// </summary>
     /// <remarks>
-    /// 🔴 供启动流程做「先注册后触发」的时序兜底：本地产物加载极快时，
-    ///    <see cref="ContentReady"/> 可能在订阅之前就已经触发过。
+    /// 供启动流程做「先注册后触发」的时序兜底：本地产物加载极快时，
+    ///    <see cref="ContentReady"/> 可能早于订阅触发。
     /// </remarks>
     internal bool IsContentReady => _contentReadyRaised;
 
@@ -414,7 +409,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 为什么不用 <c>Opacity=0</c> 或 <c>Visibility.Hidden</c>：WebView2 是 HWND 子窗口，
+    /// 为什么不用 <c>Opacity=0</c> 或 <c>Visibility.Hidden</c>：WebView2 是 HWND 子窗口，
     /// 不受 WPF 透明度影响（空域问题），而隐藏的宿主会让首帧渲染停摆 ——
     /// 加载动画结束后用户面对的仍是一块没画完的界面。
     /// </para>
@@ -510,7 +505,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 主题名 → 是否暗色系。
     /// </summary>
     /// <remarks>
-    /// 🔴 必须是一张**显式白名单**，不能用"主题名是不是 light"反推 ——
+    /// 必须是一张**显式白名单**，不能用"主题名是不是 light"反推 ——
     /// 「金秋龙狮」（<c>jinqiu</c>）是浅色系，反推法会把它判成暗色，
     /// 于是原生标题栏与 DWM 边框线走暗色分支，与浅蓝底之间出现一条可见的缝。
     /// 名单与前端 <c>stores/theme.ts</c> 的 <c>DARK_FAMILY</c> 逐字对应（前端是唯一权威）。
@@ -524,7 +519,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 句柄创建完成、自绘框架已就绪后套用窗体外观（圆角 + 投影）。
     /// </summary>
     /// <remarks>
-    /// 🔴 必须在 <see cref="Window.SourceInitialized"/> 之后：<c>WindowInteropHelper.Handle</c>
+    /// 必须在 <see cref="Window.SourceInitialized"/> 之后：<c>WindowInteropHelper.Handle</c>
     /// 不会替窗口创建句柄，过早调用只会拿到 <c>IntPtr.Zero</c> 而静默什么都不做。
     /// </remarks>
     /// <param name="e">事件参数。</param>
@@ -533,7 +528,7 @@ public partial class MainWindow : Window, IShellWindowActions
         base.OnSourceInitialized(e);
         ApplyWindowEffects();
 
-        // 🔴 Windows 10：DWM 不给无框架窗口画投影（区域圆角路径）→ 自绘影子窗口。
+        // Windows 10：DWM 不给无框架窗口画投影（区域圆角路径）→ 自绘影子窗口。
         //    影子自己订阅主窗口的位置/尺寸/状态/可见性变化，并等主窗口真正可见后才显示
         //    （见 WindowShadow 类注释）；z 序由 OnWindowMessage 的 WM_WINDOWPOSCHANGED 钉住。
         if (WindowEffects.UsesRoundedRegion)
@@ -555,7 +550,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 补回被 WPF 抹掉的 DWM 框架边距。
     /// </summary>
     /// <remarks>
-    /// 🔴 WPF 的 <c>WindowChromeWorker</c> 在收到系统主题变化 / DWM 合成状态变化时，
+    /// WPF 的 <c>WindowChromeWorker</c> 在收到系统主题变化 / DWM 合成状态变化时，
     /// 会按 <c>GlassFrameThickness=0</c> 重新把 DWM 框架边距写回全 0 —— 也就是把
     /// <see cref="WindowEffects"/> 刚拿到的投影又抹掉。这两个消息很罕见（用户改系统
     /// 明暗主题、远程桌面接管合成），但一旦发生就是"投影莫名消失且无法自愈"。
@@ -583,11 +578,11 @@ public partial class MainWindow : Window, IShellWindowActions
 
         // 最小尺寸兜底：窗口客户区已全部交给 WebView2，边缘缩放走
         // WindowChrome 的自定义命中路径 —— 显式把 MinWidth/MinHeight 写进
-        // WM_GETMINMAXINFO，确保拖小到该值即止（不再依赖 WPF 的隐式处理）。
+        // WM_GETMINMAXINFO，由宿主自行约束最小尺寸。
         if (msg == WmGetMinMaxInfo)
         {
             EnforceMinTrackingSize(lParam);
-            // 🔴 同时把「最大化矩形」钳到工作区：本窗 WindowStyle=None +
+            // 同时把「最大化矩形」钳到工作区：本窗 WindowStyle=None +
             //    WindowChrome(GlassFrameThickness=0)，系统按无框架算最大化矩形，
             //    会铺满**整屏**把任务栏盖住。
             ClampMaximizedToWorkArea(lParam);
@@ -608,7 +603,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     /// <param name="lParam"><c>WM_GETMINMAXINFO</c> 的 <c>lParam</c>（指向 <see cref="MinMaxInfo"/>）。</param>
     /// <remarks>
-    /// 🔴 <c>ptMinTrackSize</c> 用**物理像素**，而 WPF 的 MinWidth/MinHeight 是 DIP ——
+    /// <c>ptMinTrackSize</c> 用**物理像素**，而 WPF 的 MinWidth/MinHeight 是 DIP ——
     /// 高 DPI 下必须按 DPI 缩放换算，否则 150% 缩放下最小尺寸会小一圈。
     /// </remarks>
     private void EnforceMinTrackingSize(IntPtr lParam)
@@ -633,12 +628,12 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <param name="lParam"><c>WM_GETMINMAXINFO</c> 的 <c>lParam</c>（指向 <see cref="MinMaxInfo"/>）。</param>
     /// <remarks>
     /// <para>
-    /// 🔴 本窗是 <c>WindowStyle=None + WindowChrome(GlassFrameThickness=0)</c>：
+    /// 本窗是 <c>WindowStyle=None + WindowChrome(GlassFrameThickness=0)</c>：
     /// 系统按「无框架」计算最大化矩形，直接铺满**整屏**，底部就压住了任务栏。
     /// 这里显式写回 <c>rcWork</c>（工作区）。
     /// </para>
     /// <para>
-    /// 🔴 <c>ptMaxPosition</c> 是**相对显示器左上角**的偏移，<c>ptMaxSize</c> 是
+    /// <c>ptMaxPosition</c> 是**相对显示器左上角**的偏移，<c>ptMaxSize</c> 是
     /// 最大化的窗口尺寸；两者都是物理像素，与 <see cref="MonitorLayout"/> 的返回值同单位。
     /// </para>
     /// </remarks>
@@ -674,7 +669,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 XAML 里的 <c>MinWidth=1200 / MinHeight=800</c> 是设计期的「理想下限」；
+    /// XAML 里的 <c>MinWidth=1200 / MinHeight=800</c> 是设计期的「理想下限」；
     /// 运行期若所在显示器工作区比这个还小（高 DPI 缩放下常见），就把 Min 降到
     /// <c>min(理想值, 工作区 DIP - 边距)</c>，保证窗口至少能完整落在一块屏幕内。
     /// </para>
@@ -721,7 +716,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <c>MINMAXINFO</c>（只用到最小跟踪尺寸，其余字段原样保留）。
     /// </summary>
     /// <remarks>
-    /// 🔴 内部的点必须用 Win32 的 <c>POINT</c>（小写 <c>x</c>/<c>y</c>）自建结构，
+    /// 内部的点必须用 Win32 的 <c>POINT</c>（小写 <c>x</c>/<c>y</c>）自建结构，
     /// 不能复用 <see cref="System.Windows.Point"/> —— 后者字段是大写 X/Y，
     /// 与非托管布局对不上。
     /// </remarks>
@@ -780,7 +775,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 无边框窗口的「边缘缩放」控制器（关闭时停止）。
     /// </summary>
     /// <remarks>
-    /// 🔴 客户区被 WebView2 子窗口链占满后，顶层 <c>WindowChrome.ResizeBorderThickness</c>
+    /// 客户区被 WebView2 子窗口链占满后，顶层 <c>WindowChrome.ResizeBorderThickness</c>
     ///    收不到边缘命中测试（Evergreen 156 起命中测试由浏览器进程的
     ///    <c>Chrome_RenderWidgetHostHWND</c> 应答，跨进程无法子类化），
     ///    改由控制器轮询边缘 + <c>WM_NCLBUTTONDOWN(HT*)</c> 进入系统缩放循环。
@@ -792,7 +787,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 客户区已整块交给 WebView2，边缘缩放原本会被 Chrome 子窗口链的
+    /// 客户区已整块交给 WebView2，边缘缩放原本会被 Chrome 子窗口链的
     ///    <c>WM_NCHITTEST</c> 吃掉；控制器在光标进入边缘带时以
     ///    <c>ReleaseCapture + WM_NCLBUTTONDOWN(HT*)</c> 进入系统缩放模态循环。
     /// </para>
@@ -837,7 +832,7 @@ public partial class MainWindow : Window, IShellWindowActions
         bool maximized = WindowState == WindowState.Maximized;
 
         MaximizeRestoreButton.Content = maximized ? "\uE923" : "\uE922";
-        // 🔴 tooltip 走前端推来的文案，不能写死中文 —— 英文界面下必须是 Restore / Maximize
+        // tooltip 走前端推来的文案，不能写死中文 —— 英文界面下必须是 Restore / Maximize
         MaximizeRestoreButton.ToolTip = maximized
             ? NativeShellText.Current.Restore
             : NativeShellText.Current.Maximize;
@@ -845,7 +840,7 @@ public partial class MainWindow : Window, IShellWindowActions
         // 通知前端标题栏切换「最大化 / 还原」字形（用户也可能用 Win+↑ 或双击标题栏）
         PublishWindowState();
 
-        // 🔴 最大化必须是直角：Windows 只在"贴屏幕边"时才自动去掉圆角，而本窗
+        // 最大化必须是直角：Windows 只在"贴屏幕边"时才自动去掉圆角，而本窗
         //    最大化时四周仍留 1px 框架（投影用），系统会照旧画圆角 → 四角露出桌面。
         //    显式下发一次，还原时再切回圆角。
         ApplyWindowEffects();
@@ -866,9 +861,9 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     /// <param name="visible"><see langword="true"/> 显示（WebView2 不可用 / 崩溃时），否则隐藏。</param>
     /// <remarks>
-    /// 🔴 前端接管标题栏后正常行高为 0；一旦 WebView2 起不来，窗口就没有任何
+    /// 前端接管标题栏后正常行高为 0；一旦 WebView2 起不来，窗口就没有任何
     ///    可点的关闭按钮与拖拽区，用户只能杀进程 —— 所以错误兜底必须把原生条放回来。
-    /// 🔴 同时把 <c>CaptionHeight</c> 在 0 / 44 之间切换：兜底条也要能拖拽、双击最大化。
+    /// 同时把 <c>CaptionHeight</c> 在 0 / 44 之间切换：兜底条也要能拖拽、双击最大化。
     /// </remarks>
     private void SetNativeTitleBarVisible(bool visible)
     {
@@ -914,7 +909,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     void IShellWindowActions.StartDrag()
     {
-        // 🔴 重入保护：拖窗是模态循环，循环期间若又收到一次拖窗请求
+        // 重入保护：拖窗是模态循环，循环期间若又收到一次拖窗请求
         //    （连续 mousedown），会把系统拖拽状态打乱。禁用期间直接忽略。
         if (_dragging)
         {
@@ -954,7 +949,7 @@ public partial class MainWindow : Window, IShellWindowActions
         // 因为 Minimized → Maximized 的直跳在 WPF 里会被忽略掉。
         WindowState = WindowState.Normal;
 
-        // 若此前被隐藏到托盘，顺手唤回来（否则"还原"看起来毫无反应）
+        // 若已隐藏到托盘，顺手唤回来（否则"还原"看起来毫无反应）
         if (!IsVisible)
         {
             Show();
@@ -1052,17 +1047,13 @@ public partial class MainWindow : Window, IShellWindowActions
         settings.IsStatusBarEnabled = false;
         settings.AreBrowserAcceleratorKeysEnabled = false; // F5 / Ctrl+P 等交还宿主
 
-        // 🔴 关掉 WebView2 自带的「网页能力」——本应用是桌面程序，不是浏览器：
-        //    · IsZoomControlEnabled：Ctrl+滚轮 / 双指捏合不再缩放整页。缩放会让
+        // 关掉 WebView2 自带的「网页能力」——本应用是桌面程序，不是浏览器：
+        //    · IsZoomControlEnabled：Ctrl+滚轮 / 双指捏合不缩放整页。缩放会让
         //      卡片、表格、代码块按比例放大，布局直接错位；桌面应用没有任何一处
         //      指望这个能力（前端 `composables/desktopShell.ts` 里还拦了一道，双保险）。
-        //    · AreDefaultContextMenusEnabled：**保持开启**，用 WebView2 原生右键菜单。
-        //      2026-11-01 用户决定：原生菜单里的「检查」是浏览器自己的完整链路
-        //      （右键命令 → 浏览器进程 → DevTools 前端自己 reveal），开箱即用、
-        //      维护成本为零。早期为了桌面观感自绘过一套（剪切/复制/粘贴/全选/
-        //      刷新/检查），其中「检查」需要宿主附着 DevTools 前端目标、在前端
-        //      上下文里调 `nodeForLocation` + `Revealer.reveal` 才能实现 —— 依赖
-        //      DevTools 内部模块路径，Edge 大版本升级就可能失效，故整套删除。
+        //    · AreDefaultContextMenusEnabled：保持开启，用 WebView2 原生右键菜单。
+        //      原生菜单里的「检查」是浏览器自己的完整链路
+        //      （右键命令 → 浏览器进程 → DevTools 前端自己 reveal），开箱即用、维护成本为零。
         //    · IsSwipeNavigationEnabled：触控板横向轻扫会「后退」到上一页 ——
         //      在单页应用里等于把当前页状态全丢掉，必须禁。
         settings.IsZoomControlEnabled = false;
@@ -1070,14 +1061,13 @@ public partial class MainWindow : Window, IShellWindowActions
         settings.IsSwipeNavigationEnabled = false;
         settings.IsWebMessageEnabled = true;               // 事件回推 / 前端上报通道（必须为 true）
 
-        // 🔴 DevTools 快捷键必须由宿主自己接管。
-        //    上一行 AreBrowserAcceleratorKeysEnabled = false 把 WebView2 的内置快捷键
-        //    （F5 / Ctrl+P / **F12** / Ctrl+Shift+I）全部交还宿主后，WebView2 就不再响应
-        //    F12 了 —— 也就是说「关掉浏览器行为」顺手把开发者工具也关掉了。
-        //    这里用 AcceleratorKeyPressed 单独把它接回来（F11 / F12 / Ctrl+Shift+I 三个入口），
-        //    既保住桌面程序的快捷键约定，又能随时开控制台排查前端问题。
-        //    ⚠️ 开发期：Release 包同样注册（右键菜单里的「开发者工具」要能用）。
-        //       对外正式发布前，把本段与 `DevToolsRequest` 分支一起包回 `#if DEBUG`。
+        // DevTools 快捷键必须由宿主自己接管。
+        // AreBrowserAcceleratorKeysEnabled = false 把 WebView2 的内置快捷键
+        // （F5 / Ctrl+P / F12 / Ctrl+Shift+I）全部交还宿主后，其 F12 内置行为随之失效。
+        // 这里用 AcceleratorKeyPressed 单独把它接回来（F11 / F12 / Ctrl+Shift+I 三个入口），
+        // 既保住桌面程序的快捷键约定，又能随时开控制台排查前端问题。
+        // 开发期：Release 包同样注册（右键菜单里的「开发者工具」要能用）。
+        // 对外正式发布前，把本段与 `DevToolsRequest` 分支一起包回 `#if DEBUG`。
         core.Settings.AreDevToolsEnabled = true;
         WebView.KeyDown += OnWebViewKeyDown;
         // 预览事件：WebView2 把子窗口的按键吞在自己的 HwndHost 里，
@@ -1137,7 +1127,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 显式调 API 才不会依赖内置行为。
     /// </para>
     /// <para>
-    /// ⚠️ 开发期 Release 构建同样生效；对外正式发布前请包回 <c>#if DEBUG</c>。
+    /// 开发期 Release 构建同样生效；对外正式发布前请包回 <c>#if DEBUG</c>。
     /// </para>
     /// </remarks>
     /// <param name="sender">事件源（本窗口）。</param>
@@ -1220,12 +1210,6 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 「定位到某个元素」不在这里做 —— 由 WebView2 原生右键菜单的「检查」完成，
     /// 那是浏览器自带的完整链路，宿主不需要、也无法插手。
     /// </para>
-    /// <para>
-    /// 早期版本这里还接过右键菜单的坐标，并为此实现了「附着 DevTools 前端目标 +
-    /// 在其上下文里调 <c>nodeForLocation</c> + <c>Revealer.reveal</c>」一整套
-    /// （约 250 行，依赖 DevTools 内部模块路径，Edge 升级即可能失效）。
-    /// 2026-11-01 决定交回原生菜单后全部删除。
-    /// </para>
     /// </remarks>
     /// <param name="message">前端消息（当前实现不使用其载荷）。</param>
     private void HandleDevToolsRequest(HostMessage message)
@@ -1238,15 +1222,13 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>为什么按 core 实例记录、而不是"先移除再添加"</b>：起初尝试用
-    /// <c>RemoveHostObjectFromScript</c> + <c>AddHostObjectToScript</c> 的幂等写法，
-    /// 并假设"名字不存在"会抛 <see cref="ArgumentException"/> —— <b>实测是错的</b>：
-    /// 抛的是 <c>COMException (0x80070490, 找不到元素)</c>，异常未被捕获、直接中断了初始化
-    /// （表现为宿主启动后停在 <c>about:blank</c>，骨架屏永久停留）。
+    /// <b>为什么按 core 实例记录、而不是"先移除再添加"</b>："名字不存在"时
+    /// <c>RemoveHostObjectFromScript</c> 抛的是 <c>COMException (0x80070490, 找不到元素)</c>，
+    /// 而非 <see cref="ArgumentException"/>，异常未被捕获会中断初始化。
     /// </para>
     /// <para>
-    /// 改用"记录已注册的 core 实例"来保证幂等：同一 core 上只注册一次；
-    /// 若 WebView2 未来被重建（core 变化），则自动重新注册。
+    /// 按已注册的 core 实例保证幂等：同一 core 上只注册一次；
+    /// 若 WebView2 被重建（core 变化），则自动重新注册。
     /// 这既避免了异常控制流，也避免了重复 <c>AddHostObjectToScript</c> 抛错。
     /// </para>
     /// </remarks>
@@ -1320,7 +1302,7 @@ public partial class MainWindow : Window, IShellWindowActions
             PublishWindowState();
 
             // 内容已可交互：通知启动加载动画收尾（见 StartupSplash）。
-            // 🔴 揭幕的**主信号**是前端首屏渲染完成（main.ts 的 setFrontendReady，
+            // 揭幕的**主信号**是前端首屏渲染完成（main.ts 的 setFrontendReady，
             //    ShellBridge.FrontendReady）；这里只作延迟兜底：NavigationCompleted 时
             //    首屏页面组件往往还在懒加载，立即揭幕就是「侧栏有了、内容区空白」。
             //    正常情况下先到的前端信号早已揭幕，此定时器仅在前端信号缺失时兜底
@@ -1382,7 +1364,7 @@ public partial class MainWindow : Window, IShellWindowActions
 
             // 清缓存是异步的：刷新必须排在它之后，否则又读到旧缓存。
             // 这里刻意「发射后不管」——刷新是用户等待中的交互，卡住 UI 更糟。
-            // ⚠️ 本 SDK 版本（1.0.4258.31）没有 ClearBrowserCacheAsync，
+            // 本 SDK 版本（1.0.4258.31）没有 ClearBrowserCacheAsync，
             //    统一走 ClearBrowsingDataAsync(CacheStorage | DiskCache)：
             //    前者管 CacheStorage（Service Worker / 某些 fetch 缓存），
             //    后者才是 HTTP 磁盘缓存 —— 模块图 404 的元凶在后者。
@@ -1456,10 +1438,10 @@ public partial class MainWindow : Window, IShellWindowActions
     /// <para>
     /// 只改资源字典里的画笔实例（键名不变）。XAML 侧必须用 <c>{DynamicResource}</c>
     /// 引用这些画笔（含样式内部）—— <c>StaticResource</c> 会在解析时固化实例引用，
-    /// 替换字典项不会传播。此坑已实测。
+    /// 替换字典项不会传播。
     /// </para>
     /// <para>
-    /// 🔴 <b>WebView2 的窗口底色要单独调</b>：<c>DefaultBackgroundColor</c> 不是 XAML 画笔，
+    /// <b>WebView2 的窗口底色要单独调</b>：<c>DefaultBackgroundColor</c> 不是 XAML 画笔，
     /// 它是宿主给浏览器合成层设的实色，用于消除首帧/滚动回弹时透出的底色。
     /// 不跟着改的话，浅色主题下窗口边缘会留一圈旧暗色。
     /// </para>
@@ -1484,9 +1466,6 @@ public partial class MainWindow : Window, IShellWindowActions
             // DWM 画的边框线（1px 框架）要跟着主题明暗，否则暗色窗体边缘会挂一圈浅色描边
             _shellThemeIsDark = IsDarkShellTheme(theme);
 
-            // 灵动岛配色跟随主窗口主题（岛窗口订阅 SceneInvalidated 自行重渲染）
-            Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.SetTheme(theme);
-
             // 持久化到 appsettings：下一次启动的骨架屏 / WebView 首帧底色 / DWM 边框
             // 在窗口出现前就能画对（Save 内部有"未变化不落盘"的闸，前端启动连发两次
             // theme.changed 也只写一次盘）
@@ -1508,7 +1487,7 @@ public partial class MainWindow : Window, IShellWindowActions
     /// 刻意不读资源字典：那里面存的是 <c>ShellBackgroundBrush</c>（页面底），
     /// 而 WebView2 首帧要匹配的是**内容区**底色（<c>--el-bg-color</c>），两者在暗色下不同值
     /// （#0A0B0C vs #141517）。写死在这里是为了让这份映射一眼可核。
-    /// 🔴 新增主题时这里必须补一行 —— 漏了会表现为"启动瞬间闪一下旧主题的底色"。
+    /// 新增主题时这里必须补一行 —— 漏了会表现为"启动瞬间闪一下旧主题的底色"。
     /// </remarks>
     /// <param name="theme">主题名（前端下发的标识）。</param>
     /// <returns>该主题下的内容区底色；未知主题回退暗色 <c>#141517</c>。</returns>
@@ -1526,9 +1505,8 @@ public partial class MainWindow : Window, IShellWindowActions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>阶段 4 起职责收窄</b>：此前这里要把路由反向同步到原生 <c>TreeView</c> 的选中态；
-    /// 侧边菜单移交前端后，选中态由 <c>App.vue</c> 的 <c>:default-active</c> 自己维护，
-    /// 宿主不再有可同步的目标。
+    /// 选中态由前端 <c>App.vue</c> 的 <c>:default-active</c> 自行维护，
+    /// 宿主侧没有需要同步的原生选中态。
     /// </para>
     /// <para>
     /// 但**消息本身仍然必要**，有两个不可替代的用途：
@@ -1550,9 +1528,9 @@ public partial class MainWindow : Window, IShellWindowActions
             return;
         }
 
-        // 🔴 菜单结构已归前端（`src/navigation/menu.ts` + `router/index.ts`），
-        //    宿主不再保留一份路由清单，因此**无法也不应**再判定"是否为已知菜单项"。
-        //    这里只做「路由留痕 + 回推信号」，`matched` 已在协议中移除。
+        // 菜单结构由前端维护（`src/navigation/menu.ts` + `router/index.ts`），
+        // 宿主不保留路由清单，因此**无法也不应**判定"是否为已知菜单项"。
+        // 这里只做「路由留痕 + 回推信号」，`matched` 不在协议中。
         _eventHub.Publish(HostMessageNames.RouteSynced, new { path = route });
         StartupDiagnostics.Write($"[路由] 前端 → {route}");
     }
@@ -1672,7 +1650,7 @@ public partial class MainWindow : Window, IShellWindowActions
             OpenRuntimePageButton.Visibility = showRuntimeButton ? Visibility.Visible : Visibility.Collapsed;
             ErrorPanel.Visibility = Visibility.Visible;
 
-            // 🔴 WebView2 不可用时前端标题栏也不存在 —— 必须把原生兜底条放回来，
+            // WebView2 不可用时前端标题栏也不存在 —— 必须把原生兜底条放回来，
             //    否则用户没有关闭按钮、也没法拖动窗口。
             SetNativeTitleBarVisible(true);
 
@@ -1751,7 +1729,7 @@ public partial class MainWindow : Window, IShellWindowActions
         _hwndSource?.RemoveHook(OnWindowMessage);
         _hwndSource = null;
 
-        // 🔴 显式释放 WebView2 控件：CoreWebView2Controller 持有浏览器进程句柄与
+        // 显式释放 WebView2 控件：CoreWebView2Controller 持有浏览器进程句柄与
         //    用户数据目录锁，WPF 窗口关闭**不会**自动 Dispose 它 —— 全靠 GC 终结的话
         //    顺序不可控，正是「窗口关了进程还在 / UDF 被锁」的来源之一。
         try

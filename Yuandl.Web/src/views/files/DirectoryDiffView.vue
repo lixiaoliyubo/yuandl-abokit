@@ -238,7 +238,7 @@ async function stopCompare(): Promise<void> {
 }
 
 onBeforeUnmount(() => {
-  // 🔴 关闭页面时取消对比：不留孤儿线程与文件句柄
+  // 关闭页面时取消对比：不留孤儿线程与文件句柄
   if (loading.value) {
     void hostApi.native.dirCompareStop().catch(() => undefined);
   }

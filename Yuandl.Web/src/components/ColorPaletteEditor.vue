@@ -11,10 +11,10 @@
  *
  * ## 行为说明
  * 1. 数字框按"该框文本的最近一次合法解析"即时提交（不要求回车/失焦）——
- *    连续输入再操作其它框不会拿到过期值，且无回跳。
+ *   连续输入再操作其它框不会拿到过期值，且无回跳。
  * 2. 展示色滞后滑块一个增量事件（1/289 量级，不可感知），逐行转录保留。
  * 3. Flyout（Placement=Top）→ `el-popover`（placement=right-start）：宿主窗口左缘
- *    放不下向上弹的 340px 浮层，属容器适配。
+ *   放不下向上弹的 340px 浮层，属容器适配。
  */
 
 import {
@@ -33,30 +33,30 @@ import {
 import { Select } from '@element-plus/icons-vue'
 
 /**
- * 🔴 本组件只被 `ColorPickerView` 使用，文案走同一份词条
- *    （`locales/pages/colorPicker.ts` 的 `colorPicker` 命名空间）。
+ * 本组件只被 `ColorPickerView` 使用，文案走同一份词条
+ *   （`locales/pages/colorPicker.ts` 的 `colorPicker` 命名空间）。
  */
 const { t } = useI18n()
 
-/** 三条滑块的最大值（原样保留的 289，约 17²，疑似为像素对齐） */
+/**三条滑块的最大值（原样保留的 289，约 17²，疑似为像素对齐） */
 const SLIDER_MAX = 289
 
 const props = defineProps<{ color: Rgb }>()
 const emit = defineEmits<{ (e: 'confirm', color: Rgb): void }>()
 
-/* 状态字段                                                                    */
+/*状态字段                                                                    */
 
-/** 当前 HSV 状态（初值 360/1/1） */
+/**当前 HSV 状态（初值 360/1/1） */
 const currH = ref(360)
 const currS = ref(1)
 const currV = ref(1)
 
-/** 三条滑块的位置 */
+/**三条滑块的位置 */
 const huePos = ref(0)
 const satPos = ref(0)
 const valPos = ref(0)
 
-/** 浮层内文本框（旧 `HexCode` / `R/G/BNumberBox` 的 Text 与"已提交值"） */
+/**浮层内文本框（旧 `HexCode` / `R/G/BNumberBox` 的 Text 与"已提交值"） */
 const hexText = ref('')
 const rText = ref('0')
 const gText = ref('0')
@@ -68,14 +68,14 @@ const bValid = ref(0)
 let ignoreHex = false
 let ignoreRGB = false
 
-/** 打开浮层前的颜色（旧 `_originalColor`）与浮层内探索中的颜色（旧 `_currentColor`） */
+/**打开浮层前的颜色（旧 `_originalColor`）与浮层内探索中的颜色（旧 `_currentColor`） */
 const originalColor = ref<Rgb>({ a: 255, r: 0, g: 0, b: 0 })
 const currentColor = ref<Rgb>({ a: 255, r: 0, g: 0, b: 0 })
 
-/** 细节浮层（旧 `DetailsFlyout`）；打开期间当前色按钮禁用（旧 `CurrentColorButton.IsEnabled`） */
+/**细节浮层（旧 `DetailsFlyout`）；打开期间当前色按钮禁用（旧 `CurrentColorButton.IsEnabled`） */
 const detailsOpen = ref(false)
 
-/** 4 个相近色色块（旧由 `SetColorVariationsForCurrentColor` 写按钮背景） */
+/**4 个相近色色块（旧由 `SetColorVariationsForCurrentColor` 写按钮背景） */
 const variations = ref<[Rgb, Rgb, Rgb, Rgb]>([
   { a: 255, r: 0, g: 0, b: 0 },
   { a: 255, r: 0, g: 0, b: 0 },
@@ -83,9 +83,9 @@ const variations = ref<[Rgb, Rgb, Rgb, Rgb]>([
   { a: 255, r: 0, g: 0, b: 0 },
 ])
 
-/* 渐变（CSS 化的旧 LinearGradientBrush）                                       */
+/*渐变（CSS 化的旧 LinearGradientBrush）                                       */
 
-/** 色相彩虹：`UpdateHueGradient` 的 7 个色标，位置 `i * 0.16`（末档 96%，余下由末色延伸） */
+/**色相彩虹：`UpdateHueGradient` 的 7 个色标，位置 `i * 0.16`（末档 96%，余下由末色延伸） */
 const hueRainbowCss = computed(() => {
   const stops = hueSpectrum(currS.value, currV.value)
   return stops
@@ -93,47 +93,47 @@ const hueRainbowCss = computed(() => {
     .join(', ')
 })
 
-/** 饱和度滑块背景：`SaturationStart/StopColor` —— 由 `UpdateHueColorGradient` / `UpdateValueColorGradient` 维护 */
+/**饱和度滑块背景：`SaturationStart/StopColor` —— 由 `UpdateHueColorGradient` / `UpdateValueColorGradient` 维护 */
 const satGradientCss = computed(() => {
   const start = rgbFromHSV(currH.value, 0, currV.value)
   const stop = rgbFromHSV(currH.value, 1, currV.value)
   return `linear-gradient(to right, rgb(${start.join(',')}), rgb(${stop.join(',')}))`
 })
 
-/** 明度滑块背景：`ValueStart/StopColor` —— 由 `UpdateHueColorGradient` / `UpdateSaturationColorGradient` 维护 */
+/**明度滑块背景：`ValueStart/StopColor` —— 由 `UpdateHueColorGradient` / `UpdateSaturationColorGradient` 维护 */
 const valGradientCss = computed(() => {
   const start = rgbFromHSV(currH.value, currS.value, 0)
   const stop = rgbFromHSV(currH.value, currS.value, 1)
   return `linear-gradient(to right, rgb(${start.join(',')}), rgb(${stop.join(',')}))`
 })
 
-/* 旧私有方法的转录                                                            */
+/*旧私有方法的转录                                                            */
 
-/** `UpdateHueColorGradient(posX)`：只写色相状态与另外两条滑块的渐变色（不刷新彩虹） */
+/**`UpdateHueColorGradient(posX)`：只写色相状态与另外两条滑块的渐变色（不刷新彩虹） */
 function updateHueColorGradient(posX: number): void {
   huePos.value = posX
   currH.value = (posX / SLIDER_MAX) * 360
 
-  // 饱和度/明度渐变色由 computed 依 currH/currS/currV 推导，终态一致
+  //饱和度/明度渐变色由 computed 依 currH/currS/currV 推导，终态一致
 }
 
-/** `UpdateSaturationColorGradient(posX)`：`_currS = posX / HueGradientSlider.Maximum`（旧引用的是色相滑块的 Maximum，同为 289） */
+/**`UpdateSaturationColorGradient(posX)`：`_currS = posX / HueGradientSlider.Maximum`（旧引用的是色相滑块的 Maximum，同为 289） */
 function updateSaturationColorGradient(posX: number): void {
   satPos.value = posX
   currS.value = posX / SLIDER_MAX
-  // 彩虹渐变由 computed 依 currS/currV 推导
+  //彩虹渐变由 computed 依 currS/currV 推导
 }
 
-/** `UpdateValueColorGradient(posX)` */
+/**`UpdateValueColorGradient(posX)` */
 function updateValueColorGradient(posX: number): void {
   valPos.value = posX
   currV.value = posX / SLIDER_MAX
 }
 
-/** `UpdateTextBoxesAndCurrentColor(color)` */
+/**`UpdateTextBoxesAndCurrentColor(color)` */
 function updateTextBoxesAndCurrentColor(color: Rgb): void {
   if (!ignoreHex) {
-    // 第二参用于保留用户手敲的 `#`
+    //第二参用于保留用户手敲的 `#`
     hexText.value = colorToHexKeepingHash(color, hexText.value)
   }
   if (!ignoreRGB) {
@@ -159,11 +159,11 @@ function setColorFromTextBoxes(color: Rgb): void {
   updateTextBoxesAndCurrentColor({ a: 255, r: color.r, g: color.g, b: color.b })
 }
 
-/* 滑块 / 文本框事件                                                            */
+/*滑块 / 文本框事件                                                            */
 
 /**
  * 滑块拖动（旧 `*_ValueChanged`）。
- * 🔴 色值在更新 `curr*` **之前**计算 —— 展示色滞后一个增量事件（见文件头差异 #2）。
+ * 色值在更新 `curr*` **前**计算 —— 展示色滞后一个增量事件（见文件头差异 #2）。
  */
 function onHueSliderInput(pos: number): void {
   const rgb = rgbFromHSV(currH.value, currS.value, currV.value)
@@ -173,7 +173,7 @@ function onHueSliderInput(pos: number): void {
   variations.value = colorVariations(color)
 }
 
-/** 响应饱和度滑块输入事件。 */
+/**响应饱和度滑块输入事件。 */
 function onSaturationSliderInput(pos: number): void {
   const rgb = rgbFromHSV(currH.value, currS.value, currV.value)
   const color: Rgb = { a: 255, r: rgb[0], g: rgb[1], b: rgb[2] }
@@ -182,7 +182,7 @@ function onSaturationSliderInput(pos: number): void {
   variations.value = colorVariations(color)
 }
 
-/** 响应值滑块输入事件。 */
+/**响应值滑块输入事件。 */
 function onValueSliderInput(pos: number): void {
   const rgb = rgbFromHSV(currH.value, currS.value, currV.value)
   const color: Rgb = { a: 255, r: rgb[0], g: rgb[1], b: rgb[2] }
@@ -199,11 +199,11 @@ function onRgbInput(changed: 'r' | 'g' | 'b'): void {
   const r = changed === 'r' ? readByteFromInput(rText.value, rValid.value) : rValid.value
   const g = changed === 'g' ? readByteFromInput(gText.value, gValid.value) : gValid.value
   const b = changed === 'b' ? readByteFromInput(bText.value, bValid.value) : bValid.value
-  // 数字框即时提交（不要求回车/失焦）
+  //数字框即时提交（不要求回车/失焦）
   rValid.value = r
   gValid.value = g
   bValid.value = b
-  // 用 ignoreRGB 包住（挡住回写覆盖正在输入的文本）
+  //用 ignoreRGB 包住（挡住回写覆盖正在输入的文本）
   ignoreRGB = true
   setColorFromTextBoxes({ a: 255, r, g, b })
   ignoreRGB = false
@@ -225,45 +225,45 @@ function onHexInput(): void {
   }
 }
 
-/** 旧 `HexCode_GotKeyboardFocus`：获焦全选 */
+/**旧 `HexCode_GotKeyboardFocus`：获焦全选 */
 function onHexFocus(event: FocusEvent): void {
   ;(event.target as HTMLInputElement | null)?.select()
 }
 
-/* 浮层与相近色                                                                 */
+/*浮层与相近色                                                                 */
 
-/** 旧 `ShowDetails`：打开浮层并禁用当前色按钮 */
+/**旧 `ShowDetails`：打开浮层并禁用当前色按钮 */
 function openDetails(): void {
   if (!detailsOpen.value) {
     detailsOpen.value = true
   }
 }
 
-/** 旧 `OKButton_Click`：确认浮层内颜色 */
+/**旧 `OKButton_Click`：确认浮层内颜色 */
 function confirmDetails(): void {
   emit('confirm', { ...currentColor.value })
   detailsOpen.value = false
 }
 
-/** 旧 `DetailsFlyout_Closed`：回滚按钮背景与 HEX 文本到原色（RGB/滑块**不**回滚，照旧） */
+/**旧 `DetailsFlyout_Closed`：回滚按钮背景与 HEX 文本到原色（RGB/滑块**不**回滚，照旧） */
 function onDetailsHide(): void {
   detailsOpen.value = false
   const original = originalColor.value
   hexText.value = colorToHex(original)
 }
 
-/** 旧 `ColorVariationButton_Click`：点相近色 = 直接确认该色 */
+/**旧 `ColorVariationButton_Click`：点相近色 = 直接确认该色 */
 function pickVariation(color: Rgb): void {
   emit('confirm', { ...color })
 }
 
-/* 外部颜色 → 内部同步（旧 `SelectedColorPropertyChanged`）                     */
+/*外部颜色 → 内部同步（旧 `SelectedColorPropertyChanged`）                     */
 
 watch(
   () => props.color,
   (newColor) => {
     originalColor.value = { ...newColor }
-    // 按钮背景用原色（含 alpha，旧 `new SolidColorBrush(newColor)`）；探索色固定 A=255
+    //按钮背景用原色（含 alpha，旧 `new SolidColorBrush(newColor)`）；探索色固定 A=255
     currentColor.value = { a: 255, r: newColor.r, g: newColor.g, b: newColor.b }
 
     ignoreHex = true
@@ -284,12 +284,12 @@ watch(
   { immediate: true },
 )
 
-/** 返回 CSS 颜色。 */
+/**返回 CSS 颜色。 */
 function cssColor(c: Rgb): string {
   return `rgba(${c.r}, ${c.g}, ${c.b}, ${(c.a / 255).toFixed(3)})`
 }
 
-/** 返回 CSS RGB。 */
+/**返回 CSS RGB。 */
 function cssRgb(c: Rgb): string {
   return `rgb(${c.r}, ${c.g}, ${c.b})`
 }
@@ -485,7 +485,7 @@ function cssRgb(c: Rgb): string {
   flex: 1 1 auto;
 }
 
-/* 三条滑块：把渐变画进跑道 */
+/*三条滑块：把渐变画进跑道 */
 .grad-slider :deep(.el-slider__runway) {
   background: var(--slider-bg);
 }

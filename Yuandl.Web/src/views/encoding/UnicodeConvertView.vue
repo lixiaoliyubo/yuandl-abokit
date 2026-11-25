@@ -14,7 +14,7 @@
  *     文本、JS/C# 转义、U+ 码点、HTML 实体、URL 百分号、UTF-8/UTF-16 字节
  *     两两直转，不用先还原成文本再转。
  *
- * 🔴 所有 decode 都 try/catch 兜底还原样，不让半截输入把页面炸掉。
+ * 所有 decode 都 try/catch 兜底还原样，不让半截输入把页面炸掉。
  */
 
 import { CopyDocument, Delete, Right, Sort } from '@element-plus/icons-vue'

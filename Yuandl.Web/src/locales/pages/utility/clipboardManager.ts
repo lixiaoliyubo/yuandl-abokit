@@ -1,7 +1,7 @@
 /**
  * clipboardManager 页的词条（中文 / English 成对）。
- *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+ * 
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
 
 import type { PageMessages } from '../../catalog-types/types'
 
@@ -35,13 +35,13 @@ const zh = {
   saveFilter: "PNG 图片\\|*.png",
   saved: "已保存：{path}",
   saveFailed: "保存失败：{msg}",
-  /** 远程库操作失败（{msg} 为宿主返回的原始原因） */
+  /**远程库操作失败（{msg} 为宿主返回的原始原因） */
   loadFailed: "加载剪贴板历史失败：{msg}",
   trimFailed: "清理超限历史失败：{msg}",
   recordFailed: "记录剪贴板历史失败：{msg}",
   deleteFailed: "删除历史失败：{msg}",
   clearFailed: "清空历史失败：{msg}",
-  /** 宿主侧的两种特殊错误码 */
+  /**宿主侧的两种特殊错误码 */
   dbNotConfigured: "数据库未配置 —— {msg}",
   unknownTable: "数据表未登记 —— {msg}",
 } as const

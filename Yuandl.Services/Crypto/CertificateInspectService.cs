@@ -80,7 +80,7 @@ internal sealed record CertificateProbeEntry(
 /// 前端拿不到（浏览器沙箱里既没有证书存储也不能任意握手）。
 /// </para>
 /// <para>
-/// 🔴 <b>只读</b>：本类不增删任何证书、不写注册表、不改信任设置 —— 巡检就是看，不修。
+/// <b>只读</b>：本类不增删任何证书、不写注册表、不改信任设置 —— 巡检就是看，不修。
 /// </para>
 /// </remarks>
 internal static class CertificateInspectService
@@ -89,7 +89,7 @@ internal static class CertificateInspectService
     /// 前端能请求的存储范围白名单（scope 字符串 → 位置 + 存储名）。
     /// </summary>
     /// <remarks>
-    /// 🔴 必须走白名单：<c>X509Store</c> 的存储名可以接受用户自定义值，
+    /// 必须走白名单：<c>X509Store</c> 的存储名可以接受用户自定义值，
     /// 若直接透传前端字符串，等于把「任意存储读取」暴露给页面。
     /// </remarks>
     private static readonly Dictionary<string, (StoreLocation Location, StoreName Name)> ScopeMap =
@@ -175,7 +175,7 @@ internal static class CertificateInspectService
             using var ssl = new SslStream(
                 client.GetStream(),
                 leaveInnerStreamOpen: false,
-                // 🔴 链校验失败也要把证书取回来：巡检关心的是「还剩几天」，
+                // 链校验失败也要把证书取回来：巡检关心的是「还剩几天」，
                 //    证书本身无效（自签名 / 域名不匹配）由 policyErrors 单独成列说明。
                 userCertificateValidationCallback: (_, _, _, errors) =>
                 {

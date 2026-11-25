@@ -16,7 +16,7 @@
  *
  * ## 语言
  *
- * 🔴 工具层**不读全局语言**（模块级变量非响应式，切语言不刷新）：
+ * 工具层**不读全局语言**（模块级变量非响应式，切语言不刷新）：
  *    语言相关的一切都靠 `locale` **显式参数**传进来，
  *    由页面把响应式的 `locale.value` 传下去。
  *
@@ -80,7 +80,7 @@ export interface CronParseResult {
 /**
  * 界面语言 → 日期渲染规则。
  *
- * 🔴 星期 / 月份 / 上下午这些**名称**是 culture 相关的：
+ * 星期 / 月份 / 上下午这些**名称**是 culture 相关的：
  *    同一个格式串 `ddd` 在中文下是「星期一」、在英文下是「Monday」。
  */
 interface CronCulture {
@@ -468,7 +468,7 @@ export function isValidDateFormat(format: string): boolean {
  *
  * @param from 起始时刻（默认现在；单测会指定固定值以对齐基准）
  * @param locale 界面语言 —— 决定描述（cronstrue）与日期渲染的语言。
- *               🔴 必须由页面把响应式的 `locale.value` 传进来，
+ *               必须由页面把响应式的 `locale.value` 传进来，
  *                  工具层不读全局语言。
  */
 export function parseCron(

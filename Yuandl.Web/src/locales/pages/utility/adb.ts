@@ -1,15 +1,15 @@
 /**
  * adb 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `deviceTypes.*` 是 C# `DeviceType` 枚举（0 未知 / 1 模拟器 / 2 手机 / 3 平板 …）；
  * - `deviceStates.*` 是 C# `DeviceState` 枚举（0 未知 / 1 离线 / 2 在线 / 3 未授权 / 4 启动中）；
  * - `detail.*` 是设备详情 / 应用详情对话框的字段名；
  * - 文件对话框的 filter 拆成「描述 / 通配符」两条 —— 原生 filter 用 `|`
- *   分隔，而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
+ *  分隔，而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
  * - 设备 ID、包名、版本号、路径、日志正文是**数据**，不翻译。
  */
 
@@ -18,10 +18,10 @@ import type { PageMessages } from "../../catalog-types/types";
 const zh = {
   /**
    * 「友情提示」类拦截的文案。
-   *
-   * 🔴 键名与宿主 `AdbWarnings` 的**稳定标识逐字一致**：
-   *    宿主回 `pages.adb.warn.<id>`，前端 `formatHostError` 按当前语言渲染。
-   *    宿主不再提供句子，只提供"发生了什么"。
+   * 
+   * 键名与宿主 `AdbWarnings` 的**稳定标识逐字一致**：
+   *   宿主回 `pages.adb.warn.<id>`，前端 `formatHostError` 按当前语言渲染。
+   *   宿主只提供"发生了什么"，不提供整句。
    */
   warn: {
     deviceRequired: "请选择设备",
@@ -115,10 +115,10 @@ const zh = {
     memory: "内存：",
     storage: "存储：",
     cpu: "CPU：",
-    /** 内存/存储的「总量（可用 X）」格式；数值已由前端格式化 */
+    /**内存/存储的「总量（可用 X）」格式；数值已由前端格式化 */
     memoryValue: "{total}（可用 {available}）",
     storageValue: "{total}（可用 {available}）",
-    /** CPU 型号 + 核心数 */
+    /**CPU 型号 + 核心数 */
     cpuValue: "{model}（{cores} 核）",
     avdPath: "AVD路径：",
     icon: "图标：",

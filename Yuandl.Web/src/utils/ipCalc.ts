@@ -41,7 +41,7 @@ export interface SubnetError {
   /** 失败标志，恒为 false；用于与 `SubnetInfo` 做区分式联合 */
   valid: false
   /**
-   * 🔴 错误文案用**词条 key** 而非中文原文 —— 该文案由视图直接显示在
+   * 错误文案用**词条 key** 而非中文原文 —— 该文案由视图直接显示在
    *    el-alert 上，视图按 `$t()` 取值才能随界面语言切换。
    */
   messageKey: string

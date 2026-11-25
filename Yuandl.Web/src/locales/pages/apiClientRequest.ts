@@ -1,17 +1,17 @@
 /**
  * apiClient 页「请求编辑面板」（ApiRequestPanel）的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - HTTP 方法名（GET / POST …）、请求体形态名（form-data / raw …）是
- *   **协议名**，不翻译；
+ *  **协议名**，不翻译；
  * - 原生文件对话框的 filter 含竖线 —— vue-i18n 会把竖线当复数分隔符，
- *   所以拆成「描述 / 匹配式」无竖线词条，由页面 `join('|')` 拼回；
+ *  所以拆成「描述 / 匹配式」无竖线词条，由页面 `join('|')` 拼回；
  * - `{{变量}}` 是本工具的**占位符语法**，字面花括号需转义（源码两个反斜杠）。
  * - 变量类型（字符串 / 数字 / …）两个面板都要用，放在
- *   `pages.apiClientVariable.*`（见该文件的说明）。
+ *  `pages.apiClientVariable.*`（见该文件的说明）。
  */
 
 import type { PageMessages } from '../catalog-types/types'

@@ -83,7 +83,7 @@ public sealed partial class NativeBridge
                 return Task.FromResult(FailDbNotConfigured(dbError));
             }
 
-            // 🔴 名称 / 描述 / 连接名一律留空：它们是**界面占位文案**，由前端按当前语言渲染。
+            // 名称 / 描述 / 连接名一律留空：它们是**界面占位文案**，由前端按当前语言渲染。
             //    写进库会把创建时的语言固化成数据，切换语言后无法跟着变。
             var newTask = new DatabaseSyncConfig
             {
@@ -167,7 +167,7 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
-    /// 桥接失败原因：词条键 + 参数（🔴 宿主只回标识，文案由前端按语言渲染）。
+    /// 桥接失败原因：词条键 + 参数（宿主只回标识，文案由前端按语言渲染）。
     /// </summary>
     /// <param name="MessageKey">词条键（<c>pages.databaseSync.errors.*</c>）。</param>
     /// <param name="MessageParams">词条命名参数。</param>
@@ -640,8 +640,8 @@ public sealed partial class NativeBridge
     /// 把旧版本写进库的**默认占位文案**归一成空串。
     /// </summary>
     /// <remarks>
-    /// 这几个字符串历史上只由 <c>DbSyncAddTask</c> 自动生成、用户不会手填；
-    /// 现在占位文案改由前端按语言渲染，读出时清掉即可（用户下次保存就会落库为空）。
+    /// 这几个字符串只由 <c>DbSyncAddTask</c> 自动生成，不由用户填写；
+    /// 占位文案由前端按语言渲染，读出时清掉即可。
     /// </remarks>
     /// <param name="config">刚读出的任务配置，命中旧默认文案的字段会被就地清空。</param>
     private static void NormalizeLegacyDefaults(DatabaseSyncConfig config)

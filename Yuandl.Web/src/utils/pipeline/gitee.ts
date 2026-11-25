@@ -1,7 +1,7 @@
 /**
  * Gitee Go emitter —— 渲染 `.workflow/<branch>-pipeline.yml`。
- * 以本仓库实战跑通的流水线为黄金样本，把踩过的坑固化成生成规则：
- * - 新版**平铺 stages**（`- name:` + `steps:`），旧版 `- stage:` 嵌套会报
+ * 以本仓库实战跑通的流水线为黄金样本，把平台限制固化成生成规则：
+ * - 使用**平铺 stages** 格式（`- name:` + `steps:`），`- stage:` 嵌套写法会报
  *   「stages[N] 的 steps 配置缺失或格式错误」；
  * - runner 逐条执行 commands，`set -e` 单独一条**不生效** → 整个构建脚本必须包成
  *   一个 `- |` 多行块，`set -e` 才管得住后续行（防「编译失败仍发版」的假绿）；
@@ -12,10 +12,10 @@
  *   （rolldown 的 Rust 渲染不受 NODE_OPTIONS 管）；
  * - `caches` 默认关闭（NuGet 缓存上 GB 时回传缓存服务会挂死）。
  *
- * 🔴 Gitee Go 没有构建矩阵、没有 PR 级的 `pull_request` 语义（用 `triggers.pr`），
+ * Gitee Go 没有构建矩阵、没有 PR 级的 `pull_request` 语义（用 `triggers.pr`），
  *    也不支持 `secrets` —— 凭据走「仓库设置 → 环境变量」，生成的文件里按
  *    `$DEPLOY_HOST` 这类环境变量引用。
- * 🔴 多平台：Gitee Go 的构建机固定 Linux，Windows / macOS 目标需要自建构建节点
+ * 多平台：Gitee Go 的构建机固定 Linux，Windows / macOS 目标需要自建构建节点
  *    （在流水线设置里指定），生成的文件会逐个目标开 stage 并标注。
  */
 
@@ -28,7 +28,7 @@ import { headerBlock, pad, scalar, tidy } from './yaml'
 
 /** 安装 Node 的命令块（Gitee 官方镜像不带 node/npm；国内源优先） */
 function nodeInstallLines(useMirror: boolean, version: string): string[] {
-  // 🔴 用户填的是主版本（如 20），但镜像**只按完整补丁号存目录**：
+  // 用户填的是主版本（如 20），但镜像**只按完整补丁号存目录**：
   //    https://cdn.npmmirror.com/binaries/node/v20/node-v20-linux-x64.tar.gz → 404（实测）
   //    https://mirrors.huaweicloud.com/nodejs/v20/node-v20-linux-x64.tar.gz → 404（实测）
   //    所以必须先从镜像的 index.json 解析出 v20.x 的最新补丁号再拼下载地址。
@@ -96,7 +96,7 @@ function buildStepMeta(stack: string, version: string): { step: string; params: 
   }
 }
 
-/** 🔴 Gitee Go 的 plugin-24 构建镜像不带 .NET（官方 issue IK0ANV：镜像升级后 dotnet 环境消失），dotnetVersion 参数只是声明；检测到缺失就用官方脚本装到用户目录 */
+/** Gitee Go 的 plugin-24 构建镜像不带 .NET，dotnetVersion 参数只是声明；检测到缺失就用官方脚本装到用户目录 */
 function dotnetInstallLines(version: string): string[] {
   const channel = (version || '8.0').replace(/\.x$/, '')
   return [
@@ -113,7 +113,7 @@ function dotnetInstallLines(version: string): string[] {
 
 /** 单个构建目标的完整 shell 脚本（一个 `- |` 块，set -e 才有效） */
 function targetScript(r: ResolvedPipeline, slug: string): string[] {
-  // 🔴 Gitee Go 没有全局 env，VERSION 必须在脚本里自己 export，否则 $VERSION 全是空
+  // Gitee Go 没有全局 env，VERSION 必须在脚本里自己 export，否则 $VERSION 全是空
   const commands: string[] = [`export TARGET=${slug}`, 'set -e', `export VERSION=${r.version}`]
   const steps: string[] = []
 
@@ -210,7 +210,7 @@ export function buildGiteePipeline(options: PipelineOptions): string {
   const shellBlocks = blocks.filter((block) => block.kind === 'shell' && block.id !== 'docker' && block.id !== 'pages')
   const needDocker = blocks.some((block) => block.id === 'docker')
   const needRelease = blocks.some((block) => block.kind === 'gitee-release')
-  // 🔴 release@gitee 要上传附件，而附件包（RELEASE_<目标>）由**构建 stage** 直接产出。
+  // release@gitee 要上传附件，而附件包（RELEASE_<目标>）由**构建 stage** 直接产出。
   //    原设计是发布 stage（build@nodejs）下载上游产物后汇总打包，但实测 plugin-24 镜像缺 npm，
   //    node 插件下载上游产物静默失败（产物不落盘），发布 stage 拿到的是空目录 —— 因此改为
   //    谁产出谁打包：构建 stage 里直接 zip/tar 到 dist-out 并声明为 RELEASE_<目标> 产物。
@@ -227,12 +227,12 @@ export function buildGiteePipeline(options: PipelineOptions): string {
       `版本规则：${r.tag}（版本前缀 + 流水线构建号）`,
       `构建矩阵：${r.targets.map((target) => target.slug).join(' / ')}（共 ${r.targets.length} 个产物，每个目标一个 stage）`,
       `发布渠道：${r.publishes.length > 0 ? r.publishes.join(', ') : '无'}`,
-      // 🔴 Gitee Go 没有 pages 插件，Pages 只能在仓库设置里手工部署并点「更新」，
+      // Gitee Go 没有 pages 插件，Pages 只能在仓库设置里手工部署并点「更新」，
       //    这里必须显式说清楚，否则用户以为勾了就会自动上线。
       ...(r.publishes.includes('pages')
         ? ['⚠️ Pages 渠道未生成：Gitee Go 无 pages 插件，需在仓库「服务 → Gitee Pages」里手工部署并点击更新']
         : []),
-      // 🔴 Gitee Go 没有 GitHub 那样的 secrets，凭据要加到仓库「设置 → 通用变量」，
+      // Gitee Go 没有 GitHub 那样的 secrets，凭据要加到仓库「设置 → 通用变量」，
       //    否则脚本里的 ${VAR:?请设置 …} 会在构建时直接 exit 1。
       ...(r.publishes.some((id) => id !== 'release' && id !== 'pages')
         ? ['凭据配置：仓库「设置 → 通用变量」里添加（流水线内可直接读同名环境变量），如 NUGET_API_KEY / NPM_TOKEN / OSS_ACCESS_KEY_ID / DEPLOY_SSH_KEY']
@@ -338,14 +338,14 @@ export function buildGiteePipeline(options: PipelineOptions): string {
       '        name: release_gitee',
       "        displayName: '创建 Gitee Release'",
       `        releaseName: ${scalar(`${r.displayName} ${r.tag}`)}`,
-      // 🔴 描述参数名是 description（不是 body，官方示例为准）：缺失或写错参数名会直接报「release body is empty」
+      // 描述参数名是 description（不是 body，官方示例为准）：缺失或写错参数名会直接报「release body is empty」
       `        description: ${scalar(`${r.displayName} ${r.tag}（流水线构建号 \${GITEE_PIPELINE_BUILD_NUMBER}）`)}`,
       `        tagName: ${r.tag}`,
     )
     if (packNames.length > 0) {
       lines.push('        upstreamArtifact:')
       for (const target of r.targets) lines.push(`          - ${packArtifactName(target.slug)}`)
-      // 🔴 assertFiles 相对工作区根目录：upstreamArtifact 解压后保留产物 path 结构（dist-out/…），
+      // assertFiles 相对工作区根目录：upstreamArtifact 解压后保留产物 path 结构（dist-out/…），
       //    只写文件名会报「file not exists: /root/workspace/.../<file>」（实测 #7）
       lines.push('        assertFiles:', ...packNames.map((file) => `          - dist-out/${file}`))
     }

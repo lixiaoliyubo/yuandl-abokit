@@ -1,13 +1,13 @@
 /**
  * CSS Grid / Flexbox 可视化生成器（CssLayoutView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 生成的 CSS 是**数据**，不进词条；
  * - `justify-*` / `align-*` 的取值（flex-start / space-between …）是 CSS 关键字，
- *   直接显示原文不翻译 —— 用户抄的就是它们。
+ *  直接显示原文不翻译 —— 用户抄的就是它们。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

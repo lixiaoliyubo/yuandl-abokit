@@ -10,7 +10,7 @@
  * 敏感信息扫描（#54）。
  *
  * 提交前扫一遍工作区：各家云厂商的密钥前缀走「指纹规则」，自研密钥走「熵检测」。
- * 🔴 宿主返回的**只有掩码**（首尾各 4 位），所以这里的结果可以放心复制给别人看。
+ * 宿主返回的**只有掩码**（首尾各 4 位），所以这里的结果可以放心复制给别人看。
  */
 
 import { hostApi } from '@/api/host'
@@ -177,7 +177,7 @@ async function stop(): Promise<void> {
 }
 
 onBeforeUnmount(() => {
-  // 🔴 关闭页面时取消扫描：不留孤儿线程与文件句柄
+  // 关闭页面时取消扫描：不留孤儿线程与文件句柄
   if (loading.value) {
     void hostApi.native.secretScanStop().catch(() => undefined)
   }

@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- 按键控制（一行式操作区，不再套卡片） -->
+    <!-- 按键控制（一行式操作区，不套卡片） -->
     <div class="adb-strip">
       <span class="adb-strip__title">{{ t("pages.adb.screen.keys") }}</span>
       <el-button
@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
       </el-button>
     </div>
 
-    <!-- logcat（标题行 + 终端内容，不再套 head/body 两层） -->
+    <!-- logcat（标题行 + 终端内容，不套 head/body 两层） -->
     <div class="adb-section">
       <div class="adb-section__head">
         <span class="adb-strip__title">{{ t("pages.adb.screen.logcat") }}</span>

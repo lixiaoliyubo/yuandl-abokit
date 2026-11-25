@@ -1,11 +1,11 @@
 /**
- * 缺依赖引导（B3 #12）—— 页面在动作入口调用 `ensureDependencies([...])`，
+ * 缺依赖引导 —— 页面在动作入口调用 `ensureDependencies([...])`，
  * 缺失时弹引导窗（一键安装 / 官网兜底 / 稍后），全部就绪才放行原操作。
  *
- * 🔴 弹窗状态是**模块级单例**：App.vue 全局只挂一个 `<DependencyGuard />`，
+ * 弹窗状态是**模块级单例**：App.vue 全局只挂一个 `<DependencyGuard />`，
  *    任何页面调用 ensure 都复用同一份状态（同 el-dialog 单例，不重复挂载）。
- * 🔴 「稍后自己装」记 localStorage（30 天静默），与应用设置无关、不需要进 appsettings。
- * 🔴 「只给官网链接」也记 localStorage（默认关）：设置页的开关与本文件共享同一份
+ * 「稍后自己装」记 localStorage（30 天静默），与应用设置无关、不需要进 appsettings。
+ * 「只给官网链接」也记 localStorage（默认关）：设置页的开关与本文件共享同一份
  *    存储 —— 单一真相源，不引入第三份配置。
  */
 import { dependency, isDomainAvailable } from "@/api/host";
@@ -131,7 +131,7 @@ function bindEvents(): void {
     }
 
     if (!payload.ok || !payload.status?.found || !payload.status.versionOk) {
-      // 装失败：留在弹窗里让用户走官网兜底；剩余队列不再继续
+      // 装失败：留在弹窗里让用户走官网兜底；剩余队列到此终止
       installState.value = "failed";
       installQueue = [];
       return;

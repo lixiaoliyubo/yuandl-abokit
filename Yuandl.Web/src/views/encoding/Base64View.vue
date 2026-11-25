@@ -13,7 +13,7 @@ import { supportsFileSystemAccess, pickOpen, readBase64, copyText } from '@/api/
 defineOptions({ name: "encoding-base64" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/index.ts` 的 `base64` 命名空间下。
  */
 const { t } = useI18n()

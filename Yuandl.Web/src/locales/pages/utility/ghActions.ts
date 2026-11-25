@@ -1,19 +1,19 @@
 /**
  * 流水线配置生成器（GhActionsView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 生成的 YAML 是**数据**，不进词条；
  * - 平台名 / 技术栈名 / 渠道名（actions/checkout@v4、build@nodejs、npm）都是固定
- *   标识，不翻译，只翻字段标签与说明。
+ *  标识，不翻译，只翻字段标签与说明。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // 分组
+  //分组
   panelConfig: '配置项',
   groupRepo: '仓库与触发',
   groupMatrix: '构建矩阵',
@@ -22,7 +22,7 @@ const zh = {
   artifact: '产物与打包',
   giteeTitle: '构建环境防坑（Gitee Go 2GiB 容器实测）',
 
-  // 场景
+  //场景
   scenario: '场景',
   scenarioDesktop: '桌面应用（多平台安装包）',
   scenarioDesktopHint: '一次构建出 Windows / macOS / Linux 的多架构安装包，发到 Release 供下载',
@@ -35,7 +35,7 @@ const zh = {
   scenarioCi: '仅校验（不发布）',
   scenarioCiHint: '安装依赖 + 检查 + 构建 + 测试，产物留在 CI 里，不对外发布',
 
-  // 平台与仓库
+  //平台与仓库
   platform: 'CI 平台',
   pipelineName: '流水线名称',
   namePlaceholder: 'app',
@@ -45,7 +45,7 @@ const zh = {
   onPullRequest: 'PR / MR',
   onManual: '手动',
 
-  // 构建矩阵
+  //构建矩阵
   stack: '技术栈',
   runtimeVersions: '运行时版本',
   runtimeVersionsHint: '该技术栈对应版本，如 Node 20 / .NET 8.0.x / JDK 17',
@@ -57,7 +57,7 @@ const zh = {
   workingDirectoryHint: 'monorepo 子项目路径，留空为仓库根',
   cache: '缓存依赖',
 
-  // 任务
+  //任务
   taskInstall: '安装依赖',
   taskLint: '代码检查',
   taskBuild: '构建',
@@ -69,7 +69,7 @@ const zh = {
   testCommand: '测试',
   commandPlaceholder: '留空则跳过该步骤',
 
-  // 产物
+  //产物
   artifactPaths: '产物路径',
   artifactPathsHint: '逗号分隔，相对工作目录，如 dist, build/libs',
   packageFormat: '打包格式',
@@ -78,7 +78,7 @@ const zh = {
   selfContained: '自包含发布',
   ridHint: 'RID 由「目标系统 × 架构」自动推导（win-x64 / linux-arm64 / osx-x64…），无需手填',
 
-  // 发布
+  //发布
   publishHint: '可多选；每个渠道在产物聚合后执行，互不影响。凭据一律走仓库密钥 / 环境变量。',
   pubReleaseDesc: '打 tag 并把各平台压缩包挂到 Release',
   pubDockerDesc: '构建镜像并推送到镜像仓库（可多个）',
@@ -106,7 +106,7 @@ const zh = {
   deployCommand: '远端命令',
   versionPrefix: '版本前缀',
 
-  // Gitee 防坑
+  //Gitee 防坑
   useMirror: 'Node 国内镜像',
   heapMb: 'Node 堆上限',
   heapMbOff: '不限制',
@@ -115,7 +115,7 @@ const zh = {
   solution: '解决方案',
   giteeGuardHint: '堆上限与 RAYON 单线程是 2GiB 构建容器的 OOM 防坑（rolldown 的 Rust 渲染不受 NODE_OPTIONS 管）；构建机内存充足时可关闭',
 
-  // 输出
+  //输出
   output: '流水线 YAML',
   copy: '复制',
   copied: '已复制',
@@ -130,7 +130,7 @@ const zh = {
   filterAllDesc: '所有文件',
   filterAllPattern: '*.*',
 
-  // 说明
+  //说明
   noteTitle: '说明',
   noteCommands: '命令由技术栈带入默认值，可随意改成自己仓库的写法；留空表示跳过该步骤，勾了任务但没填命令会生成 TODO 注释',
   noteSecrets: '凭据一律走仓库的密钥 / 环境变量（DEPLOY_HOST、DEPLOY_USER、DEPLOY_SSH_KEY、REGISTRY_USERNAME、REGISTRY_PASSWORD、NPM_TOKEN、NUGET_API_KEY…），不要写进 YAML',

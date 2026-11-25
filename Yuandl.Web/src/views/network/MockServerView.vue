@@ -211,7 +211,7 @@ function importRules(ev: Event): void {
 /**
  * 服务在跑 → 登记为页面任务。
  *
- * 🔴 Mock 服务是宿主侧的常驻监听：页面卸载不会自己停，必须由关闭链路显式释放，
+ * Mock 服务是宿主侧的常驻监听：页面卸载不会自己停，必须由关闭链路显式释放，
  *    否则端口一直被占用、下次启动撞「端口占用」。
  */
 usePageTask({
@@ -346,7 +346,7 @@ onBeforeUnmount(stopLogPolling)
 }
 
 /* 「导入 JSON」按钮 + 铺满按钮的透明 file input。
-   🔴 定位会话根必须是**按钮包装体**：`.el-button` 的 position 是 static，
+   定位会话根必须是**按钮包装体**：`.el-button` 的 position 是 static，
       把 input 绝对定位挂在它上面时 `inset: 0` 会相对最近的定位祖先解析成
       整页大小 —— 一张透明热区覆盖全屏，点任意处都弹出系统文件框。 */
 .import-btn {

@@ -37,7 +37,7 @@ namespace Yuandl.Services.Desktop.Views;
 /// <see cref="TextBox"/>（宋体、无边框、透明背景、失焦空白即移除）。
 /// </para>
 /// <para>
-/// 🔴 <b>"0 尺寸"钳制怪癖</b>：当拖拽超出的部分
+/// <b>"0 尺寸"钳制怪癖</b>：当拖拽超出的部分
 /// 达到选区边界时（<c>drawRect.Width + |drawRect.Left - selLeft| &gt;= selWidth</c>），
 /// **既不设宽也不设高**，元素保持 0 尺寸。
 /// </para>
@@ -81,7 +81,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// 未完成前按下一律画框（悬停吸附的窗口矩形只是预选，会被拖拽覆盖）；
     /// 完成后点选区内 = 移动 / 画标注，点选区外 = 忽略。
     /// </summary>
-    /// <remarks>⚠️ 不能用「<see cref="_selection"/> 非空」代替：悬停吸附也会填选区，
+    /// <remarks>不能用「<see cref="_selection"/> 非空」代替：悬停吸附也会填选区，
     /// 若据此判"已有选区"，首次按下会被误判成移动窗口矩形而不是画框。</remarks>
     private bool _hasDrawn;
 
@@ -91,7 +91,7 @@ public partial class ScreenCutOverlayWindow : Window
     private bool _drawHadMotion;
 
     /// <summary>
-    /// 悬停吸附开关：只在第一次按下之前为 true；
+    /// 悬停吸附开关：只在第一次按下前为 true；
     /// 按下后不复位，吸附就此关闭。
     /// </summary>
     private bool _snapEnabled = true;
@@ -107,7 +107,7 @@ public partial class ScreenCutOverlayWindow : Window
     private FrameworkElement? _selectedElement;
 
     // 当前正在绘制的元素（松开鼠标后置空；
-    // 🔴 文本编辑器 _textEditor 例外 —— 它跨点击存活到显式提交，见 CommitTextEditor）
+    // 文本编辑器 _textEditor 例外 —— 它跨点击存活到显式提交，见 CommitTextEditor）
     private Polyline? _polyline;
     private Border? _borderRectangle;
     private Ellipse? _drawEllipse;
@@ -187,7 +187,7 @@ public partial class ScreenCutOverlayWindow : Window
     public Rect RegionPhysical => _selection.IsEmpty ? Rect.Empty : ToPhysical(_selection);
 
     /// <summary>
-    /// 把整屏冻结快照铺到窗口上（会话层在 Show 之前抓好）。
+    /// 把整屏冻结快照铺到窗口上（会话层在 Show 前抓好）。
     /// </summary>
     /// <param name="snapshot">已冻结的整屏快照（物理像素铺满 <see cref="TargetPhysicalRect"/>）；覆盖层直接当背景图用它，不持有所有权。</param>
     public void SetSnapshot(ImageSource snapshot) => BackgroundImage.Source = snapshot;
@@ -320,9 +320,8 @@ public partial class ScreenCutOverlayWindow : Window
 
         if (clamped.Width < MinSelectionSize || clamped.Height < MinSelectionSize)
         {
-            // 🔴 不足最小尺寸时**不得清掉既有选区**：吸附进来的窗口矩形 + 一次 1~3px 的
-            //    误点击（走 Draw 分支）会把选区清空，再叠加"点框外 return"整个会话就卡死
-            //    （用户实测：自动获取区域后点中间 → 边框消失、无法截图）。
+            // 不足最小尺寸时**不得清掉既有选区**：吸附进来的窗口矩形 + 一次 1~3px 的
+            //    误点击（走 Draw 分支）会把选区清空，再叠加"点框外 return"整个会话就卡死。
             //    空点击（pointStart==pointEnd）等价于提前 return，选区原地保留。
             if (_selection.IsEmpty)
             {
@@ -571,9 +570,9 @@ public partial class ScreenCutOverlayWindow : Window
             return;
         }
 
-        // 🔴 微信语义：正在编辑文本时，点击任何非 chrome 位置 = 只提交当前文字，
-        //    这次点击被吞掉 —— 绝不新开输入框、也不顺手触发别的动作（用户实测缺陷）。
-        //    （点 chrome 的路径已经先 return 了，工具条/完成按钮不受影响。）
+        // 正在编辑文本时，点击任何非 chrome 位置 = 只提交当前文字，
+        // 这次点击被吞掉 —— 绝不新开输入框、也不顺手触发别的动作。
+        // （点 chrome 的路径已经先 return 了，工具条/完成按钮不受影响。）
         if (_textEditing)
         {
             CommitTextEditor();
@@ -602,7 +601,7 @@ public partial class ScreenCutOverlayWindow : Window
 
         if (!_hasDrawn)
         {
-            // 🔴 首次按下**无条件画框**——
+            // 首次按下**无条件画框**——
             //    悬停吸附进来的窗口矩形只是预选，这次拖拽会直接覆盖它。
             //    （若按"选区非空 → 移动"处理，首次拖拽会变成挪动整个窗口矩形）
             _dragMode = DragMode.Draw;
@@ -704,7 +703,7 @@ public partial class ScreenCutOverlayWindow : Window
         if (_dragMode == DragMode.Draw)
         {
             // pointStart != pointEnd 才算完成画框；空点击不算，下次按下仍是画框。
-            // 🔴 且必须**画出了有效选区**才算：误点击把选区留在原地时不能让
+            // 且必须**画出了有效选区**才算：误点击把选区留在原地时不能让
             //    _hasDrawn 翻真 —— 否则"点框外 return"会把用户锁死在空选区外。
             _hasDrawn = _drawHadMotion && !_selection.IsEmpty;
             _drawHadMotion = false;
@@ -791,7 +790,7 @@ public partial class ScreenCutOverlayWindow : Window
         Root.Cursor = Cursors.Cross;
 
         // 悬停吸附：无条件吸到光标下窗口。
-        // 只在第一次按下之前生效（_snapEnabled 按下即关），不会覆盖已画好的选区。
+        // 只在第一次按下前生效（_snapEnabled 按下即关），不会覆盖已画好的选区。
         if (_snapEnabled)
         {
             Point physical = PointToScreen(p);
@@ -816,7 +815,7 @@ public partial class ScreenCutOverlayWindow : Window
         {
             e.Handled = true;
 
-            // 🔴 编辑文本时 Esc = 提交当前文字（微信语义），不是取消整个截图
+            // 编辑文本时 Esc = 提交当前文字（微信语义），不是取消整个截图
             if (_textEditing)
             {
                 CommitTextEditor();
@@ -1301,7 +1300,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// <summary>
     /// 打开文本编辑器（微信截图语义）：
     /// 在点击位置就地出现一个无边框编辑框，输入什么就在什么位置；
-    /// 🔴 提交后文字变成**固定元素** —— 不可移动、不可再编辑，也不允许"点哪都在输入"。
+    /// 提交后文字变成**固定元素** —— 不可移动、不可再编辑，也不允许"点哪都在输入"。
     /// </summary>
     /// <param name="pointStart">按下位置的 DIP 窗口坐标（即文本块左上角锚点；越出选区右/下边界时整体平移回来）。</param>
     private void OpenTextEditor(Point pointStart)
@@ -1403,8 +1402,8 @@ public partial class ScreenCutOverlayWindow : Window
 
     /// <summary>
     /// 提交正在编辑的文本：文字固定在原位（去边框 + 只读），空文本直接移除；
-    /// 🔴 提交后 T 工具自动归位（按钮弹起、回到框选/移动工具）——
-    /// 从机制上杜绝"点哪都在输入"（用户实测反馈的缺陷）。
+    /// 提交后 T 工具自动归位（按钮弹起、回到框选/移动工具），
+    /// 从机制上杜绝"点哪都在输入"。
     /// </summary>
     private void CommitTextEditor()
     {
@@ -1567,7 +1566,7 @@ public partial class ScreenCutOverlayWindow : Window
     /// 工具条按钮的定义（微信截图式工具集：矩形/椭圆/箭头/画笔/马赛克/文本 + 撤销/保存/钉图/退出/完成）。
     /// </summary>
     /// <remarks>
-    /// 🔴 第一列是**稳定 id**（点击分派按它判断），显示文案取 <see cref="ToolLabel"/>；
+    /// 第一列是**稳定 id**（点击分派按它判断），显示文案取 <see cref="ToolLabel"/>；
     /// 不要把中文当分派键 —— 那样切换语言后逻辑会跟着文案一起变。
     /// </remarks>
     private static readonly (string Id, string Glyph, CutTool Tool, bool ShowColorPopup)[] ToolButtons =
@@ -1617,9 +1616,8 @@ public partial class ScreenCutOverlayWindow : Window
     private readonly Dictionary<CutTool, RadioButton> _toolButtons = new();
 
     /// <summary>
-    /// 工具条按钮的**无钩选圆圈**模板。🔴 <see cref="RadioButton"/> 不给 <see cref="ControlTemplate"/>
-    /// 时走 WPF 默认模板 —— 每个按钮前面画一个钩选圆圈（用户实测截图即此症状，
-    /// 所以必须给自绘模板，只保留图标本身）。
+    /// 工具条按钮的**无钩选圆圈**模板。<see cref="RadioButton"/> 不给 <see cref="ControlTemplate"/>
+    /// 时走 WPF 默认模板 —— 每个按钮前面画一个钩选圆圈，所以必须给自绘模板，只保留图标本身。
     /// 形态：透明底 → 悬停浅灰 → 选中浅蓝。
     /// </summary>
     /// <returns>可直接赋给 <c>RadioButton.Template</c> 的模板（全工具条共用一个实例）。</returns>
@@ -1760,10 +1758,10 @@ public partial class ScreenCutOverlayWindow : Window
             if (showPopup)
             {
                 // 取色板挂在被点按钮下方（按被点项的水平位置对中）。
-                // 🔴 HorizontalOffset 是相对 **PlacementTarget（ToolBar）左缘** 的偏移，
-                //    必须用 TranslatePoint 拿按钮相对 ToolBar 的 X —— 之前用
-                //    TransformToAncestor(this) 拿到的是窗口坐标，坐标系混用把弹窗
-                //    推到工具条以外（用户实测：颜色字体窗口没出现在工具栏下方）。
+                // HorizontalOffset 是相对 **PlacementTarget（ToolBar）左缘** 的偏移，
+                //    必须用 TranslatePoint 拿按钮相对 ToolBar 的 X —— 若用
+                //    TransformToAncestor(this) 拿到的是窗口坐标，坐标系混用会把弹窗
+                //    推到工具条以外。
                 double buttonX = button.TranslatePoint(new Point(0, 0), ToolBar).X;
                 ColorPopup.HorizontalOffset = Math.Max(0, buttonX + (button.ActualWidth / 2) - 90);
                 ColorPopup.IsOpen = true;

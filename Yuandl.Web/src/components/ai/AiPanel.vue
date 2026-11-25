@@ -3,12 +3,12 @@
  * AI 工具公共外壳（方案 §5.2）。
  * 5 个 AI 页面长得一样：顶部一条「模型 + 动作」工具条，中间是各页自己的输入面板
  * （通过默认插槽塞进来），底部是结果区。差异只在输入字段与结果渲染，故外壳收在这里。
- *
- * 🔴 外壳**不持有**任务状态：发起 / 停止由页面通过 `run` / `stop` 事件驱动，
- *    状态由 `useAiTask()` 维护 —— 否则 5 个页面要各写一遍状态机。
- *
- * 🔴 平台 / 模型选择走 `useAiModel()`（模块级单例）：在审查页选好的模型，
- *    切到 SQL 页仍是它，不必每页重选。
+ * 
+ * 外壳**不持有**任务状态：发起 / 停止由页面通过 `run` / `stop` 事件驱动，
+ *   状态由 `useAiTask()` 维护 —— 否则 5 个页面要各写一遍状态机。
+ * 
+ * 平台 / 模型选择走 `useAiModel()`（模块级单例）：在审查页选好的模型，
+ *   切到 SQL 页仍是它，不必每页重选。
  */
 import { Refresh, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { useAiModel } from '@/composables/useAiTask'
@@ -18,25 +18,25 @@ defineOptions({ name: 'ai-panel' })
 
 const props = withDefaults(
   defineProps<{
-    /** 工具名（页面标题） */
+    /**工具名（页面标题） */
     title: string
-    /** 一句话说明（工具条下方淡字） */
+    /**一句话说明（工具条下方淡字） */
     subtitle?: string
-    /** 是否正在生成 */
+    /**是否正在生成 */
     running: boolean
-    /** 「生成」是否可点（输入为空时禁用） */
+    /**「生成」是否可点（输入为空时禁用） */
     canRun: boolean
-    /** 流式过程中的原始正文 */
+    /**流式过程中的原始正文 */
     raw: string
-    /** 结果是否已按结构渲染（false 时外壳直接显示 raw） */
+    /**结果是否已按结构渲染（false 时外壳直接显示 raw） */
     structured?: boolean
-    /** 稳定错误码 */
+    /**稳定错误码 */
     errorCode?: string
-    /** 错误详情（上游原文） */
+    /**错误详情（上游原文） */
     errorDetail?: string
-    /** 结果区右上角的状态文字（耗时 / 输入字数 / 已截断） */
+    /**结果区右上角的状态文字（耗时 / 输入字数 / 已截断） */
     meta?: string
-    /** 结果区空态文案 */
+    /**结果区空态文案 */
     emptyHint?: string
   }>(),
   {
@@ -50,16 +50,16 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  /** 点「生成」 */
+  /**点「生成」 */
   run: []
-  /** 点「停止」 */
+  /**点「停止」 */
   stop: []
 }>()
 
 const { t } = useI18n()
 const { platform, model, models, loadingModels, modelError, loadModels } = useAiModel()
 
-/** 错误码 → 词条尾名（未知码统一按上游错误展示） */
+/**错误码 → 词条尾名（未知码统一按上游错误展示） */
 const ERROR_TAILS: Record<string, string> = {
   'ai.notConfigured': 'notConfigured',
   'ai.rateLimited': 'rateLimited',
@@ -67,7 +67,7 @@ const ERROR_TAILS: Record<string, string> = {
   'ai.invalidPayload': 'invalidPayload',
 }
 
-/** 错误提示正文（词条 + 可选上游原文） */
+/**错误提示正文（词条 + 可选上游原文） */
 const errorText = computed(() => {
   if (!props.errorCode) return ''
   const tail = ERROR_TAILS[props.errorCode] ?? 'upstreamError'
@@ -75,7 +75,7 @@ const errorText = computed(() => {
   return props.errorDetail ? `${base}（${props.errorDetail}）` : base
 })
 
-/** 结果区该显示什么：结构化视图 / 原始文本 / 空态 */
+/**结果区该显示什么：结构化视图 / 原始文本 / 空态 */
 const resultMode = computed<'structured' | 'raw' | 'empty'>(() => {
   if (props.running && !props.raw.trim()) return 'empty'
   if (props.structured) return 'structured'
@@ -83,7 +83,7 @@ const resultMode = computed<'structured' | 'raw' | 'empty'>(() => {
 })
 
 onMounted(() => {
-  // 5 个页面共享一份模型列表：已经有了就不必每个页面都打一次接口
+  //5 个页面共享一份模型列表：已经有了就不必每个页面都打一次接口
   if (models.value.length === 0) void loadModels()
 })
 </script>

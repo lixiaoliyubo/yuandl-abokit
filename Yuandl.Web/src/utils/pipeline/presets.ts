@@ -9,7 +9,7 @@
  * 场景回答「这类项目一般怎么发」：桌面应用要多平台矩阵 + Release，Web 站点要
  * Pages/OSS，服务端要镜像 + SSH，类库要包管理器 —— 全部只是默认值，用户可改。
  *
- * 🔴 命令都按 **POSIX shell** 写（三个平台的默认 runner 都是 Linux）。矩阵里
+ * 命令都按 **POSIX shell** 写（三个平台的默认 runner 都是 Linux）。矩阵里
  *    选了 Windows runner 时，.NET 的 publish 命令仍能在 pwsh 下工作（dotnet
  *    是跨平台的），但 `zip`/`tar` 这类工具命令只在发布阶段（固定 Linux）使用。
  */
@@ -43,7 +43,7 @@ export const STACK_PRESETS: readonly StackPreset[] = [
     test: 'dotnet test -c Release --no-build',
     artifact: '',
     cachePath: '~/.nuget/packages',
-    // 🔴 不能写 packages.lock.json：它是启用锁定模式才有的文件，默认项目里不存在，
+    // 不能写 packages.lock.json：它是启用锁定模式才有的文件，默认项目里不存在，
     //    actions/setup-dotnet 的 cache-dependency-path 匹配为空会直接失败（不是警告）
     lockFile: '**/*.csproj',
     cacheKind: '',
@@ -196,7 +196,7 @@ export const SCENARIOS: readonly ScenarioMeta[] = [
     labelKey: 'scenarioService',
     hintKey: 'scenarioServiceHint',
     stack: 'dotnet',
-    // 🔴 默认只 1 个目标：Docker 渠道一次 docker build 只出一个架构的镜像，
+    // 默认只 1 个目标：Docker 渠道一次 docker build 只出一个架构的镜像，
     //    矩阵里多勾一个架构只是把构建跑两遍、产物没人用。真要 arm64 镜像就把
     //    arches 加上——docker 块会自动切到 buildx 多平台构建（见 publish.ts）。
     oses: ['ubuntu'],

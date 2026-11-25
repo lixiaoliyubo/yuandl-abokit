@@ -556,7 +556,7 @@ function codeType(code: string): 'success' | 'warning' | 'danger' | 'info' {
   }
 }
 
-/* 源码编辑器：撑满源卡剩余高度（不再固定 200px） */
+/* 源码编辑器：撑满源卡剩余高度 */
 .source-editor {
   flex: 1;
   min-height: 0;

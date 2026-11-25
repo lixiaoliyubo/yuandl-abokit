@@ -11,10 +11,10 @@
  * 为什么必须有宿主：证书要写进 Windows 的证书存储（个人 / 受信任的根），
  * 浏览器沙箱做不到。故本页在纯 web 环境下只显示提示，不渲染表单。
  *
- * 🔴 私钥不出宿主：列表接口只回摘要；只有用户点「导出」才取证书字节，
+ * 私钥不出宿主：列表接口只回摘要；只有用户点「导出」才取证书字节，
  *    且 PFX 允许设密码（页面对留空的做法给风险确认）。
  *
- * 🔴 安装信任会弹系统确认框：调用会一直等到用户点「是」，故按钮进入
+ * 安装信任会弹系统确认框：调用会一直等到用户点「是」，故按钮进入
  *    「等待系统确认…」状态，不能当成卡死。
  */
 import { Delete, Download, Plus, RefreshRight } from '@element-plus/icons-vue'
@@ -248,9 +248,7 @@ function openExport(row: DevCertInfoDto): void {
 /**
  * 执行导出：先问保存路径，再取字节写入。
  *
- * 🔴 格式在弹窗里选（`exportDialog.format`），不再由按钮决定 ——
- *    之前由按钮决定时，弹窗只放了 PFX/CER 两个按钮，导致
- *    「导出 PEM」这个菜单项永远导不出 PEM。
+ * 格式在弹窗里选（`exportDialog.format`），保证所有支持的格式都能导出。
  */
 async function doExport(): Promise<void> {
   if (exportDialog.busy) return

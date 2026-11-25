@@ -23,13 +23,12 @@ namespace Yuandl.DevTools.Bridge;
 /// 必须与宿主启动时读到的那一份完全一致。
 /// </para>
 /// <para>
-/// <b>能力边界（v3 —— 全量回读）</b>：设置页是 <c>appsettings.json</c> 的**唯一视图**，
+/// <b>能力边界（全量回读）</b>：设置页是 <c>appsettings.json</c> 的**唯一视图**，
 /// 因此 <c>GetAppSettings</c> 把页面管理的**全部段**整树交给前端，**含 <c>Database</c> 的
 /// 连接串与 <c>AiApiKeys</c> 的密钥原值**：
 /// <list type="bullet">
 ///   <item>读：<c>App</c> / <c>Features</c> / <c>Ffmpeg</c> / <c>Adb</c> / <c>Music</c> /
-///         <c>Database</c> / <c>AiApiKeys</c> 全部原值（用户 2026-10-12 定案："所有设置页面
-///         中的配置都需要从 appsettings.json 读取，包括数据库配置"）；</item>
+///         <c>Database</c> / <c>AiApiKeys</c> 全部原值；</item>
 ///   <item>写：白名单根段（<see cref="AppSettingsStore"/> 的 <c>WritableRoots</c>），
 ///         对象段**按键合并** —— 写一把 Key 不会抹掉其它 Key；</item>
 ///   <item>测试：AI 平台连通性（走模型列表接口）、数据库连通性（SqlSugar 试连）；</item>
@@ -37,15 +36,11 @@ namespace Yuandl.DevTools.Bridge;
 /// </list>
 /// </para>
 /// <para>
-/// 🔴 <b>v2 的"敏感段只回脱敏快照"已撤销</b>（那条规则v2当时写的是"明文永不进渲染进程"）：
-/// 它让设置页出现"连接串只写不读、Key 只显示掩码"的**半盲表单** —— 用户打开设置页看不到
-/// 文件里真正存的是什么。本应用是**本机桌面程序**（宿主与渲染进程同一台机器、同一个用户，
-/// 配置文件本来就是这个用户可读可写的普通文件），把值挡住并不增加任何安全性，只妨碍编辑。
-/// 因此改为与原值一致的回读；掩码机制（<c>sensitive</c> / <c>Mask</c>）整段删除，
-/// 避免"两套视图"再次分叉。
+/// 原值回读、不脱敏：本应用是**本机桌面程序**（宿主与渲染进程同一台机器、同一个用户，
+/// 配置文件本就是该用户可读可写的普通文件），把值挡住并不增加安全性，只妨碍编辑。
 /// </para>
 /// <para>
-/// ⚠️ <b>随之而来的纪律</b>：这些原值**只许出现在 <c>GetAppSettings</c> 的返回里** ——
+/// <b>纪律</b>：这些原值**只许出现在 <c>GetAppSettings</c> 的返回里** ——
 /// 不许写进 <c>StartupDiagnostics</c>、错误消息、日志或事件回推。数据库那份已经有现成的
 /// 脱敏描述可用：<see cref="AppDatabase.Description"/>。
 /// </para>
@@ -295,7 +290,7 @@ public sealed partial class NativeBridge
     /// <param name="apiKey">本次要测试的 Key；为空时回退到已保存的值。</param>
     /// <returns>含 <c>ok</c>、<c>latencyMs</c>、模型列表与词条键的结果 JSON。</returns>
     /// <remarks>
-    /// 🔴 <b>为什么用反射调 <c>ListModelsAsync</c> 之外的路子</b>：那个方法签名收
+    /// <b>为什么用反射调 <c>ListModelsAsync</c> 之外的路子</b>：那个方法签名收
     /// <see cref="AIPlatformType"/>，而自定义供应商不属任何枚举成员。这里直接发
     /// <c>GET {baseUrl}models</c>（OpenAI 兼容协议事实），只取 <c>data[].id</c>。
     /// </remarks>
@@ -514,7 +509,7 @@ public sealed partial class NativeBridge
         bool exists = File.Exists(trimmed);
         bool looksRight = Path.GetFileName(trimmed).Equals(expected, StringComparison.OrdinalIgnoreCase);
 
-        // 🔴 只回词条键 + 参数，结果文案由前端按当前语言渲染
+        // 只回词条键 + 参数，结果文案由前端按当前语言渲染
         string resultKey = exists switch
         {
             true when looksRight => "pages.settings.tools.pathValid",
@@ -598,7 +593,7 @@ public sealed partial class NativeBridge
 
             IReadOnlyList<string> applied = AppSettingsStore.Merge(patchJson);
 
-            // 🔴 没落盘就不能回成功：白名单漏项时 Merge 会静默跳过，
+            // 没落盘就不能回成功：白名单漏项时 Merge 会静默跳过，
             //    否则会"回 ok=true 但列表里查不到"（假成功）。
             if (!applied.Contains(AiProviderRegistry.ProvidersSection, StringComparer.OrdinalIgnoreCase))
             {

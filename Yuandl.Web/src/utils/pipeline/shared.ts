@@ -120,7 +120,7 @@ export function configPath(platform: PipelinePlatform, branches: string[], id: s
 
 /**
  * 规范化选项。
- * 🔴 勾了任务却没填命令时**不自动删任务**：用户可能是想留个占位步骤
+ * 勾了任务却没填命令时**不自动删任务**：用户可能是想留个占位步骤
  *    （比如 build 之后再手工补），emitter 会为它输出一条注释提示。
  */
 export function resolveOptions(options: PipelineOptions): ResolvedPipeline {
@@ -162,7 +162,7 @@ export function resolveOptions(options: PipelineOptions): ResolvedPipeline {
     version,
     tag: `v${version}`,
     archiveExt: options.packageFormat === 'zip' ? '.zip' : options.packageFormat === 'tar' ? '.tar.gz' : '',
-    // 🔴 用 r.version 而不是 $VERSION：GitHub action 的 with: 参数与 Gitee 的 assertFiles 里
+    // 用 r.version 而不是 $VERSION：GitHub action 的 with: 参数与 Gitee 的 assertFiles 里
     //    shell 变量不会被展开，只有写进字面量的表达式才会。
     packageName: (target) => packageBaseName(id, version, target),
     registries,
@@ -197,7 +197,7 @@ function uniqPlatforms(input: readonly PipelinePlatform[], fallback: PipelinePla
 /**
  * 是否有可收集的产物来源。
  * .NET 填了 csproj 时由 publish 直接输出到 artifacts；其它栈看产物路径。
- * 🔴 两者都空时**不能**回落「复制整个工作目录」—— 那会把 .git 一起打进发布包。
+ * 两者都空时**不能**回落「复制整个工作目录」—— 那会把 .git 一起打进发布包。
  */
 export function hasArtifactSource(r: ResolvedPipeline): boolean {
   if (r.options.stack === 'dotnet' && (r.options.project || '').trim()) return true
@@ -213,7 +213,7 @@ export function taskCommand(resolved: ResolvedPipeline, task: TaskId): string {
 /**
  * .NET 的 restore/build/test 默认在仓库根目录执行，根目录没有 .sln/.csproj 时
  * 会直接报 MSB1003。用户填了「发布项目」就把路径补成位置参数。
- * 🔴 publish 命令本身已带路径，这里按「命令里是否已出现该路径」判断，避免重复。
+ * publish 命令本身已带路径，这里按「命令里是否已出现该路径」判断，避免重复。
  */
 function withDotnetProject(resolved: ResolvedPipeline, command: string): string {
   const project = (resolved.options.project || '').trim()

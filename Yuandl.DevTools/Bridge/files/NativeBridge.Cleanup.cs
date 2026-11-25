@@ -29,7 +29,7 @@ namespace Yuandl.DevTools.Bridge;
 public sealed partial class NativeBridge
 {
     /// <summary>
-    /// 清理页签解析失败原因（🔴 文案归前端：词条键 + 参数）。
+    /// 清理页签解析失败原因（文案归前端：词条键 + 参数）。
     /// </summary>
     /// <param name="MessageKey">前端词条键。</param>
     /// <param name="MessageParams">词条占位符参数。</param>

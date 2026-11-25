@@ -47,7 +47,7 @@ function typeName(value: unknown): string {
 
 /**
  * 深比较两个已解析的 JSON 值，产出差异树（children 嵌套）。
- * 两边类型不同 → 单个 typechanged 节点（不再下钻）。
+ * 两边类型不同 → 单个 typechanged 节点（不下钻）。
  */
 export function diffJson(oldValue: unknown, newValue: unknown): DiffNode[] {
   /** 返回遍历结果。 */

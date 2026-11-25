@@ -3,11 +3,11 @@
  * 做成组合式函数：每次调用 `useElementDragZoom()` 得到一份独立状态，
  * 多个预览图各自绑定自己的事件与变换状态，互不干扰。
  *
- * 🔴 **缩放坐标口径（屏幕单位）**
- * 新实现按"屏幕单位"落地（CSS `translate(...) scale(...)` + `transform-origin: 0 0`），
+ * **缩放坐标口径（屏幕单位）**
+ * 按"屏幕单位"落地（CSS `translate(...) scale(...)` + `transform-origin: 0 0`），
  * 滚轮缩放**锚定在光标位置**，拖拽边界为屏幕单位的画布比较。
  *
- * ⚠️ **边界约束**：最小缩放 0.5、且**缩放后不得大于容器**。
+ * **边界约束**：最小缩放 0.5、且**缩放后不得大于容器**。
  * 容器越小可放大的余地越小（容器约 300 px 宽、图最大也是 300 px，实际几乎放不大）。
  */
 
@@ -37,7 +37,7 @@ export interface ElementDragZoom {
   /**
    * 模板里 `v-on="…handlers"` 绑定的处理器。
    *
-   * 🔴 **键名必须是原生事件名**（`wheel` / `pointerdown` / …），
+   * **键名必须是原生事件名**（`wheel` / `pointerdown` / …），
    * 不能写成 `onWheel` / `onPointerDown`。`v-on="obj"` 会被编译成
    * `toHandlers(obj, true)`：键里只要含大写字母，就被转成 `on:<key>` 这种
    * **逐字事件名**（`on:onPointerDown`），于是听的是一个永远不存在的 DOM 事件
@@ -83,8 +83,8 @@ export function useElementDragZoom(
   let activePointerId: number | null = null
 
   const style = computed<CSSProperties>(() => ({
-    // 🔴 顺序即语义：CSS 从右往左应用 → 先 scale 再 translate，等价于"平移量在屏幕单位"。
-    // 写成 translate 在前会变成"平移量随缩放放大"，与旧代码的公式对不上（见文件头备注）。
+    // 顺序即语义：CSS 从右往左应用 → 先 scale 再 translate，等价于"平移量在屏幕单位"。
+    // 写成 translate 在前会变成"平移量随缩放放大"（见文件头备注）。
     transform: `translate(${translateX.value}px, ${translateY.value}px) scale(${scale.value})`,
     transformOrigin: '0 0',
   }))
@@ -101,7 +101,7 @@ export function useElementDragZoom(
   /**
    * 边界钳制（两个分支对 `translate` 用了不同单位）。
    *
-   * ⚠️ 两个分支的单位口径：
+   * 两个分支的单位口径：
    * - 「图比画布大」分支把 `canvasWidth - scaledWidth` 直接当 `translate` 的上界（屏幕单位）；
    * - 「图比画布小」分支既用 `translate * scale` 做比较、又除以 `scale` 赋值（本地单位）。
    * **照搬**不"顺手统一" —— 拖拽边界属既有观感，改了就是行为差异。
@@ -230,7 +230,7 @@ export function useElementDragZoom(
     translateY,
     style,
     dragging,
-    // 🔴 键名是**原生事件名**（不是 onXxx）—— 理由见 ElementDragZoom.handlers 的备注
+    // 键名是**原生事件名**（不是 onXxx）—— 理由见 ElementDragZoom.handlers 的备注
     handlers: {
       wheel: onWheel,
       pointerdown: onPointerDown,

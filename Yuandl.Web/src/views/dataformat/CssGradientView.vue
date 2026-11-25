@@ -15,7 +15,7 @@ import { CopyDocument, Delete, Plus, RefreshRight } from '@element-plus/icons-vu
 defineOptions({ name: "dataformat-css-gradient" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n，
+ * 本页所有面向用户的文案都走 vue-i18n，
  *    词条在 `locales/pages/cssGradient.ts` 的 `cssGradient` 命名空间下。
  */
 const { t } = useI18n()
@@ -50,7 +50,7 @@ const stops = ref<Stop[]>([
 /**
  * 预设渐变。
  *
- * 🔴 `nameKey` 存的是**词条 key**（不是文案本身）—— 预设名是界面文案，要翻译；
+ * `nameKey` 存的是**词条 key**（不是文案本身）—— 预设名是界面文案，要翻译；
  *    颜色 / 角度 / 色标位置是数据，不翻译。
  */
 interface Preset {

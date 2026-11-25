@@ -20,11 +20,11 @@ namespace Yuandl.DevTools.Bridge;
 /// <see cref="HostMessageNames.FFConverterDone"/>、日志走 <see cref="HostMessageNames.FFConverterLog"/>。
 /// </para>
 /// <para>
-/// 🔴 <b>行为要点（登记在 README §6.62）</b>：不截断前 30 秒、按目标格式类别分流参数、
+/// <b>行为要点（登记在 README §6.62）</b>：不截断前 30 秒、按目标格式类别分流参数、
 /// 可配并发度、以 <c>TaskId</c> 精确对行。详见 <see cref="FFmpegConvertSession"/> 的备注。
 /// </para>
 /// <para>
-/// ⚠️ <b>会话是窗口级的</b>：同一时刻只保留一个在跑的批次（页面上「开始转换」在运行时就是「停止转换」）。
+/// <b>会话是窗口级的</b>：同一时刻只保留一个在跑的批次（页面上「开始转换」在运行时就是「停止转换」）。
 /// 页面卸载调 <see cref="FFConverterReset"/> 掐掉所有在跑的进程。
 /// </para>
 /// </remarks>

@@ -169,7 +169,7 @@ async function stopScan(): Promise<void> {
 }
 
 onBeforeUnmount(() => {
-  // 🔴 关闭页面时取消扫描：不留孤儿线程与文件句柄
+  // 关闭页面时取消扫描：不留孤儿线程与文件句柄
   if (analyzing.value) {
     void hostApi.native.bundleStatsStop().catch(() => undefined)
   }

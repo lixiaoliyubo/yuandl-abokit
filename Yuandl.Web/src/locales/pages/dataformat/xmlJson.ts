@@ -1,11 +1,11 @@
 /**
  * xmlJson 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
- * 🔴 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
- *    否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
+ * 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
+ *   否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -61,25 +61,25 @@ const zh = {
    * utils 不是组件，用 `translate()` 取词条。
    */
   utils: {
-    /** 校验错误的位置前缀：第 {line} 行 第 {col} 列： */
+    /**校验错误的位置前缀：第 {line} 行 第 {col} 列： */
     errorPosition: '第 {line} 行 第 {col} 列：',
-    /** 校验错误的位置前缀（只有行号） */
+    /**校验错误的位置前缀（只有行号） */
     errorPositionLine: '第 {line} 行：',
-    /** 兜底的校验错误文案 */
+    /**兜底的校验错误文案 */
     errorInvalid: 'XML 格式不合法',
-    /** XML → JSON：多个顶层元素 */
+    /**XML → JSON：多个顶层元素 */
     multipleRoots: 'XML 有 {count} 个顶层元素（{keys}），JSON 会是一个多键对象',
-    /** XML → JSON：忽略了属性 */
+    /**XML → JSON：忽略了属性 */
     ignoreAttributes: '已选择忽略属性：`\\@属性名` 不会出现在结果中',
-    /** JSON → XML：顶层是标量 */
+    /**JSON → XML：顶层是标量 */
     scalarRoot: '顶层不是对象/数组，已用根元素包裹',
-    /** JSON → XML：顶层是数组 */
+    /**JSON → XML：顶层是数组 */
     arrayRoot: '顶层是数组，已用 <{root}> 包裹（元素名 item）',
-    /** JSON → XML：生成结果没通过自检 */
+    /**JSON → XML：生成结果没通过自检 */
     validationFailed: '生成的 XML 未通过校验：{error}',
-    /** JSON → XML：标签名非法被改写 */
+    /**JSON → XML：标签名非法被改写 */
     tagRenamed: '标签名「{name}」不合法，已改写为「{safe}」',
-    /** JSON 解析失败 */
+    /**JSON 解析失败 */
     parseFailed: 'JSON 解析失败：{msg}',
   },
 }

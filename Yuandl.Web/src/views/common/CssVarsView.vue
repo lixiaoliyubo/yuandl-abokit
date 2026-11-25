@@ -17,7 +17,7 @@
  * 价值：本应用本身就是一套 Element Plus + 自研令牌的完整主题样例，
  * 做自己的主题时把这一页当「变量速查 + 取色板」用。
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/cssVars.ts` 的 `cssVars` 命名空间下。
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/cssVars.ts` 的 `cssVars` 命名空间下。
  *    变量名与变量值是**被展示的数据**，不翻译。
  */
 
@@ -192,7 +192,7 @@ function reload(): void {
   height: 100%;
 }
 .main-card {
-  // 🔴 随窗口自适应：占满页面可用宽高，卡片 → 内容区 → 变量列表逐级分高度，
+  // 随窗口自适应：占满页面可用宽高，卡片 → 内容区 → 变量列表逐级分高度，
   //    窗口变高时列表跟着变高，而不是永远 `calc(100vh - 320px)` 的固定高度。
   height: 100%;
   display: flex;
@@ -280,7 +280,7 @@ function reload(): void {
 .v-list {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
-  // 🔴 不再用 `max-height: calc(100vh - 320px)`：改为 flex 填满组内剩余高度，
+  // flex 填满组内剩余高度，
   //    窗口高矮变化时列表同步伸缩，不会出现「卡片下方大片空白」或「列表被裁」。
   flex: 1;
   min-height: 0;

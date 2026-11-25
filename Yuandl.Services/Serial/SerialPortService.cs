@@ -93,7 +93,7 @@ public sealed class SerialPortService : IDisposable
     /// 枚举本机串口（<c>GetPortNames()</c> + <c>Array.Sort</c>）。
     /// </summary>
     /// <remarks>
-    /// <c>Array.Sort</c> 是**字典序**，故 <c>COM10</c> 排在 <c>COM2</c> 之前（固定行为）。
+    /// <c>Array.Sort</c> 是字典序，故 <c>COM10</c> 排在 <c>COM2</c> 前面（固定行为）。
     /// </remarks>
     /// <returns>本机串口名数组（已按字典序排序）；无串口时为空数组。</returns>
     public static string[] GetPortNames()
@@ -325,7 +325,7 @@ public sealed class SerialPortService : IDisposable
     /// 暂停/恢复显示。
     /// </summary>
     /// <remarks>
-    /// 暂停期间不再追加显示，但**计数照常**，
+    /// 暂停期间不追加显示，但计数照常，
     /// 恢复时一次性回推完整缓冲，不丢数据。
     /// </remarks>
     /// <param name="paused">是否暂停显示。</param>

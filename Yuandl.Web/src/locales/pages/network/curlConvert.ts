@@ -1,13 +1,13 @@
 /**
  * cURL ↔ 多语言代码互转页（CurlConvertView）词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 生成出来的代码本身是**数据**，不进词条（否则切语言会把用户正在抄的代码翻成另一种语言）；
  * - 解析告警复用 `pages.apiClientCurl.warn.*`（与 `utils/curlParser.ts` 的稳定码一一对应），
- *   这里不重复写一套；
+ *  这里不重复写一套；
  * - HTTP 方法名、请求头名、语言名都是专有名词，不翻译。
  */
 

@@ -7,11 +7,11 @@
  *   2. `api.open-meteo.com/v1/forecast` —— 实况 + 逐小时 + 逐日；
  *   3. `air-quality-api.open-meteo.com` —— 空气质量（欧洲 AQI / PM2.5 / PM10）。
  *
- * 🔴 本文件**不写任何面向用户的文案**：失败一律抛 {@link WeatherRequestError}
+ * 本文件**不写任何面向用户的文案**：失败一律抛 {@link WeatherRequestError}
  *    （只带技术细节），天气代码只给「条件枚举 / 词条 key」，文案在
  *    `locales/pages/utility/weather.ts` 的 `weather` 命名空间下。
  *
- * 🔴 接口返回的时间都是**不带时区偏移的当地时间**（如 `2026-11-15T23:45`），
+ * 接口返回的时间都是**不带时区偏移的当地时间**（如 `2026-11-15T23:45`），
  *    不能丢给 `new Date()` 解析 —— 那会按浏览器本地时区解释，跨时区查询会整体错位。
  *    本文件与页面一律按**字符串切片**处理时间，只做展示，不做时区换算。
  */
@@ -135,7 +135,7 @@ export interface WeatherBundle {
 /**
  * 天气接口请求失败。
  *
- * 🔴 只携带技术细节（HTTP 状态、网络错误原文），面向用户的提示由页面按语言拼。
+ * 只携带技术细节（HTTP 状态、网络错误原文），面向用户的提示由页面按语言拼。
  */
 export class WeatherRequestError extends Error {
   constructor(readonly detail: string) {
@@ -155,7 +155,7 @@ interface IpProvider {
 /**
  * 按 IP 定位的候选服务链。
  *
- * 🔴 多挂几家是刻意的：免 Key 的 IP 服务没有 SLA，单家被限流/被墙/超时都会让"默认显示归属地天气"
+ * 多挂几家是刻意的：免 Key 的 IP 服务没有 SLA，单家被限流/被墙/超时都会让"默认显示归属地天气"
  * 直接失效；上一家拿不到就换下一家，全挂才交给页面兜底（默认城市）。
  */
 const IP_PROVIDERS: readonly IpProvider[] = [
@@ -222,7 +222,7 @@ function toIpPlace(raw: IpLookupRaw): WeatherPlace | null {
 }
 
 /**
- * 按出口 IP 猜当前位置（用户 2026-11-16 需求：默认显示 IP 归属地的天气）。
+ * 按出口 IP 猜当前位置（默认显示 IP 归属地的天气）。
  *
  * 逐家尝试 {@link IP_PROVIDERS}，第一家成功就返回；全部失败返回 null（页面回落到默认城市）。
  *
@@ -245,7 +245,7 @@ export async function locateByIp(signal?: AbortSignal): Promise<WeatherPlace | n
         return place
       }
     } catch (cause) {
-      // 外部主动取消：不再往下试
+      // 外部主动取消：停止继续尝试
       if (cause instanceof WeatherRequestError && cause.detail === 'aborted') {
         return null
       }
@@ -360,7 +360,7 @@ interface PlaceCandidate {
 /**
  * 给一条地理编码结果打分：人口越多、行政级别越高分越靠前。
  *
- * 🔴 Open-Meteo（GeoNames）的同名村级聚落常常排在地级市前面（实测：中文搜「北京」
+ * Open-Meteo（GeoNames）的同名村级聚落常常排在地级市前面（如中文搜「北京」
  * 第 2 条就是重庆的村子），不排序会把村子顶到下拉第一位。
  */
 function rankPlace(item: GeocodeResult): number {
@@ -376,7 +376,7 @@ const PINYIN_FIX: Record<string, string> = {
 /**
  * 把中文关键词转成全拼（仅含中文时转换）；不含中文或转换失败返回 null。
  *
- * 🔴 这是搜索回退手段：Open-Meteo 中文库里不少地级市只存英文名记录。
+ * 这是搜索回退手段：Open-Meteo 中文库里不少地级市只存英文名记录。
  */
 function toPinyin(keyword: string): string | null {
   if (!/[\u4e00-\u9fff]/.test(keyword)) {
@@ -433,7 +433,7 @@ export async function searchPlaces(
         },
       })
     }
-    // 🔴 接口原始顺序不可信（同名村子常排在地级市前面），按行政级别/人口重排
+    // 接口原始顺序不可信（同名村子常排在地级市前面），按行政级别/人口重排
     return candidates.sort((a, b) => rankPlace(b.item) - rankPlace(a.item))
   }
 
@@ -446,7 +446,7 @@ export async function searchPlaces(
   const data = await requestJson<GeocodeResponse>(`${GEOCODE_URL}?${query}`, { signal })
   const candidates = toCandidates(data.results)
 
-  // 🔴 拼音回退：中文库里不少地级市只存英文名（「东莞」的中文结果只有湛江/金华的同名村，
+  // 拼音回退：中文库里不少地级市只存英文名（「东莞」的中文结果只有湛江/金华的同名村，
   //    连东莞市都搜不到），主查询结果全是村级（无人口、非行政中心）时，按拼音再查一次合并去重
   const hasCity = candidates.some((candidate) => rankPlace(candidate.item) >= 1_000_000_000)
   if (!hasCity && candidates.length > 0) {
@@ -527,7 +527,7 @@ function num(value: number | null | undefined, fallback = 0): number {
 /**
  * 查空气质量；失败按 `null` 处理。
  *
- * 🔴 空气质量和天气是两个独立服务，单独挂掉不该让整页报错 —— 主数据优先。
+ * 空气质量和天气是两个独立服务，单独挂掉不该让整页报错 —— 主数据优先。
  *
  * @param place 地点
  * @param signal 中止信号

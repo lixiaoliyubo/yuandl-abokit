@@ -1,12 +1,12 @@
 /**
  * textToSpeech 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `pickFilter*` 是原生文件对话框的过滤器。`|` 是 vue-i18n 的复数分隔符，
- *   所以词条里**不存 `|`**，由页面用 `join('|')` 拼回去。
+ *  所以词条里**不存 `|`**，由页面用 `join('|')` 拼回去。
  * - `sampleText*` 是示例文本（会被朗读），英文态给英文样例。
  */
 
@@ -70,7 +70,7 @@ const zh = {
     "在一片宁静的森林里，住着一只毛茸茸的小白兔，它浑身雪白，就像冬日里最纯净的雪花，两只长长的耳朵总是竖着，红宝石般的眼睛闪烁着好奇与灵动的光芒。每天，小白兔都会在森林里玩耍，它最爱去森林深处的那片草地，那里有五颜六色的花朵，像一个个小太阳，散发着迷人的香气，吸引着蝴蝶和蜜蜂在花丛中翩翩起舞。小白兔会在草地上欢快地奔跑，和小动物们一起分享快乐。有一天，森林里突然传来一阵可怕的消息：一场凶猛的暴风雨即将来临。小动物们都陷入了恐慌，它们纷纷躲进自己的小窝里，不敢出门。小白兔却没有躲起来，它想起森林边缘住着一位行动不便的兔奶奶。兔奶奶年纪大了，家里的储备可能不够应对这场暴风雨。小白兔决定去帮助兔奶奶。它顶着呼呼作响的大风，艰难地向兔奶奶家走去。豆大的雨点噼里啪啦地砸下来，打在小白兔身上，疼得它直哆嗦。但小白兔没有退缩，它努力睁大眼睛，在雨中辨认着道路。终于，小白兔来到了兔奶奶家。它帮兔奶奶把窗户关好，用木板挡住门口，防止雨水灌进去。然后，小白兔又拿出自己带来的食物，和兔奶奶一起分享。暴风雨过去了，阳光重新洒在森林里。小动物们都走出家门，看到小白兔帮助了兔奶奶，大家都对它竖起了大拇指。从那以后，小白兔成了森林里的小英雄，它的勇敢和善良被大家铭记，也激励着森林里的每一个小动物，在别人需要帮助的时候，勇敢地伸出援手。",
   sampleTextEn:
     "In a quiet forest there lived a little white rabbit, all fluffy and snow-white, as pure as the first snow of winter, with two long ears always standing up and ruby-red eyes sparkling with curiosity. Every day the rabbit played in the woods, and its favourite spot was the meadow deep in the forest, where flowers in every colour stood like little suns, spreading a wonderful scent that drew butterflies and bees to dance among the petals. The rabbit would race happily across the grass and share its joy with the other animals. One day terrible news reached the forest: a violent storm was coming. The animals panicked and hid in their burrows, afraid to go out. But the little rabbit did not hide. It remembered Grandmother Rabbit, who lived at the edge of the forest and could not move around easily. She was old now, and her pantry might not hold enough for the storm. So the rabbit decided to help her. It walked through the howling wind towards her house, raindrops as big as beans pounding down and making it shiver. It did not give up, keeping its eyes open to find the path through the rain. At last it reached Grandmother Rabbit's home, closed the windows, and blocked the doorway with planks so no water would get in. Then it shared the food it had brought with her. When the storm passed, sunlight poured back into the forest. All the animals came out of their homes, saw what the little rabbit had done, and gave it a thumbs-up. From that day on the rabbit became the hero of the forest, and its courage and kindness were never forgotten.",
-  /** 批量进度（宿主只回 progressKey + 参数） */
+  /**批量进度（宿主只回 progressKey + 参数） */
   batchProgress: {
     processing: "正在处理：({current}/{total})",
     itemFailed: "处理 {file} 发生错误",
@@ -150,7 +150,7 @@ const en: PageMessages<typeof zh> = {
     "In a quiet forest there lived a little white rabbit, all fluffy and snow-white, as pure as the first snow of winter, with two long ears always standing up and ruby-red eyes sparkling with curiosity. Every day the rabbit played in the woods, and its favourite spot was the meadow deep in the forest, where flowers in every colour stood like little suns, spreading a wonderful scent that drew butterflies and bees to dance among the petals. The rabbit would race happily across the grass and share its joy with the other animals. One day terrible news reached the forest: a violent storm was coming. The animals panicked and hid in their burrows, afraid to go out. But the little rabbit did not hide. It remembered Grandmother Rabbit, who lived at the edge of the forest and could not move around easily. She was old now, and her pantry might not hold enough for the storm. So the rabbit decided to help her. It walked through the howling wind towards her house, raindrops as big as beans pounding down and making it shiver. It did not give up, keeping its eyes open to find the path through the rain. At last it reached Grandmother Rabbit's home, closed the windows, and blocked the doorway with planks so no water would get in. Then it shared the food it had brought with her. When the storm passed, sunlight poured back into the forest. All the animals came out of their homes, saw what the little rabbit had done, and gave it a thumbs-up. From that day on the rabbit became the hero of the forest, and its courage and kindness were never forgotten.",
   sampleTextEn:
     "In a quiet forest there lived a little white rabbit, all fluffy and snow-white, as pure as the first snow of winter, with two long ears always standing up and ruby-red eyes sparkling with curiosity. Every day the rabbit played in the woods, and its favourite spot was the meadow deep in the forest, where flowers in every colour stood like little suns, spreading a wonderful scent that drew butterflies and bees to dance among the petals. The rabbit would race happily across the grass and share its joy with the other animals. One day terrible news reached the forest: a violent storm was coming. The animals panicked and hid in their burrows, afraid to go out. But the little rabbit did not hide. It remembered Grandmother Rabbit, who lived at the edge of the forest and could not move around easily. She was old now, and her pantry might not hold enough for the storm. So the rabbit decided to help her. It walked through the howling wind towards her house, raindrops as big as beans pounding down and making it shiver. It did not give up, keeping its eyes open to find the path through the rain. At last it reached Grandmother Rabbit's home, closed the windows, and blocked the doorway with planks so no water would get in. Then it shared the food it had brought with her. When the storm passed, sunlight poured back into the forest. All the animals came out of their homes, saw what the little rabbit had done, and gave it a thumbs-up. From that day on the rabbit became the hero of the forest, and its courage and kindness were never forgotten.",
-  /** 批量进度（宿主只回 progressKey + 参数） */
+  /**批量进度（宿主只回 progressKey + 参数） */
   batchProgress: {
     processing: "Processing ({current}/{total})",
     itemFailed: "An error occurred while processing {file}",

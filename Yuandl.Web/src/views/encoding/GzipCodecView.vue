@@ -39,7 +39,7 @@ const hasOutput = computed(() => output.value.length > 0)
 /**
  * 原生文件对话框的 filter。
  *
- * 🔴 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
+ * 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
  *    所以词条里**不存 `|`**，这里用 `join('|')` 拼回去。
  */
 const pickFilter = computed(() =>

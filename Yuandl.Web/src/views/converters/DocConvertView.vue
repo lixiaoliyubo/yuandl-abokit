@@ -16,7 +16,7 @@
  *   Word → PDF（宿主 LibreOffice headless 渲染）
  *   Word → 图片（先 Word→PDF，再逐页渲染）
  *
- * 🔴 全部在本机完成，不上传；输出目录默认与源文件同级。
+ * 全部在本机完成，不上传；输出目录默认与源文件同级。
  */
 
 import { computed, onMounted, ref } from 'vue'
@@ -151,7 +151,7 @@ async function probeEngine(): Promise<void> {
   try {
     engine.value = await hostApi.document.probe()
   } catch {
-    // 探测失败按「不可用」处理（页面显示引导条），不再弹错
+    // 探测失败按「不可用」处理（页面显示引导条），不弹错
     engine.value = { available: false, path: '', version: '', downloadUrl: '' }
   }
 }

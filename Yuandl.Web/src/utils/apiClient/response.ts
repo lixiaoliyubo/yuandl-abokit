@@ -16,7 +16,7 @@ import { parseJson, type JsonNode } from '../jsonParser.ts'
  * return $"{len:0.##} {sizes[order]}";           // 最多两位小数，去掉尾零
  * ```
  *
- * 🔴 `0.##` 是"**去尾零**"而不是"固定两位"：1024 → `1 KB`（不是 `1.00 KB`）、
+ * `0.##` 是"**去尾零**"而不是"固定两位"：1024 → `1 KB`（不是 `1.00 KB`）、
  * 1536 → `1.5 KB`（不是 `1.50 KB`）。写成 `toFixed(2)` 会让每个响应大小
  * 多两个字符。单位表也**不含 TB**：上限是 GB，
  * 4 TiB 会显示成 `4096 GB` —— 这是旧行为，照搬。
@@ -40,7 +40,7 @@ export function formatBytes(bytes: number): string {
 /**
  * 耗时文本。
  *
- * ⚠️ 超过 1 秒改用秒展示，纯呈现层改动，不改变任何数值。
+ * 超过 1 秒改用秒展示，纯呈现层改动，不改变任何数值。
  */
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms)) return '-'
@@ -51,11 +51,11 @@ export function formatDuration(ms: number): string {
 /**
  * 无损 JSON 美化。
  *
- * 🔴 不用 `JSON.stringify(JSON.parse(text))`：那样会把**数字原文**丢掉 ——
+ * 不用 `JSON.stringify(JSON.parse(text))`：那样会把**数字原文**丢掉 ——
  * `{"id": 1234567890123456789}` 这类雪花 ID / i64 主键会变成
  * `1234567890123456800`，而接口调试工具呈现出错位的 ID 是致命的。
  * 这里复用工程已有的保序+保原文解析器（`utils/jsonParser.ts`，
- * 当初为「JSON 转实体类」逐字节对齐而写）。
+ * 为「JSON 转实体类」逐字节对齐而写）。
  */
 export function prettyJsonLossless(text: string, indentWidth = 2): string {
   const root = parseJson(text)
@@ -189,7 +189,7 @@ export type StatusLineKind = 'notSent' | 'canceled' | 'error' | 'ok'
 /**
  * 状态行的语义分类。
  *
- * 🔴 「未发送 / 已取消」是**界面文案**，工具层不碰语言 —— 由视图按 kind
+ * 「未发送 / 已取消」是**界面文案**，工具层不碰语言 —— 由视图按 kind
  *    取对应词条（`pages.apiClientResponse.statusNotSent` / `statusCanceled`）。
  */
 export function statusLineKind(response: ApiHttpResponse | null): StatusLineKind {

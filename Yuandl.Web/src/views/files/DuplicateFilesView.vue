@@ -61,8 +61,8 @@ const stopping = ref(false);
 /**
  * 扫描进度（宿主每 200 个文件 / 150ms 推一次）。
  *
- * 为什么必须要有：三层过滤在十万文件量级要跑十几秒，之前只有一个 loading 转圈，
- * 用户完全不知道"是不是卡住了、现在扫到哪"。宿主把当前目录与阶段推上来后，
+ * 三层过滤在十万文件量级要跑十几秒，只有 loading 转圈分不清是否卡住、扫到哪。
+ * 宿主把当前目录与阶段推上来后，
  * 这里就能显示"正在扫描 C:\xxx\yyy · 已扫 12,345 个文件 · 发现 8 组重复"。
  */
 interface ScanProgress {
@@ -114,7 +114,7 @@ const stopProgressListener = onHostEvent<ScanProgress>(
 );
 onBeforeUnmount(() => {
   stopProgressListener();
-  // 🔴 关闭页面时取消扫描：不留孤儿线程与文件句柄（幂等，没任务时静默成功）
+  // 关闭页面时取消扫描：不留孤儿线程与文件句柄（幂等，没任务时静默成功）
   if (scanning.value) {
     void hostApi.native.duplicateScanStop().catch(() => undefined);
   }
@@ -226,9 +226,8 @@ async function pickFolder(): Promise<void> {
       return;
     }
     rootPath.value = picked.path;
-    // 🔴 选完目录**不自动开扫**：十万文件的盘一选就跑十几秒，用户还没确认最小体积/
+    // 选完目录**不自动开扫**：十万文件的盘一选就跑十几秒，用户还没确认最小体积/
     //    是否递归等参数就被"偷袭"了。只回填路径，等用户点「开始扫描」。
-    //    （之前这里直接 await startScan()，用户的反馈是"我都没点开始就扫了"。）
     outcome.value = null;
     progress.value = null;
   } catch (cause: unknown) {

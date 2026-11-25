@@ -24,7 +24,7 @@ import { copyText } from '@/api/web'
 defineOptions({ name: "encoding-certificate" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/encoding/certificate.ts` 下。
  */
 const { t } = useI18n();
@@ -297,7 +297,7 @@ function stateText(daysLeft: number): string {
 /**
  * ISO 时间 → `YYYY-MM-DD`。
  *
- * 🔴 手写补零而不用 `toLocaleDateString()`：后者受运行环境区域设置影响，
+ * 手写补零而不用 `toLocaleDateString()`：后者受运行环境区域设置影响，
  * 同一份时间在中英文系统上格式不同，截图巡检会「看起来像两个功能」。
  */
 function formatDate(iso: string): string {
@@ -786,7 +786,7 @@ async function probeDomains(): Promise<void> {
 
 <style scoped lang="scss">
 /* 高度链：页面根 → tabs → 内容区 → 面板 → 结果卡 → 表格。
-   🔴 每层都要 min-height:0，少一层表格就会把页面顶出滚动条。 */
+   每层都要 min-height:0，少一层表格就会把页面顶出滚动条。 */
 .certificate {
   display: flex;
   flex-direction: column;
@@ -980,7 +980,7 @@ async function probeDomains(): Promise<void> {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  /* 🔴 不能太高：输入区是「按内容自然高度」的固定块，占多了会把输出区压扁。
+  /* 不能太高：输入区是「按内容自然高度」的固定块，占多了会把输出区压扁。
      140px 会让输出区在 800px 高的窗口里只剩 ~160px。 */
   min-height: 96px;
   margin-bottom: 10px;

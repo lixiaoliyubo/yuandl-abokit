@@ -15,8 +15,7 @@ namespace Yuandl.Entity.Models;
 /// 库里**不存任何界面文案** —— 切语言、改文案都不需要动数据。
 /// </para>
 /// <para>
-/// 与旧 <c>NavigationCard</c> 的分工：那张表混着旧页面类名、Fluent 图标名与启用位，
-/// 收藏语义被埋在里面；本表（用户 2026-11-16 定）只装「路由 + 排序 + 快捷键」三件事。
+/// 本表只装「路由 + 排序 + 快捷键」三件事，不承载界面文案与页面类名。
 /// </para>
 /// </remarks>
 [SugarTable("FavoriteTool_Info")]

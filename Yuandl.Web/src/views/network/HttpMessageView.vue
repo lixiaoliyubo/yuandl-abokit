@@ -318,7 +318,7 @@ watch(rawInput, () => {
 
 <style scoped lang="scss">
 /* 高度链：页面根 → body 面板（吃掉剩余高度）→ CodeEditor。
-   🔴 根容器保留 overflow:auto —— 本页是「输入 + 起始行 + 头列表 + body + curl」
+   根容器保留 overflow:auto —— 本页是「输入 + 起始行 + 头列表 + body + curl」
    多面板纵向堆叠，视口矮时装不下；宁可页面整体滚动，也不要把 body 面板挤成 2px。 */
 .http-message {
   display: flex;

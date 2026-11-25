@@ -89,7 +89,7 @@ async function copy(): Promise<void> {
 
 /**
  * 解析到期剩余天数（容错多种日期格式）。
- * 🔴 返回结构化结果而非成品文案 —— 「是否已过期」要用数值判断，
+ * 返回结构化结果而非成品文案 —— 「是否已过期」要用数值判断，
  *    不能靠中文字符串前缀（切到英文后前缀就变了）。
  */
 const expiryInfo = computed<{ days: number; expired: boolean } | null>(() => {

@@ -36,7 +36,7 @@ defineOptions({ name: "converters-json-yaml" });
  *
  * 转换本身在 `utils/jsonYaml.ts`，用 `js-yaml` 实现 —— 理由与差异见该文件头注释。
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/jsonYaml.ts` 的 `jsonYaml` 命名空间下。
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/jsonYaml.ts` 的 `jsonYaml` 命名空间下。
  */
 
 const { t } = useI18n()
@@ -49,7 +49,7 @@ const output = ref('')
 /**
  * 错误描述 —— 存的是**词条 key + 插值参数**，不是已拼好的文案。
  *
- * 🔴 存 key 而不是字符串：切语言时提示要跟着变（`computed` 会重算），
+ * 存 key 而不是字符串：切语言时提示要跟着变（`computed` 会重算），
  *    存成品字符串则永远停在旧语言上。
  */
 const errorKey = ref('')
@@ -180,7 +180,7 @@ async function openFile(): Promise<void> {
   try {
     const picked = await pickOpen({
       title: t('pages.jsonYaml.pickFileTitle'),
-      // 🔴 过滤器串用 `|` 分隔「描述|模式」；vue-i18n 会把消息里的 `|` 当复数分隔符，
+      // 过滤器串用 `|` 分隔「描述|模式」；vue-i18n 会把消息里的 `|` 当复数分隔符，
       //    所以描述文字拆成独立词条、在这里用 `|` 拼回去。
       filter: [
         `${t('pages.jsonYaml.pickFilterAll')}|*.*`,

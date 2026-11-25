@@ -1,33 +1,33 @@
 /**
  * hostBridge 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- * 🔴 **原生对话框 filter 拆成多条**：`|` 是 vue-i18n 的复数分隔符，
- *    所以词条里不能出现裸竖线 —— 页面用 `join('|')` 拼回 Win32 过滤器语法。
+ * **原生对话框 filter 拆成多条**：`|` 是 vue-i18n 的复数分隔符，
+ *   所以词条里不能出现裸竖线 —— 页面用 `join('|')` 拼回 Win32 过滤器语法。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // 通用
+  //通用
   actionSucceeded: "{label} 成功",
   actionFailed: "{label} 失败：{message}",
   yes: "是",
   no: "否",
 
-  // 宿主不可用告警
+  //宿主不可用告警
   noHostTitle: "未检测到宿主对象",
   noHostDescription: "当前很可能是在浏览器中直接打开 dev server。请在 WPF 宿主（WebView2）内运行本页面，才能验证桥接链路。",
 
-  // 桥接域状态
+  //桥接域状态
   domainStatusTitle: "桥接域状态",
   domainRegistered: "已注册",
   domainUnavailable: "不可用",
   domainHintBefore: "各域由宿主 ",
   domainHintAfter: " 独立注册，可分别缺失。",
 
-  // ping 往返
+  //ping 往返
   pingTitle: "ping 往返（桥接最小闭环）",
   pingPlaceholder: "输入任意文本，宿主将原样回显",
   pingSend: "发送 ping",
@@ -37,7 +37,7 @@ const zh = {
   pingSucceeded: "ping 往返成功",
   pingFailed: "ping 失败",
 
-  // 宿主与环境信息
+  //宿主与环境信息
   hostInfoTitle: "宿主与环境信息",
   refresh: "刷新",
   labelApp: "应用",
@@ -49,7 +49,7 @@ const zh = {
   labelStartedAt: "宿主启动时间",
   noHostInfo: "暂无宿主信息（未握手或不在宿主中）",
 
-  // native 域
+  //native 域
   nativeTitle: "native 域 · 进程级能力",
   clipboardSection: "系统剪贴板",
   clipboardWritePlaceholder: "要写入剪贴板的文本",
@@ -69,7 +69,7 @@ const zh = {
   trayHintStrong: "托盘右键菜单",
   trayHintAfter: "的「退出」。",
 
-  // 全局热键
+  //全局热键
   hotkeyTitle: "全局热键（宿主侧注册 → 推送回前端）",
   hotkeyHintBefore: "全局热键由",
   hotkeyHintStrong: "宿主",
@@ -85,7 +85,7 @@ const zh = {
   hotkeyTryHint: "按一下 {keys} 试试（窗口可先最小化）",
   hotkeyLoadFailed: "[Yuandl] 读取全局热键失败：",
 
-  // file 域
+  //file 域
   fileTitle: "file 域 · 本地文件与原生对话框",
   filePathPlaceholder: "绝对路径，如 C:\\Windows\\win.ini",
   folders: {
@@ -110,7 +110,7 @@ const zh = {
   entryDirectory: "目录",
   entryFile: "文件",
 
-  // 事件回推通道
+  //事件回推通道
   eventTitle: "事件回推通道（宿主 → 前端）",
   eventHintBefore: "本页对 ",
   eventHintMid: " 注册了",
@@ -122,7 +122,7 @@ const zh = {
   lastEventLabel: "最近事件",
   lastEventAtLabel: "接收时间",
 
-  // 原生对话框（filter 拆成无竖线的多条）
+  //原生对话框（filter 拆成无竖线的多条）
   pickFileTitle: "选择一个文件（原生对话框）",
   pickFolderTitle: "选择一个文件夹（原生对话框）",
   pickSaveTitle: "另存为（原生对话框）",
@@ -133,7 +133,7 @@ const zh = {
   pickSaveFilterText: "文本文件 (*.txt)",
   pickSaveFilterTextPattern: "*.txt",
 
-  // 操作名（run() 的 label）
+  //操作名（run() 的 label）
   actions: {
     openExternal: "打开外部链接",
     writeClipboard: "写入剪贴板",
@@ -153,7 +153,7 @@ const zh = {
     writeFile: "写入文件",
   },
 
-  // 提示消息
+  //提示消息
   pathExistsDir: "存在的目录",
   pathExistsFile: "存在的文件",
   pathNotExists: "路径不存在",

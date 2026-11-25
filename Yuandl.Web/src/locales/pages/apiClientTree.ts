@@ -1,13 +1,13 @@
 /**
  * apiClient 页「资源树面板」（ApiTreePanel）的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 节点类型名（工作区 / 集合 / 文件夹 / 全局）放在**主视图**的
- *   `pages.apiClient.*` —— 主视图的「已新建 XX」也要用同一组词条，
- *   由 `utils/apiClient/model.ts` 的 `nodeTypeLabelKey()` 产出 key；
+ *  `pages.apiClient.*` —— 主视图的「已新建 XX」也要用同一组词条，
+ *  由 `utils/apiClient/model.ts` 的 `nodeTypeLabelKey()` 产出 key；
  * - 「新建 XX」是**节点名**（数据），但由本 UI 生成，故也走词条。
  */
 

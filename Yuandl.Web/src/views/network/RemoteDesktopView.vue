@@ -43,13 +43,13 @@ defineOptions({ name: "management-remote-desktop" });
  * 功能基线：分组增删改排序、连接 CRUD、搜索、批量删除、导入导出 JSON、
  * mstsc 一键连接与凭据保存、中英双语。
  *
- * 🔴 安全口径：Host / UserName / PassWord 三列在库里是 DES 密文。
+ * 安全口径：Host / UserName / PassWord 三列在库里是 DES 密文。
  *   列表只解密 Host / UserName；密码保持密文，仅在「连接」和「导出含密码」
  *   时按行按需解密，避免一次性把全部明文密码拉进前端内存。
  *
- * 🔴 勾选一致性：切换分组或提交搜索时清空勾选，防止批量删除误删不可见行。
- * 🔴 删分组走宿主级联（把其下连接 GroupId 归零），不留悬空外键。
- * 🔴 收藏 / 最近连接 / 视图 / 凭据模式是纯 UI 偏好，落 localStorage；
+ * 勾选一致性：切换分组或提交搜索时清空勾选，防止批量删除误删不可见行。
+ * 删分组走宿主级联（把其下连接 GroupId 归零），不留悬空外键。
+ * 收藏 / 最近连接 / 视图 / 凭据模式是纯 UI 偏好，落 localStorage；
  *    远程库禁 DDL，连接数据始终走通用表桥接。
  */
 
@@ -63,8 +63,8 @@ const RECENT_GROUP = -2
 /**
  * localStorage 键。
  *
- * 🔴 收藏不再在这里：收藏走数据库列 `RdpConnection_Info.Favorite`（用户 2026-11-16 定：
- *    收藏全部入库）；这里只留「最近连接 / 上次连接时间 / 视图偏好」这类本机使用偏好。
+ * 收藏走数据库列 `RdpConnection_Info.Favorite`（收藏全部入库）；
+ * 这里只留「最近连接 / 上次连接时间 / 视图偏好」这类本机使用偏好。
  */
 const RECENT_KEY = 'yd-rdp-recent'
 const LAST_KEY = 'yd-rdp-last-connected'
@@ -413,7 +413,7 @@ async function saveConnection(): Promise<void> {
       remark: value.remark.trim(),
       port: value.port || 3389,
       domain: value.domain.trim(),
-      // 收藏入库（RdpConnection_Info.Favorite），不再写 localStorage
+      // 收藏入库（RdpConnection_Info.Favorite），不写 localStorage
       favorite: value.favorite,
     }
 

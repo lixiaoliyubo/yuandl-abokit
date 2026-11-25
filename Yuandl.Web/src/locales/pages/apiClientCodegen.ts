@@ -1,13 +1,13 @@
 /**
  * apiClient 页「代码片段面板」（ApiCodegenPanel）的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 语言名（cURL / JavaScript (fetch) / Python (requests)）是**技术名**，不翻译；
  * - **生成出来的代码**（含其中的注释）属「数据」，不翻译 ——
- *   与 `utils/regexCodegen.ts` 的既有范式一致（生成的片段保持开发者习惯）；
+ *  与 `utils/regexCodegen.ts` 的既有范式一致（生成的片段保持开发者习惯）；
  * - 只有面板自身的文案（复制按钮、空态、失败提示）走词条。
  */
 

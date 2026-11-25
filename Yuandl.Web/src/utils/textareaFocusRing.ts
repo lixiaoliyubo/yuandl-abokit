@@ -1,7 +1,7 @@
 /**
  * textarea 焦点描边环（沿边框填充进度 / 未满回弹清空）
  *
- * 🔴 为什么用 SVG stroke-dasharray，而不是 conic-gradient（用户 2026-11-17 反馈）：
+ * 为什么用 SVG stroke-dasharray，而不是 conic-gradient：
  *    conic-gradient 是「按中心角度」扫描的，矩形边框上「角度 → 周长」严重非线性——
  *    四条边的中段角度动一点点、描边点却跳很远（看起来「前面 80% 直接描完」），
  *    到了四个角又几乎不动（「剩下 20% 才缓慢描边」）。而且环叠在 EP 自带 1px 边框上，
@@ -42,7 +42,7 @@ function injectRing(host: HTMLElement): void {
   svg.appendChild(rect)
   host.appendChild(svg)
 
-  // 🔴 下一帧才挂 is-ready：让浏览器先落一帧 idle 态（dashoffset=100），
+  // 下一帧才挂 is-ready：让浏览器先落一帧 idle 态（dashoffset=100），
   //    否则新注入元素直接套用 :focus-within 的终态（0），transition 不播、瞬间画满。
   requestAnimationFrame(() => svg.classList.add('is-ready'))
 }

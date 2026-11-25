@@ -1,6 +1,6 @@
 /**
  * Vite 配置生成器页（ViteConfigView）词条（中文 / English 成对）。
- *
+ * 
  * 页面里出现的选项名（`manualChunks`、`envPrefix`、包名）是 API 术语，不进词条；
  * 只有说明性文字与按钮进词条。
  */

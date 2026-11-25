@@ -434,7 +434,7 @@ onMounted(async () => {
   min-height: 0;
 }
 
-// 表格容器撑满剩余高度，表体内部滚动（表头固定），不再撑高整页
+// 表格容器撑满剩余高度，表体内部滚动（表头固定），不撑高整页
 .rules-table-wrap {
   flex: 1;
   min-height: 0;

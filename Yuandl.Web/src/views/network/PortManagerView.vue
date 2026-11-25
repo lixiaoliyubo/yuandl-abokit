@@ -152,9 +152,9 @@ interface ProcessGroup {
 /**
  * 按进程聚合。
  *
- * 🔴 只聚合**过滤后**的列表 —— 否则按服务类型筛了 Node.js，汇总行里还会
+ * 只聚合**过滤后**的列表 —— 否则按服务类型筛了 Node.js，汇总行里还会
  *    混进同一个进程的数据库端口，看起来像筛选没生效。
- * 🔴 端口先升序：`1716, 5173, 8080` 比按枚举顺序读起来清楚。
+ * 端口先升序：`1716, 5173, 8080` 比按枚举顺序读起来清楚。
  */
 const processGroups = computed<ProcessGroup[]>(() => {
   const map = new Map<number, ProcessGroup>();

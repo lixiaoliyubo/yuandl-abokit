@@ -1,6 +1,6 @@
 /**
  * 环境配置生成器页（EnvConfigView）词条（中文 / English 成对）。
- *
+ * 
  * 环境名（development / staging / production）与 `VITE_` 前缀是标识符，不进词条。
  */
 import type { PageMessages } from '../../catalog-types/types'

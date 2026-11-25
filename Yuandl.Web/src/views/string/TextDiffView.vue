@@ -84,7 +84,7 @@ const fileBridgeAvailable = computed(() => supportsFileSystemAccess())
 /**
  * 原生文件对话框的 filter。
  *
- * 🔴 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
+ * 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
  *    所以词条里**不存 `|`**，这里用 `join('|')` 拼回去。
  */
 const pickFilter = computed(() =>
@@ -161,7 +161,7 @@ function clearAll(): void {
 const dropLoad: DropLoadOptions = {
   exts: ['.txt', '.json', '.md', '.sql', '.css', '.js', '.ts', '.xml', '.yaml', '.yml', '.log', '.cs'],
   /**
-   * 🔴 用 **getter** 而不是静态字符串：指令在语言切换时会重新读
+   * 用 **getter** 而不是静态字符串：指令在语言切换时会重新读
    *    `binding.value.hint`（见 directives/dropLoad.ts 的 applyHint / overlayHint），
    *    getter 才会拿到**当前**语言的文案；写成静态字符串就永远停在中英文切换前的那一版。
    */

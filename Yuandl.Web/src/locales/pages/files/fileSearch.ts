@@ -1,27 +1,27 @@
 /**
  * fileSearch 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // 工具栏
+  //工具栏
   searchPlaceholder: "搜索关键字（如 python / *.txt）",
   exact: "精确",
   fuzzy: "模糊",
   startSearch: "开始搜索",
   stopSearch: "停止搜索",
 
-  // 搜索位置
+  //搜索位置
   searchLocation: "搜索位置：",
   customPathPlaceholder: "或自定义路径",
   browse: "浏览",
 
-  // 过滤目录
+  //过滤目录
   expandFilters: "展开",
   collapseFilters: "收起",
   filterDirsSummary: "过滤目录（{enabled} / {total} 启用）",
@@ -30,7 +30,7 @@ const zh = {
   resetDefaults: "恢复默认",
   remove: "删除",
 
-  // 结果表格
+  //结果表格
   emptyText: "暂无结果，选择位置后开始搜索",
   colType: "类型",
   colName: "名称",
@@ -42,7 +42,7 @@ const zh = {
   typeFile: "文件",
   openLocation: "打开位置",
 
-  // 提示消息
+  //提示消息
   bridgeUnavailable: "宿主桥接不可用",
   needKeyword: "请输入搜索关键字",
   needLocation: "请选择至少一个搜索位置",
@@ -53,11 +53,11 @@ const zh = {
   searchingIn: "正在搜索：{path}",
   searchDoneCount: "搜索完成，共找到 {count} 个文件",
   searchDone: "搜索完成",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskSearching: "文件搜索进行中",
   loadDrivesFailed: "加载驱动器失败：{msg}",
 
-  // 远程库错误（不用共享层 describeDataError，它写死了中文）
+  //远程库错误（不用共享层 describeDataError，它写死了中文）
   dbNotConfigured: "数据库未配置 —— {msg}",
   unknownTable: "数据表未登记 —— {msg}",
   loadFilterDirsFailed: "加载过滤目录失败：{msg}",
@@ -108,7 +108,7 @@ const en: PageMessages<typeof zh> = {
   searchingIn: "Searching: {path}",
   searchDoneCount: "Search finished, {count} files found",
   searchDone: "Search finished",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskSearching: "File search in progress",
   loadDrivesFailed: "Failed to load drives: {msg}",
 

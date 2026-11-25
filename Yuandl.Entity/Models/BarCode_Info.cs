@@ -24,13 +24,12 @@ namespace Yuandl.Entity.Models;
 /// 前两者是"长文本/长路径放不下"的硬约束，<c>PicUrl</c> 与 <c>LogoSource</c> 同源同风险故一并放宽。
 /// </item>
 /// <item>
-/// <b>新增</b> <c>BarcodeType</c> 列。
-/// 之前同名成员写成<b>字段</b>（<c>public string BarcodeType = "CODE_128";</c>）而非属性，
-/// SqlSugar 只映射属性，导致这一列在库里根本不存在，属漏写 <c>{ get; set; }</c> 的笔误，故按缺陷修复。
+/// <c>BarcodeType</c> 列必须声明为<b>属性</b>（<c>public string BarcodeType { get; set; }</c>）而非字段：
+/// SqlSugar 只映射属性，写成字段不会生成对应库列。
 /// </item>
 /// </list>
 /// <para>
-/// 🔴 <b>ImgSource 的语义</b>：图落本地盘、本列只存<b>相对路径</b>
+/// <b>ImgSource 的语义</b>：图落本地盘、本列只存<b>相对路径</b>
 /// （形如 <c>BarCode\ab12….png</c>），避免 Base64 超出 <c>varchar(255)</c>。
 /// </para>
 /// </remarks>
@@ -120,7 +119,7 @@ public class BarCode_Info : DateEntityTkey<int>
     /// 条码格式名（<c>BarcodeFormat</c> 的字符串形态，如 <c>CODE_128</c> / <c>QR_CODE</c>）。
     /// </summary>
     /// <remarks>
-    /// 本成员为属性并已补上对应的库列。
+    /// 本成员映射为同名数据库列。
     /// </remarks>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 50, IsNullable = false, ColumnDescription = "条码格式名")]
     public string BarcodeType { get; set; } = "CODE_128";

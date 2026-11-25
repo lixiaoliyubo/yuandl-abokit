@@ -1,28 +1,28 @@
 /**
  * unifiedDiff 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 原生文件对话框的 filter 用 `|` 分隔「描述|通配符」，
- *   而 `|` 又是 vue-i18n 的复数分隔符 —— 所以**拆成不含 `|` 的词条**，
- *   由页面用 `join('|')` 拼回去（见 `pickFilter`）。
+ *  而 `|` 又是 vue-i18n 的复数分隔符 —— 所以**拆成不含 `|` 的词条**，
+ *  由页面用 `join('|')` 拼回去（见 `pickFilter`）。
  * - 字面 `@` 必须写成 `\\@`（源码两个反斜杠）—— 裸 `@` 会让
- *   vue-i18n 编译器报 "Invalid linked format"。
+ *  vue-i18n 编译器报 "Invalid linked format"。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  /* Tab 与工具栏 */
+  /*Tab 与工具栏 */
   tabCreate: "生成补丁",
   tabApply: "应用补丁",
   tabInspect: "解析补丁",
   loadDemo: "载入示例",
   clear: "清空",
 
-  /* 生成补丁 */
+  /*生成补丁 */
   oldFile: "旧文件",
   newFile: "新文件",
   contextLines: "上下文",
@@ -36,7 +36,7 @@ const zh = {
   save: "保存",
   emptyCreate: "两侧都填上内容后自动生成",
 
-  /* 应用补丁 */
+  /*应用补丁 */
   fuzz: "模糊定位",
   fuzzHint: "行号对不上时上下搜索的最大行数，0 = 严格按行号",
   ignoreTrailing: "忽略行尾空白",
@@ -48,37 +48,37 @@ const zh = {
   copyResult: "复制结果",
   saveResult: "保存结果",
 
-  /* 解析补丁 */
+  /*解析补丁 */
   inspectPane: "补丁文本",
   inspectPlaceholder: "粘贴任意 unified diff / git diff 文本，或把文件拖到这里",
   copyStructure: "复制结构 JSON",
   unnamed: "(未命名)",
 
-  /* 反向补丁 */
+  /*反向补丁 */
   reversePane: "原补丁",
   reversePlaceholder: "粘贴要撤销的补丁",
   reverseTitle: "反向补丁（可直接用于撤销）",
   emptyReverse: "粘贴补丁后自动反转",
 
-  /* 统计 */
+  /*统计 */
   statsSections: "{count} 段",
   statsHunks: "{count} 个 hunk",
   statsFiles: "{count} 个文件",
 
-  /* 判定与偏移 */
+  /*判定与偏移 */
   verdictOk: "补丁已成功应用 · {applied}/{total} 个 hunk",
   verdictFail: "补丁无法应用（已成功定位 {applied}/{total} 个 hunk）",
   offsetTitle: "有 hunk 发生了偏移（原文行号与补丁不一致，已模糊定位）：",
   offsetItem: "#{hunk} 期望第 {expected} 行 → 实际第 {actual} 行（{offset}）",
 
-  /* 复制时的对象名 */
+  /*复制时的对象名 */
   labelPatch: "补丁",
   labelContent: "内容",
   labelResult: "应用结果",
   labelStructure: "结构 JSON",
   labelReverse: "反向补丁",
 
-  /* 提示消息 */
+  /*提示消息 */
   nothingToCopy: "没有可复制的内容",
   copied: "已复制{label}",
   copyFailed: "复制失败，请手动选中复制",
@@ -95,7 +95,7 @@ const zh = {
   saveFailed: "保存失败",
   demoLoaded: "已载入示例（右侧为补丁应用后的结果）",
 
-  /* 文件对话框 filter（每段都是「描述|通配符」，拆开存，页面用 `|` 拼接） */
+  /*文件对话框 filter（每段都是「描述|通配符」，拆开存，页面用 `|` 拼接） */
   filterCodeLabel: "文本与代码",
   filterCodePattern: "*.txt;*.md;*.json;*.js;*.ts;*.vue;*.cs;*.java;*.py;*.sql;*.yml;*.yaml;*.xml;*.html;*.css;*.scss;*.patch;*.diff;*.log",
   filterAllLabel: "全部文件",
@@ -105,7 +105,7 @@ const zh = {
   filterPlainLabel: "文本文件",
   filterPlainPattern: "*.txt",
 
-  /* 解析 / 应用过程中产生的问题（由 utils 层产出 key，页面渲染） */
+  /*解析 / 应用过程中产生的问题（由 utils 层产出 key，页面渲染） */
   problems: {
     countMismatch: "{header} 声明行数与实际不符（实际 {old}/{new}），已按实际内容处理",
     missingFileHeader: "补丁缺少 `---` / `+++` 文件头，已按无名文件解析",

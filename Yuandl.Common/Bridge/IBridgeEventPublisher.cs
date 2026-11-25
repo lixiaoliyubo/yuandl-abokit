@@ -8,12 +8,12 @@ namespace Yuandl.Common.Bridge;
 /// <remarks>
 /// <para>
 /// 方案第 19 条：<c>FFmpegConvertSession</c> / <c>FrontEnvDevSession</c> / <c>ApiWebSocketManager</c>
-/// 这类长任务会话需要边跑边把进度推给页面，原先直接调用宿主的 <c>HostEventHub</c>
-/// （它绑定了 WPF <c>Dispatcher</c> 与 WebView2），导致这些服务无法下沉到类库。
+/// 这类长任务会话边跑边把进度推给页面时，只依赖本接口，从而与绑定了 WPF <c>Dispatcher</c>
+/// 与 WebView2 的宿主解耦，可下沉到类库。
 /// </para>
 /// <para>
-/// 抽出本接口后：会话只认识「按名字推一条消息」，具体怎么送到渲染进程由宿主实现
-/// （<c>HostEventHub</c> 实现它，内部仍是原来的 <c>Dispatcher</c> + WebView2 消息通道）。
+/// 会话只认识「按名字推一条消息」，具体怎么送到渲染进程由宿主实现
+/// （<c>HostEventHub</c> 实现本接口，内部使用 <c>Dispatcher</c> + WebView2 消息通道）。
 /// </para>
 /// </remarks>
 public interface IBridgeEventPublisher

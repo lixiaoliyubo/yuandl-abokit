@@ -9,7 +9,7 @@
  * - `release` job：release-cli 镜像，用 `release:` 关键字建 tag + Release；
  * - `pages` job：GitLab Pages 只认 `public/` 目录。
  *
- * 🔴 GitLab 的坑：
+ * GitLab 的坑：
  * - `default.before_script` 会被**所有** job 继承，所以 `cd 子目录` 只能写在
  *   build 模板自己的 `before_script` 里，否则 docker / release job 也会 cd 进去；
  * - `.build-base` 以点开头是「模板」，不会被执行；`extends` 做深合并；
@@ -108,7 +108,7 @@ function scriptBlock(lines: string[]): string[] {
 
 /**
  * 技术栈 → 项目内缓存目录 + 重定向环境变量。
- * 🔴 GitLab Runner 只缓存**项目目录内**的路径。`~/.npm` 在容器里是 /root/.npm，
+ * GitLab Runner 只缓存**项目目录内**的路径。`~/.npm` 在容器里是 /root/.npm，
  *    实际会被丢弃（日志：artifact path is not a subpath of project directory），
  *    所以既要换成项目内相对路径，也要用环境变量把工具真正的缓存位置指过去。
  */
@@ -127,7 +127,7 @@ export function buildGitlabPipeline(options: PipelineOptions): string {
   const r = resolveOptions(options)
   const lines: string[] = []
   const image = stackImage(options.stack, r.versions[0])
-  // 🔴 GitLab 有原生 pages job（只认 public/ 目录），通用 pages 块里的 git push gh-pages
+  // GitLab 有原生 pages job（只认 public/ 目录），通用 pages 块里的 git push gh-pages
   //    在 GitLab 上既多余、又会因为 publish 镜像没装 git 而直接 127 失败
   const blocks = publishBlocks(r, 'gitlab').filter((block) => block.id !== 'pages')
   const dockerBlock = blocks.find((block) => block.id === 'docker')
@@ -135,7 +135,7 @@ export function buildGitlabPipeline(options: PipelineOptions): string {
   // pages 已从通用块里剔除，这里直接看开关
   const needPages = options.publishPages
   const shellBlocks = blocks.filter((block) => block.kind === 'shell' && block.id !== 'docker')
-  // 🔴 release 渠道即使没有 shell 块也必须走 publish job：GitLab 的 Release 只能挂
+  // release 渠道即使没有 shell 块也必须走 publish job：GitLab 的 Release 只能挂
   //    「可下载 URL」，包必须先打包并传到 Package Registry，否则 Release 是空的
   const needPackUpload = r.publishes.includes('release') && hasArtifactSource(r)
   const needPublish = shellBlocks.length > 0 || needPackUpload
@@ -156,8 +156,8 @@ export function buildGitlabPipeline(options: PipelineOptions): string {
   // workflow 规则
   lines.push('workflow:', '  rules:')
   if (options.onPullRequest) lines.push('    - if: $CI_PIPELINE_SOURCE == "merge_request_event"')
-  // 🔴 表达式要整体加引号，并且括号必须配对：之前多写了一个 `)`，
-  //    gitlab-ci-local 展开 rules 时直接报 "Error attempting to evaluate the following rules"
+  // 表达式要整体加引号，并且括号必须配对：多写一个 `)` 时
+  //    gitlab-ci-local 展开 rules 会直接报 "Error attempting to evaluate the following rules"
   lines.push(`    - if: '$CI_COMMIT_BRANCH =~ /^(${r.branches.map(escapeRegExp).join('|')})$/'`)
   if (options.onManual) lines.push('    - if: $CI_PIPELINE_SOURCE == "web"')
   lines.push('')
@@ -194,7 +194,7 @@ export function buildGitlabPipeline(options: PipelineOptions): string {
       '  cache:',
       '    key:',
       '      files:',
-      // 🔴 锁文件可能是 `**/packages.lock.json` 这类 glob，YAML 里以 * 开头 = alias，必须加引号
+      // 锁文件可能是 `**/packages.lock.json` 这类 glob，YAML 里以 * 开头 = alias，必须加引号
       `        - ${scalar(r.preset.lockFile)}`,
       '    paths:',
       `      - ${cacheConf.path}`,
@@ -221,7 +221,7 @@ export function buildGitlabPipeline(options: PipelineOptions): string {
     const tools = new Set<string>()
     for (const block of shellBlocks) for (const tool of block.tools) tools.add(tool)
     const needPack = r.publishes.includes('release') && hasArtifactSource(r)
-    // 🔴 ca-certificates 必须显式装：ubuntu:24.04 + --no-install-recommends 时它只是
+    // ca-certificates 必须显式装：ubuntu:24.04 + --no-install-recommends 时它只是
     //    curl 的 Recommends，不会随之安装，curl 会直接报 error 77（找不到 CA bundle）
     const pkgs = new Set<string>(['curl', 'ca-certificates'])
     for (const tool of tools) {
@@ -239,7 +239,7 @@ export function buildGitlabPipeline(options: PipelineOptions): string {
         pkgs.add('npm')
       }
     }
-    // 🔴 打包用 zip：shell 块为空时上面的循环一次都不跑，必须单独补
+    // 打包用 zip：shell 块为空时上面的循环一次都不跑，必须单独补
     if (needPack) pkgs.add('zip')
     const needAws = pkgs.has('awscli-pip')
     pkgs.delete('awscli-pip')

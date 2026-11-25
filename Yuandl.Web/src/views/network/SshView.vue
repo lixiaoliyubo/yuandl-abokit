@@ -251,7 +251,7 @@ async function confirmTrust() {
 
 /**
  * 断开连接。
- * @param silent 关闭标签页时的静默断开（不再提示「已断开」）
+ * @param silent 关闭标签页时的静默断开（不提示「已断开」）
  */
 async function disconnect(silent = false) {
   const s = session.value;
@@ -326,7 +326,7 @@ function enter(entry: SshRemoteEntry) {
 /**
  * 操作列下拉的命令分发。
  *
- * 🔴 下拉项的命令是字符串（`el-dropdown` 原生行为），这里统一转回页面内的动作函数。
+ * 下拉项的命令是字符串（`el-dropdown` 原生行为），这里统一转回页面内的动作函数。
  */
 function onRowCommand(command: string, entry: SshRemoteEntry): void {
   if (command === "open") {
@@ -884,14 +884,8 @@ usePageTask({
 }
 .conn-card {
   /*
-   * 🔴 自适应而不是写死 720：用户反馈「conn-card 大小没有自定义窗口，不自适应」。
-   *
-   * 原来只有 `max-width: 720px`：窗口拉窄到 720 以下时，卡片里 `label-width: 92px`
-   * 的左标签 + 输入框被硬挤，主机/端口两栏（16/8）在 600px 左右就开始堆叠错位；
-   * 窗口拉宽到 1600 时卡片又只有 720，两侧大片空白，跟终端页铺满的视觉不统一。
-   *
-   * 改成「随窗口流式 + 上下限夹住」：
-   *   - width:100% 让它在窄窗口里跟着缩（不再溢出）；
+   * 随窗口流式 + 上下限夹住，不写死固定宽：
+   *   - width:100% 让它在窄窗口里跟着缩（不溢出）；
    *   - max-width 放宽到 1040，宽屏下表单不会一条直线拉到读不下去；
    *   - clamp 上下留 12px 边距（小窗口贴边时不至于顶到边框）。
    */
@@ -985,10 +979,8 @@ usePageTask({
 }
 .term-host {
   /*
-   * 🔴 自适应铺满：原来 height: calc(100vh - 200px) 是写死的估算，
-   *    窗口高度变化（小窗/大屏/标签头高度变化）时要么留白要么溢出。
-   *    改成 flex 撑满：父级 .ssh-page / .workspace / .ws-tabs 都是纵向 flex 链，
-   *    终端块 flex:1 + min-height:0 即可精确填满剩余空间。
+   * 自适应铺满：flex 撑满 —— 父级 .ssh-page / .workspace / .ws-tabs 都是纵向 flex 链，
+   *    终端块 flex:1 + min-height:0 即可精确填满剩余空间（写死高度在窗口变化时会留白或溢出）。
    */
   flex: 1;
   min-height: 240px;
@@ -1019,7 +1011,7 @@ usePageTask({
   flex: 1;
   max-width: 420px;
 }
-/* 文件表撑满 SFTP 面板剩余高度（不再写死 100vh 估算） */
+/* 文件表撑满 SFTP 面板剩余高度（自适应，不写死 100vh 估算） */
 .entry-table--fill {
   flex: 1;
   min-height: 0;

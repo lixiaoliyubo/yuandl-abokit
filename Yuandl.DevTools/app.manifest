@@ -27,7 +27,7 @@
       系统优化 / 垃圾清理 / 注册表扫描 / 启动项管理 / 环境部署 / 特权端口转发 等。
     提权的代价是每次启动弹 UAC，这是用功能完整性换来的，属于**有意选择**。
 
-    ⚠️ 调试注意：requireAdministrator 的可执行文件**不能**被未提升的进程直接
+    调试注意：requireAdministrator 的可执行文件**不能**被未提升的进程直接
     启动（CreateProcess 返回 ERROR_ELEVATION_REQUIRED 740，且不会弹 UAC），
     因此从命令行/脚本里跑它的那个终端本身必须是提升的。
 

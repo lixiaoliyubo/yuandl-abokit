@@ -24,7 +24,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 5 个工具共用这一条通道，页面只换输入面板与结果渲染（方案 §5）。
 /// </para>
 /// <para>
-/// 🔴 <b>取消必须能到</b>：页面卸载 / 切换时调 <see cref="AiReset"/>；否则连接会读到结束，
+/// <b>取消必须能到</b>：页面卸载 / 切换时调 <see cref="AiReset"/>；否则连接会读到结束，
 /// 增量继续推给一个已经不存在的页面（白耗流量与主线程）。
 /// </para>
 /// </remarks>
@@ -179,7 +179,7 @@ public sealed partial class NativeBridge
             errorCode ??= service.ErrorCode;
             errorDetail ??= service.ErrorDetail;
 
-            // 🔴 取消态必须在 Dispose 之前读：令牌可能落在不感知取消的读取上（不抛异常），
+            // 取消态必须在 Dispose 前读：令牌可能落在不感知取消的读取上（不抛异常），
             // 所以不能靠"有没有异常"判断用户是否点过「停止」。
             canceled = cts.IsCancellationRequested;
             _aiTasks.TryRemove(taskId, out _);

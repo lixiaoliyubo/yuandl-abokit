@@ -10,8 +10,8 @@
  * 文件时间戳批量修改（#46）。
  *
  * 交互强制两段式：先「预览」拿到每个文件的原值，确认后「写入」。
- * 原因是时间戳改写**不可撤销**（系统不保留历史），而本页刻意不提供撤销功能 ——
- * 取而代之的是「导出撤销清单」：把原值导成 JSON，需要时可再导入回来改回去。
+ * 时间戳改写**不可撤销**（系统不保留历史），本页不提供撤销功能，改为提供
+ * 「导出撤销清单」：把原值导成 JSON，需要时可再导入恢复原值。
  */
 
 import { hostApi } from '@/api/host'
@@ -193,7 +193,7 @@ async function run(dryRun: boolean): Promise<void> {
   }
 }
 
-/** 导出撤销清单（原值 JSON；需要时可按清单再改回去） */
+/** 导出撤销清单（原值 JSON；需要时可按清单恢复原值） */
 async function exportUndo(): Promise<void> {
   const samples = result.value?.samples ?? []
   if (samples.length === 0) {

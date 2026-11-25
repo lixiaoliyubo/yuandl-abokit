@@ -16,20 +16,14 @@ defineOptions({ name: "mediaing-screencut" });
 /**
  * 截图工具
  *
- * 🔴 **链路分工**：全屏覆盖层、冻结快照、按选区抓屏、剪贴板**全部在宿主**
+ * **链路分工**：全屏覆盖层、冻结快照、按选区抓屏、剪贴板**全部在宿主**
  * （Services/ScreenCut）；本页只做 —— 发起截图、显示成品、选文件 / 存文件。
- *
- * 🔴 **两段用户授权的裁剪**：
- *   · 「OCR 识别」按钮不再出现；
- *   · 右侧文本区（#2 分栏 / #3 文本框 / #4 字号缩放 / #5 右键菜单 / #6 TTS /
- *     #7 复制 / #8 移除换行 / #9 移除空格 / #20 内容控制工具栏可见性）：
- *     用户明确「文本区域不要了，只做截图」→ 整段移除，页面只剩图片区 + 三个按钮。
  *
  * 实现要点：
  *   · 选择/保存图片走 file 域的 PickOpen/ReadBase64/PickSave/WriteBase64；
  *   · 图片拖拽平移改为滚动容器内的按住拖动。
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/screenCut.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/screenCut.ts`
  *    的 `screenCut` 命名空间下。
  */
 
@@ -111,7 +105,7 @@ function setImage(url: string, width?: number, height?: number): void {
 /**
  * 原生文件对话框的过滤器。
  *
- * 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+ * filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
  *    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
  */
 function imageFilter(): string {

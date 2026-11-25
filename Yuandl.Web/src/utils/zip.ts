@@ -47,7 +47,7 @@ function dosDateTime(date: Date): { time: number; date: number } {
 export interface ZipEntry {
   /** 包内路径（可用 `/` 分目录） */
   name: string
-  /** 文件内容（已解码的字节，不再二次压缩） */
+  /** 文件内容（已解码的字节，不二次压缩） */
   data: Uint8Array
 }
 

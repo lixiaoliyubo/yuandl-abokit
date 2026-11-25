@@ -2,9 +2,8 @@
 
   <PropertyGroup>
     <!--
-      快捷键规则单测（方案第 13 条 13.4）。
-      目标框架与被测工程保持一致（net8.0-windows / x64）：HotkeyCode 属于 WinExe 工程，
-      跨框架引用会触发平台不匹配。
+      快捷键规则单测。目标框架与被测工程保持一致（net8.0-windows / x64）：
+      HotkeyCode 属于 WinExe 工程，跨框架引用会触发平台不匹配。
     -->
     <TargetFramework>net8.0-windows</TargetFramework>
     <PlatformTarget>x64</PlatformTarget>
@@ -23,8 +22,7 @@
 
   <ItemGroup>
     <!--
-      分层重构（方案 19.12）：单测直接引用**被测类库**，不再引用可执行壳（DevTools）。
-      HotkeyCode 在 Platform 层；后续若测服务逻辑，在这里追加 Yuandl.Services 引用。
+      单测直接引用被测类库（Platform / Services），不引用可执行壳（DevTools）。
     -->
     <ProjectReference Include="..\..\Yuandl.Platform\Yuandl.Platform.csproj" />
     <ProjectReference Include="..\..\Yuandl.Services\Yuandl.Services.csproj" />

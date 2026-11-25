@@ -70,7 +70,7 @@ export interface OpenApiClientResult {
 /**
  * 没有 tags 的接口在 `openapi.ts` 里被归到的占位分组名。
  *
- * 🔴 必须与 `openapi.ts` 的 `UNTAGGED_TAG` 一致。这里之所以不 import：
+ * 必须与 `openapi.ts` 的 `UNTAGGED_TAG` 一致。这里之所以不 import：
  * 生成器要保持「只有类型依赖」，落盘注释不跟着界面语言走（换成英文 `untagged`）。
  */
 const UNTAGGED_PLACEHOLDER = '（未分组）'
@@ -252,7 +252,7 @@ export function tsType(
 /**
  * 新增一个 interface（重名则追加数字后缀）。
  *
- * 🔴 `build` 必须接收**最终名字**再拼代码：先算 body 再改名会出现
+ * `build` 必须接收**最终名字**再拼代码：先算 body 再改名会出现
  * 「声明叫 `Pet2`、引用叫 `Pet`」的静默错位，编译能过但类型是错的。
  */
 function addInterface(
@@ -519,7 +519,7 @@ export function generateClient(
   skipped += doc.operations.length - operations.length
 
   for (const operation of operations) {
-    // 🔴 method 要先小写再拼：`GET` + `PetsPetIdPhoto` 拼出来的 `GETPets...`
+    // method 要先小写再拼：`GET` + `PetsPetIdPhoto` 拼出来的 `GETPets...`
     // 经 toCamelCase 只降首字母，会得到 `gETPetsPetIdPhoto` 这种畸形函数名
     const rawName =
       operation.operationId?.trim() || `${operation.method.toLowerCase()}${pathToName(operation.path)}`

@@ -1,13 +1,13 @@
 /**
  * linuxCheat 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `group.<id>` —— 分组标题（速查表的页签）；
  * - `desc.<分组>.<条目>` —— 单条命令的说明文案；
- *   命令本身（`ls -alh` 等）是**数据**，不翻译、也不进词条表。
+ *  命令本身（`ls -alh` 等）是**数据**，不翻译、也不进词条表。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

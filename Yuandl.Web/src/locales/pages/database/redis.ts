@@ -18,7 +18,7 @@ const zh = {
   disconnect: '断开',
   connected: '已连接',
   disconnected: '未连接',
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskConnected: 'Redis 连接',
   version: '版本',
   latency: '延迟',
@@ -90,7 +90,7 @@ const en: PageMessages<typeof zh> = {
   disconnect: 'Disconnect',
   connected: 'Connected',
   disconnected: 'Disconnected',
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskConnected: 'Redis connection',
   version: 'Version',
   latency: 'Latency',

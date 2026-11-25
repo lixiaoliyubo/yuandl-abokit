@@ -17,7 +17,7 @@
  *   2. 中文判定用「整串是否含 CJK」（完整判定，不做单行限制）。
  */
 
-// ⚠️ 相对导入必须带 `.ts` 后缀：`tsconfig` 已开 `allowImportingTsExtensions`，
+// 相对导入必须带 `.ts` 后缀：`tsconfig` 已开 `allowImportingTsExtensions`，
 //    这样 Node 的 `--experimental-strip-types` 才能直接加载本模块跑单测（Vite 同样识别）。
 import { parseJson, type JsonNode } from './jsonParser.ts'
 
@@ -43,7 +43,7 @@ export interface TargetLanguageInfo {
   /**
    * 原生保存对话框的过滤器**显示名词条 key**。
    *
-   * 🔴 这里只存 key，不存文案 —— 显示名要按当前语言翻译，
+   * 这里只存 key，不存文案 —— 显示名要按当前语言翻译，
    *    而原生过滤器的竖线分隔符由视图拼接（词条值里不能有 `|`）。
    *    见 `src/locales/pages/jsonToCode.ts` 的 `filters` 子树。
    */

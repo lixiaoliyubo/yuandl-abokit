@@ -310,7 +310,7 @@ watch(
       </div>
     </div>
 
-    <!-- 底部安装条（一行式操作区，不再套卡片） -->
+    <!-- 底部安装条（一行式操作区，不套卡片） -->
     <div class="adb-strip install-bar">
       <div class="install-bar__label">{{ t('pages.adb.apps.installBar') }}</div>
       <el-input

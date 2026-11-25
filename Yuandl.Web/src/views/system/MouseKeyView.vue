@@ -22,14 +22,14 @@
  * 所以这里复用概览页那套「宿主 `HomeDescribeShortcut` 做键名换算与校验」的基础设施
  * （键名/文本/有效性只在宿主算，避免两份实现漂移）。
  *
- * 🔴 **两处有意保留的语义**：
+ * **两处有意保留的语义**：
  * 1. 「循环执行」「倒计时」两个复选框只当输入框的启用开关；
  *    `loopEnabled` / `delayEnabled` 只做 UI 开关，
  *    它们的布尔值明确放在前端状态里。
  * 2. 快捷键种子写入发生在页面初始化时（首次进页面即写库）。
  *
  * ## 页面卸载
- * 🔴 组件是**每次路由切换重建**的（无 `<keep-alive>`），而录制会话是宿主级单例。
+ * 组件是**每次路由切换重建**的（无 `<keep-alive>`），而录制会话是宿主级单例。
  * 卸载时必须 `mouseKeyReset()` 把钩子摘掉、窗口还原 —— 否则用户离开页面后
  * 低层钩子仍在偷偷记录他的一切键盘输入。
  */
@@ -62,7 +62,7 @@ const nativeBridgeAvailable = isDomainAvailable("native");
 /**
  * 脚本行（对应宿主 `Mock_Acttion` 表）。
  *
- * 🔴 `Id` 是自增主键：插入后宿主会**回读真实行**，所以新增保存后必须用返回值刷新列表，
+ * `Id` 是自增主键：插入后宿主会**回读真实行**，所以新增保存后必须用返回值刷新列表，
  * 不能拿本地对象里的 `id` 当准（那是 0）。
  */
 interface MockActionRow {
@@ -164,7 +164,7 @@ const shortcutInvalid = computed(() => {
   if (!desc) {
     return false;
   }
-  // 🔴 系统保留组合单独提示「被系统占用」，不再混进笼统的「无效快捷键」
+  // 系统保留组合单独提示「被系统占用」，不混进笼统的「无效快捷键」
   if (desc.systemReserved) {
     return false;
   }
@@ -174,7 +174,7 @@ const shortcutInvalid = computed(() => {
 /**
  * 系统占用原因文案。
  *
- * 🔴 原因清单放在 `pages.common.shortcutReserved` —— 与概览页共用同一份，
+ * 原因清单放在 `pages.common.shortcutReserved` —— 与概览页共用同一份，
  *    两边的宿主判定本来就是同一个（`HotkeyCode.GetSystemReservedReason`）。
  */
 const shortcutReservedReason = computed(() => {
@@ -216,7 +216,7 @@ onMounted(async () => {
 onUnmounted(() => {
   for (const dispose of disposers) dispose();
 
-  // 🔴 必须收干净：钩子留着会继续记录用户的一切键盘输入，窗口也可能停在最小化态
+  // 必须收干净：钩子留着会继续记录用户的一切键盘输入，窗口也可能停在最小化态
   if (nativeBridgeAvailable) {
     void hostApi.native.mouseKeyReset().catch(() => {});
   }
@@ -327,7 +327,7 @@ async function onSave(): Promise<void> {
         id: item.id,
       });
     } else {
-      // 🔴 自增主键必须回读真实行，
+      // 自增主键必须回读真实行，
       // 本地对象上的 0 不是主键
       await hostApi.data.insert(APP_TABLES.mockAction, payload);
     }
@@ -448,13 +448,13 @@ async function stopRecord(): Promise<void> {
 /**
  * 宿主回推：录制「开始/停止」全局热键命中（`mousekey.hotkey`）。
  *
- * 🔴 与旧 `Hook_KeyboardPressed` 对齐：start 与 stop **都**走同一个 toggle ——
+ * 与旧 `Hook_KeyboardPressed` 对齐：start 与 stop **都**走同一个 toggle ——
  * 按「开始」键开始录制，录制中再按「开始」或「停止」都停止。
  * 之所以放这里而不是在宿主直接开录：录制会话的状态机、窗口隐藏、脚本攒取
  * 全部由页面里的 `onToggleRecord` 编排，宿主只负责"把按键翻成动作回推过来"。
  */
 function onMouseKeyHotkey(payload: MouseKeyHotkeyPayload): void {
-  // 🔴 start / stop 两个键都走同一个 toggle，故 action 不影响分支；
+  // start / stop 两个键都走同一个 toggle，故 action 不影响分支；
   //    保留参数是为将来可能需要区分（如"停止键在未录制时不动作"）。这里显式标记消费。
   void payload;
 
@@ -481,7 +481,7 @@ async function onToggleRun(): Promise<void> {
 
   if (isRun.value) {
     await hostApi.native.cancelMouseKeyPlayback().catch(() => {});
-    // 🔴 取消**不会**回 `mousekey.done`，界面自己收状态
+    // 取消**不会**回 `mousekey.done`，界面自己收状态
     isRun.value = false;
     loopDown.value = 0;
     currentLoop.value = 0;
@@ -584,7 +584,7 @@ const DEFAULT_STOP_SHORTCUT = {
 /**
  * 载入页面快捷键（旧 `InitKeyboard`）。
  *
- * 🔴 首次进页面若库里没有记录，就写入两条默认值；
+ * 首次进页面若库里没有记录，就写入两条默认值；
  * 若改成"只读不写"，用户第一次改快捷键时会查不到行而静默失败。
  */
 async function loadShortcuts(): Promise<void> {
@@ -645,7 +645,7 @@ async function loadShortcuts(): Promise<void> {
 /**
  * 让宿主重读 `Keyboard_Info` 重建全局热键注册。
  *
- * 🔴 静默失败：快捷键是增强功能，注册不上只是"按组合键没反应"，不该弹错打断页面。
+ * 静默失败：快捷键是增强功能，注册不上只是"按组合键没反应"，不该弹错打断页面。
  * 被占用等**需要用户知道**的情况由 `saveShortcut` 里单独提示，这里只负责补注册。
  */
 async function rebuildHotkeys(): Promise<void> {
@@ -719,7 +719,7 @@ function onShortcutKeyDown(event: KeyboardEvent): void {
         : code,
   };
 
-  // 🔴 只按修饰键或只按主键都不构成有效组合：
+  // 只按修饰键或只按主键都不构成有效组合：
   //    没有「至少一个修饰键 + 有主键」时不写入，交给界面提示"无效快捷键"
   const hasModifier = press.ctrl || press.alt || press.shift || press.win;
   if (!hasModifier || !press.code) {
@@ -744,7 +744,7 @@ function resetShortcutDialog(): void {
 /**
  * 保存快捷键（旧 `UpdateableData`）。
  *
- * 🔴 只更新 `Value` 一列 —— 与概览页保存快捷键时"只提交三列"同一个理由：
+ * 只更新 `Value` 一列 —— 与概览页保存快捷键时"只提交三列"同一个理由：
  * 一把梭写整行会让未提交的列以默认值落库。
  */
 async function saveShortcut(): Promise<void> {
@@ -755,7 +755,7 @@ async function saveShortcut(): Promise<void> {
     return;
   }
 
-  // 🔴 系统级保留组合（Ctrl+Shift+Esc / Alt+Tab / Win+E…）：不能占用电脑自己的快捷键。
+  // 系统级保留组合（Ctrl+Shift+Esc / Alt+Tab / Win+E…）：不能占用电脑自己的快捷键。
   //    这一页的快捷键存的是 `Keyboard_Info` 表（不走概览页的 `HomeSetShortcut`），
   //    所以宿主那道闸门兜不到这里 —— 保存前自己拦一道。
   if (desc.systemReserved) {
@@ -799,7 +799,7 @@ async function saveShortcut(): Promise<void> {
     try {
       const rebuilt = await hostApi.native.refreshMouseKeyHotkeys();
       // 注册失败要**提示用户**：组合键可能被系统/其它程序占用，静默会让用户以为生效了。
-      // 宿主只回词条键 + 参数，占用数由参数判断，不再按文案做字符串匹配。
+      // 宿主只回词条键 + 参数，占用数由参数判断，不按文案做字符串匹配。
       const summaryKey = rebuilt.summaryKey ?? "";
       const summaryParams = rebuilt.summaryParams ?? {};
       if (summaryKey && Number(summaryParams.blocked ?? 0) > 0) {

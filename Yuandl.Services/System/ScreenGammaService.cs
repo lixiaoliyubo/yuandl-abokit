@@ -73,9 +73,9 @@ public static class ScreenGammaService
     /// 各显示器应用前的原始曲线（复位用；键 = 显示器设备名，值为 GDI 扁平 3×256 布局）。
     /// </summary>
     /// <remarks>
-    /// 🔴 必须存扁平数组：<c>GetDeviceGammaRamp</c> 填的是传入的那个数组本体——
-    /// 若存锯齿数组、把 <see cref="Flatten"/> 产出的**临时副本**喂给它，副本被填了、
-    /// 正主还是全零，reset 就会拿全零曲线被驱动拒绝（首版真实踩坑）。
+    /// 必须存扁平数组：<c>GetDeviceGammaRamp</c> 填的是传入的那个数组本体——
+    /// 若存锯齿数组、把 <see cref="Flatten"/> 产出的临时副本喂给它，副本被填了、
+    /// 正主还是全零，reset 就会拿全零曲线被驱动拒绝。
     /// </remarks>
     private static readonly Dictionary<string, ushort[]> Originals = [];
 

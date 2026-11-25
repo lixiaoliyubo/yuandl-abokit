@@ -1,12 +1,12 @@
 /**
  * yamlFormat 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `advice.*` 是「怎么改」的建议 —— 由 `utils/jsonYaml.ts` 的
- *   `suggestYamlFix()` 产出**词条 key 后缀**，页面拼 key 后用 `t()` 渲染；
+ *  `suggestYamlFix()` 产出**词条 key 后缀**，页面拼 key 后用 `t()` 渲染；
  * - `notes.*` 是格式化过程中的提示，同样是结构化 key；
  * - js-yaml 的**原始报错**、YAML 内容、顶层键名是被展示的数据，不翻译、不入词条。
  */
@@ -62,14 +62,14 @@ const zh = {
   pickOpenTitle: "选择 YAML 文件",
   pickSaveTitle: "保存 YAML",
   dropHint: "松开载入 YAML",
-  /** 格式化的失败消息（由 `YamlFormatError` 结构化抛出） */
+  /**格式化的失败消息（由 `YamlFormatError` 结构化抛出） */
   formatError: "{reason}（第 {line} 行{advice}）",
-  /** 文件对话框 filter（拆开存，页面用 `|` 拼接） */
+  /**文件对话框 filter（拆开存，页面用 `|` 拼接） */
   filterYamlDesc: "YAML 文件 (*.yml;*.yaml)",
   filterYamlPattern: "*.yml;*.yaml",
   filterAllDesc: "所有文件 (*.*)",
   filterAllPattern: "*.*",
-  /** 「怎么改」的建议（key 与 `suggestYamlFix()` 的返回值对应） */
+  /**「怎么改」的建议（key 与 `suggestYamlFix()` 的返回值对应） */
   advice: {
     tabIndent: "YAML 不允许用 Tab 缩进，把该行的 Tab 换成空格",
     inconsistentIndent: "缩进不一致：同一层的键必须左对齐，子级比父级多固定个数的空格（推荐 2 个）",
@@ -85,7 +85,7 @@ const zh = {
     incompleteMapping: "显式映射（? key / : value）写法不完整",
     generic: "检查该行的冒号、缩进与引号",
   },
-  /** 格式化过程中的提示 */
+  /**格式化过程中的提示 */
   notes: {
     emptyDocument: "内容为空的 YAML 文档",
     commentsDropped: "已丢弃注释并完全重排（按解析结果重新序列化）",

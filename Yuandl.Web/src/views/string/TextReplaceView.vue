@@ -304,7 +304,7 @@ async function onOpenFile(path: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  /* 🔴 min-height 而不是 height：参数卡片 + 两个 8 行文本域 + 结果表格的总高度
+  /* min-height 而不是 height：参数卡片 + 两个 8 行文本域 + 结果表格的总高度
      在常见窗口下就会超过内容区。height:100% 会把页面钉死，中间的 .io 被压成 0 高、
      文本域与结果卡片互相重叠；min-height:100% 让页面自然增高，由 el-main 整页滚动。 */
   min-height: 100%;

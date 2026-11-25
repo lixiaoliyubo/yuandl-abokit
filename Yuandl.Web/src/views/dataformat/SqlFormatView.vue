@@ -28,11 +28,11 @@ defineOptions({ name: "dataformat-sql" });
  *
  * 选项：**10 种方言** + **3 种缩进**；关键字固定大写、语句间空 2 行（写死，不暴露成开关）。
  *
- * ⚠️ 这里是**按钮触发**而非输入即格式化。
+ * 这里是**按钮触发**而非输入即格式化。
  *    因为上游 `sql-formatter` 会严格校验方言语法，边打字边排版会不停闪错误。
  *    详见 `utils/sqlFormat.ts` 的头注释。
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/sqlFormat.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/sqlFormat.ts`
  *    的 `sqlFormat` 命名空间下。
  */
 
@@ -63,7 +63,7 @@ const currentDialectLabel = computed(
 
 /** 转换为消息。 */
 function toMessage(cause: unknown): string {
-  // 🔴 解析失败的前缀由本页按当前语言加（util 里只留上游原文，语言中立）
+  // 解析失败的前缀由本页按当前语言加（util 里只留上游原文，语言中立）
   if (cause instanceof SqlParseError) {
     return t('pages.sqlFormat.parseError', { msg: cause.detail })
   }
@@ -120,7 +120,7 @@ async function openFile(): Promise<void> {
   try {
     const picked = await pickOpen({
       title: t('pages.sqlFormat.pickTitle'),
-      // 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+      // filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
       //    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
       filter: [
         t('pages.sqlFormat.filterAll'), '*.*',

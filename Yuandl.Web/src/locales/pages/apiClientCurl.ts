@@ -1,12 +1,12 @@
 /**
  * apiClient 页「导入 cURL」对话框（ApiCurlImportDialog）的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - `warn.*` 与 `err.*` 的键名与 `utils/curlParser.ts` 的**稳定码一一对应**
- *   （`CurlWarningCode` / `CurlErrorCode`）—— 解析器不产出文案，只出码，这里负责翻译；
+ *  （`CurlWarningCode` / `CurlErrorCode`）—— 解析器不产出文案，只出码，这里负责翻译；
  * - HTTP 方法名、请求头名、`Content-Type` 值都是协议名，不翻译；
  * - cURL 片段以 `{detail}` 插值进提示，属数据，保持原样。
  */

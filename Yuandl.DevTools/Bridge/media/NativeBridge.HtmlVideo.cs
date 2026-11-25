@@ -21,7 +21,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 日志走 <see cref="Common.Bridge.HostMessageNames.HtmlVideoLog"/>。
 /// </para>
 /// <para>
-/// ⚠️ <b>同一时刻只跑一批</b>：正在跑时再提交会返回 <c>Busy</c>。
+/// <b>同一时刻只跑一批</b>：正在跑时再提交会返回 <c>Busy</c>。
 /// 页面在「全部完成」后会自动释放，用户也可点「停止全部」立即释放。
 /// </para>
 /// </remarks>

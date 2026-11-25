@@ -8,10 +8,10 @@
 /**
  * Excel ↔ JSON / CSV —— 纯前端：xlsx（SheetJS）按需动态 import，不进首屏 chunk。
  *
- * 🔴 二进制链路：pickOpen 拿路径 → readBase64 → Uint8Array → XLSX.read({type:'array'})；
+ * 二进制链路：pickOpen 拿路径 → readBase64 → Uint8Array → XLSX.read({type:'array'})；
  *    导出 xlsx 走 XLSX.write({type:'base64'}) → writeBase64，文本（JSON/CSV）走 writeText。
- * 🔴 表头行 / 类型推断只作用于 JSON 输出；CSV 用 sheet_to_csv 原样导出。
- * 🔴 模态文件对话框可能超过默认 10s 超时，pick 调用沿用其余页面的写法
+ * 表头行 / 类型推断只作用于 JSON 输出；CSV 用 sheet_to_csv 原样导出。
+ * 模态文件对话框可能超过默认 10s 超时，pick 调用沿用其余页面的写法
  *    （超时由桥接层统一兜底），不在页面里重复造超时。
  */
 

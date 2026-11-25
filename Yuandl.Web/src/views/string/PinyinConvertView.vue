@@ -10,7 +10,7 @@
  * 拼音 / 简繁转换 —— 纯前端：pinyin-pro（拼音）+ opencc-js（简繁），
  * 拼音支持多音字 / 声调样式 / 分隔符 / 只取首字母；简繁支持大陆↔台湾↔香港（含词汇转换）
  *
- * 🔴 两个库都带**大字典数据**（合计 ~1.4MB），全部**动态 import**：
+ * 两个库都带**大字典数据**（合计 ~1.4MB），全部**动态 import**：
  *    页面骨架秒开，字典在首次转换时才拉取（之后走模块缓存，无重复成本）。
  *    输入是同步响应式 —— 字典未就绪前输出区为空，就绪后随输入实时更新。
  */
@@ -61,7 +61,7 @@ const convKey = ref('s2t')
 /**
  * 转换方向。
  *
- * 🔴 存的是**词条 key** 而不是现成的文案 —— 显示时由视图 `t(labelKey)` 翻译，
+ * 存的是**词条 key** 而不是现成的文案 —— 显示时由视图 `t(labelKey)` 翻译，
  *    这样切换语言不用重算这张表。`make` 收动态加载到的 opencc-js 模块。
  */
 const CONVS: Record<string, { labelKey: string; make: (cc: typeof import('opencc-js')) => (value: string) => string }> = {

@@ -2,16 +2,16 @@
  * 路由标题词条（中文 / English 成对）。
  * 路由表里原本是 `meta.title: '概览'` 这样的硬编码中文，标签页标题、
  * 收藏卡片标题都读它 —— 切到英文后仍然是中文。
- *
+ * 
  * 现在路由表改存 `meta.titleKey`（= 路由名派生的 key），
  * 由 App.vue 用 `t()` 解析成当前语言的标题。
- *
- * 🔴 英文译文是**按中文标题逐条人工翻译**的 —— 这里是 137 条路由标题，
- *    术语要跟页面内的译法保持一致（如「宿主桥接自检」→「Host Bridge Diagnostics」）。
- *
- * 🔴 这里的键**必须**与路由表 `meta.titleKey` 一一对应 ——
- *    校验器会检查（见 tools/check-route-titles.cjs）。
- *
+ * 
+ * 英文译文是**按中文标题逐条人工翻译**的 —— 这里是 137 条路由标题，
+ *   术语要跟页面内的译法保持一致（如「宿主桥接自检」→「Host Bridge Diagnostics」）。
+ * 
+ * 这里的键**必须**与路由表 `meta.titleKey` 一一对应 ——
+ *   校验器会检查（见 tools/check-route-titles.cjs）。
+ * 
  * 命名空间：`pages.routeTitles` —— 它是页面级词条（供 App.vue 使用），
  * 不属于任何单一页面。
  */
@@ -19,8 +19,8 @@
 import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
-  // 侧边菜单分组标题
-  // 🔴 键必须与 `src/navigation/menu.ts` 的 `groupKey` 一一对应（门禁脚本校验）。
+  //侧边菜单分组标题
+  // 键必须与 `src/navigation/menu.ts` 的 `groupKey` 一一对应（门禁脚本校验）。
   group: {
     ai: "AI 助手",
     encoding: "编码与加密",
@@ -34,7 +34,7 @@ const zh = {
     media: "多媒体",
     system: "系统管理",
     utility: "其他工具",
-    /** 浏览器直开时收纳 hostOnly 项的分组（menu.ts DESKTOP_ONLY_GROUP） */
+    /**浏览器直开时收纳 hostOnly 项的分组（menu.ts DESKTOP_ONLY_GROUP） */
     desktopOnly: "桌面专属",
   },
   home: "首页",
@@ -261,7 +261,7 @@ const zh = {
 } as const;
 
 const en: PageMessages<typeof zh> = {
-  // Sidebar menu group titles
+  //Sidebar menu group titles
   group: {
     ai: "AI Assistant",
     encoding: "Encoding & Crypto",
@@ -275,7 +275,7 @@ const en: PageMessages<typeof zh> = {
     media: "Media",
     system: "System",
     utility: "Utilities",
-    /** Group that collects hostOnly items when opened in a browser */
+    /**Group that collects hostOnly items when opened in a browser */
     desktopOnly: "Desktop only",
   },
   home: "Home",

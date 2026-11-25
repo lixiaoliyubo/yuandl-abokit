@@ -16,7 +16,7 @@
  * - **宿主**：只剩领域数据库（`dataStore` → SQLite）与文件对话框 ——
  *   即"要不要跨机器共享数据"这件事，仍然只有宿主能答。
  *
- * 🔴 图片落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`、库里只存相对路径
+ * 图片落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`、库里只存相对路径
  * （`ImgSource` 列是 `varchar(255)`，塞不下 PNG 的 Base64）——
  * 本页的所有 `imgSource`（模型里的）都是**内存里的 Base64**，落库用的是 `imgPath`（相对路径）。
  */
@@ -68,7 +68,7 @@ const { t } = useI18n();
 /**
  * 图片对话框的过滤器。
  *
- * 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+ * 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
  *    → 描述存词条、通配符是纯数据，这里再拼回去。
  */
 const imageFilter = computed(() =>
@@ -83,7 +83,7 @@ const imageFilter = computed(() =>
 /**
  * 当前页签。
  *
- * 🔴 用**显式字符串名**而不是下标数字：`el-tabs` 在 pane 没写 `name` 时，由
+ * 用**显式字符串名**而不是下标数字：`el-tabs` 在 pane 没写 `name` 时，由
  * `tab-nav` 在渲染过程中把 `pane.index` 赋成**字符串**（`` `${index}` ``），而
  * `active = currentName === (props.name ?? index)` 用的是 `===`。
  * 于是「`v-model` 给数字 0」永远不等于 `"0"` —— 配合 `lazy`，**首屏一个页签都不渲染**
@@ -114,7 +114,7 @@ const contentInvalid = ref(false);
 /**
  * 「上传Logo」的缩略图（`data:` URL）。
  *
- * 🔴 它同时是**出图的 Logo 素材**：出图已在前端，`logoSource` 里那个路径在浏览器环境读不到，
+ * 它同时是**出图的 Logo 素材**：出图已在前端，`logoSource` 里那个路径在浏览器环境读不到，
  * 真正被合成进二维码的是这里的 Base64。
  */
 const logoPreview = ref<string | null>(null);
@@ -124,7 +124,7 @@ const logoPreview = ref<string | null>(null);
 /**
  * 远程库操作失败的话术。
  *
- * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
+ * 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
  *    话术写死在共享层（含中文），本页改走自己的词条。
  */
 function notify(cause: unknown, actionKey: string): void {
@@ -149,7 +149,7 @@ function empty(value: string | null | undefined): boolean {
   return isNullOrEmptyLegacy(value);
 }
 
-/* 预览：两个页签各自的拖拽缩放（🔴 旧静态单例导致第二个图根本拖不动，这里各自独立） */
+/* 预览：两个页签各自的拖拽缩放（每个页签独立持有实例，互不影响） */
 
 const barPreviewEl = ref<HTMLElement | null>(null);
 const barCanvasEl = ref<HTMLElement | null>(null);
@@ -170,7 +170,7 @@ function imageDataUrl(base64: string, mime = "image/png"): string {
  * 解析某个模型的预览图。
  *
  * 优先按 `imgPath` 去图片仓库取（历史行回填的情况）；
- * 取不到（别的机器写的行）且有内容时，按参数**实时重生成**一张 —— 作为兜底口径（经用户确认）。
+ * 取不到（别的机器写的行）且有内容时，按参数**实时重生成**一张 —— 作为兜底口径。
  */
 async function resolvePreview(
   model: BarcodeModel,
@@ -305,8 +305,8 @@ const contextMenu = ref({ visible: false, x: 0, y: 0 });
 /**
  * 打开右键菜单。
  *
- * 🔴 旧 XAML 把 `ContextMenu` 挂在**整个 `ListView`** 上（不是逐行），所以这里也挂在
- * 历史区容器上：右键任意位置都能出菜单，`DeleteItemCommand` 自己检查有没有选中项。
+ * `ContextMenu` 挂在**整个列表容器**上（不是逐行）：右键任意位置都能出菜单，
+ * 历史区容器上：`DeleteItemCommand` 自己检查有没有选中项。
  * 对应 `.stop.prevent` 修饰符在模板上（模板根节点的 `@contextmenu` 负责关菜单，
  * 不 stop 的话菜单会被同一次右键立刻关掉）。
  *
@@ -325,7 +325,7 @@ function closeContextMenu(): void {
 /**
  * 删除选中的历史行。
  *
- * 🔴 **没有确认框**（右键 → 直接删）。
+ * **没有确认框**（右键 → 直接删）。
  * 额外顺手删掉本地图片文件。
  */
 async function deleteSelected(): Promise<void> {
@@ -388,7 +388,7 @@ async function encode(tab: BarcodeTab): Promise<void> {
   try {
     const result = await barcodeGenerate({
       ...toGenerateInput(model, tab),
-      // 🔴 Logo 必须给 Base64：出图已在前端，宿主的 `logoPath` 在浏览器环境读不了；
+      // Logo 必须给 Base64：出图已在前端，宿主的 `logoPath` 在浏览器环境读不了；
       //    二维码页签的 `logoPreview` 本来就是这个文件的 Base64 预览。
       logoBase64: tab === "qr" ? logoPreview.value : null,
     });
@@ -434,8 +434,8 @@ async function saveImage(tab: "bar" | "qr"): Promise<void> {
   }
 
   try {
-    // 🔴 写出去的是 PNG 字节（与扩展名无关）：宿主那版对非 `.png` 扩展名会转存 JPEG，
-    //    这里改成"内容就是所见即所得的 PNG"，比"存成 JPEG 但叫 .bmp"更可预期。
+    // 写出去的是 PNG 字节（与扩展名无关）："内容就是所见即所得的 PNG"，
+    //    比"存成 JPEG 但叫 .bmp"更可预期。
     const written = await writeBase64(target, source);
 
     // 图落图片仓库、库里只存相对路径
@@ -511,7 +511,7 @@ async function decode(): Promise<void> {
   }
 
   try {
-    // 🔴 传 Base64 而不是路径：识别已经在前端跑，浏览器环境拿不到宿主路径的内容；
+    // 传 Base64 而不是路径：识别已经在前端跑，浏览器环境拿不到宿主路径的内容；
     //    `imgSource` 在「加载图片」时就已经读好了，两个环境都能用。
     const result = await barcodeDecode({ base64: model.imgSource });
 
@@ -519,7 +519,7 @@ async function decode(): Promise<void> {
     model.imgSource = result.base64;
 
     if (!result.found) {
-      // 🔴 未找到时显式提示，避免"图出来了、结果空着、没有任何提示"
+      // 未找到时显式提示，避免"图出来了、结果空着、没有任何提示"
       ElNotification.warning({
         title: t(BARCODE_MESSAGE_KEYS.tipTitle),
         message: t(BARCODE_MESSAGE_KEYS.decodeNotFound),
@@ -1069,10 +1069,9 @@ const qrBackground = bindColor(qrModel.value, "background");
 .qrcode-tabs {
   flex: 1;
   min-height: 0;
-  // 🔴 2026-11-02：EL 的 border-card 默认是**直角**白面板 + 1px 边框，
-  //    整页看过去就是一块方角大白块（用户反馈「二维码页没有圆角」的根因在这里，
-  //    不是预览区）。overflow:hidden 同步裁掉内部页签头的直角背景。
-  //    圆角取卡片档 12px（用户口径：页面圆角 = 卡片圆角 = 12px）。
+  // EL 的 border-card 默认是**直角**白面板 + 1px 边框，
+  //    overflow:hidden 同步裁掉内部页签头的直角背景。
+  //    圆角取卡片档 12px（页面圆角 = 卡片圆角 = 12px）。
   border-radius: var(--ydl-radius-xl);
   overflow: hidden;
 
@@ -1174,7 +1173,7 @@ const qrBackground = bindColor(qrModel.value, "background");
   overflow: hidden;
   position: relative;
   border: 1px solid var(--el-border-color);
-  // 🔴 2026-11-02：圆角口径与页面卡片一致（12px，参考「Base 家族编码」页的 el-card）。
+  // 圆角口径与页面卡片一致（12px，参考「Base 家族编码」页的 el-card）。
   //    容器 overflow:hidden 会同步裁掉贴边图片的角。
   border-radius: var(--ydl-radius-xl);
   background-image:
@@ -1241,7 +1240,7 @@ const qrBackground = bindColor(qrModel.value, "background");
   max-height: 50px;
   display: block;
   margin: 4px auto;
-  // 历史记录行内的小图（150×50）：4px 让白底不再顶成直角
+  // 历史记录行内的小图（150×50）：4px 让白底不顶成直角
   border-radius: var(--ydl-radius-sm);
 }
 
@@ -1287,7 +1286,7 @@ const qrBackground = bindColor(qrModel.value, "background");
   min-height: 0;
   position: relative;
   border: 1px solid var(--el-border-color);
-  // 与 .preview-canvas 同档（2026-11-02：统一为页面卡片圆角 12px，识别页预览区同步）
+  // 与 .preview-canvas 同档（统一为页面卡片圆角 12px）
   border-radius: var(--ydl-radius-xl);
   display: flex;
   align-items: center;

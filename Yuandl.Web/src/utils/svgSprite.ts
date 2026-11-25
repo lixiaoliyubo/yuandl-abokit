@@ -7,7 +7,7 @@
  * 2. 抽取：取 `viewBox`（缺失时退 `width` / `height`）与内部内容；
  * 3. 重组：一层 `<symbol id="...">`，由 `<use href="#id">` 引用。
  *
- * 🔴 为什么不用 `npm create` 式的 DOM 解析：本模块同时要在 Node 里跑真跑断言，
+ * 为什么不用 `npm create` 式的 DOM 解析：本模块同时要在 Node 里跑真跑断言，
  *    依赖 `DOMParser` 会把校验路径绑死在浏览器上。SVG 根节点结构简单，
  *    轻量扫描足够，且能做「不合法就明确报错」而不是静默产出坏 sprite。
  */

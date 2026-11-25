@@ -175,7 +175,7 @@ async function poll(): Promise<void> {
 
 /**
  * 停止任务。
- * @param silent 关闭标签页时的静默停止（不再提示「正在停止」）
+ * @param silent 关闭标签页时的静默停止（不提示「正在停止」）
  */
 async function stop(silent = false): Promise<void> {
   if (!taskId.value) return

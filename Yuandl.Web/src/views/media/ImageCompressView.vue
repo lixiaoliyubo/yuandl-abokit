@@ -72,7 +72,7 @@ const summary = computed(() => {
 })
 
 /**
- * 🔴 选项数组用 `computed` —— 常量里的 `t()` 只求值一次，切语言不更新。
+ * 选项数组用 `computed` —— 常量里的 `t()` 只求值一次，切语言不更新。
  *    （选中值存的是 `value` 枚举本身，不受语言影响。）
  */
 const FORMAT_OPTIONS = computed(() =>
@@ -217,8 +217,7 @@ onBeforeUnmount(releaseUrls)
 /**
  * 参数一变就重算**当前预览这一张**（防抖 260ms）。
  *
- * 🔴 为什么必须做：以前改水印文字/位置/字号，预览图纹丝不动 —— 用户以为水印没生效，
- * 得先点「重新处理」才知道效果（反馈原话"看不到实时效果，比如加了水印"）。
+ * 水印文字/位置/字号一变预览立即更新，无需先点「重新处理」。
  * 只重算当前选中这张，不碰整批：缩略图是轻量的 1 张 Canvas，260ms 防抖足够跟上手速。
  */
 let previewTimer: number | null = null
@@ -832,7 +831,7 @@ const supportsWebp = (() => {
   min-height: 0;
   overflow: auto;
   background: var(--el-fill-color-lighter);
-  // 预览台：与卡片同档圆角 12px（2026-11-02 圆角排查；原 4px 太方）
+  // 预览台：与卡片同档圆角 12px
   border-radius: var(--ydl-radius-xl);
 }
 

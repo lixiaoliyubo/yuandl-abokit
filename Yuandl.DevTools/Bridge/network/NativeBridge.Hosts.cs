@@ -20,7 +20,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <para>
 /// <b>写入策略</b>：宿主若是管理员（<c>IsElevated</c>）直接写；
 /// 否则先把内容落到用户临时目录（普通权限可写），再弹一次 UAC 用
-/// <c>cmd /c copy /y</c> 覆盖 hosts——UAC 由用户确认，宿主自身不要求提权。
+/// <c>cmd /c copy /y</c> 覆盖 hosts——UAC 由系统弹窗确认，宿主自身不要求提权。
 /// </para>
 /// <para>
 /// <b>编码</b>：hosts 传统上无 BOM；读写统一 <see cref="Encoding.Default"/>
@@ -109,7 +109,7 @@ public sealed partial class NativeBridge
     /// <param name="content">完整 hosts 文本</param>
     /// <returns>失败时的 <c>BridgeResult</c> JSON；成功为 <c>null</c></returns>
     /// <remarks>
-    /// 🔴 抽成私有方法是因为「切换方案」也要写同一份文件 —— 复制一遍写入分支，
+    /// 抽成私有方法是因为「切换方案」也要写同一份文件 —— 复制一遍写入分支，
     /// 早晚会出现「保存走 UAC 成功、切方案却报没权限」这种不对称。
     /// </remarks>
     private static async Task<string?> WriteHostsContentAsync(string content)

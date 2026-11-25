@@ -17,9 +17,9 @@
         StateChanged="OnWindowStateChanged">
 
     <!--
-        自绘标题栏（阶段 3）。
+        自绘标题栏。
 
-        ⚠️ 为什么用 WindowChrome 而不是 AllowsTransparency：
+        为什么用 WindowChrome 而不是 AllowsTransparency：
         AllowsTransparency 会让窗口变成**分层窗口**（layered window），
         而 WebView2 是 HWND 子窗口，在分层窗口上无法正常合成渲染。
         所以这里用 WindowChrome 承载"无边框 + 可拖拽 + 可缩放"。
@@ -234,9 +234,9 @@
             <!--
                 WebView2（HWND 版，初始 Hidden）。
 
-                ⚠️ 为什么不用 WebView2CompositionControl：
+                为什么不用 WebView2CompositionControl：
                 合成版经 D3DImage 渲染，依赖 D3D 设备；在**无 GPU 的环境**（远程桌面、虚拟机）
-                会导致 EnsureCoreWebView2Async **永久挂起**（实测：既不返回也不抛异常，
+                会导致 EnsureCoreWebView2Async **永久挂起**（既不返回也不抛异常，
                 表现为无限骨架屏）。HWND 版兼容性最好，任何环境都能初始化。
 
                 代价：HWND 版受 WPF "空域（airspace）" 限制，WPF 内容无法覆盖在它之上，

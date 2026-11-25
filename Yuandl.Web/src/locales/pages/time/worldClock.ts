@@ -1,13 +1,13 @@
 /**
  * worldClock 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（标题 / 按钮 / 提示）在本文件；
  * - **城市名**（北京 / Beijing）在 `cities` 下 —— 它随语言变，
- *   故视图按 `zone` 查 `pages.worldClock.cities.*` 取当前语言的写法；
+ *  故视图按 `zone` 查 `pages.worldClock.cities.*` 取当前语言的写法；
  * - 时区 id（`Asia/Shanghai`）是 IANA 标准值，属技术名词，不翻译。
  */
 
@@ -20,12 +20,12 @@ const zh = {
   add: "添加",
   resetDefault: "恢复默认",
   maxZones: "最多 24 个时区卡片",
-  /** 白天 / 夜间标记（emoji 保留） */
+  /**白天 / 夜间标记（emoji 保留） */
   day: "☀ 白天",
   night: "🌙 夜间",
-  /** 与基准城市同时（{city} 是基准城市名） */
+  /**与基准城市同时（{city} 是基准城市名） */
   offsetSame: "与{city}同时",
-  /** 相对基准城市的时差（{city} 是基准城市名，{sign} 是 +/-，{offset} 是 8h / 5h30m） */
+  /**相对基准城市的时差（{city} 是基准城市名，{sign} 是 +/-，{offset} 是 8h / 5h30m） */
   offsetDiff: "{city}{sign}{offset}",
   convTitle: "时差换算（A 时区的墙上时间 → B 时区）",
   convPlaceholder: "YYYY-MM-DD HH:mm，空 = 当前",

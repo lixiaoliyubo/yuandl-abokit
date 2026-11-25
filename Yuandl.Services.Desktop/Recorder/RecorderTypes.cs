@@ -53,11 +53,11 @@ internal enum RecorderPhase
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么用不可变 record</b>：配置从桥接一次性传进来，之后不再变化。
+/// <b>为什么用不可变 record</b>：配置从桥接一次性传进来，之后保持不变。
 /// 用不可变快照可以避免"录制途中参数被改"这类竞态。
 /// </para>
 /// <para>
-/// 🔴 <b>名字与 <c>ScreenRecorderLib.RecorderOptions</c> 撞了</b>：本类型是**界面的 25 项配置**，
+/// <b>名字与 <c>ScreenRecorderLib.RecorderOptions</c> 撞了</b>：本类型是**界面的 25 项配置**，
 /// 引擎那个是**引擎的完整选项树**，两者不是一回事。所有引用本类型的文件都要
 /// <c>using Yuandl.Services.Desktop.Recorder;</c> 并给引擎类型写全名
 /// （<c>ScreenRecorderLib.RecorderOptions</c>），别靠 <c>using ScreenRecorderLib;</c> 蒙混。

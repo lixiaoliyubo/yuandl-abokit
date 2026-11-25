@@ -54,8 +54,8 @@ public partial class GifToolbarWindow : Window
         ToggleButton.Content = text.GifStart;
 
         TimerText.MouseLeftButtonDown += OnTimerDrag;
-        // Esc 取消不依赖覆盖层的键盘焦点：用户点过本条上的按钮后，焦点会留在
-        // 控制条上，覆盖层的 PreviewKeyDown 从此收不到 Esc（用户反馈"Esc 取消不了"）——
+        // Esc 取消不依赖覆盖层的键盘焦点：点过本条上的按钮后，焦点会留在
+        // 控制条上，覆盖层的 PreviewKeyDown 收不到 Esc ——
         // 这里就地接住并转成取消请求。
         PreviewKeyDown += (_, e) =>
         {

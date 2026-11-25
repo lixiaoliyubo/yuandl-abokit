@@ -13,7 +13,7 @@ import { supportsFileSystemAccess, pickOpen, pickSave, readBase64, writeBase64, 
 defineOptions({ name: "utility-base64-image" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/base64Image.ts` 的 `base64Image` 命名空间下。
  */
 const { t } = useI18n()

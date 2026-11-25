@@ -10,10 +10,10 @@ namespace Yuandl.Services.Desktop.Music;
 /// <remarks>
 /// <para>
 /// 采用 <see cref="WaveOutEvent"/> + <see cref="AudioFileReader"/>：
-/// 引擎不依赖任何窗口（窗口关了播放不断），桌面歌词窗 / 灵动岛 / WebView2 页面只是它的三个"视图"。
+/// 引擎不依赖任何窗口（窗口关了播放不断），桌面歌词窗 / WebView2 页面只是它的两个"视图"。
 /// </para>
 /// <para>
-/// 🔴 <b>线程约定</b>：所有公开方法只从 UI 线程调用（由 <c>MusicPlayerSession</c> 保证）；
+/// <b>线程约定</b>：所有公开方法只从 UI 线程调用（由 <c>MusicPlayerSession</c> 保证）；
 /// <see cref="PlaybackEnded"/> 从 NAudio 的音频线程回调，<b>订阅方必须自行切线程</b>。
 /// </para>
 /// </remarks>
@@ -26,7 +26,7 @@ internal sealed class MusicPlayerEngine : IDisposable
     /// 主动 Stop 时置位，用于把 <c>PlaybackStopped</c> 区分为"人为停止"而非"自然播完"。
     /// </summary>
     /// <remarks>
-    /// 🔴 只在 <see cref="Open"/> 里复位，<b>不在</b> <see cref="StopInternal"/> 里复位 —— 原因见
+    /// 只在 <see cref="Open"/> 里复位，<b>不在</b> <see cref="StopInternal"/> 里复位 —— 原因见
     /// <see cref="StopInternal"/> 的注释（迟到的 <c>PlaybackStopped</c> 会把「停止」变成「播下一首」）。
     /// </remarks>
     private bool _stopping;
@@ -118,7 +118,7 @@ internal sealed class MusicPlayerEngine : IDisposable
     /// <param name="sender">事件源（发起回调的 <see cref="WaveOutEvent"/>，用于排除已换代的旧设备）。</param>
     /// <param name="e">包含停止原因（异常 / 播完）的参数。</param>
     /// <remarks>
-    /// 🔴 <b>为什么必须校验 <paramref name="sender"/></b>（2026-11-15 实锤 bug）：
+    /// <b>为什么必须校验 <paramref name="sender"/></b>：
     /// 换歌时 <see cref="Open"/> 先 <see cref="StopInternal"/> 再建新输出，而旧设备的
     /// <c>PlaybackStopped</c> 可能在 <c>Stop()</c> 返回**之后**才真正投递 —— 那时订阅虽已摘掉，
     /// 但事件早已在投递队列里，回调照样会执行；同时 <c>_stopping</c> 已被新 <see cref="Open"/> 复位为
@@ -154,7 +154,7 @@ internal sealed class MusicPlayerEngine : IDisposable
         _reader?.Dispose();
         _reader = null;
 
-        // 🔴 这里**不能**把 `_stopping` 复位（曾经复位，导致"停止后约 1 秒自己又播起来"）：
+        // 这里**不能**把 `_stopping` 复位（曾经复位，导致"停止后约 1 秒自己又播起来"）：
         // NAudio 的 `PlaybackStopped` 是**播放线程**在 `Stop()` 返回之后才抛的，
         // 复位会让那次迟到的回调被当成"自然播完" —— 会话层于是照常"播下一首"，
         // 用户点的「停止」被撤销（还有待播队列时症状最明显：会重播队列第一首）。

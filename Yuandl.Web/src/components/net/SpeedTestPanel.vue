@@ -14,7 +14,7 @@ import { Delete } from '@element-plus/icons-vue'
 const { t } = useI18n()
 
 const HISTORY_KEY = 'yd-speedtest-history'
-/** 历史记录最多保留多少条（写入 / 读取 / 标题三处共用同一个值） */
+/**历史记录最多保留多少条（写入 / 读取 / 标题三处共用同一个值） */
 const HISTORY_MAX = 20
 
 const phase = ref<SpeedPhase>('latency')
@@ -28,18 +28,18 @@ const metrics = reactive({ latencyMs: 0, jitterMs: 0, downloadMbps: 0, uploadMbp
 const tester = new SpeedTester()
 
 interface HistoryRow {
-  /** 测试时刻的展示文本（本地时间字符串，直接进表格） */
+  /**测试时刻的展示文本（本地时间字符串，直接进表格） */
   time: string
-  /** 当次延迟中位数（毫秒） */
+  /**当次延迟中位数（毫秒） */
   latency: number
-  /** 当次下载速率（Mbps） */
+  /**当次下载速率（Mbps） */
   download: number
-  /** 当次上传速率（Mbps） */
+  /**当次上传速率（Mbps） */
   upload: number
 }
 const history = ref<HistoryRow[]>(loadHistory())
 
-/** 加载历史。 */
+/**加载历史。 */
 function loadHistory(): HistoryRow[] {
   try {
     return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]') as HistoryRow[]
@@ -48,12 +48,12 @@ function loadHistory(): HistoryRow[] {
   }
 }
 
-/** 保存历史。 */
+/**保存历史。 */
 function saveHistory(): void {
   localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value.slice(0, HISTORY_MAX)))
 }
 
-/** 阶段权重：延迟 0–15%，下载 15–70%，上传 70–100%。 */
+/**阶段权重：延迟 0–15%，下载 15–70%，上传 70–100%。 */
 const totalProgress = computed(() => {
   switch (phase.value) {
     case 'latency':
@@ -67,7 +67,7 @@ const totalProgress = computed(() => {
   }
 })
 
-/** 阶段主色（CSS 变量字符串，落到 .dial 的 --phase-* 变量上）：延迟主色 → 下载成功色 → 上传警告色。 */
+/**阶段主色（CSS 变量字符串，落到 .dial 的 --phase-* 变量上）：延迟主色 → 下载成功色 → 上传警告色。 */
 const PHASE_COLORS: Record<SpeedPhase, string> = {
   latency: 'var(--el-color-primary)',
   download: 'var(--el-color-success)',
@@ -75,7 +75,7 @@ const PHASE_COLORS: Record<SpeedPhase, string> = {
   done: 'var(--el-color-success)',
 }
 
-/** 渐变深端：与主色同族的 dark-2，避免写死紫色 */
+/**渐变深端：与主色同族的 dark-2，避免写死紫色 */
 const PHASE_DEEPS: Record<SpeedPhase, string> = {
   latency: 'var(--el-color-primary-dark-2)',
   download: 'var(--el-color-success-dark-2)',
@@ -94,20 +94,19 @@ const PHASE_LABEL_KEYS: Record<SpeedPhase, string> = {
 }
 const phaseLabel = computed(() => t(PHASE_LABEL_KEYS[phase.value]))
 
-/** 圆心数字：测速中显示瞬时速率；完成后显示下载速率。 */
+/**圆心数字：测速中显示瞬时速率；完成后显示下载速率。 */
 const centerSpeed = computed(() => {
   const mbps = result.value ? result.value.downloadMbps : instantMbps.value
   return formatMbps(mbps)
 })
 
-/* SVG 几何 */
+/*SVG 几何 */
 
 /**
  * 圆盘几何。
  *
- * 🔴 尺寸只有这一处可改：.dial 的 CSS 宽高 = SIZE，SVG 的 viewBox 也 = SIZE，
- * 两边必须同步（否则圆盘和弧线对不齐）。用户反馈原 288px 太大，占屏一半，
- * 按「缩小 3/10」的要求改成 ~202px，所有半径系数同比缩放。
+ * 尺寸只有这一处可改：.dial 的 CSS 宽高 = SIZE，SVG 的 viewBox 也 = SIZE，
+ * 两边必须同步（否则圆盘和弧线对不齐）。默认 ~202px，所有半径系数同比缩放。
  */
 const SIZE = 202
 const CENTER = SIZE / 2
@@ -115,11 +114,11 @@ const R_OUTER = 94 // 外层虚线环（原 130 × 0.724）
 const R_ARC = 81 // 中层进度弧（原 112 × 0.724）
 const R_TICK = 66 // 内层刻度点（原 92 × 0.724）
 
-/** 进度弧 path（270° 开口，从 135° 顺时针到 405°）。 */
+/**进度弧 path（270° 开口，从 135° 顺时针到 405°）。 */
 const ARC_SPAN = 270
 const ARC_START = 135
 
-/** 返回 polar。 */
+/**返回 polar。 */
 function polar(angleDeg: number, radius: number): { x: number; y: number } {
   const rad = ((angleDeg - 90) * Math.PI) / 180
   return { x: CENTER + radius * Math.cos(rad), y: CENTER + radius * Math.sin(rad) }
@@ -139,14 +138,14 @@ const fullArcPath = (() => {
   return `M ${start.x} ${start.y} A ${R_ARC} ${R_ARC} 0 1 1 ${end.x} ${end.y}`
 })()
 
-/** 刻度点：每 10% 一个。 */
+/**刻度点：每 10% 一个。 */
 const ticks = Array.from({ length: 10 }, (_, i) => {
   const angle = ARC_START + ARC_SPAN * ((i + 1) / 10)
   return { ...polar(angle, R_TICK), lit: 0 }
 })
 const litTickIndex = computed(() => Math.floor(totalProgress.value * 10))
 
-/* 海浪背景 */
+/*海浪背景 */
 
 /**
  * 海浪翻涌背景：三层错速平移的正弦波，圆形裁切在底盘内，
@@ -164,17 +163,17 @@ function wavePath(y: number, amp: number, period: number): string {
   return d
 }
 
-/** 海浪：颜色走 CSS 类（主题 token），这里只留几何与动画类名 */
+/**海浪：颜色走 CSS 类（主题 token），这里只留几何与动画类名 */
 const WAVES = [
   { d: wavePath(118, 10, SIZE), cls: 'wave wave-1', opacity: 0.95 },
   { d: wavePath(133, 8, SIZE), cls: 'wave wave-2', opacity: 0.85 },
   { d: wavePath(148, 7, SIZE), cls: 'wave wave-3', opacity: 0.18 },
 ]
 
-/** 水位：待机时波面偏下（避开文字），随测速进度涨到最高。 */
+/**水位：待机时波面偏下（避开文字），随测速进度涨到最高。 */
 const waveRise = computed(() => (1 - totalProgress.value) * 14)
 
-/* 控制 */
+/*控制 */
 
 async function onToggle(): Promise<void> {
   if (isRunning.value) {
@@ -208,7 +207,7 @@ async function onToggle(): Promise<void> {
     instantMbps.value = r.downloadMbps
     history.value = [
       {
-        // 🔴 统一 yyyy-MM-dd HH:mm:ss（手写补零，不依赖 locale）
+        // 统一 yyyy-MM-dd HH:mm:ss（手写补零，不依赖 locale）
         time: formatDateTimeFull(new Date(r.finishedAt)),
         latency: r.latencyMs,
         download: r.downloadMbps,
@@ -224,7 +223,7 @@ async function onToggle(): Promise<void> {
   }
 }
 
-/** 清空历史。 */
+/**清空历史。 */
 function clearHistory(): void {
   history.value = []
   saveHistory()
@@ -384,12 +383,12 @@ const METRIC_CARDS = computed(() => [
 .dial {
   position: relative;
   cursor: pointer;
-  /* 与脚本里的 SIZE 保持一致（202px）；改一边必须改另一边 */
+  /*与脚本里的 SIZE 保持一致（202px）；改一边必须改另一边 */
   width: 202px;
   height: 202px;
   border-radius: 50%;
   transition: transform 0.25s ease;
-  /* 盘面跟随主题（浅色=白、深色=深），外圈柔和投影保持中性 */
+  /*盘面跟随主题（浅色=白、深色=深），外圈柔和投影保持中性 */
   box-shadow:
     0 8px 22px rgb(15 23 42 / 18%),
     0 2px 5px rgb(15 23 42 / 8%);
@@ -413,7 +412,7 @@ const METRIC_CARDS = computed(() => [
   }
 }
 
-/* SVG 渐变色标：attribute 不解析 var()，颜色只能由 CSS 提供 */
+/*SVG 渐变色标：attribute 不解析 var()，颜色只能由 CSS 提供 */
 .arc-stop-a {
   stop-color: var(--phase-color);
 }
@@ -476,17 +475,17 @@ const METRIC_CARDS = computed(() => [
 
 .outer-ring {
   stroke: var(--el-border-color-lighter);
-  /* = SIZE / 2（以前写死 140px = 280/2，圆盘缩到 202 后必须同步，否则旋转会偏心） */
+  /*= SIZE / 2（必须与圆盘尺寸同步，否则旋转会偏心） */
   transform-origin: 101px 101px;
   animation: dial-spin 24s linear infinite;
 }
 
-/* 底弧（进度轨道的静止部分） */
+/*底弧（进度轨道的静止部分） */
 .base-arc {
   stroke: var(--el-border-color-extra-light);
 }
 
-/* 刻度点：未点亮走边框色，点亮走当前阶段主色 */
+/*刻度点：未点亮走边框色，点亮走当前阶段主色 */
 .tick {
   fill: var(--el-border-color-lighter);
 }
@@ -509,8 +508,8 @@ const METRIC_CARDS = computed(() => [
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--phase-color) 55%, transparent));
 }
 
-/* ── 海浪翻涌 ── */
-/* 平移一个周期（202px）即无缝循环；三层错速产生视差翻涌感 */
+/*── 海浪翻涌 ── */
+/*平移一个周期（202px）即无缝循环；三层错速产生视差翻涌感 */
 .wave {
   animation: wave-drift 14s linear infinite;
   will-change: transform;
@@ -532,7 +531,7 @@ const METRIC_CARDS = computed(() => [
   animation-duration: 8s;
 }
 
-/* 测速运行中波流加速（保留各自的比例关系） */
+/*测速运行中波流加速（保留各自的比例关系） */
 .dial.is-running .wave-1 {
   animation-duration: 6s;
 }
@@ -562,9 +561,9 @@ const METRIC_CARDS = computed(() => [
   pointer-events: none;
 }
 
-/* 盘面文字一律走主题 token：浅色主题下是深字、深色主题自动变浅字 */
+/*盘面文字一律走主题 token：浅色主题下是深字、深色主题自动变浅字 */
 .dial-value {
-  /* 圆盘缩到 202px 后字号同比收：38 → 27，否则数字会把弧线挤满 */
+  /*圆盘缩到 202px 后字号同比收：38 → 27，否则数字会把弧线挤满 */
   font-size: calc(var(--ydl-font-base) + 13px);
   font-weight: 700;
   line-height: 1.1;

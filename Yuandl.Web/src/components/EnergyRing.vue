@@ -6,21 +6,21 @@
  * · 进度拖尾：加宽模糊的同弧光带垫在进度弧下面
  * · 扫光：一段高亮短弧沿轨道匀速巡游（闲置时慢速、运行时快速）
  * · 能量粒子：只在**圆环轨迹上**运动 —— 从进度端点生成、沿环向后漂移淡出，
- *   绝不脱离轨道乱飞
+ *  绝不脱离轨道乱飞
  * · 完成爆闪：percentage 到 100 或外部调 flash() 时，中心冲击波 + 闪光
- *
+ * 
  * 颜色全部走 element-plus 色板 / 内置 tone，明暗主题均可读。
  */
 
 const props = withDefaults(
   defineProps<{
-    /** 0-100；到 100 自动触发一次完成爆闪 */
+    /**0-100；到 100 自动触发一次完成爆闪 */
     percentage?: number
-    /** 运行中：粒子生成 + 扫光加速 + 能量头显示 */
+    /**运行中：粒子生成 + 扫光加速 + 能量头显示 */
     active?: boolean
-    /** 配色：blue=扫描 / green=清理 */
+    /**配色：blue=扫描 / green=清理 */
     tone?: 'blue' | 'green'
-    /** 直径（px），内部 SVG 坐标恒为 200×200 */
+    /**直径（px），内部 SVG 坐标恒为 200×200 */
     size?: number
   }>(),
   { percentage: 0, active: false, tone: 'blue', size: 200 },
@@ -33,10 +33,10 @@ const C = 2 * Math.PI * R
 const pct = computed(() => Math.min(100, Math.max(0, props.percentage)))
 const offset = computed(() => C * (1 - pct.value / 100))
 const trailDash = computed(() => `${(C * pct.value) / 100} ${C}`)
-/** 能量头角度：-90°（正上方）起顺时针一整圈 */
+/**能量头角度：-90°（正上方）起顺时针一整圈 */
 const headDeg = computed(() => -90 + pct.value * 3.6)
 
-/** 返回 pos。 */
+/**返回 pos。 */
 function pos(deg: number): { x: number; y: number } {
   const rad = (deg * Math.PI) / 180
   return { x: 100 + R * Math.cos(rad), y: 100 + R * Math.sin(rad) }
@@ -44,20 +44,20 @@ function pos(deg: number): { x: number; y: number } {
 
 const headPos = computed(() => pos(headDeg.value))
 
-// 能量粒子：生成于进度端点、沿环向后漂移（角度递减），绝不脱离轨道
+//能量粒子：生成于进度端点、沿环向后漂移（角度递减），绝不脱离轨道
 
 interface Particle {
-  /** 自增序号，配合 `v-for` 的 `key` 区分同一帧里的多个粒子 */
+  /**自增序号，配合 `v-for` 的 `key` 区分同一帧里的多个粒子 */
   id: number
-  /** 当前所在角度（SVG 坐标系下的度数，随时间递减向后漂移） */
+  /**当前所在角度（SVG 坐标系下的度数，随时间递减向后漂移） */
   angle: number
-  /** 剩余寿命比例 1→0，降到 0 即移除（片段透明度也按它线性衰减） */
+  /**剩余寿命比例 1→0，降到 0 即移除（片段透明度也按它线性衰减） */
   life: number
-  /** 总寿命，单位秒（生成时固定 1.2） */
+  /**总寿命，单位秒（生成时固定 1.2） */
   ttl: number
-  /** 漂移角速度，单位 度/秒（65–110 随机） */
+  /**漂移角速度，单位 度/秒（65–110 随机） */
   speed: number
-  /** 粒子半径，单位 px（2.2–4.2 随机） */
+  /**粒子半径，单位 px（2.2–4.2 随机） */
   size: number
 }
 
@@ -67,7 +67,7 @@ let spawnTimer: number | undefined
 let loopRaf = 0
 let lastTs = 0
 
-/** 循环。 */
+/**循环。 */
 function loop(ts: number): void {
   const dt = Math.min(50, ts - (lastTs || ts)) / 1000
   lastTs = ts
@@ -79,7 +79,7 @@ function loop(ts: number): void {
   loopRaf = requestAnimationFrame(loop)
 }
 
-/** 启动循环。 */
+/**启动循环。 */
 function startLoop(): void {
   if (spawnTimer !== undefined) return
   lastTs = 0
@@ -99,7 +99,7 @@ function startLoop(): void {
   }, 110)
 }
 
-/** 停止循环。 */
+/**停止循环。 */
 function stopLoop(): void {
   if (spawnTimer !== undefined) {
     window.clearInterval(spawnTimer)
@@ -125,12 +125,12 @@ onActivated(() => {
   if (props.active) startLoop()
 })
 
-// 完成爆闪：percentage 穿越到 100，或外部调 flash()
+//完成爆闪：percentage 穿越到 100，或外部调 flash()
 
 const shocks = ref<number[]>([])
 let sid = 0
 
-/** 处理闪屏。 */
+/**处理闪屏。 */
 function flash(): void {
   const id = ++sid
   shocks.value.push(id)
@@ -226,7 +226,7 @@ defineExpose({ flash })
 .energy-ring {
   position: relative;
   display: inline-flex;
-  /* 统一色调变量：外框/内盘/辉光/进度共用 —— 全部走 EP token，深浅主题自动协调。
+  /*统一色调变量：外框/内盘/辉光/进度共用 —— 全部走 EP token，深浅主题自动协调。
      blue=主色（扫描）/ green=成功色（清理），由 is-* 类切换 */
   --er-main: var(--el-color-primary);
   --er-hi: var(--el-color-primary-light-5);
@@ -239,7 +239,7 @@ defineExpose({ flash })
   --er-lo: var(--el-color-success-dark-2);
 }
 
-/* SVG 渐变色标：stop-color 只能由 CSS 提供（attribute 不解析 var()） */
+/*SVG 渐变色标：stop-color 只能由 CSS 提供（attribute 不解析 var()） */
 .er-stop-hi {
   stop-color: var(--er-hi);
 }
@@ -256,7 +256,7 @@ defineExpose({ flash })
   stop-color: color-mix(in srgb, var(--er-main) 60%, transparent);
 }
 
-/* 外层光圈：单一彗星流光环（辉光呼吸 + 旋转亮弧合一），贴近进度环成整体 */
+/*外层光圈：单一彗星流光环（辉光呼吸 + 旋转亮弧合一），贴近进度环成整体 */
 .er-frame {
   position: absolute;
   inset: -7px;
@@ -266,7 +266,7 @@ defineExpose({ flash })
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--er-main) 30%, transparent));
 }
 
-/* 彗星流光环：沿外框旋转的一整圈亮弧，与内部扫光同运动语言 */
+/*彗星流光环：沿外框旋转的一整圈亮弧，与内部扫光同运动语言 */
 .er-frame::after {
   content: '';
   position: absolute;
@@ -310,7 +310,7 @@ defineExpose({ flash })
   }
 }
 
-/* 内圆：盘面跟随主题（浅色=白盘，深色=深盘），与全站卡片同底色 */
+/*内圆：盘面跟随主题（浅色=白盘，深色=深盘），与全站卡片同底色 */
 .er-inner {
   position: absolute;
   inset: 10%;
@@ -362,14 +362,14 @@ defineExpose({ flash })
   }
 }
 
-/* 细轨道 */
+/*细轨道 */
 .er-track {
   fill: none;
   stroke-width: 7;
   stroke: color-mix(in srgb, var(--er-main) 16%, transparent);
 }
 
-/* 进度拖尾：加宽 + 模糊，垫在进度弧下 */
+/*进度拖尾：加宽 + 模糊，垫在进度弧下 */
 .er-trail {
   fill: none;
   stroke-width: 20;
@@ -379,7 +379,7 @@ defineExpose({ flash })
   transition: stroke-dasharray 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 主进度弧 */
+/*主进度弧 */
 .er-progress {
   fill: none;
   stroke-width: 10;
@@ -388,7 +388,7 @@ defineExpose({ flash })
   filter: drop-shadow(0 0 7px color-mix(in srgb, var(--er-main) 55%, transparent));
 }
 
-/* 扫光短弧：运行时 2.8s/圈，闲置 7s/圈 */
+/*扫光短弧：运行时 2.8s/圈，闲置 7s/圈 */
 .er-sweep {
   transform-origin: 100px 100px;
   animation: er-rot 2.8s linear infinite;
@@ -413,20 +413,20 @@ defineExpose({ flash })
   }
 }
 
-/* 能量头 */
+/*能量头 */
 .er-head {
   fill: var(--el-bg-color);
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--er-main) 95%, transparent));
 }
 
-/* 粒子：沿轨迹的小发光点 */
+/*粒子：沿轨迹的小发光点 */
 .er-particle {
   pointer-events: none;
   fill: color-mix(in srgb, var(--er-main) 90%, transparent);
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--er-hi) 90%, transparent));
 }
 
-/* 完成爆闪 */
+/*完成爆闪 */
 .er-shocks {
   position: absolute;
   inset: 0;
@@ -471,7 +471,7 @@ defineExpose({ flash })
   }
 }
 
-/* 圆心内容 */
+/*圆心内容 */
 .er-center {
   position: absolute;
   inset: 0;

@@ -49,7 +49,7 @@ interface Preset {
 }
 
 /**
- * 🔴 预设名走词条（`nameKey`），`keyframes` 是**被展示的 CSS 数据**，不翻译。
+ * 预设名走词条（`nameKey`），`keyframes` 是**被展示的 CSS 数据**，不翻译。
  */
 const PRESETS: Preset[] = [
   {
@@ -133,7 +133,7 @@ const preset = computed(() => PRESETS.find((p) => p.key === presetKey.value)!)
 /**
  * 参数名标签列宽 —— 英文标签（"Iteration count"）比中文（"重复"）长得多，
  * 固定 66px 会把标签挤成两行、控件也挤扁。
- * 🔴 `locale` 来自 `useI18n()`，是**响应式**的 —— 切语言时宽度自动跟着变。
+ * `locale` 来自 `useI18n()`，是**响应式**的 —— 切语言时宽度自动跟着变。
  */
 const labelWidth = computed(() => (locale.value === 'en-US' ? '112px' : '66px'))
 
@@ -296,7 +296,7 @@ async function copy(text: string): Promise<void> {
     gap: 10px;
 
     > span {
-      /* 🔴 标签列宽随语言变（英文标签更长）——由组件里的 labelWidth 注入 */
+      /* 标签列宽随语言变（英文标签更长）——由组件里的 labelWidth 注入 */
       width: var(--label-w, 66px);
       flex-shrink: 0;
       font-size: var(--ydl-font-xs);

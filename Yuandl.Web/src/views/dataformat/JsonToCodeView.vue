@@ -36,7 +36,7 @@ defineOptions({ name: "converters-json-to-code" });
  *
  * 「转换」是**按钮触发**而非输入即转换。
  *
- * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/jsonToCode.ts`）；
+ * 界面文案全部走 vue-i18n（词条在 `src/locales/pages/jsonToCode.ts`）；
  *    生成的代码是**产物**，不翻译。
  */
 
@@ -319,7 +319,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
   min-height: 0;
 }
 
-/* 🔴 el-tabs 本身要成为纵向 flex 容器，content 才能吃到剩余高度。
+/* el-tabs 本身要成为纵向 flex 容器，content 才能吃到剩余高度。
    少了这层高度链，.json-tab / SqlToEntityPanel 的 height:100% 找不到参照，
    会塌陷成内容高度（SQL→实体页编辑器撑不满、底部留白）。 */
 .json-to-code :deep(.el-tabs) {

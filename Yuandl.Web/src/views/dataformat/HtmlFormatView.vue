@@ -24,8 +24,8 @@ defineOptions({ name: "dataformat-html" });
  * 美化（自写 tokenizer + 标签栈缩进）/ 压缩（去注释 + 折叠空白）/ 校验
  * （未闭合 / 孤儿闭合 / 错配 / 属性引号 / pre·textarea·script·style 内容原样）。
  *
- * 🔴 大文件保护：> 2MB 拒绝处理（tokenizer 是主线程同步跑的）。
- * 🔴 校验结果是结构化的（kind + 行号 + 标签名），文案在本页词条里渲染。
+ * 大文件保护：> 2MB 拒绝处理（tokenizer 是主线程同步跑的）。
+ * 校验结果是结构化的（kind + 行号 + 标签名），文案在本页词条里渲染。
  */
 
 const { t } = useI18n()
@@ -140,7 +140,7 @@ async function openFile(): Promise<void> {
   try {
     const picked = await pickOpen({
       title: t('pages.htmlFormat.pickTitle'),
-      // 🔴 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被 vue-i18n 当成复数分隔符
+      // `|` 必须在这里拼 —— 词条值里直接写 `|` 会被 vue-i18n 当成复数分隔符
       filter: [
         t('pages.htmlFormat.pickFilterHtml'),
         '*.html;*.htm;*.vue;*.xml;*.svg',
@@ -277,7 +277,7 @@ function clearAll(): void {
   flex-direction: column;
   gap: 12px;
   height: 100%;
-  /* 🔴 缺 min-height: 0 时 CodeEditor 按内容撑高顶出滚动条（同 XmlFormatView） */
+  /* 缺 min-height: 0 时 CodeEditor 按内容撑高顶出滚动条（同 XmlFormatView） */
   min-height: 0;
 }
 

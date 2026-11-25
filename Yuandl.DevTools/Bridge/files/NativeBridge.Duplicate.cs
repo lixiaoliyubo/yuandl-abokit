@@ -63,7 +63,7 @@ public sealed partial class NativeBridge
 
             if (outcome.Failure is not null)
             {
-                // 服务层只给词条键与参数，宿主不再拼中文文案
+                // 服务层只给词条键与参数，宿主不拼中文文案
                 return BridgeResult.FailJson(
                     "ScanFailed",
                     outcome.Failure.Detail ?? string.Empty,

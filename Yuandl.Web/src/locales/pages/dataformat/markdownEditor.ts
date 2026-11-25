@@ -1,13 +1,13 @@
 /**
  * markdownEditor 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 原生文件对话框的 filter 用 `|` 分隔多个「描述|通配符」，而 `|` 是
- *   vue-i18n 的复数分隔符 → filter 拆成不含 `|` 的两条词条，
- *   由页面用 `join('|')` 拼回去（见 `textDiff.ts` / `scaffold.ts`）；
+ *  vue-i18n 的复数分隔符 → filter 拆成不含 `|` 的两条词条，
+ *  由页面用 `join('|')` 拼回去（见 `textDiff.ts` / `scaffold.ts`）；
  * - Vditor 自身的 UI 语言（`lang`）随应用语言走，切语言时重建编辑器；
  * - 导出的 HTML 里的 `<title>` / `lang` 也跟着语言走。
  */
@@ -32,7 +32,7 @@ const zh = {
   initFailedDescCmd: "npm run vditor:assets",
   initFailedDesc2: "重新同步本地资源。",
   btnRetry: "重试",
-  /** filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
+  /**filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
   filterMdDesc: "Markdown 文件 (*.md)",
   filterMdPattern: "*.md",
   filterPngDesc: "PNG 图片 (*.png)",

@@ -12,11 +12,11 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <b>只读</b>：本页只做查看 / 搜索 / 对比，不写文件 —— 写十六进制是另一套
+/// <b>只读</b>：本页只做查看 / 搜索 / 对比，不写文件 —— 写十六进制是另一套
 /// 风险等级（损坏原文件），方案未授权。
 /// </para>
 /// <para>
-/// 🔴 <b>分块</b>：单次读取上限 1 MB（方案要求），字节 Base64 过桥；
+/// <b>分块</b>：单次读取上限 1 MB（方案要求），字节 Base64 过桥；
 /// 虚拟滚动的取数窗口与缓存策略在前端。
 /// </para>
 /// </remarks>
@@ -115,7 +115,7 @@ public sealed partial class NativeBridge
     /// <param name="fromOffset">起始偏移（十进制字符串）。</param>
     /// <returns>搜索结果（命中偏移表）的桥接 JSON。</returns>
     /// <remarks>
-    /// 🔴 全文件字节搜索是纯 CPU + 顺序读，大文件能跑到秒级 —— 必须在池线程里跑，
+    /// 全文件字节搜索是纯 CPU + 顺序读，大文件能跑到秒级 —— 必须在池线程里跑，
     /// 否则搜索期间整个界面（含切页面）都是卡死的。
     /// </remarks>
     private Task<string> HexFileSearchCore(string path, string patternHex, string fromOffset)

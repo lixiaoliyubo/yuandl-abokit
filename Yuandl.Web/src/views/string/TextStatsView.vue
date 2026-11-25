@@ -29,7 +29,7 @@ const WORD_RE = /[A-Za-z0-9][A-Za-z0-9''-]*/g
 const SENT_RE = /[^.!?。！？…]+[.!?。！？…]+|[^.!?。！？…]+$/g
 
 const stats = computed(() => {
-  // 🔴 别名用 `src` 而不是 `t` —— `t` 已被 useI18n() 占用（遮蔽会让翻译静默失效）
+  // 别名用 `src` 而不是 `t` —— `t` 已被 useI18n() 占用（遮蔽会让翻译静默失效）
   const src = text.value
   if (!src) return null
 
@@ -48,7 +48,7 @@ const stats = computed(() => {
 
   // 阅读时长：中日韩按字 300/min，英文按词 200/min，取和
   const readMin = cjk / 300 + words / 200
-  // 🔴 单位的成品文案走词条（按语言分支），不写死「秒/分钟/小时」
+  // 单位的成品文案走词条（按语言分支），不写死「秒/分钟/小时」
   const readText = readMin < 1
     ? t('pages.textStats.readTimeSeconds', { count: Math.max(1, Math.round(readMin * 60)) })
     : readMin < 60
@@ -211,7 +211,7 @@ function loadSample() {
   height: 100%;
 }
 .main-card {
-  // 🔴 随窗口自适应：占满页面可用宽高，并把卡片 → 内容区 → 栅格 → 输入框
+  // 随窗口自适应：占满页面可用宽高，并把卡片 → 内容区 → 栅格 → 输入框
   //    整条链路转成纵向 flex，窗口变高时输入框跟着变高，而不是永远 18 行。
   height: 100%;
   display: flex;
@@ -264,7 +264,7 @@ function loadSample() {
     min-height: 0;
   }
 
-  // 🔴 EP 会按 `rows` 给 textarea 写死内联 min-height，必须 !important 覆盖
+  // EP 会按 `rows` 给 textarea 写死内联 min-height，必须 !important 覆盖
   :deep(.el-textarea__inner) {
     flex: 1;
     min-height: 0 !important;

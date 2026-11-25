@@ -62,8 +62,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>返回 <c>{ success, restored, failed }</c>（还原成功 / 失败条目数）；无快照回 <c>undoNoRecord</c>，还原异常回 <c>undoFailed</c>。</returns>
     /// <remarks>
-    /// 🔴 这是用户 2026-10-12 事故（勾选"隐藏快捷方式小箭头"后桌面图标全空）的直接对策 ——
-    /// 当时没有任何事前留底，只能人工排查。现在每一步写入前都会把原值记入
+    /// 每一步写入前都会把原值记入
     /// <c>%LOCALAPPDATA%\Yuandl.DevTools\optimize-snapshot.json</c>，可一键还原。
     /// </remarks>
     public Task<string> OptimizeUndoLast()
@@ -124,7 +123,7 @@ public sealed partial class NativeBridge
 
         if (!success)
         {
-            // 🔴 校验类失败（如「隐藏快捷方式小箭头」的图标源已损坏 / 版本不支持）必须把
+            // 校验类失败（如「隐藏快捷方式小箭头」的图标源已损坏 / 版本不支持）必须把
             //    **具体原因**透给前端：那句"请先运行 sfc /scannow"才是用户唯一的出路，
             //    退化成"XX 设置修改失败"等于没说。文案由前端按 messageKey 渲染。
             return Task.FromResult(failure is null
@@ -186,7 +185,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>返回 <c>{ success, doneKeys, failedSteps }</c>（已完成步骤标识 / 失败步骤及退出码）；无副作用异常信息。</returns>
     /// <remarks>
-    /// 🔴 <b>必须真正异步</b>：本项内部使用 <c>del /f /s /q</c> 递归删除临时目录，
+    /// <b>必须真正异步</b>：本项内部使用 <c>del /f /s /q</c> 递归删除临时目录，
     /// 条目多时可能耗时数十秒到数分钟。桥接方法若用 <c>Task.FromResult</c> 包同步代码，
     /// 实际会在 **WebView2 宿主线程（≈ UI 线程）上同步执行**，
     /// 期间整个界面冻结、连"正在清理"的 loading 动画都不转 —— 用户会以为程序卡死。
@@ -278,7 +277,7 @@ public sealed partial class NativeBridge
         // 丢线程池：net.exe 调用是阻塞的，别占着宿主线程
         return Task.Run(() =>
         {
-            // 🔴 按**退出码**判定成败：net.exe 的输出是本地化文案，关键字匹配会随系统语言失效
+            // 按**退出码**判定成败：net.exe 的输出是本地化文案，关键字匹配会随系统语言失效
             WinsOptimizerService.ProcessResult result = WinsOptimizerService.SetFolderSharing(folderPath);
 
             return result.ExitCode == 0
@@ -303,7 +302,7 @@ public sealed partial class NativeBridge
 
         return Task.Run(() =>
         {
-            // 🔴 按退出码判定成败（理由同 OptimizeSetFolderSharing）
+            // 按退出码判定成败（理由同 OptimizeSetFolderSharing）
             WinsOptimizerService.ProcessResult result = WinsOptimizerService.CancelFolderSharing(folderPath);
 
             return result.ExitCode == 0
@@ -349,7 +348,7 @@ public sealed partial class NativeBridge
     /// <param name="dns">DNS 服务器（<c>static</c> 必填）。</param>
     /// <returns>成功返回 <c>{ success: true }</c>；参数缺失 / IPv4 或掩码非法返回 <c>InvalidParams</c>，netsh 非 0 退出返回 <c>NetworkFailed</c>。</returns>
     /// <remarks>
-    /// 🔴 <b>参数校验留在宿主线程（快），实际 netsh 调用丢线程池（慢）</b>：
+    /// <b>参数校验留在宿主线程（快），实际 netsh 调用丢线程池（慢）</b>：
     /// <c>netsh</c> 改地址/改 DNS 通常要 1-10 秒，最坏会吃到 60 秒超时。
     /// 若在宿主线程同步跑，界面在这段时间里完全无响应。
     /// </remarks>
@@ -366,7 +365,7 @@ public sealed partial class NativeBridge
             {
                 WinsOptimizerService.ProcessResult dhcp = WinsOptimizerService.SetAdapterDhcp(adapterName);
 
-                // 🔴 按 netsh 的**退出码**判定，失败时把原始输出作为错误详情透出。
+                // 按 netsh 的**退出码**判定，失败时把原始输出作为错误详情透出。
                 return dhcp.ExitCode == 0
                     ? BridgeResult.OkJson(new { success = true })
                     : BridgeResult.FailJson("NetworkFailed", string.Empty, "pages.host.errors.NetworkFailed");
@@ -391,8 +390,8 @@ public sealed partial class NativeBridge
 
         return Task.Run(() =>
         {
-            // 🔴 网关为空是合法输入（只配 IP+掩码），服务层会用 netsh 的 `none` 语义处理，
-            //    不再拼出非法命令导致"IP 根本没改、界面却说成功"。
+            // 网关为空是合法输入（只配 IP+掩码），服务层会用 netsh 的 `none` 语义处理，
+            // 不拼出非法命令，避免"IP 根本没改、界面却说成功"。
             WinsOptimizerService.ProcessResult address = WinsOptimizerService.SetStaticIp(adapterName, ip, mask, gateway ?? string.Empty);
             if (address.ExitCode != 0)
             {

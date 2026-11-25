@@ -1,14 +1,14 @@
 /**
  * socketDebug 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 按钮文案按**运行状态**派生，不直接用宿主下发的 `text`
- *   （那是宿主写死的中文，直接用会在英文态下留中文）—— 与 MqttDebug 页一致；
+ *  （那是宿主写死的中文，直接用会在英文态下留中文）—— 与 MqttDebug 页一致；
  * - 宿主推送的日志走 `log.*` 词条（messageKey + 参数）；只有异常原文 / 报文
- *   这类**数据**才原样显示。
+ *  这类**数据**才原样显示。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
@@ -20,7 +20,7 @@ const zh = {
   tabClient: "客户端",
   tcpAddress: "Tcp地址：",
   btnStartListening: "开启监听",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskRunning: "Socket 监听 / 连接",
   btnStopListening: "停止监听",
   btnStartClient: "启动客户端",
@@ -96,7 +96,7 @@ const en: PageMessages<typeof zh> = {
   tabClient: "Client",
   tcpAddress: "TCP address:",
   btnStartListening: "Start listening",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskRunning: "Socket listener / connection",
   btnStopListening: "Stop listening",
   btnStartClient: "Start the client",

@@ -47,7 +47,7 @@ public sealed class FileBridge
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _tasks = new();
 
     /// <summary>
-    /// 桥接失败原因：词条键 + 参数（🔴 宿主只回标识，文案由前端渲染）。
+    /// 桥接失败原因：词条键 + 参数（宿主只回标识，文案由前端渲染）。
     /// </summary>
     private sealed record FileFailure(
         string MessageKey,
@@ -102,8 +102,8 @@ public sealed class FileBridge
     /// <param name="path">要读取的文件绝对路径。</param>
     /// <returns>含路径、正文、字符数与实测编码名的 JSON；文件不存在或无权限时返回失败回复。</returns>
     /// <remarks>
-    /// 🔴 IO 丢线程池：宿主对象方法体在 UI 线程同步执行，读几 MB 文本会把窗口连同
-    /// WebView 一起冻住（用户 2026-11-05 反馈「切换页面卡到无响应」）。
+    /// IO 丢线程池：宿主对象方法体在 UI 线程同步执行，读几 MB 文本会把窗口连同
+    /// WebView 一起冻住。
     /// </remarks>
     public Task<string> ReadText(string path)
     {
@@ -160,7 +160,7 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.fileNotExist", new { path = full }));
         }
 
-        // 🔴 IO 丢线程池（同 ReadText）：图片可能几十 MB，Base64 编码同样耗时
+        // IO 丢线程池（同 ReadText）：图片可能几十 MB，Base64 编码同样耗时
         return Task.Run(() =>
         {
             try
@@ -197,7 +197,7 @@ public sealed class FileBridge
 
         string value = content ?? string.Empty;
 
-        // 🔴 IO 丢线程池（同 ReadText）：写大文本同样会占住 UI 线程
+        // IO 丢线程池（同 ReadText）：写大文本同样会占住 UI 线程
         return Task.Run(() =>
         {
             try
@@ -247,7 +247,7 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.FailJson("InvalidBase64", string.Empty, "pages.host.errors.InvalidBase64"));
         }
 
-        // 🔴 IO 丢线程池（同 ReadText）
+        // IO 丢线程池（同 ReadText）
         return Task.Run(() =>
         {
             try
@@ -286,7 +286,7 @@ public sealed class FileBridge
             return Task.FromResult(BridgeResult.FailJson("NotFound", string.Empty, "pages.host.detail.directoryNotExist", new { path = full }));
         }
 
-        // 🔴 目录枚举丢线程池：网络盘 / 几万条目的目录能枚举几百毫秒
+        // 目录枚举丢线程池：网络盘 / 几万条目的目录能枚举几百毫秒
         return Task.Run(() =>
         {
             try
@@ -382,7 +382,7 @@ public sealed class FileBridge
         {
             OpenFileDialog dialog = new()
             {
-                // 🔴 默认不写死界面文案：标题/过滤器由前端按当前语言传入；
+                // 默认不写死界面文案：标题/过滤器由前端按当前语言传入；
                 //    未传时交给系统默认（系统自己的本地化，宿主不掺和）。
                 Title = options.Title ?? string.Empty,
                 Filter = options.Filter ?? string.Empty,
@@ -597,7 +597,7 @@ public sealed class FileBridge
     /// 优先以主窗口为 Owner 弹框（保证模态正确、居中于窗口）。
     /// </summary>
     /// <param name="dialog">要显示的系统对话框。</param>
-    /// <returns>用户确认返回 <c>true</c>，取消返回 <c>false</c>，关闭返回 <c>null</c>。</returns>
+    /// <returns>确认返回 <c>true</c>，取消返回 <c>false</c>，关闭返回 <c>null</c>。</returns>
     private static bool? ShowDialog(CommonDialog dialog)
     {
         Window? owner = Application.Current?.MainWindow;
@@ -1244,7 +1244,7 @@ public sealed class FileBridge
 
             var rows = new List<object>(files.Count);
             long totalBytes = 0;
-            // 🔴 跳过 / 失败原因只回词条键与参数，文案由前端 pages.hashList.errors.* 渲染
+            // 跳过 / 失败原因只回词条键与参数，文案由前端 pages.hashList.errors.* 渲染
             var errors = new List<object>();
             foreach (string f in files)
             {

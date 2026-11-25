@@ -1,13 +1,13 @@
 /**
  * cssVars 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（标题 / 按钮 / 提示）在本文件；
  * - 变量名（`--el-color-primary`）、变量值（`#409eff`）是**被展示的数据**，
- *   随主题实时解析，不翻译、不入词条。
+ *  随主题实时解析，不翻译、不入词条。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

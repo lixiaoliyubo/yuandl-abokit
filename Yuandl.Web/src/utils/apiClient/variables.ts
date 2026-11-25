@@ -8,7 +8,7 @@ import type { ApiEnvironmentModel, ApiNodeModel, ApiRequestModel, ApiVariableMod
  * 高优先级的后写，自然覆盖低优先级 —— 比写一堆 `if` 判断可读得多，
  * 且新增作用域层时只需在 `collectScopes` 里多 push 一个（开闭原则）。
  *
- * 🔴 插值在**前端**完成（宿主只看见最终 URL/头/体）。理由：变量作用域的选择、
+ * 插值在**前端**完成（宿主只看见最终 URL/头/体）。理由：变量作用域的选择、
  * 环境的启用状态、"未解析变量"的高亮提示都是纯 UI 状态；放宿主会让每次敲键
  * 都要过一次跨进程往返，且宿主拿不到"用户当前想看哪个环境"。
  */
@@ -16,7 +16,7 @@ import type { ApiEnvironmentModel, ApiNodeModel, ApiRequestModel, ApiVariableMod
 /**
  * 一个作用域层（已解析成扁平键值）
  *
- * 🔴 `labelKey` / `labelParams` 存的是**词条 key 与参数**，不是现成文案 ——
+ * `labelKey` / `labelParams` 存的是**词条 key 与参数**，不是现成文案 ——
  * 工具层不碰语言，由视图 `t(labelKey, labelParams)` 翻译（切换语言立即生效）。
  */
 export interface VarScope {
@@ -104,7 +104,7 @@ export function collectScopes(
   }
 
   for (const node of ancestors) {
-    // 🔴 节点名为空时换一条**无参数**的词条 —— 否则 `{name}` 会插出空串，
+    // 节点名为空时换一条**无参数**的词条 —— 否则 `{name}` 会插出空串，
     //    而"未命名"这层中文若写在 utils 里就绕过了翻译。
     scopes.push(
       node.name
@@ -142,7 +142,7 @@ export function mergeScopes(scopes: VarScope[]): Record<string, string> {
 /**
  * 对一段文本做 `{{变量}}` 替换。
  *
- * 🔴 未定义的变量**原样保留**（`{{name}}` 不删也不替换成空串）——
+ * 未定义的变量**原样保留**（`{{name}}` 不删也不替换成空串）——
  * 这是 Postman / Bruno 的共同行为，也是唯一不会掩盖错误的做法：
  * 替换成空串会让人以为"变量生效了"，而服务端收到的却是一段被悄悄削掉的 URL。
  */
@@ -191,7 +191,7 @@ export function isRowSendable(row: HeaderParamsDto): boolean {
  * 同名变量按优先级取最高者，但**记下来源层**，这样面板能告诉用户
  * "这个 `baseUrl` 来自集合变量，而不是环境变量" —— 排错时这是关键信息。
  *
- * 🔴 `sourceKey` / `sourceParams` 是**词条 key 与参数**（不是现成文案）——
+ * `sourceKey` / `sourceParams` 是**词条 key 与参数**（不是现成文案）——
  * 工具层不碰语言，由视图 `t(sourceKey, sourceParams)` 翻译。
  */
 export function describeVariables(

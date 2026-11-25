@@ -1,12 +1,12 @@
 /**
  * httpHeaders 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - `diag.*` 是**诊断结论**的标题与详情（由 `utils/httpHeaders.ts` 产出，
- *   那里用 `translate()` 非组件翻译入口取词条）；
+ *  那里用 `translate()` 非组件翻译入口取词条）；
  * - `security.*` 是安全头规则表（标题 / 推荐值 / 为什么要加 / 逐条校验的报错）；
  * - `ui.*` 是页面自身的界面文案；
  * - 头名、头值、状态行是被展示的**数据**，不翻译、不入词条。
@@ -67,7 +67,7 @@ const zh = {
     illegalName: "头名含非法字符，已忽略：{name}",
   },
   diag: {
-    /* CORS */
+    /*CORS */
     corsMissingOriginTitle: "缺少 Access-Control-Allow-Origin —— 浏览器会拦掉整个响应",
     corsMissingOriginDetail: "跨域请求必须由服务端显式回这条头。注意：如果是预检（OPTIONS）响应，也要带；只在 200 响应里加、预检不带，是最常见的错法。",
     corsWildcardWithCredentialsTitle: "通配 `*` 与「带凭据」不能同时用",
@@ -98,7 +98,7 @@ const zh = {
     corsMaxAgeDetailShort: "缓存期间浏览器不会再发 OPTIONS，改配置后需要清缓存才生效。",
     corsVaryTitle: "回显了具体 Origin 但没加 `Vary: Origin`",
     corsVaryDetail: "中间有 CDN / Nginx 缓存时，不同来源会拿到同一份（别人的）Origin，表现为\"我这边好、同事那边 403\"。回显 Origin 就必须同时回 `Vary: Origin`。",
-    /* 缓存 */
+    /*缓存 */
     cacheNoStoreTitle: "no-store —— 完全不缓存",
     cacheNoStoreDetail: "敏感接口（登录、支付、个人信息）应当用它，比 no-cache 更彻底。",
     cacheNoCacheTitle: "no-cache —— 可以存，但每次都要回源验证",
@@ -126,7 +126,7 @@ const zh = {
     cacheVaryEncodingDetail: "按 Accept-Encoding 变体缓存会撑爆缓存键。若服务端已按 Content-Encoding 处理，Vary 一般不需要它。",
     cachePragmaOnlyTitle: "只有 Pragma: no-cache（HTTP/1.0 遗留）",
     cachePragmaOnlyDetail: "现代客户端优先看 Cache-Control。只写 Pragma 在部分 CDN 上不生效。",
-    /* 安全 */
+    /*安全 */
     securityMissingTitle: "缺少 {rule}",
     securityMissingDetail: "建议：`{recommend}`。{why}",
     securityImproveTitle: "{rule} 配置有待改进",
@@ -135,11 +135,11 @@ const zh = {
     securityConfiguredDetail: "当前值：`{value}`",
     securityLeaksTitle: "有 {count} 个响应头泄露了技术栈",
     securityLeaksDetail: "{list}。生产环境建议关掉或在网关层删掉。",
-    /** 泄露头清单里两项之间的分隔符 */
+    /**泄露头清单里两项之间的分隔符 */
     securityLeaksSeparator: "；",
-    /** 泄露头清单里「头名: 原因」的格式 */
+    /**泄露头清单里「头名: 原因」的格式 */
     securityLeaksItem: "{header}：{why}",
-    /* 通用 */
+    /*通用 */
     generalCharsetTitle: "Content-Type 缺少 charset（{value}）",
     generalCharsetDetail: "中文乱码最常见的成因。浏览器会按启发式猜（常常猜成 windows-1252/GBK）。JSON 虽然规范要求 UTF-8，但显式写 `application/json; charset=utf-8` 更稳。",
     generalContentTypeTitle: "Content-Type: {value}",

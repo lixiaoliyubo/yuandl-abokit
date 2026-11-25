@@ -64,7 +64,7 @@ internal static class BarcodeImageCodec
             string payload = StripDataUriPrefix(base64);
             byte[] bytes = Convert.FromBase64String(payload);
             using MemoryStream stream = new(bytes);
-            // 用「从流复制」而不是直接包住 stream：Bitmap 构造完成后不再依赖流，
+            // 用「从流复制」而不是直接包住 stream：Bitmap 构造完成后即不依赖流，
             // 这样可以立刻释放 MemoryStream（否则大图会在 LOH 上多留一份直到 GC）。
             using Bitmap decoded = new(stream);
             return new Bitmap(decoded);

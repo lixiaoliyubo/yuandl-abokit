@@ -1,15 +1,15 @@
 /**
  * csvJson 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `warnings.*` 是解析/导出时产生的**提示**，由 `utils/csvJson.ts` 以
- *   `{ key, params }` 的结构产出，页面拼 key 后用 `t()` 渲染；
+ *  `{ key, params }` 的结构产出，页面拼 key 后用 `t()` 渲染；
  * - CSV / JSON 的**数据本身**（字段名、字段值、示例内容）不翻译、不入词条；
- * - 🔴 文件对话框的 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的
- *   复数分隔符 —— 所以拆成不含 `|` 的词条，页面用 `join('|')` 拼回去。
+ * -  文件对话框的 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的
+ *  复数分隔符 —— 所以拆成不含 `|` 的词条，页面用 `join('|')` 拼回去。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -53,7 +53,7 @@ const zh = {
   saveFailed: "保存失败：{msg}",
   pickOpenTitle: "选择文件",
   pickSaveTitle: "保存结果",
-  /** 文件对话框 filter（拆开存，页面用 `|` 拼接） */
+  /**文件对话框 filter（拆开存，页面用 `|` 拼接） */
   filterCsvJsonDesc: "CSV / JSON 文件 (*.csv;*.tsv;*.json)",
   filterCsvJsonPattern: "*.csv;*.tsv;*.json",
   filterCsvDesc: "CSV 文件 (*.csv)",
@@ -62,14 +62,14 @@ const zh = {
   filterJsonPattern: "*.json",
   filterAllDesc: "所有文件 (*.*)",
   filterAllPattern: "*.*",
-  /** 分隔符预设 */
+  /**分隔符预设 */
   delimiters: {
     comma: "逗号 ,（标准 CSV）",
     semicolon: "分号 ;（欧洲 CSV）",
     tab: "制表符 Tab（TSV）",
     pipe: "竖线 \\|（管道分隔）",
   },
-  /** 解析 / 导出时的提示（key 与 `utils/csvJson.ts` 产出的 `CsvWarning.key` 对应） */
+  /**解析 / 导出时的提示（key 与 `utils/csvJson.ts` 产出的 `CsvWarning.key` 对应） */
   warnings: {
     noDataRows: "没有解析到任何数据行",
     duplicateHeaders: "表头有重名字段：{names}（后出现的会覆盖先出现的）",

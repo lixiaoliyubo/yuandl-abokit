@@ -1,6 +1,6 @@
 
 /**
- * 全局字号档位（三档：小 / 中 / 大，默认中 —— 用户 2026-11-05 定案）。
+ * 全局字号档位（三档：小 / 中 / 大，默认中）。
  * ## 为什么是「档位名」而不是「写死 px」
  * 设计令牌层（`styles/_themes.scss` 的 `--ydl-font-*`）是**唯一**的字号来源，
  * 页面里所有文字最后都落在 `--ydl-font-base` / `--ydl-font-sm` 这些变量上。
@@ -15,8 +15,8 @@
  * - localStorage 键名 `yd-font-scale`；
  * - 合法值 `sm | md | lg`（小 13px / 中 14px / 大 16px）；
  * - `<html>` 上的 `data-yd-font` = 档位名。
- * 🔴 改任何一处必须同步改另一处 —— 内联脚本要在首帧样式解析前设好，防字号跳变（FOUC）。
- * 🔴 历史值兼容：旧版存过 md|lg|xl|xxl|xxxl 五档，新表只认三档 —— 旧 `md` 恰好
+ * 改任何一处必须同步改另一处 —— 内联脚本要在首帧样式解析前设好，防字号跳变（FOUC）。
+ * 持久化兼容：存储里可能出现 md|lg|xl|xxl|xxxl 五档值，现表只认三档 —— 旧 `md` 恰好
  *    还是「中」，旧 `lg` 语义漂移成 16px 可接受；其余非法值由两侧的合法值校验回落「中」。
  *
  * ## 与主题 store 的关系
@@ -25,7 +25,7 @@
  * （表格密度见 `stores/density.ts`，同样独立。）
  */
 
-/** 字号档位（小 → 大）；13 / 14 / 16px，用户指定三档 */
+/** 字号档位（小 → 大）；13 / 14 / 16px，三档 */
 export type FontScale = 'sm' | 'md' | 'lg'
 
 /** 档位元数据（顺序即 UI 呈现顺序）；`label` 是中文常量，显示名走各页面词条映射 */
@@ -39,7 +39,7 @@ const STORAGE_KEY = 'yd-font-scale'
 const DEFAULT_SCALE: FontScale = 'md'
 const VALID_SCALES: readonly FontScale[] = FONT_SCALES.map((s) => s.value)
 
-/** 读取持久化档位（localStorage 不可用或存了旧版五档值时回落默认「中」） */
+/** 读取持久化档位（localStorage 不可用或存了非三档值时回落默认「中」） */
 export function readStoredFontScale(): FontScale {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)

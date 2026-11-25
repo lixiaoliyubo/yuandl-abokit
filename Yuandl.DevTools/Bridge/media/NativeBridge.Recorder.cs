@@ -70,7 +70,7 @@ public sealed partial class NativeBridge
     /// 最小化 / 还原**发起本次会话**的宿主窗口（在 UI 线程上执行）。
     /// </summary>
     /// <remarks>
-    /// 🔴 会话是静态单例，但窗口是每窗口一份 —— 故"最小化谁"不能构造时定死，
+    /// 会话是静态单例，但窗口是每窗口一份 —— 故"最小化谁"不能构造时定死，
     /// 而要像 GIF / 截图那样在 <see cref="RecorderStart"/> 里**当次传进去**
     /// （见 <c>AwaitRecorderSessionAsync</c>）。
     /// </remarks>
@@ -210,7 +210,7 @@ public sealed partial class NativeBridge
 
         RecorderOptions options = request.ToOptions();
 
-        // 🔴 BeginAsync 会**同步地**走到第一个 await 之前那段逻辑（含弹出 WPF 覆盖层窗口），
+        // BeginAsync 会**同步地**走到第一个 await 前那段逻辑（含弹出 WPF 覆盖层窗口），
         //    必须整段切到 UI 线程执行，否则在 WebView2 的线程池线程上建窗口会直接抛。
         _ = _dispatcher.InvokeAsync(() => _ = AwaitRecorderSessionAsync(session, options));
 
@@ -344,80 +344,6 @@ public sealed partial class NativeBridge
             displayIndex = snapshot.DisplayIndex,
             outputPath = snapshot.OutputPath,
         });
-
-        // 灵动岛「屏幕录制」场景：状态每秒推一次，转发给岛管理器（失败静默）
-        try
-        {
-            Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.UpdateRecord(
-                new Yuandl.Services.Desktop.DynamicIsland.IslandRecordInfo(
-                    snapshot.Active,
-                    FormatRecorderElapsed(snapshot.ElapsedSeconds),
-                    $"{snapshot.RegionWidth} × {snapshot.RegionHeight} · MP4"));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn($"[灵动岛] 录制状态转发失败（已忽略）：{ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// 秒数转 <c>mm:ss</c>（岛内显示口径）。
-    /// </summary>
-    /// <param name="seconds">已录秒数。</param>
-    /// <returns><c>mm:ss</c> 文本。</returns>
-    private static string FormatRecorderElapsed(long seconds) =>
-        $"{Math.Max(0, seconds) / 60:D2}:{Math.Max(0, seconds) % 60:D2}";
-
-    /// <summary>
-    /// 灵动岛「停止」按钮：停止当前录制（无活动会话时静默忽略）。
-    /// </summary>
-    /// <remarks>
-    /// 🔴 必须在 UI 线程调用（由 <see cref="App"/> 的订阅方保证）；
-    /// 会话单例是 static 字段，直接复用 <see cref="RecorderControl"/> 的同一份状态。
-    /// </remarks>
-    internal static void StopRecordingFromIsland()
-    {
-        RecorderOverlaySession? session = _recorderSession;
-        if (session is not null && session.IsActive)
-        {
-            session.Stop();
-        }
-    }
-
-    /// <summary>
-    /// 灵动岛「开始录制」按钮：用默认参数直接发起一次录屏会话（弹出选区覆盖层让用户框选）。
-    /// </summary>
-    /// <remarks>
-    /// 🔴 岛是快捷操作工具（2026-11-15 用户定），录制入口不再跳主窗口的录制页，
-    /// 而是按 <c>RecorderState.defaults</c> 同款默认参数直接走 <c>RecorderStart</c> 的
-    /// 同一条启动链（会话单例 / 事件挂接 / UI 线程约束完全一致）。
-    /// 必须在 UI 线程调用（由 <see cref="App"/> 的订阅方保证）。
-    /// </remarks>
-    internal void StartRecordingFromIsland()
-    {
-        try
-        {
-            RecorderOverlaySession? existing = _recorderSession;
-            if (existing is { IsActive: true })
-            {
-                return; // 已有会话在跑：静默忽略（岛此时显示的是「停止」按钮，正常点不到这里）
-            }
-
-            RecorderOverlaySession session = GetOrCreateRecorderSession(_dispatcher);
-            if (!_recorderSessionWired)
-            {
-                session.StateChanged += OnRecorderStateChanged;
-                session.Finished += OnRecorderFinished;
-                _recorderSessionWired = true;
-            }
-
-            RecorderOptions options = new RecorderStartRequest().ToOptions();
-            _ = _dispatcher.InvokeAsync(() => _ = AwaitRecorderSessionAsync(session, options));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn($"[灵动岛] 开始录制失败（已忽略）：{ex.Message}");
-        }
     }
 
     /// <summary>
@@ -569,10 +495,10 @@ internal sealed class RecorderStartRequest
     {
         string savePath = SaveFilePath ?? RecorderOptions.DefaultSavePath();
 
-        // 🔴 页面挂载时把默认路径填进表单后就不再变：同一页面连续录两场，
-        //    第二场会撞上第一场的成品文件（实测报 fileExists）。
-        //    默认临时目录里的路径视为"自动生成名"——开录时按当前时刻重新生成；
-        //    用户自选的路径保留旧版行为（文件已存在就中止，见 Start 的存在性检查）。
+        // 页面挂载时把默认路径填进表单后保持不变：同一页面连续录两场时，
+        // 第二场会撞上第一场的成品文件（报 fileExists）。
+        // 默认临时目录里的路径视为"自动生成名"——开录时按当前时刻重新生成；
+        // 自选路径则按存在性检查处理（文件已存在就中止，见 Start 的存在性检查）。
         string defaultDir = System.IO.Path.GetDirectoryName(RecorderOptions.DefaultSavePath()) ?? string.Empty;
         for (int attempt = 0; attempt < 5 && File.Exists(savePath); attempt++)
         {

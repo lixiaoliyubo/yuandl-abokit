@@ -22,12 +22,12 @@ namespace Yuandl.DevTools;
 /// </list>
 /// </para>
 /// <para>
-/// 🔴 为什么不用窗口查找（FindWindow / 枚举窗口）：主窗口标题由前端动态推送、
+/// 为什么不用窗口查找（FindWindow / 枚举窗口）：主窗口标题由前端动态推送、
 /// 且关闭后可能隐藏到托盘（窗口句柄仍在但不可见），标题匹配既脆弱又绕；
 /// 命名内核对象与窗口状态完全解耦。
 /// </para>
 /// <para>
-/// 🔴 为什么 mutex 放 Global 域：Local 域只隔离「本登录会话」，同一用户开两个
+/// 为什么 mutex 放 Global 域：Local 域只隔离「本登录会话」，同一用户开两个
 /// RDP 会话（或快速用户切换）会各跑一份，共享同一份 SQLite/配置文件 —— 数据损坏
 /// 风险远大于误拦成本。Global 域对所有会话生效，语义才是「这台机器上只跑一份」。
 /// </para>
@@ -72,7 +72,7 @@ internal sealed class SingleInstance : IDisposable
     /// <summary>
     /// 尝试成为唯一实例。
     /// </summary>
-    /// <param name="onActivateRequested">收到其它实例的「激活请求」时回调（已在 <see cref="SingleInstance"/> 内部切回调用方指定的调度上下文之前触发 —— 回调里自行切 UI 线程）。</param>
+    /// <param name="onActivateRequested">收到其它实例的「激活请求」时回调（在 <see cref="SingleInstance"/> 内部切回调用方指定的调度上下文前触发 —— 回调里自行切 UI 线程）。</param>
     /// <returns>true = 获得单实例权，可继续启动；false = 已有实例在跑，本进程应退出。</returns>
     public bool TryAcquire(Action onActivateRequested)
     {
@@ -172,7 +172,7 @@ internal sealed class SingleInstance : IDisposable
     {
         _listenerCts?.Cancel();
 
-        // 🔴 只有"持有者"才该释放互斥体；未持有（第二实例）也要释放自己 new 出来的对象
+        // 只有"持有者"才该释放互斥体；未持有（第二实例）也要释放自己 new 出来的对象
         if (_mutex is not null)
         {
             try

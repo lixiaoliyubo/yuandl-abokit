@@ -15,7 +15,7 @@ namespace Yuandl.Entity.Models;
 /// <c>AppTableRegistry</c> 里登记一行即可。
 /// </para>
 /// <para>
-/// 🔴 <b>远程库需先执行</b> <c>docs/sql/2026-10-29-ai-prompt.sql</c>
+/// <b>远程库需先执行</b> <c>docs/sql/2026-10-29-ai-prompt.sql</c>
 /// （新工程不对生产库做 DDL）；本地覆盖模式（SQLite）由
 /// <c>InitTablesIfLocal</c> 自动建表。
 /// </para>

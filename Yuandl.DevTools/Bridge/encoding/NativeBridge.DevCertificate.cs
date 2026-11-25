@@ -18,12 +18,12 @@ namespace Yuandl.DevTools.Bridge;
 /// 分发给同事。这里把「建 CA → 签域名证书 → 装信任 → 导出」串成一条链路。
 /// </para>
 /// <para>
-/// 🔴 <b>必须走 <c>Task.Run</c></b>：生成 4096 位密钥、以及向根存储写入（会弹系统确认框）
-/// 都是秒级甚至阻塞到用户点确认的操作。COM 宿主对象方法体在 UI 线程执行，
+/// <b>必须走 <c>Task.Run</c></b>：生成 4096 位密钥、以及向根存储写入（会弹系统确认框）
+/// 都是秒级甚至阻塞等待系统确认框的操作。COM 宿主对象方法体在 UI 线程执行，
 /// 直接同步跑会把主窗口连同 WebView 一起冻住。
 /// </para>
 /// <para>
-/// 🔴 <b>私钥只走显式导出</b>：列表接口一律只回摘要；只有用户点了「导出」才返回证书字节。
+/// <b>私钥只走显式导出</b>：列表接口一律只回摘要；只有用户点了「导出」才返回证书字节。
 /// </para>
 /// </remarks>
 public sealed partial class NativeBridge
@@ -59,7 +59,7 @@ public sealed partial class NativeBridge
     /// <param name="json">入参 JSON：<c>{ commonName, years, keyBits, installTrust }</c>。</param>
     /// <returns>统一桥接结果 JSON，<c>data</c> 为新建 CA 的摘要。</returns>
     /// <remarks>
-    /// 🔴 <c>installTrust=true</c> 时 Windows 会弹「安全警告」确认框，调用会一直等到用户点「是」。
+    /// <c>installTrust=true</c> 时 Windows 会弹「安全警告」确认框，调用会一直等到用户点「是」。
     /// 这是操作系统的既定行为，无法编程跳过。
     /// </remarks>
     public Task<string> DevCertCreateRoot(string json) =>
@@ -159,7 +159,7 @@ public sealed partial class NativeBridge
     /// <param name="json">入参 JSON：<c>{ thumbprint, format, password }</c>；<c>format</c> 取 <c>pfx</c> / <c>cer</c> / <c>pem</c>。</param>
     /// <returns>统一桥接结果 JSON，<c>data.base64</c> 为内容。</returns>
     /// <remarks>
-    /// 🔴 <b>没有 <c>key</c>（单独导私钥）</b>：Windows 上的 CNG 密钥导出策略不允许
+    /// <b>没有 <c>key</c>（单独导私钥）</b>：Windows 上的 CNG 密钥导出策略不允许
     /// 参数级导出，<c>ExportPkcs8PrivateKeyPem()</c> 一律失败（宿主自检已实测）。
     /// 旧的 <c>key</c> 入参仍会被识别，但直接返回 <c>CertKeyExportUnsupported</c>
     /// 引导用户改走 PFX，而不是抛一个看不懂的 <c>CryptographicException</c>。
@@ -236,7 +236,7 @@ public sealed partial class NativeBridge
     /// <param name="thumbprint">CA 指纹。</param>
     /// <returns>统一桥接结果 JSON。</returns>
     /// <remarks>
-    /// 🔴 Windows 会弹一次「安全警告」确认框，调用会等待用户点击，故走后台线程。
+    /// Windows 会弹一次「安全警告」确认框，调用会等待用户点击，故走后台线程。
     /// </remarks>
     public Task<string> DevCertTrust(string thumbprint) =>
         Task.Run(() =>
@@ -351,7 +351,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>自检报告（逐行）。</returns>
     /// <remarks>
-    /// 🔴 <b>为什么需要它</b>：证书链路的错误形态都是"静默失败"——导出时没私钥、
+    /// <b>为什么需要它</b>：证书链路的错误形态都是"静默失败"——导出时没私钥、
     /// 私钥不持久、链验证不过，界面上看不出来，等到部署 HTTPS 才爆。
     /// 这段自检走完整流程并**从存储回读**验证私钥确实落盘，跑完自己清理，不留垃圾。
     /// </remarks>
@@ -396,7 +396,7 @@ public sealed partial class NativeBridge
             leafThumbprint = leaf.Thumbprint;
             Emit($"[cert/leaf] 签发成功 cn={leaf.SubjectCn} san=[{string.Join(", ", leaf.San)}] bits={leaf.KeySize}");
 
-            // 🔴 关键校验：从存储重新读出来，私钥必须仍在（PersistKeySet 是否真的生效）
+            // 关键校验：从存储重新读出来，私钥必须仍在（PersistKeySet 是否真的生效）
             IReadOnlyList<DevCertificateInfo> issued = DevCertificates.ListIssued(caThumbprint);
             DevCertificateInfo? reloaded = issued.FirstOrDefault(item => item.Thumbprint == leafThumbprint);
             Emit($"[cert/reload] 该 CA 名下 {issued.Count} 张，回读命中={reloaded is not null} 私钥={reloaded?.HasPrivateKey}");
@@ -416,7 +416,7 @@ public sealed partial class NativeBridge
             int pemBytes = Convert.FromBase64String(DevCertificates.ExportBase64(leafThumbprint, "pem", string.Empty)).Length;
             Emit($"[cert/export] pfx={pfxBytes}B cer={cerBytes}B pem={pemBytes}B");
 
-            // 🔴 光看长度不够：导出的 PFX 必须能重新导入并带回私钥，否则交给 IIS/Kestrel 也是白搭
+            // 光看长度不够：导出的 PFX 必须能重新导入并带回私钥，否则交给 IIS/Kestrel 也是白搭
             byte[] pfxBlob = Convert.FromBase64String(DevCertificates.ExportBase64(leafThumbprint, "pfx", "selftest"));
             using (System.Security.Cryptography.X509Certificates.X509Certificate2 reimported = new(
                 pfxBlob,

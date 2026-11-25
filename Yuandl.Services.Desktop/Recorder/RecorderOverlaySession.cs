@@ -26,7 +26,7 @@ namespace Yuandl.Services.Desktop.Recorder;
 /// "工具条归属"，其余窗口随即隐藏工具条（"先按下者赢"）。
 /// </para>
 /// <para>
-/// ⚠️ 会话是**应用级**的：同一时刻只允许一个会话（覆盖层独占屏幕）。页面卸载不影响录制。
+/// 会话是**应用级**的：同一时刻只允许一个会话（覆盖层独占屏幕）。页面卸载不影响录制。
 /// </para>
 /// </remarks>
 internal sealed class RecorderOverlaySession
@@ -37,7 +37,7 @@ internal sealed class RecorderOverlaySession
     /// 把宿主主窗口最小化 / 还原。
     /// </summary>
     /// <remarks>
-    /// 🔴 会话是**应用级单例**，但"该最小化哪个窗口"取决于**谁发起**本次会话
+    /// 会话是**应用级单例**，但"该最小化哪个窗口"取决于**谁发起**本次会话
     /// （多窗口下每个窗口各有一份 <c>IShellWindowActions</c>）。
     /// 因此这个动作像 GIF / 截图那样**每次 <see cref="BeginAsync"/> 传进来**，
     /// 而不是构造时注入 —— 否则单例只能绑死第一个窗口。
@@ -53,14 +53,13 @@ internal sealed class RecorderOverlaySession
     /// 录制期常驻的那块屏（工具条留着；其余屏窗口关闭）。
     /// </summary>
     /// <remarks>
-    /// 🔴 与原版一致：点「开始」后**不关**获胜屏的窗口，只把它切成透明常驻形态，
-    /// 工具条因此一直在，用户可随时暂停/继续/完成（2026-11-15 用户反馈：
-    /// 之前一开录就把覆盖层全关了，工具条再也点不到）。
+    /// 点「开始」后**不关**获胜屏的窗口，只把它切成透明常驻形态，
+    /// 工具条因此一直在，用户可随时暂停/继续/完成。
     /// </remarks>
     private RecorderOverlayWindow? _recordingOverlay;
 
     /// <summary>
-    /// 「完成」后是否用资源管理器打开成品所在目录（原版 <c>ProcessHelper.RunWithElevation(explorer)</c> 行为）。
+    /// 「完成」后是否用资源管理器打开成品所在目录。
     /// </summary>
     private bool _revealOnFinish;
 
@@ -73,16 +72,6 @@ internal sealed class RecorderOverlaySession
     /// 是否已经走过收尾（避免重复关窗 / 重复回推）。
     /// </summary>
     private bool _finished;
-
-    /// <summary>
-    /// 本会话当前是否正处于「抑制灵动岛」状态（本地镜像）。
-    /// </summary>
-    /// <remarks>
-    /// 🔴 管理器的 <c>SetCaptureSuppressed</c> 是**计数**语义，重复调用 <c>true</c> 会累加；
-    /// 本会话每次阶段变化都会走 <see cref="SetPhase"/>，必须靠这个镜像保证
-    /// 整个会话只 +1 一次、收尾只 -1 一次（2026-11-15 用户反馈"录屏后岛不回来"）。
-    /// </remarks>
-    private bool _captureSuppressed;
 
     /// <summary>
     /// 当前是否有活跃会话。
@@ -208,7 +197,7 @@ internal sealed class RecorderOverlaySession
     /// 取某个显示器的物理边界（虚拟桌面坐标系）。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>不能用 <c>SystemParameters.WorkArea</c> / <c>PrimaryScreenWidth</c></b>：
+    /// <b>不能用 <c>SystemParameters.WorkArea</c> / <c>PrimaryScreenWidth</c></b>：
     /// 那些是**主屏**的 DIP 尺寸，多屏下会把所有覆盖层摞在主屏上。
     /// 这里用既有的 <see cref="MonitorLayout.GetAll"/>（<c>EnumDisplayMonitors</c> 包装）拿真实物理矩形。
     /// </remarks>
@@ -289,8 +278,8 @@ internal sealed class RecorderOverlaySession
         _displayIndex = screenIndex;
         _region = physicalRegion;
 
-        // 🔴 只留获胜屏（它切成透明常驻形态，工具条继续在线），其余屏的遮罩必须立刻收掉，
-        //    否则别的屏还压着一层黑 —— 这是原版 CloseAllCutOverlays(ScreenIndex) 的等价物。
+        // 只留获胜屏（它切成透明常驻形态，工具条继续在线），其余屏的遮罩必须立刻收掉，
+        //    否则别的屏还压着一层黑。
         _recordingOverlay = _overlays.FirstOrDefault(o => o.ScreenIndex == screenIndex);
         foreach (RecorderOverlayWindow overlay in _overlays.ToList())
         {
@@ -317,7 +306,7 @@ internal sealed class RecorderOverlaySession
     }
 
     /// <summary>
-    /// 「完成」：结束录制，并把成品所在目录用资源管理器打开（原版行为）。
+    /// 「完成」：结束录制，并把成品所在目录用资源管理器打开。
     /// </summary>
     private void OnFinishRequested()
     {
@@ -329,10 +318,8 @@ internal sealed class RecorderOverlaySession
     /// 「另存为」：暂停 → 弹保存对话框 → 选好就结束录制并在收尾时把成品复制过去。
     /// </summary>
     /// <remarks>
-    /// 对应原版工具条上的「保存」按钮（<c>RecorderButtonTypeEnum.Save</c>）：
-    /// 暂停录制、<see cref="Microsoft.Win32.SaveFileDialog"/> 选路径、<c>Stop()</c>、
-    /// 等收尾完成后 <see cref="File.Copy(string,string,bool)"/>。
-    /// 原版是 <c>Task.Delay(2000)</c> 硬等，这里改成在 <see cref="Finish"/> 里做复制（稳妥得多）。
+    /// 「另存为」流程：暂停录制、<see cref="Microsoft.Win32.SaveFileDialog"/> 选路径、<c>Stop()</c>、
+    /// 等收尾完成后 <see cref="File.Copy(string,string,bool)"/>（在 <see cref="Finish"/> 里做复制）。
     /// </remarks>
     private void OnSaveAsRequested()
     {
@@ -355,7 +342,7 @@ internal sealed class RecorderOverlaySession
         bool wasRecording = Phase == RecorderPhase.Recording;
         _engine.Pause();
 
-        // 🔴 必须把覆盖层当 owner：覆盖层是 Topmost，无主对话框会被压在下面点不到
+        // 必须把覆盖层当 owner：覆盖层是 Topmost，无主对话框会被压在下面点不到
         Window? owner = _recordingOverlay;
         bool? confirmed = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
         if (confirmed != true)
@@ -441,26 +428,11 @@ internal sealed class RecorderOverlaySession
     /// 设置会话阶段：写回属性、下发给各覆盖层并广播状态。
     /// </summary>
     /// <param name="phase">要切换到的新阶段。</param>
-    /// <remarks>
-    /// 🔴 选区/录制期间要抑制灵动岛（2026-11-15 用户反馈）：岛悬浮在屏幕顶部中央，
-    /// 会盖住选区下方弹出的悬浮工具条，也会被录进画面 —— 全程隐藏，会话结束（Idle）还原。
-    /// 🔴 **只在"是否抑制"发生跃迁时调用一次**（<see cref="_captureSuppressed"/> 本地镜像）：
-    /// 管理器那边是**计数**语义（为嵌套会话设计），而本会话每次阶段变化都会走这里
-    /// （Selecting→Starting→Recording→Paused→Stopping…），原来每调一次就 +1、收尾只 -1，
-    /// 计数永远归不了零 —— 表现就是"录屏结束后岛再也不回来"（2026-11-15 用户反馈）。
-    /// </remarks>
     private void SetPhase(RecorderPhase phase)
     {
         Phase = phase;
 
-        bool suppressCapture = phase != RecorderPhase.Idle;
-        if (suppressCapture != _captureSuppressed)
-        {
-            _captureSuppressed = suppressCapture;
-            TrySetIslandSuppressed(suppressCapture);
-        }
-
-        // 秒表只在真正录制时走（暂停/收尾期间不计时，与原版计时器同一口径）
+        // 秒表只在真正录制时走（暂停/收尾期间不计时）
         if (phase == RecorderPhase.Recording)
         {
             if (!_elapsed.IsRunning)
@@ -479,26 +451,6 @@ internal sealed class RecorderOverlaySession
         }
 
         RaiseState();
-    }
-
-    /// <summary>
-    /// 抑制 / 还原灵动岛（异常只记日志）。
-    /// </summary>
-    /// <param name="suppressed"><see langword="true"/> 抑制（藏岛）；<see langword="false"/> 还原。</param>
-    /// <remarks>
-    /// 🔴 管理器内部是"计数 + 切 UI 线程"的实现，本身不向外抛异常；
-    /// 这里再兜一层，保证即使岛联动出问题也不会打断录制阶段同步（工具条依赖它）。
-    /// </remarks>
-    private static void TrySetIslandSuppressed(bool suppressed)
-    {
-        try
-        {
-            DynamicIsland.DynamicIslandManager.Current.SetCaptureSuppressed(suppressed);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn($"[录屏] 灵动岛联动失败（已忽略）：{ex.Message}");
-        }
     }
 
     /// <summary>
@@ -605,7 +557,7 @@ internal sealed class RecorderOverlaySession
     /// <param name="result">要回推前端的终态结果。</param>
     private void Finish(RecorderResult result)
     {
-        // 🔴 收尾要动 WPF 窗口（关覆盖层 / 还原主窗 / 弹资源管理器），
+        // 收尾要动 WPF 窗口（关覆盖层 / 还原主窗 / 弹资源管理器），
         //    而引擎的「录制完成」回调来自采集线程 —— 必须先切回 UI 线程，
         //    否则跨线程 Close() 会抛 InvalidOperationException，界面表现为「点完成没反应」。
         if (!_dispatcher.CheckAccess())
@@ -621,7 +573,7 @@ internal sealed class RecorderOverlaySession
 
         _finished = true;
 
-        // 🔴 收尾的每一步都可能抛（关窗、还原主窗、岛抑制、广播）；
+        // 收尾的每一步都可能抛（关窗、还原主窗、广播）；
         //    终态广播必须无条件执行 —— 否则前端永远等不到 recorder.done，
         //    界面停在「正在保存」，用户看到的就是「点完成没反应」。
         try
@@ -644,13 +596,6 @@ internal sealed class RecorderOverlaySession
 
         IsActive = false;
         Phase = RecorderPhase.Idle;
-
-        // 🔴 只在本会话真的抑制过时才减计数（镜像开关），避免重复调用把计数打负或漏减
-        if (_captureSuppressed)
-        {
-            _captureSuppressed = false;
-            TrySetIslandSuppressed(false);
-        }
 
         _region = Rect.Empty;
         _elapsed.Reset();
@@ -730,7 +675,7 @@ internal sealed class RecorderOverlaySession
     }
 
     /// <summary>
-    /// 在资源管理器中选中成品文件（原版「完成」后打开目录的行为）。
+    /// 在资源管理器中选中成品文件。
     /// </summary>
     /// <param name="path">成品文件绝对路径。</param>
     private static void RevealInExplorer(string path)

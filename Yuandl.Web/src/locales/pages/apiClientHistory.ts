@@ -1,12 +1,12 @@
 /**
  * apiClient 页「请求历史面板」（ApiHistoryPanel）的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 历史条目里的 URL / 方法 / 状态码是**数据**（用户自己发过的请求），不翻译；
- * - 时间戳格式化（`2024-01-02 03:04:05`）是**数据**，不翻译。
+ * - 时间戳格式化（`2010-01-02 03:04:05`）是**数据**，不翻译。
  */
 
 import type { PageMessages } from '../catalog-types/types'

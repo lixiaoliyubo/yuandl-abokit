@@ -16,7 +16,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 页面能做的是"把取到的颜色管好"（历史、14 种格式、导出），那部分按搬运判据留在前端。
 /// </para>
 /// <para>
-/// 🔴 <b>线程</b>：这里的三个方法都会创建/操作 WPF 窗口与全局钩子，必须在 UI 线程执行；
+/// <b>线程</b>：这里的三个方法都会创建/操作 WPF 窗口与全局钩子，必须在 UI 线程执行；
 /// 而宿主对象方法由 WebView2 在线程池线程上调用，因此统一用
 /// <see cref="Dispatcher.InvokeAsync{TResult}(System.Func{TResult})"/> 切回去。
 /// </para>
@@ -87,7 +87,7 @@ public sealed partial class NativeBridge
     /// 应用退出前的兜底收尾：卸钩子、还原系统光标、收浮窗。
     /// </summary>
     /// <remarks>
-    /// 🔴 取色会**持久化修改**用户的光标设置，所以退出路径必须显式还原 ——
+    /// 取色会**持久化修改**用户的光标设置，所以退出路径必须显式还原 ——
     /// 依赖 GC/终结器是来不及的（进程都退了）。
     /// </remarks>
     internal void ShutdownColorPicker()

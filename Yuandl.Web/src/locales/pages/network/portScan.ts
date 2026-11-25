@@ -1,13 +1,13 @@
 /**
  * portScan 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
 
 const zh = {
-  // 扫描配置
+  //扫描配置
   configTitle: "扫描配置",
   portCount: "{count} 个端口",
   estimatedTime: "预估 ≤ {seconds} s",
@@ -19,7 +19,7 @@ const zh = {
   presets: "预设",
   readBanner: "读取服务 banner",
 
-  // 预设范围
+  //预设范围
   presetCommon: "常用端口",
   presetCommonHint: "系统保留端口，1–1024",
   presetWeb: "Web 服务",
@@ -33,24 +33,24 @@ const zh = {
   presetAll: "全端口",
   presetAllHint: "耗时较长，建议并发 512 + 超时 300ms",
 
-  // 操作
+  //操作
   startScan: "开始扫描",
   scanning: "扫描中…",
   stop: "停止",
   clearResult: "清空结果",
   browserHint: "需要宿主支持（原生 socket），浏览器环境无法探测非 HTTP 端口",
 
-  // 进度
+  //进度
   progressRunning: "正在扫描…",
   progressStopped: "已停止",
   progressDone: "扫描完成",
-  /** 拆成前后两段，模板里把数字包在 <b> 里（绿色高亮） */
+  /**拆成前后两段，模板里把数字包在 <b> 里（绿色高亮） */
   progressCurrentPrefix: "· 当前 ",
   progressFoundPrefix: "· 已发现 ",
   progressFoundSuffix: " 个开放",
   progressElapsed: "· 耗时 {seconds}s",
 
-  // 结果
+  //结果
   resultTitle: "扫描结果",
   openCount: "{count} 开放",
   closedCount: "{count} 关闭/超时",
@@ -93,7 +93,7 @@ const zh = {
   killDisabledRemote: "远程主机的端口无法在本机结束进程",
   killDisabledNoProcess: "未获取到占用进程信息（可能权限不足）",
   killDisabledSystem: "系统关键进程，结束可能导致系统不稳定",
-  /** 常见端口服务名（宿主只回端口号，文案由前端渲染） */
+  /**常见端口服务名（宿主只回端口号，文案由前端渲染） */
   ports: {
     ftp: "FTP",
     ssh: "SSH",
@@ -129,7 +129,7 @@ const zh = {
   configCollapse: "收起配置",
   portLabel: "端口 {port}",
 
-  // 说明
+  //说明
   tipsTitle: "说明",
   tipTcpConnect:
     "采用 TCP Connect 探测：连得上即视为开放，无需管理员权限，也不会被误判为 SYN 扫描。",
@@ -139,7 +139,7 @@ const zh = {
     "扫描公网主机前请确认你有授权；对内网设备批量扫描注意不要触发安全设备告警。",
   tipFullScan: "全端口扫描（65535 个）建议并发 512、超时 300ms，约需 40 秒。",
 
-  // 提示消息
+  //提示消息
   contentLabel: "内容",
   copied: "{label}已复制",
   copyFailed: "复制失败：{msg}",
@@ -154,7 +154,7 @@ const zh = {
   invalidRange: "端口范围必须在 1–65535 之间，且起始不大于结束",
   startFailed: "启动扫描失败：{msg}",
   scanStopped: "已停止扫描",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskScanning: "端口扫描进行中",
   errors: {
     hostRequired: "请输入目标主机",
@@ -314,7 +314,7 @@ const en: PageMessages<typeof zh> = {
     "The port range must be between 1 and 65535, and the start must not exceed the end",
   startFailed: "Failed to start the scan: {msg}",
   scanStopped: "The scan was stopped",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskScanning: "Port scan in progress",
   errors: {
     hostRequired: "Enter a target host",

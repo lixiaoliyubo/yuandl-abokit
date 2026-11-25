@@ -1,25 +1,25 @@
 /**
  * Iis 页的词条（中文 / English 成对）。
  * `PageMessages<typeof zh>` 在编译期保证 en 与 zh 同构。
- * 🔴 词条里不要裸写保留字符（@、{、|）：需要时按项目约定转义。
+ * 词条里不要裸写保留字符（@、{、|）：需要时按项目约定转义。
  */
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
   hostUnavailable: '宿主不可用，无法读取本机 IIS',
 
-  // 未安装降级
+  //未安装降级
   notInstalledTitle: '本机未安装 IIS',
   notInstalledHint: '检测不到 IIS 配置（applicationHost.config 不存在）。安装「Internet Information Services」功能后重启本应用即可管理站点与应用池。',
   installHintWin11: '安装路径：控制面板 → 程序 → 启用或关闭 Windows 功能 → Internet Information Services',
 
-  // 概要
+  //概要
   versionLabel: 'IIS 版本',
   siteCountLabel: '站点',
   poolCountLabel: '应用池',
   refresh: '刷新',
 
-  // 站点表
+  //站点表
   sitesCard: '站点',
   colSiteId: 'ID',
   colSiteName: '站点名',
@@ -41,7 +41,7 @@ const zh = {
   siteStoppedTip: '站点已停止',
   emptySites: '没有任何站点',
 
-  // 应用池表
+  //应用池表
   poolsCard: '应用池',
   colPoolName: '应用池名',
   colPoolState: '状态',

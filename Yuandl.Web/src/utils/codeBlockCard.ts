@@ -155,9 +155,8 @@ function getHljs(): HljsGlobal | null {
 
 /** 本模块自注入脚本的 id（独立于 Vditor 的 vditorHljsScript，避免加载竞态）。 */
 const HLJS_SCRIPT_ID = 'yuandlMdHljsScript'
-// 🔴 原来写死 `https://unpkg.com/vditor@4.0.0`：断网 / 网络受限时脚本 404，
-//    代码块永远不高亮，且 Markdown 编辑器跟着起不来。改走随包分发的本地资源，
-//    详见 `utils/vditorAssets.ts`。
+// HLJS 脚本走随包分发的本地资源（外网 CDN 在断网 / 网络受限时 404，
+//    会导致代码块无法高亮、Markdown 编辑器起不来），详见 `utils/vditorAssets.ts`。
 
 /**
  * 确保 window.hljs 就绪，就绪后回调 onReady。

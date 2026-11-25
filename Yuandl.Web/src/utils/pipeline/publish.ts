@@ -6,12 +6,12 @@
  *   release@ 插件，GitLab 有 release-cli），其余渠道全得写脚本；
  * - 一份脚本三平台复用，新增渠道 = 加一个 block 函数，emitter 零改动。
  *
- * 🔴 目录约定（三个 emitter 都必须遵守，否则脚本对不上）：
+ * 目录约定（三个 emitter 都必须遵守，否则脚本对不上）：
  * - 每个构建 job 结束时把产物收进 `artifacts/<target-slug>/`；
  * - 发布阶段工作目录 = 仓库根，`artifacts/` 下每个目标一个子目录；
  * - 发布阶段把包统一打到 `dist-out/`，Release 附件 / 上传都取这个目录。
  *
- * 🔴 凭据一律走仓库 secret / 环境变量，生成的文件里只出现变量名，绝不出现值。
+ * 凭据一律走仓库 secret / 环境变量，生成的文件里只出现变量名，绝不出现值。
  */
 
 import type { ResolvedPipeline } from './shared'
@@ -145,7 +145,7 @@ function dockerBlock(r: ResolvedPipeline): PublishBlock {
   const dockerfile = (r.options.dockerfile || 'Dockerfile').replace(/^\.\//, '')
   const context = r.workDir || '.'
 
-  // 🔴 镜像只能装 Linux 目标；把矩阵里的 ubuntu 目标映射成 docker 平台名。
+  // 镜像只能装 Linux 目标；把矩阵里的 ubuntu 目标映射成 docker 平台名。
   const platforms = r.targets.filter((t) => t.os === 'ubuntu').map((t) => (t.arch === 'arm64' ? 'linux/arm64' : 'linux/amd64'))
   const multiArch = platforms.length > 1
 
@@ -196,9 +196,9 @@ function dockerBlock(r: ResolvedPipeline): PublishBlock {
     for (const ref of refs) lines.push(`docker push "${ref}:$VERSION"`, `docker push "${ref}:latest"`)
   }
 
-  // 实测（真 GitHub Actions）：仓库默认 Workflow permissions 是 read，
-  // 此时首次推送 ghcr 会在 manifest 提交阶段被拒（layers 全部 Pushed 之后才 denied）。
-  // 一旦包已存在，job 里的 packages: write 就足够，改回 read 也能继续推。
+  // GitHub Actions 仓库默认 Workflow permissions 是 read，此时首次推送 ghcr
+  // 会在 manifest 提交阶段被拒（layers 全部 Pushed 之后才 denied）；
+  // 一旦包已存在，job 里的 packages: write 就足够，read 权限也能继续推。
   const ghcrFirstPushHint = refs.some((ref) => ref.startsWith('ghcr.io/'))
     ? '；首次推 ghcr 需先把仓库 Settings → Actions → General → Workflow permissions 设为 Read and write，否则首次创建包会 denied'
     : ''
@@ -266,8 +266,8 @@ function pypiBlock(r: ResolvedPipeline): PublishBlock {
 
 /** 静态站点：GitHub / Gitee Pages 走 gh-pages 分支 */
 function pagesBlock(r: ResolvedPipeline): PublishBlock {
-  // 🔴 发布 job 里没有源码树：build 的产物已经被收进 artifacts/<slug>，
-  //    当初按 pagesDir（如 dist）取文件必然 test -d 失败。pagesDir 只在 build 收集阶段生效。
+  // 发布 job 里没有源码树：build 的产物已经被收进 artifacts/<slug>，
+  //    按 pagesDir（如 dist）取文件会 test -d 失败；pagesDir 只在 build 收集阶段生效。
   const dir = pagesSource(r)
   return {
     id: 'pages',
@@ -276,12 +276,12 @@ function pagesBlock(r: ResolvedPipeline): PublishBlock {
     note: '把站点文件推到 gh-pages 分支；GitLab 请改用 pages job（生成器已在 GitLab 输出里单独处理）',
     lines: [
       `test -d ${dir} || { echo "${dir} 不存在，请检查「站点目录」"; exit 1; }`,
-      // 🔴 必须在 cd 之前取：cd 进 .pages-work 后 git init 出来的新仓库没有 origin，
+      // 必须在 cd 之前取：cd 进 .pages-work 后 git init 出来的新仓库没有 origin，
       //    此时再 `git remote get-url origin` 必然失败。
       //    checkout 已把带凭据的 origin 写在 .git/config（persist-credentials 默认 true），
       //    直接推 origin 就够，不必让用户额外配 PAGES_TOKEN / PAGES_REMOTE。
       'PAGES_DEFAULT_URL=$(git remote get-url origin)',
-      // 🔴 actions/checkout 的凭据不是塞在 remote URL 里，而是 .git/config 的
+      // actions/checkout 的凭据不是塞在 remote URL 里，而是 .git/config 的
       //    http.<host>/.extraheader（base64 basic auth）。新 git init 的仓库没有这条配置，
       //    只推裸 URL 会 401 —— 必须把它一起搬过去。
       "PAGES_AUTH_HEADER=$(git config --get-regexp '^http\\..*extraheader$' 2>/dev/null || true)",
@@ -290,7 +290,7 @@ function pagesBlock(r: ResolvedPipeline): PublishBlock {
       'touch .pages-work/.nojekyll',
       'cd .pages-work',
       'git init -q -b gh-pages',
-      // 🔴 身份必须在**新仓库里**设置：git config 写的是当前仓库的 .git/config，
+      // 身份必须在**新仓库里**设置：git config 写的是当前仓库的 .git/config，
       //    在原仓库里设完再 cd 进 .pages-work（全新 git init）等于没设，commit 直接
       //    报 'Author identity unknown'。
       'git config user.name "ci-bot"',
@@ -313,7 +313,7 @@ function pagesBlock(r: ResolvedPipeline): PublishBlock {
 
 /**
  * Pages 渠道的源目录。
- * 🔴 必须指向聚合后的产物目录：发布 stage 与 build 不在同一个 job，源码目录已不存在。
+ * 必须指向聚合后的产物目录：发布 stage 与 build 不在同一个 job，源码目录已不存在。
  */
 export function pagesSource(r: ResolvedPipeline): string {
   return `${ARTIFACT_DIR}/${r.targets[0].slug}`

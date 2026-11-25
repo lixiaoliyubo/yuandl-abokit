@@ -29,32 +29,15 @@
   </ItemGroup>
 
   <!--
-    桌面日历挂件（2026-11-14 从宿主迁入）：挂件是纯 XAML 渲染，农历/宜忌/节气在宿主侧算，
+    桌面日历挂件：挂件是纯 XAML 渲染，农历/宜忌/节气在宿主侧算，
     因此需要 6tail 的 C# 版农历库（与前端 lunar-typescript 同源、同农历数据）。
-    🔴 走**本地 DLL** 而非 PackageReference：本机 dotnet restore 恒失败（path1 null），
-       加包会让全仓构建直接挂掉；`lib/lunar.dll` 取自 nuget 官方包 lunar-csharp 1.6.9
+    走**本地 DLL** 而非 PackageReference：本工程 dotnet restore 会失败（path1 null），
+       加包会让全仓构建中断；`lib/lunar.dll` 取自 nuget 官方包 lunar-csharp 1.6.9
        的 lib/netstandard2.0/lunar.dll（逐字节原样，未改签名）。
   -->
   <ItemGroup>
     <Reference Include="lunar">
       <HintPath>..\lib\lunar.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-  </ItemGroup>
-
-  <!--
-    灵动岛 WebView2 内容宿主（2026-11-15）：岛窗口 = XAML 壳 + WebView2 加载前端 island.html。
-    🔴 走**本地 DLL** 而非 PackageReference：本机 dotnet restore 恒失败（path1 null），
-       加包会让全仓构建直接挂掉；`lib/webview2/*.dll` 逐字节取自宿主 NuGet 包
-       Microsoft.Web.WebView2 1.0.4258.31 的构建输出（与宿主引用同一版本，运行时同目录合流）。
-  -->
-  <ItemGroup>
-    <Reference Include="Microsoft.Web.WebView2.Core">
-      <HintPath>lib\webview2\Microsoft.Web.WebView2.Core.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-    <Reference Include="Microsoft.Web.WebView2.Wpf">
-      <HintPath>lib\webview2\Microsoft.Web.WebView2.Wpf.dll</HintPath>
       <Private>true</Private>
     </Reference>
   </ItemGroup>

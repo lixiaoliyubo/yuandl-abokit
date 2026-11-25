@@ -17,9 +17,8 @@ namespace Yuandl.Services.Config;
 /// **可写**入口 —— 整树读、按路径写、原子落盘。两者读的是同一个文件、同一批候选目录。
 /// </para>
 /// <para>
-/// 🔴 <b>敏感段与原值一视同仁（v3）</b>：<c>Database:ConnectionString</c> 与 <c>AiApiKeys</c>
-/// 里是明文口令与 API Key。设置页**读也要给原值**（用户 2026-10-12 定案："所有设置页面中的
-/// 配置都需要从 appsettings.json 读取，包括数据库配置"）—— 本机桌面程序里挡住值只是让
+/// <b>敏感段与原值一视同仁</b>：<c>Database:ConnectionString</c> 与 <c>AiApiKeys</c>
+/// 里是明文口令与 API Key。设置页读也返回原值 —— 本机桌面程序里挡住值只是让
 /// 表单变成半盲的，不增加安全性。合并语义是**按键合并**（见 <see cref="Merge"/>），
 /// 写一把新 Key 不会把其它 Key 抹掉。
 /// </para>
@@ -39,7 +38,7 @@ internal static class AppSettingsStore
     /// 落盘用的序列化选项：缩进 + **不转义非 ASCII**。
     /// </summary>
     /// <remarks>
-    /// 🔴 默认编码器会把中文写成 <c>\u5E94\u7528</c> —— 而这份文件是**给人看、给人手改**的
+    /// 默认编码器会把中文写成 <c>\u5E94\u7528</c> —— 而这份文件是给人看、给人手改的
     /// （它的 <c>"//"</c> 注释键就是给用户读的说明），一存就全变天书。
     /// <para>
     /// 用 <see cref="JavaScriptEncoder.UnsafeRelaxedJsonEscaping"/> 是安全的：本 JSON 只落盘、
@@ -121,12 +120,10 @@ internal static class AppSettingsStore
     /// </summary>
     /// <returns>可写配置文件的绝对路径（固定为源码树里的 <c>appsettings.json</c>，不随构建变化）。</returns>
     /// <remarks>
-    /// 🔴 <b>为什么不再取"第一个已存在的文件"</b>：那份命中的是 exe 目录的副本，
-    /// 而它是 MSBuild 按 <c>CopyToOutputDirectory="PreserveNewest"</c> 拷进去的，
-    /// 且被写进 <c>obj/**/Yuandl.DevTools.csproj.FileListAbsolute.txt</c> ——
-    /// <c>Clean</c>/<c>重新生成</c> 会把它**删除再从项目目录覆盖**，用户保存的配置随之清零
-    /// （这就是"每次重启设置就丢"的真因）。现在写入点固定在**源码树里**，构建永远不碰它，
-    /// 且 <c>bin/Debug</c> 与 <c>bin/x64/Debug</c> 两个输出目录统一认同一份。
+    /// 写入点固定在源码树里，<c>Clean</c>/<c>重新生成</c> 不会改写它；
+    /// exe 目录的副本由 MSBuild 按 <c>CopyToOutputDirectory="PreserveNewest"</c> 拷入，
+    /// <c>Clean</c>/<c>重新生成</c> 会删除再从项目目录覆盖。
+    /// <c>bin/Debug</c> 与 <c>bin/x64/Debug</c> 两个输出目录统一使用同一份配置。
     /// </remarks>
     public static string ResolveWritableFilePath() => AppSettingsFile.LiveFilePath;
 

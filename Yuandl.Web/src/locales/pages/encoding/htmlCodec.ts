@@ -1,7 +1,7 @@
 /**
  * htmlCodec 页的词条（中文 / English 成对）。
- *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+ * 
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
 
 import type { PageMessages } from '../../catalog-types/types'
 

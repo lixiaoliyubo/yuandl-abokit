@@ -22,7 +22,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <see cref="HostMessageNames.VideoTranscriptDone"/>。
 /// </para>
 /// <para>
-/// ⚠️ <b>会话是窗口级的</b>：同一时刻一个转写任务（Whisper 不可重入且吃内存）；
+/// <b>会话是窗口级的</b>：同一时刻一个转写任务（Whisper 不可重入且吃内存）；
 /// 页面卸载调 <see cref="VideoTranscriptReset"/> 取消并丢弃。
 /// </para>
 /// </remarks>
@@ -198,7 +198,7 @@ public sealed partial class NativeBridge
     /// 取消当前任务（转写 / 模型下载都掐 —— 模型下载直接放弃连接，残留 .part 下次续传）。
     /// </summary>
     /// <remarks>
-    /// 🔴 模型下载目前没有独立取消通道（<see cref="VideoTranscriptDownloadModel"/> 未接会话令牌），
+    /// 模型下载目前没有独立取消通道（<see cref="VideoTranscriptDownloadModel"/> 未接会话令牌），
     /// <see cref="WhisperModelCatalog.DownloadAsync"/> 内部以 <see cref="CancellationToken.None"/> 运行；
     /// 页面的「取消」只掐转写。模型下载取消靠 HttpClient 超时兜底 —— 属已知一期限制。
     /// </remarks>

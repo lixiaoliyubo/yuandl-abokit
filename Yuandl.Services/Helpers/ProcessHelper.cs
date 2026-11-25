@@ -257,7 +257,7 @@ public class ProcessHelper
     /// <param name="workingDirectory">工作目录，可为空</param>
     /// <param name="isWait">是否等待进程完成，默认为true</param>
     /// <param name="environmentVariables">环境变量字典，可为空</param>
-    /// <param name="cancellationToken">取消令牌，取消时不再等待进程退出。</param>
+    /// <param name="cancellationToken">取消令牌，取消时不等待进程退出。</param>
     /// <returns>包含执行成功状态和输出信息的元组</returns>
     public static async Task<(bool success, string output)> ExecuteCommandAsync(
         string command,

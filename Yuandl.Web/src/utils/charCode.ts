@@ -28,7 +28,7 @@ export interface CharEntry {
   /**
    * 类别说明的**词条 key**（`pages.charCode.categories.*`）。
    *
-   * 🔴 这里存 key 而不是文案 —— utils 层拿不到响应式 locale，
+   * 这里存 key 而不是文案 —— utils 层拿不到响应式 locale，
    *    视图用 `t(entry.categoryKey)` 取值，切语言即时刷新。
    */
   categoryKey: string
@@ -170,7 +170,7 @@ const ASCII_NAMES: Record<number, string> = {
 /**
  * 通用类别 → **词条 key 后缀**（`pages.charCode.categories.<suffix>`）。
  *
- * 🔴 存 key 而不是文案 —— utils 层拿不到响应式 locale，
+ * 存 key 而不是文案 —— utils 层拿不到响应式 locale，
  *    视图用 `t(entry.categoryKey)` 取值，切语言即时刷新。
  */
 const CATEGORY_KEY_SUFFIX: Record<string, string> = {

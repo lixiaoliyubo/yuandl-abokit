@@ -24,11 +24,11 @@ defineOptions({ name: "debugging-front-env" });
 /**
  * 前端环境部署
  *
- * 🔴 **链路分工**：建目录 / 装 pnpm / 配 npm-pnpm 源 / 写机器级环境变量与系统 Path
+ * **链路分工**：建目录 / 装 pnpm / 配 npm-pnpm 源 / 写机器级环境变量与系统 Path
  * **全部在宿主**（Services/FrontEnvDev）—— 都是系统边界操作，且写环境变量需要管理员。
  * 本页只做：选根目录、勾步骤、看进度与日志。
  *
- * 🔴 **行为要点**：
+ * **行为要点**：
  *   · 「可取消」严格绑定在"正在执行"上；
  *   · 进度**按步骤权重加权**；
  *   · 每步 300ms 表演延迟；
@@ -59,7 +59,7 @@ const running = ref(false);
 /** 进度百分比 */
 const progressValue = ref(0);
 /**
- * 🔴 **进度状态独立成字段** —— 进度文案经 `t()` 取值后**不能再与中文字面量比较**，
+ * **进度状态独立成字段** —— 进度文案经 `t()` 取值后**不能再与中文字面量比较**，
  *    所以「部署失败」这类判断改由 `progressState` 驱动（文案与进度条状态都用它）。
  */
 type ProgressState =
@@ -130,7 +130,7 @@ const logBox = ref<HTMLDivElement | null>(null);
 /**
  * 每步的执行态：`''` 未开始 / `'running'` 执行中 / `'done'` 成功 / `'failed'` 失败。
  *
- * 🔴 宿主只回推 `stepId`（受控标识符），这里按 Id 反查下标 —— 步骤名已完全本地化，
+ * 宿主只回推 `stepId`（受控标识符），这里按 Id 反查下标 —— 步骤名已完全本地化，
  *    任何语言下都不会因为文案变化而断链。
  */
 type StepState = "" | "running" | "done" | "failed";
@@ -602,7 +602,7 @@ onUnmounted(() => {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  /* 🔴 英文的「N steps in total, N selected · registry <url>」比中文长得多 —— 窄屏必须允许换行 */
+  /* 英文的「N steps in total, N selected · registry <url>」比中文长得多 —— 窄屏必须允许换行 */
   flex-wrap: wrap;
   margin-bottom: 6px;
   font-size: var(--ydl-font-xs);
@@ -634,7 +634,7 @@ onUnmounted(() => {
   font-size: var(--ydl-font-xs);
 }
 
-/* 🔴 日志区保留最小高度：上面三块都是内容驱动的固定高，
+/* 日志区保留最小高度：上面三块都是内容驱动的固定高，
    120px 是"至少还能看到 6 行输出"的下限 */
 .pane-log {
   flex: 1 1 auto;
@@ -650,7 +650,7 @@ onUnmounted(() => {
   overflow: auto;
   padding: 8px var(--ydl-pad);
   background: var(--ydl-surface-sunken);
-  // 日志井：与输入井同档圆角（2026-11-02 圆角排查）
+  // 日志井：与输入井同档圆角
   border-radius: var(--ydl-radius-md);
   font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
   font-size: var(--ydl-font-xs);

@@ -1,15 +1,15 @@
 /**
  * gifRecorder 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `phases.*` 是宿主下发的五个会话阶段（框选 / 录制 / 暂停 / 完成 / 取消），
- *   加上页面自己的「空闲」；
+ *  加上页面自己的「空闲」；
  * - `fps.*` 是帧率下拉的选项文案（括号里是补充说明，**跟着语言走**）；
  * - 文件对话框的 filter 拆成「描述 / 通配符」两条 —— 原生 filter 用 `|`
- *   分隔，而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
+ *  分隔，而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
  * - 文件名、路径、尺寸、帧数是**数据**，不入词条。
  */
 
@@ -71,9 +71,9 @@ const zh = {
   labelDuration: "动画时长",
   labelDimensions: "画面尺寸",
   labelLocation: "保存位置",
-  /** 动画时长（分钟 + 秒） */
+  /**动画时长（分钟 + 秒） */
   durationMinutes: "{minutes} 分 {seconds} 秒",
-  /** 动画时长（不足一分钟） */
+  /**动画时长（不足一分钟） */
   durationSeconds: "{seconds} 秒",
   bridgeUnavailable: "当前环境没有宿主桥接，GIF 录制不可用",
   recordFailed: "录制失败：{msg}",
@@ -83,13 +83,13 @@ const zh = {
   loadFailed: "读取成品失败：{msg}",
   saveAsTitle: "另存为 GIF",
   savedAs: "已另存为 {path}",
-  /** 文件对话框 filter：GIF 动图 */
+  /**文件对话框 filter：GIF 动图 */
   filterGifDesc: "GIF 动图 (*.gif)",
   filterGifPattern: "*.gif",
-  /** 文件对话框 filter：所有文件 */
+  /**文件对话框 filter：所有文件 */
   filterAllDesc: "所有文件 (*.*)",
   filterAllPattern: "*.*",
-  /** 宿主失败原因（按 code/词条键渲染） */
+  /**宿主失败原因（按 code/词条键渲染） */
   errors: {
     sessionBusy: "已有一个进行中的录制会话",
   },

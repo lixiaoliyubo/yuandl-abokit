@@ -509,8 +509,7 @@ public sealed class FileCleanupService : ICleanupService
 
                 try
                 {
-                    // 🔴 必须看返回值：被占用 / 无权限时 DeleteFile 返回 false，
-                    //    以前这里只写 Debug 日志、上层照样算成功，用户以为空间已释放。
+                    // 必须看返回值：被占用 / 无权限时 DeleteFile 返回 false。
                     bool ok = detail.FileType switch
                     {
                         FileSystemItemType.File => CleanupFileHelper.DeleteFile(detail.FullPath),
@@ -1052,8 +1051,7 @@ public sealed class FileCleanupService : ICleanupService
             case CleanupCommandType.DeleteWindowsOld:
                 if (command.Paths is { Length: > 0 })
                 {
-                    // 🔴 返回值必须看：Windows.old 常因占用/权限删不掉，
-                    //    以前忽略返回值会直接报"已完成"。
+                    // 返回值必须看：Windows.old 常因占用/权限删不掉。
                     if (!CleanupFileHelper.DeleteDirectory(command.Paths[0]))
                     {
                         throw new HostMessageException(
@@ -1118,7 +1116,7 @@ public sealed class FileCleanupService : ICleanupService
     /// 清空回收站（静默，不显示确认与进度）。
     /// </summary>
     /// <remarks>
-    /// 失败时抛 <see cref="HostMessageException"/>（HRESULT 作为数据），不再静默吞掉 ——
+    /// 失败时抛 <see cref="HostMessageException"/>（HRESULT 作为数据），不静默吞掉 ——
     /// 否则界面会显示"已完成"而回收站其实没清。
     /// </remarks>
     private static void EmptyRecycleBin()

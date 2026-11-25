@@ -112,8 +112,8 @@ async function scan(path: string): Promise<void> {
       drives.value = outcome.value.drives
     }
   } catch (cause: unknown) {
-    // 🔴 取消不是错误：用户主动点的「停止」，不该弹红色错误条。
-    //    已有的结果保持不变（不清空 outcome），用户还能继续看之前扫出来的内容。
+    // 取消不是错误：用户主动点的「停止」，不该弹红色错误条。
+    //    已有的结果保持不变（不清空 outcome），用户还能继续看已扫出来的内容。
     if (isScanCancelled(cause)) {
       ElMessage.info(t('pages.diskUsage.scanCancelled'))
       return
@@ -129,7 +129,7 @@ async function scan(path: string): Promise<void> {
 /**
  * 停止当前正在进行的扫描。
  *
- * 🔴 为什么要有「停止中」中间态：宿主收到取消请求后，递归遍历要在下一个
+ * 为什么要有「停止中」中间态：宿主收到取消请求后，递归遍历要在下一个
  *    检查点（每处理一个文件）才真正停下 —— 大目录里可能有几十万文件，
  *    但检查点是文件级的，实际延迟在毫秒级。把「正在停止」显式画出来，
  *    用户不会以为按钮没生效而连点。
@@ -161,8 +161,8 @@ function isScanCancelled(cause: unknown): boolean {
 /**
  * 扫描进度（宿主 `diskusage.progress` 事件回推）。
  *
- * 🔴 为什么要它：扫 `C:\` 这类根目录要几秒到几十秒，原来只有一颗转圈 loading，
- * 用户看不出到底在动还是卡死。现在实时显示「正在统计哪个目录 + 已扫字节/文件数 + 进度条」。
+ * 为什么要有：扫 `C:\` 这类根目录要几秒到几十秒，单颗转圈 loading 分不清在动还是卡死。
+ * 实时显示「正在统计哪个目录 + 已扫字节/文件数 + 进度条」。
  * 事件由宿主侧节流（400 文件 / 120ms），前端直接渲染即可，不必再做防抖。
  */
 interface ScanProgressPayload {

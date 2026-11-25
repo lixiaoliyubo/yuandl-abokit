@@ -190,7 +190,7 @@ async function loadSessions(): Promise<void> {
 /**
  * 加载某会话的消息（`Where(SessionId).OrderBy(Sort)`）。
  *
- * ⚠️ 一问一答的 `Sort` 相同 —— 同值行按主键升序读回，
+ * 一问一答的 `Sort` 相同 —— 同值行按主键升序读回，
  * 故这里补一个 `id` 比较，保证顺序稳定。
  */
 async function loadMessages(sessionId: string): Promise<void> {
@@ -306,7 +306,7 @@ async function buildContext(
 /**
  * 把一条 AI 消息落库。
  *
- * ⚠️ `CreateTime` 在落库时才取当前时间（不是占位时的时间）。
+ * `CreateTime` 在落库时才取当前时间（不是占位时的时间）。
  */
 async function persistAiMessage(message: ChatMessageDto): Promise<void> {
   const createTime = nowLocalIso();
@@ -453,7 +453,7 @@ async function onChatDone(payload: ChatDonePayload): Promise<void> {
   if (latestTaskId === payload.taskId) latestTaskId = null;
 
   // 顺序：先把错误原文**整段覆盖**正文（不是追加），再看是否要把角色改成 system。
-  // ⚠️ `failed` 只表示"真异常"—— 用户点「停止」正常不会置位
+  // `failed` 只表示"真异常"—— 用户点「停止」正常不会置位
   if (!isNullOrEmptyLegacy(payload.errorMessage))
     target.content = payload.errorMessage;
   if (payload.failed) target.role = "system";
@@ -802,7 +802,7 @@ onBeforeUnmount(async () => {
   padding-right: 4px;
   background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
-  // 消息滚动区：方形大白块改成与卡片同档圆角 12px（2026-11-02 圆角排查）
+  // 消息滚动区：与卡片同档圆角 12px
   border-radius: var(--ydl-radius-xl);
 }
 

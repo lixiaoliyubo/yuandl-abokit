@@ -2,41 +2,41 @@
  * 假数据生成器面板（`src/components/data/FakeDataPanel.vue`）的词条。
  * 中文 / English 成对。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 命名空间：`fakeData` —— 挂在 `pages.fakeData.*`（UUID 生成器页的 Tab）。
  *
- * 🔴 字段名（姓名 / 手机号 …）是**导出数据的列名**，不随界面语言变 ——
- *    下游脚本按列名解析，翻译了就对不上。所以那些留在 `utils/fakeData.ts` 里，
- *    这里只放**界面文案**（提示、标签、按钮）。
+ * 字段名（姓名 / 手机号 …）是**导出数据的列名**，不随界面语言变 ——
+ *   下游脚本按列名解析，翻译了就对不上。所以那些留在 `utils/fakeData.ts` 里，
+ *   这里只放**界面文案**（提示、标签、按钮）。
  */
 
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
-  /** 顶部提示条 */
+  /**顶部提示条 */
   notice: '所有数据均为随机拼合，仅限软件测试用途；如与真实信息雷同纯属巧合',
-  /** 字段勾选区标题 */
+  /**字段勾选区标题 */
   fieldsTitle: '字段（点击勾选）',
-  /** 条数输入的标签 */
+  /**条数输入的标签 */
   countLabel: '条数：',
-  /** 输出格式的标签 */
+  /**输出格式的标签 */
   formatLabel: '输出格式：',
-  /** SQL 表名的标签 */
+  /**SQL 表名的标签 */
   tableLabel: '表名：',
-  /** 生成按钮 */
+  /**生成按钮 */
   generate: '生成',
-  /** 复制按钮 */
+  /**复制按钮 */
   copy: '复制',
-  /** 输出框的 placeholder */
+  /**输出框的 placeholder */
   outputPlaceholder: '生成的假数据将显示在这里',
-  /** 至少勾一个字段 */
+  /**至少勾一个字段 */
   needField: '请至少勾选一个字段',
-  /** 复制成功 */
+  /**复制成功 */
   copied: '复制成功',
-  /** 复制失败：{msg} */
+  /**复制失败：{msg} */
   copyFailed: '复制失败：{msg}',
-  /** 字段勾选标签（key = FakeFieldType） */
+  /**字段勾选标签（key = FakeFieldType） */
   fields: {
     name: '姓名',
     phone: '手机号',

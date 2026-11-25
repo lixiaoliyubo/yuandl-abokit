@@ -125,9 +125,8 @@ public static class VideoLinkService
         // 抖音系优先走原生分享页解析：yt-dlp 的抖音提取器固定要求「新鲜 cookie」，
         // 而浏览器 cookie 抽取在新版 Chrome（App-Bound 加密）与运行中的 Edge（库被占用）上
         // 基本拿不到，直接跑 yt-dlp 只会稳定失败。原生路径失败时才回落 yt-dlp。
-        // 🔴 原生链路有瞬态失败（ttwid 注册接口偶发不回 Cookie、分享页偶发反爬空壳、
-        //    冷连接首请求偶发超时——2026-11-14 用户实测「第一次解析必失败，第二次才成功」），
-        //    必须整体重试后再判定，不能一次异常就放弃。
+        // 原生链路有瞬态失败（ttwid 注册接口偶发不回 Cookie、分享页偶发反爬空壳、
+        //    冷连接首请求偶发超时），必须整体重试后再判定，不能一次异常就放弃。
         string? douyinError = null;
         if (DouyinLinkService.IsDouyinUrl(url))
         {
@@ -189,7 +188,7 @@ public static class VideoLinkService
             StandardOutputEncoding = System.Text.Encoding.UTF8,
             StandardErrorEncoding = System.Text.Encoding.UTF8,
         };
-        // ArgumentList 逐项传参：url 里的 & ? 等不再需要外壳转义
+        // ArgumentList 逐项传参：url 里的 & ? 等无需外壳转义
         psi.ArgumentList.Add("--dump-json");
         psi.ArgumentList.Add("--no-playlist");
         psi.ArgumentList.Add("--no-warnings");

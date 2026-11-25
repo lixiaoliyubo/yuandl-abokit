@@ -1,13 +1,13 @@
 /**
  * ssh 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 表单 / 表格 / 提示的界面文案在本文件；
  * - 文件对话框的 filter 拆成「描述 / 通配符」两条 —— 原生 filter 用 `|`
- *   分隔，而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
+ *  分隔，而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
  * - 主机地址、路径、权限串、指纹、终端输出是**数据**，不翻译。
  */
 
@@ -16,7 +16,7 @@ import type { PageMessages } from "../../catalog-types/types";
 const zh = {
   title: "SSH 连接",
   titleHint: "支持密码或私钥登录；主机指纹首次需信任，变化默认拒绝",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskConnected: "SSH 会话",
   labelHost: "主机",
   placeholderHost: "192.168.1.10 或 example.com",
@@ -85,7 +85,7 @@ const zh = {
     deleted: "已删除",
     deleteFailed: "删除失败：{msg}",
   },
-  /** 宿主失败码对应的提示（宿主只回 messageKey + 参数） */
+  /**宿主失败码对应的提示（宿主只回 messageKey + 参数） */
   errors: {
     hostRequired: "请填写主机地址",
     userRequired: "请填写用户名",
@@ -123,7 +123,7 @@ const en: PageMessages<typeof zh> = {
   title: "SSH connection",
   titleHint:
     "Password or private key login; an unknown host fingerprint has to be trusted once, and a changed one is rejected by default",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskConnected: "SSH session",
   labelHost: "Host",
   placeholderHost: "192.168.1.10 or example.com",
@@ -195,7 +195,7 @@ const en: PageMessages<typeof zh> = {
     deleted: "Deleted",
     deleteFailed: "Failed to delete: {msg}",
   },
-  /** 宿主失败码对应的提示（宿主只回 messageKey + 参数） */
+  /**宿主失败码对应的提示（宿主只回 messageKey + 参数） */
   errors: {
     hostRequired: "Please fill in the host address",
     userRequired: "Please fill in the user name",

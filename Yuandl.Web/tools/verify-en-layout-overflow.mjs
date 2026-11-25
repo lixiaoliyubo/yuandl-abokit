@@ -3,14 +3,14 @@
  * ---------------------------------------------------------------------------
  * 用法：node tools/verify-en-layout-overflow.mjs [--only=<子串,子串,...>] [dist目录]
  *
- * 🔴 **为什么需要这个脚本**（对应用户需求 3「多语言切换英文后要考虑文字宽度是否超出布局」）
+ * **为什么需要这个脚本**：多语言切换英文后要考虑文字宽度是否超出布局。
  *
  * 英文比中文宽得多（同一个词，英文常常是中文的 1.5～2.5 倍）。
  * 中文下排版正常的界面，切到英文后可能出现：
- *   ① 元素 `scrollWidth > clientWidth`（内容被裁切 / 出现横向滚动条）
- *   ② 子元素**超出父容器**（`el-main` 里的页面被无限拉宽 —— 番茄钟 `pomodoro-page`
- *      就是这个 bug：宽度没有 `min-width: 0` 约束，flex 子项按内容宽度撑开）
- *   ③ 单个元素宽度**超过视口**（长英文单词 / URL 不换行）
+ *  ① 元素 `scrollWidth > clientWidth`（内容被裁切 / 出现横向滚动条）
+ *  ② 子元素**超出父容器**（`el-main` 里的页面被无限拉宽 —— 番茄钟 `pomodoro-page`
+ *     就是这个 bug：宽度没有 `min-width: 0` 约束，flex 子项按内容宽度撑开）
+ *  ③ 单个元素宽度**超过视口**（长英文单词 / URL 不换行）
  *
  * 现有巡检（`verify-i18n-hot-switch.mjs`）查的是「**文字内容**有没有漏翻译」，
  * 查不出「**翻译对了但放不下**」—— 这两类问题的排查手段完全不同。
@@ -86,9 +86,9 @@ async function collectRoutes() {
 /**
  * 页面内溢出探针。
  * 判定三类问题：
- *   A. 元素自身横向溢出（scrollWidth 明显超过 clientWidth）
- *   B. 元素超出其定位祖先（absolute/fixed 之外的普通流元素越界）
- *   C. 元素宽度超过视口宽度
+ *  A. 元素自身横向溢出（scrollWidth 明显超过 clientWidth）
+ *  B. 元素超出其定位祖先（absolute/fixed 之外的普通流元素越界）
+ *  C. 元素宽度超过视口宽度
  */
 const PROBE = () => {
   const vw = document.documentElement.clientWidth;
@@ -103,12 +103,12 @@ const PROBE = () => {
 
   /**
    * 判断元素是否**被某个祖先裁剪**（祖先 overflow 不是 visible）。
-   * 🔴 这是区分「真溢出」与「假溢出」的关键：
-   *    - Element Plus 的 `.el-tabs__nav-wrap` 有 `overflow:hidden`，
-   *      里面的 `.el-tabs__nav` 天然比容器宽 —— 但 EP 会渲染左右滚动箭头，
-   *      用户能滚到，**不是**布局破坏。
-   *    - CodeMirror 的 `.cm-scroller` 同理。
-   *    只有「溢出且没有任何裁剪/滚动机制」才是真的把布局撑破了。
+   * 这是区分「真溢出」与「假溢出」的关键：
+   *   - Element Plus 的 `.el-tabs__nav-wrap` 有 `overflow:hidden`，
+   *     里面的 `.el-tabs__nav` 天然比容器宽 —— 但 EP 会渲染左右滚动箭头，
+   *     用户能滚到，**不是**布局破坏。
+   *   - CodeMirror 的 `.cm-scroller` 同理。
+   *   只有「溢出且没有任何裁剪/滚动机制」才是真的把布局撑破了。
    */
   const isClippedByAncestor = (el, stopAt) => {
     let p = el.parentElement;
@@ -124,12 +124,12 @@ const PROBE = () => {
 
   /**
    * 元素所在祖先是否提供了「可达的滚动机制」。
-   * 🔴 三种都算可达：
-   *   ① 原生横向滚动（overflow-x: auto/scroll 且内容确实超宽）
-   *   ② EP tabs 的左右箭头（.el-tabs__nav-prev / .el-tabs__nav-next）
-   *      —— 它用 transform 平移 .el-tabs__nav，不是原生滚动条，
-   *         但用户点箭头能滚到，属于「内容可达」
-   *   ③ 祖先是 overflow:hidden 但内部另有可滚动子容器
+   * 三种都算可达：
+   *  ① 原生横向滚动（overflow-x: auto/scroll 且内容确实超宽）
+   *  ② EP tabs 的左右箭头（.el-tabs__nav-prev / .el-tabs__nav-next）
+   *     —— 它用 transform 平移 .el-tabs__nav，不是原生滚动条，
+   *        但用户点箭头能滚到，属于「内容可达」
+   *  ③ 祖先是 overflow:hidden 但内部另有可滚动子容器
    */
   const hasScrollableAncestor = (el, stopAt) => {
     let p = el.parentElement;
@@ -141,7 +141,7 @@ const PROBE = () => {
       ) {
         return true;
       }
-      // EP tabs 箭头
+      //EP tabs 箭头
       if (p.classList && p.classList.contains('el-tabs__nav-wrap')) {
         const hasArrow = !!p.querySelector('.el-tabs__nav-prev, .el-tabs__nav-next');
         if (hasArrow) return true;
@@ -155,7 +155,7 @@ const PROBE = () => {
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') continue;
     if (cs.position === 'absolute' || cs.position === 'fixed') continue;
-    // 只看有实际文字内容的元素（纯容器不报）
+    //只看有实际文字内容的元素（纯容器不报）
     const hasText = Array.from(el.childNodes).some(
       (n) => n.nodeType === 3 && (n.textContent ?? '').trim().length > 0
     );
@@ -163,12 +163,12 @@ const PROBE = () => {
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) continue;
 
-    // A. 自身横向溢出（允许 2px 的舍入误差）
+    //A. 自身横向溢出（允许 2px 的舍入误差）
     if (hasText && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) {
       const overflowX = cs.overflowX;
-      // overflow-x 不是 visible/hidden 才算「内容被裁切」
+      //overflow-x 不是 visible/hidden 才算「内容被裁切」
       if (overflowX !== 'visible' && overflowX !== 'clip') {
-        // 🔴 祖先有裁剪/滚动机制 → 内容仍可达，不是布局破坏（EP tabs / CM）
+        // 祖先有裁剪/滚动机制 → 内容仍可达，不是布局破坏（EP tabs / CM）
         if (!isClippedByAncestor(el, main)) {
           selfOverflow.push({
             tag: el.tagName.toLowerCase(),
@@ -182,11 +182,11 @@ const PROBE = () => {
       }
     }
 
-    // B. 超出 el-main 边界（页面被拉宽的经典症状）
+    //B. 超出 el-main 边界（页面被拉宽的经典症状）
     if (mainRect && rect.width > 0) {
       const overflowRight = rect.right - mainRect.right;
       if (overflowRight > 4) {
-        // 🔴 被祖先裁剪/滚动 → 只是内部内容更长，用户能滚到，不算破坏
+        // 被祖先裁剪/滚动 → 只是内部内容更长，用户能滚到，不算破坏
         const clipped = isClippedByAncestor(el, main);
         const scrollable = hasScrollableAncestor(el, main);
         if (!clipped || !scrollable) {
@@ -203,7 +203,7 @@ const PROBE = () => {
       }
     }
 
-    // C. 宽度超过视口
+    //C. 宽度超过视口
     if (rect.width > vw + 4) {
       widerThanViewport.push({
         tag: el.tagName.toLowerCase(),
@@ -214,7 +214,7 @@ const PROBE = () => {
     }
   }
 
-  // 去重（同一 class 只留一条，取溢出差值最大的）
+  //去重（同一 class 只留一条，取溢出差值最大的）
   const dedup = (arr, keyFn) => {
     const map = new Map();
     for (const item of arr) {
@@ -258,7 +258,7 @@ for (const route of targets) {
   if (r.outOfParent.length) issues.push(`超出 el-main ${r.outOfParent.length} 处`);
   if (r.selfOverflow.length) issues.push(`自身横向溢出 ${r.selfOverflow.length} 处`);
   if (r.widerThanViewport.length) issues.push(`宽于视口 ${r.widerThanViewport.length} 处`);
-  // 文档级横向滚动条（最直观的症状）
+  //文档级横向滚动条（最直观的症状）
   const docOverflow = r.documentScrollWidth > r.vw + 4;
 
   if (issues.length || docOverflow) {

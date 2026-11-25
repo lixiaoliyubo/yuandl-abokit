@@ -1,21 +1,21 @@
 /**
  * 首页卡片墙 —— 卡片描述词条（中文 / English 成对）。
  * 命名空间：`pages.homeCardDesc`
- *
- * 🔴 键与 `routeTitles` **完全同构**（同一路由名派生的 key）——
- *    标题、描述、菜单项三处指向同一页面时键必须一致，否则必然漂移。
- *    `NavigationCard.Title` 存 `pages.routeTitles.<key>`，描述则由前端按同一个
- *    `<key>` 从本文件取，数据库不再保存任何界面文案。
- *
- * 🔴 覆盖 `LegacyPageCatalog` 的**全部 62 个页面**，不是库里的存量行数 ——
- *    `HomeToggleFavorite` 允许任意已迁移页面加入收藏并写库，
- *    少一条就会让收藏出来的卡片描述空白。
+ * 
+ * 键与 `routeTitles` **完全同构**（同一路由名派生的 key）——
+ *   标题、描述、菜单项三处指向同一页面时键必须一致，否则必然漂移。
+ *   `NavigationCard.Title` 存 `pages.routeTitles.<key>`，描述则由前端按同一个
+ *   `<key>` 从本文件取，数据库不保存任何界面文案。
+ * 
+ * 覆盖 `LegacyPageCatalog` 的**全部 62 个页面**，不是库里的存量行数 ——
+ *   `HomeToggleFavorite` 允许任意已迁移页面加入收藏并写库，
+ *   少一条就会让收藏出来的卡片描述空白。
  */
 
 import type { PageMessages } from '../catalog-types/types'
 
 const zh = {
-  // Encoding（8）
+  //Encoding（8）
   encodingBase64: "将数据编码为 Base64 格式，便于在文本环境中传输和存储，支持解码操作",
   encodingUnicodeConvert: "文本与 Unicode 转义串双向互转，支持 JS、C#、HTML 实体、URL、UTF-8/UTF-16 字节等口径",
   encodingUrl: "对 URL 中的特殊字符进行编码，以确保 URL 的有效性，支持解码操作以还原原始字符串",
@@ -27,14 +27,14 @@ const zh = {
   encodingDevCert: "自签本地根证书并签发多域名开发证书，装信任、导出 PFX，打通本地 HTTPS",
   encodingQrcode: "生成和解析二维码，便于信息的快速分享和读取",
 
-  // String（5）
+  //String（5）
   stringUtilities: "提供多种字符串处理功能，如大写转换、排序、查找和替换等",
   stringRegex: "提供正则表达式的测试和验证工具，便于字符串匹配和处理",
   stringTextReplace: "在文本中进行批量查找和替换，提升文本处理效率",
   stringEscape: "对文本进行转义和反转义，便于在不同开发环境中使用",
   stringTexttospeech: "将文本转换为语音，支持导出音频，便于信息的语音输出",
 
-  // DataFormat（4）
+  //DataFormat（4）
   dataformatJson: "将 JSON 数据进行格式化，便于阅读和调试，支持压缩和美化操作",
   dataformatXml: "将 XML 数据进行格式化，便于阅读和调试，支持压缩和美化操作",
   dataformatSql: "对 SQL 查询语句进行格式化，提升可读性，便于调试和优化",
@@ -46,7 +46,7 @@ const zh = {
   dataformatPalette: "从主色派生明度色阶与和谐配色，复制为 CSS 变量、SCSS、Tailwind 或 JSON",
   dataformatCssButton: "可视化调按钮外观与悬停效果，实时预览后直接复制 CSS",
 
-  // Converters（5）
+  //Converters（5）
   convertersNumberBase: "在不同进制（如二进制、十进制、十六进制）之间进行转换，便于数值处理",
   convertersJsonToCode: "将 JSON 文本生成对应语言的实体类代码",
   convertersJsonYaml: "在 JSON 和 YAML 格式之间进行转换，便于不同格式的数据处理和存储",
@@ -55,7 +55,7 @@ const zh = {
   convertersDocConvert:
     "Word、PDF、图片互相转换：PDF 转图片、图片转 PDF/Word、Word 转 PDF/图片，全部在本机完成",
 
-  // Utility（9）
+  //Utility（9）
   utilityUuid: "通用唯一识别码（UUID）生成工具",
   utilityPassword: "生成随机密码，支持自定义长度和复杂度，增强账户安全性",
   utilityHash: "生成数据的哈希值，支持多种哈希算法（如 MD5、SHA-1、SHA-256），用于数据完整性验证",
@@ -66,7 +66,7 @@ const zh = {
   utilityAdb: "通过 adb 命令调试与管理 Android 设备",
   utilityDotnetInstall: ".NET 版本管理器，在计算机上安装指定的 .NET 工具",
 
-  // Debugging（11）
+  //Debugging（11）
   debuggingApiClient: "HTTP POST/GET 模拟请求工具",
   debuggingPing: "检测本地计算机与目标主机之间的连通性和网络通信质量",
   debuggingColor: "提供常用颜色的选择和显示，便于设计和开发使用",
@@ -79,7 +79,7 @@ const zh = {
   debuggingPortProxy: "将本机端口转发到其他主机或端口",
   debuggingFrontEnv: "一键配置 Node.js 开发环境，包括 pnpm、TypeScript 等工具",
 
-  // Management（13）
+  //Management（13）
   managementSystemTool: "Windows 系统工具",
   managementChat: "AI 聊天助手",
   managementWinStartup: "管理开机启动项，控制系统启动时加载的程序",
@@ -97,7 +97,7 @@ const zh = {
   managementFirewall: "查看与启停 Windows 防火墙规则：按程序、端口、方向、动作筛选，支持新建端口规则（写操作需管理员）",
   managementIis: "管理本机 IIS 站点与应用池：查看绑定与状态、启停站点、回收应用池（未安装 IIS 时显示安装引导）",
 
-  // Mediaing（5）
+  //Mediaing（5）
   mediaingGif: "录制屏幕活动并保存为 GIF 动画，便于分享和展示",
   mediaingMusic: "播放本地音频文件，支持多种音频格式，提供基本的播放控制功能",
   mediaingScreencut: "快速捕捉屏幕内容，支持全屏、窗口和区域截图，并可进行简单的编辑和标注",
@@ -105,11 +105,11 @@ const zh = {
   mediaingVideoCrop: "裁剪与剪辑视频片段",
   mediaingVideoTranscript: "从视频/音频中离线提取口播文案，支持时间戳分段与 SRT 导出",
 
-  // Node（2）
+  //Node（2）
   home: "快捷页面",
   settings: "应用设置",
 
-  // AI（7）
+  //AI（7）
   aiCodeReview: "用大模型逐段审查代码，指出潜在缺陷、可读性问题与改进建议",
   aiRegex: "用自然语言描述需求，直接生成可运行的正则表达式并附解释",
   aiDiagnose: "粘贴报错信息，分析成因并给出排查步骤与修复方案",
@@ -118,7 +118,7 @@ const zh = {
   aiPrompts: "常用提示词模板的收藏与复用，支持分类检索与一键填充",
   aiTranslate: "多引擎文本翻译，支持自动识别语言与自定义接口",
 
-  // Encoding（补充 10）
+  //Encoding（补充 10）
   encodingBaseFamily: "Base16 / 32 / 58 / 62 / 64 / 85 / 91 等编码族的编解码对照",
   encodingHtmlSanitize: "清除富文本中的危险标签、内联脚本与多余样式，保留安全内容",
   encodingJwtIssue: "按算法与声明签发 JWT，支持自定义密钥与过期时间",
@@ -130,7 +130,7 @@ const zh = {
   utilityCryptoToolbox: "对称 / 非对称加解密与摘要计算的一站式面板",
   managementHashList: "批量计算文件的 MD5 / SHA1 / SHA256 校验值并导出清单",
 
-  // String（补充 8）
+  //String（补充 8）
   stringRegexCodegen: "把正则表达式生成 C# / Java / JS / Python 等语言的匹配代码",
   stringRegexViz: "把正则拆成结构图，直观展示分组、量词与分支关系",
   stringFancyText: "把普通文本转成圈号、花体、全角等装饰样式",
@@ -140,7 +140,7 @@ const zh = {
   stringTextStats: "统计字符数、词数、行数与中英文占比，便于控制篇幅",
   utilityTextSort: "按行排序、去重、反转，支持忽略大小写与自然排序",
 
-  // DataFormat（补充 19）
+  //DataFormat（补充 19）
   dataformatGraphql: "格式化 GraphQL 查询与 Schema，统一缩进便于阅读",
   dataformatJsonPath: "用 JSONPath 表达式从 JSON 中提取目标节点",
   dataformatHtml: "格式化 / 压缩 HTML，保留标签结构便于排查嵌套问题",
@@ -161,7 +161,7 @@ const zh = {
   dataformatMdTable: "把表格数据快速转成 Markdown 表格或从表格还原数据",
   dataformatPdfToolbox: "PDF 合并、拆分、提取页面与文本，本地处理不上传",
 
-  // Converters（补充 12）
+  //Converters（补充 12）
   convertersJsonSchema: "从 JSON 生成 JSON Schema，或按 Schema 校验数据是否合规",
   convertersYamlFormat: "格式化 / 压缩 YAML，定位缩进与类型错误",
   convertersXmlJson: "XML 与 JSON 双向转换，可配置属性与数组的处理方式",
@@ -175,7 +175,7 @@ const zh = {
   convertersSchemaForm: "按 JSON Schema 生成表单配置，供快速录入结构化数据",
   convertersExcel: "Excel 与 JSON / CSV 互转，支持多工作表与表头选择",
 
-  // Utility（补充 28）
+  //Utility（补充 28）
   utilityBase64Image: "图片与 Base64 字符串互转，可直接预览与复制",
   mediaingImageConvert: "在 PNG / JPG / WebP / AVIF 等格式间批量转换图片",
   utilityDateCalc: "计算两个日期的间隔，或按天数推算目标日期与工作日",
@@ -206,7 +206,7 @@ const zh = {
   utilityConnString: "解析数据库连接串各字段，或按模板拼装",
   utilityVault: "本地加密保存 API 密钥与令牌，按条目分组管理",
 
-  // Debugging（补充 20）
+  //Debugging（补充 20）
   debuggingWhois: "查询域名的注册信息、到期时间与 DNS 服务器",
   dataformatHttpHeaders: "检查站点响应头，提示缺失的安全策略与缓存设置",
   debuggingStressTest: "对目标地址发起并发请求，统计吞吐与响应时间分布",
@@ -228,7 +228,7 @@ const zh = {
   debuggingRedis: "连接 Redis 查看键值，执行常用命令并查看返回",
   debuggingA11yColor: "检查文字与背景的对比度是否达到 WCAG 无障碍标准",
 
-  // Management（补充 23）
+  //Management（补充 23）
   managementBatchRename: "按规则批量重命名文件，支持正则替换与预览确认",
   managementHexViewer: "以十六进制查看任意文件内容，定位字节偏移",
   managementBundleAnalyzer: "分析打包产物中各模块的体积占比，定位体积来源",
@@ -253,7 +253,7 @@ const zh = {
   managementSecretScan: "扫描代码与配置中的密钥、令牌等敏感信息",
   managementLogTimeline: "把多份日志按时间轴合并，还原事件发生顺序",
 
-  // Mediaing（补充 15）
+  //Mediaing（补充 15）
   mediaingGifFrames: "把 GIF 拆成逐帧图片，或把多张图片合成 GIF",
   mediaingImageCompress: "在尽量保住画质的前提下压缩图片体积",
   mediaingCodeShot: "把代码片段渲染成带语法高亮的图片，便于分享",
@@ -273,7 +273,7 @@ const zh = {
 } as const
 
 const en: PageMessages<typeof zh> = {
-  // Encoding
+  //Encoding
   encodingBase64:
     "Encode data to Base64 for transport and storage in text environments, with decoding back to the original data",
   encodingUnicodeConvert:
@@ -295,7 +295,7 @@ const en: PageMessages<typeof zh> = {
   encodingQrcode:
     "Generate and parse QR codes for quick information sharing and scanning",
 
-  // String
+  //String
   stringUtilities:
     "Multiple string utilities such as case conversion, sorting, search and replace",
   stringRegex:
@@ -306,7 +306,7 @@ const en: PageMessages<typeof zh> = {
   stringTexttospeech:
     "Convert text to speech and export the audio for spoken output",
 
-  // DataFormat
+  //DataFormat
   dataformatJson:
     "Format JSON for easier reading and debugging, with minify and beautify options",
   dataformatXml:
@@ -322,7 +322,7 @@ const en: PageMessages<typeof zh> = {
   dataformatPalette: "Derive shades and harmony colors from one base color, copy as CSS vars, SCSS, Tailwind or JSON",
   dataformatCssButton: "Style buttons and hover effects visually, then copy the CSS out",
 
-  // Converters
+  //Converters
   convertersNumberBase:
     "Convert between number bases such as binary, decimal and hexadecimal",
   convertersJsonToCode: "Generate entity class code in the target language from JSON",
@@ -335,7 +335,7 @@ const en: PageMessages<typeof zh> = {
   convertersDocConvert:
     "Convert between Word, PDF and images: PDF to images, images to PDF/Word, Word to PDF/images — all processed locally",
 
-  // Utility
+  //Utility
   utilityUuid: "Generate universally unique identifiers (UUID)",
   utilityPassword:
     "Generate random passwords with custom length and complexity for stronger account security",
@@ -351,7 +351,7 @@ const en: PageMessages<typeof zh> = {
   utilityDotnetInstall:
     ".NET Version Manager — install specific .NET tools on this computer",
 
-  // Debugging
+  //Debugging
   debuggingApiClient: "Send simulated HTTP GET and POST requests",
   debuggingPing:
     "Check connectivity and network quality between this computer and a target host",
@@ -368,7 +368,7 @@ const en: PageMessages<typeof zh> = {
   debuggingFrontEnv:
     "One-click Node.js development setup, including pnpm and TypeScript",
 
-  // Management
+  //Management
   managementSystemTool: "Windows system tools",
   managementChat: "AI chat assistant",
   managementWinStartup: "Manage startup entries that launch when Windows starts",
@@ -393,7 +393,7 @@ const en: PageMessages<typeof zh> = {
   managementIis:
     "Manage local IIS sites and app pools: inspect bindings and state, start / stop sites, recycle pools (shows install guidance when IIS is absent)",
 
-  // Mediaing
+  //Mediaing
   mediaingGif: "Record screen activity as GIF animations for sharing",
   mediaingMusic:
     "Play local audio files in several formats with basic playback controls",
@@ -404,11 +404,11 @@ const en: PageMessages<typeof zh> = {
   mediaingVideoTranscript:
     "Extract spoken text from video/audio fully offline, with timestamped segments and SRT export",
 
-  // Node
+  //Node
   home: "Quick access to all tools",
   settings: "Application settings",
 
-  // AI
+  //AI
   aiCodeReview:
     "Let a large model review the code section by section and report defects, readability issues and concrete fixes",
   aiRegex:
@@ -424,7 +424,7 @@ const en: PageMessages<typeof zh> = {
   aiTranslate:
     "Multi-engine text translation with automatic language detection and custom endpoints",
 
-  // Encoding
+  //Encoding
   encodingBaseFamily:
     "Encode and decode the Base16 / 32 / 58 / 62 / 64 / 85 / 91 families side by side",
   encodingHtmlSanitize:
@@ -446,7 +446,7 @@ const en: PageMessages<typeof zh> = {
   managementHashList:
     "Compute MD5 / SHA1 / SHA256 for a batch of files and export the manifest",
 
-  // String
+  //String
   stringRegexCodegen:
     "Turn a regular expression into matching code for C#, Java, JavaScript, Python and more",
   stringRegexViz:
@@ -464,7 +464,7 @@ const en: PageMessages<typeof zh> = {
   utilityTextSort:
     "Sort, deduplicate and reverse lines, with case-insensitive and natural ordering",
 
-  // DataFormat
+  //DataFormat
   dataformatGraphql:
     "Format GraphQL queries and schemas with consistent indentation",
   dataformatJsonPath:
@@ -504,7 +504,7 @@ const en: PageMessages<typeof zh> = {
   dataformatPdfToolbox:
     "Merge, split and extract pages or text from PDFs locally, without uploading",
 
-  // Converters
+  //Converters
   convertersJsonSchema:
     "Generate a JSON Schema from JSON, or validate data against an existing schema",
   convertersYamlFormat:
@@ -530,7 +530,7 @@ const en: PageMessages<typeof zh> = {
   convertersExcel:
     "Convert Excel to JSON / CSV and back with worksheet and header selection",
 
-  // Utility
+  //Utility
   utilityBase64Image:
     "Convert images to Base64 strings and back, with inline preview and copy",
   mediaingImageConvert:
@@ -590,7 +590,7 @@ const en: PageMessages<typeof zh> = {
   utilityVault:
     "Store API keys and tokens encrypted on this machine, grouped by entry",
 
-  // Debugging
+  //Debugging
   debuggingWhois:
     "Look up a domain's registration details, expiry date and name servers",
   dataformatHttpHeaders:
@@ -632,7 +632,7 @@ const en: PageMessages<typeof zh> = {
   debuggingA11yColor:
     "Check whether text and background contrast meets the WCAG accessibility standard",
 
-  // Management
+  //Management
   managementBatchRename:
     "Rename files in bulk by rule with regex replacement and a preview step",
   managementHexViewer:
@@ -680,7 +680,7 @@ const en: PageMessages<typeof zh> = {
   managementLogTimeline:
     "Merge several log files onto one timeline to reconstruct the order of events",
 
-  // Mediaing
+  //Mediaing
   mediaingGifFrames:
     "Split a GIF into frame images, or assemble images into a GIF",
   mediaingImageCompress:

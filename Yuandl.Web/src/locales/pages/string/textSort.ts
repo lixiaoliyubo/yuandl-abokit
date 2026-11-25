@@ -1,9 +1,9 @@
 /**
  * textSort 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `sort.*` 是八种排序方式的名称与说明；
  * - `dedupCase.*` 是四种去重比较口径；
@@ -11,7 +11,7 @@
  * - `lineNumber.*` / `blank.*` / `dedup.*` 是单选组的按钮文案；
  * - `regexPresets.*` 是常用正则预设的名称（**正则本身是数据，不翻译**）；
  * - 文件对话框的 filter 拆成「描述 / 通配符」两条 —— 原生 filter 用 `|`
- *   分隔，而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
+ *  分隔，而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
  * - 示例文本、正则表达式、统计数值是**数据**，不入词条。
  */
 
@@ -166,13 +166,13 @@ const zh = {
   saveFailed: "保存失败：{msg}",
   dropHint: "松开载入文本",
   topKept: "已保留出现次数最多的 {count} 项",
-  /** 文件对话框 filter：文本与数据文件 */
+  /**文件对话框 filter：文本与数据文件 */
   filterTextDesc: "文本与数据文件 (*.txt;*.log;*.csv;*.md;*.json)",
   filterTextPattern: "*.txt;*.log;*.csv;*.md;*.json",
-  /** 文件对话框 filter：所有文件 */
+  /**文件对话框 filter：所有文件 */
   filterAllDesc: "所有文件 (*.*)",
   filterAllPattern: "*.*",
-  /** 文件对话框 filter：文本文件 */
+  /**文件对话框 filter：文本文件 */
   filterPlainTextDesc: "文本文件 (*.txt)",
   filterPlainTextPattern: "*.txt",
 } as const

@@ -1,11 +1,11 @@
 /**
  * idPhoto 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
- * 🔴 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
- *    否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
+ * 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
+ *   否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -30,7 +30,7 @@ const zh = {
   matteTolerance: '抠图容差',
   matteTip: '从四条边向内的连通域判定：只抠「与背景连成一片」的像素， 不会误伤衣服上颜色接近背景的区域。边缘不干净就加大容差； 人物某块被误抠说明它和背景颜色太接近，可换一张对比更强的照片。',
   step3: '③ 导出',
-  // 🔴 右括号在词条里（模板不再硬编码）—— 否则中英混用全角/半角括号
+  // 右括号在词条里（模板不硬编码）—— 否则中英混用全角/半角括号
   downloadSingle: '下载单张（{p0}）',
   copyToClipboard: '复制到剪贴板',
   downloadSixInch: '下载六寸排版（一行四张含裁切线）',
@@ -86,7 +86,7 @@ const en: PageMessages<typeof zh> = {
   sizeSmall2in: 'Small 2 inch 413×531',
   sizeVisa: 'Visa 35×45mm (413×531)',
   sizeBig1in: 'Big 1 inch 390×567',
-  // 🔴 英文用短词（色块只有 52px 宽，"White background" 会折行溢出）
+  // 英文用短词（色块只有 52px 宽，"White background" 会折行溢出）
   bgWhite: 'White',
   bgBlue: 'Blue',
   bgRed: 'Red',

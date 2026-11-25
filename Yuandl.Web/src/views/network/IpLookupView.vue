@@ -11,7 +11,7 @@
  * 网络层在 `utils/ipLookup.ts`：ipwho.is → ip-api.com → ipapi.co 三级回退，
  * 单家限速/不可达不会再让整页报「获取失败」。
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/ipLookup.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/ipLookup.ts`
  *    的 `ipLookup` 命名空间下。
  */
 import { formatHostError } from '@/api/bridge'
@@ -33,7 +33,7 @@ const self = ref<IpLookupResult | null>(null)
 /**
  * 错误描述 —— 存的是**词条 key + 插值参数**，不是已拼好的文案。
  *
- * 🔴 存 key 而不是字符串：切语言时提示要跟着变（`computed` 会重算），
+ * 存 key 而不是字符串：切语言时提示要跟着变（`computed` 会重算），
  *    存成品字符串则永远停在旧语言上。
  */
 const selfErrorKey = ref('')
@@ -59,7 +59,7 @@ function isValidIpv4(ip: string): boolean {
 /**
  * 接口返回内容的语言（跟随界面语言）。
  *
- * 🔴 用 `locale`（响应式）而不是模块级变量 —— 否则切语言后
+ * 用 `locale`（响应式）而不是模块级变量 —— 否则切语言后
  *    拿回来的仍是上一种语言的地名。
  */
 const apiLang = computed<'zh-CN' | 'en'>(() => (locale.value === 'en-US' ? 'en' : 'zh-CN'))

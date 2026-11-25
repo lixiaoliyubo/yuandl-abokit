@@ -4,47 +4,40 @@
   【为什么是独立窗口】"钉在桌面"必须脱离主窗口：主窗一旦最小化到托盘，
   挂在它里面的任何内容都跟着消失；只有独立 HWND 才能长期悬浮在桌面上。
 
-  【为什么不用 WebView2 + Vue（2026-11-14 用户要求）】挂件只是"一块黄历卡片"，
-  为它常驻一个 Chromium 渲染进程不划算；改纯 XAML 后窗口创建是毫秒级、
+  【为什么不用 WebView2 + Vue】挂件只是"一块黄历卡片"，
+  为它常驻一个 Chromium 渲染进程不划算；纯 XAML 渲染的窗口创建是毫秒级、
   内存只有几百 KB，数据在宿主侧用 lib/lunar.dll 直接算。
 
-  【主题】2026-11-16 用户要求**跟随系统主题**（推翻 2026-11-14 的"不跟主题"）：
-  纱颜色与文字画笔由 xaml.cs 按注册表 AppsUseLightTheme 套亮/暗两套，
+  【主题】跟随系统主题：卡片纱颜色与文字画笔由 xaml.cs 的 ApplySystemTheme()
+  按注册表 AppsUseLightTheme 套亮 / 暗两套，换主题时
+  WM_SETTINGCHANGE("ImmersiveColorSet") 触发重套 + 重抓背景。
   不读主界面的主题变量（ydl / Element Plus 那两套 CSS 变量），二者独立。
-  XAML 里出现十六进制颜色是**浅色主题初始值**，与主界面 token 规范不冲突。
+  因此 XAML 里的十六进制颜色只是**浅色主题的初始值**，运行时会被覆盖。
 
-  🔴 毛玻璃背景（2026-11-14 第四次返工：**自绘模糊壁纸**，不再依赖系统亚克力）：
-     上一版试过 DWM 系统亚克力（DWMWA_SYSTEMBACKDROP_TYPE），启动瞬间能糊，
-     但**窗口一失去激活就回退成纯色**（Windows 11 的设计：亚克力只对前台窗口渲染，
-     桌面挂件永远是非激活态的，所以这条路对挂件天生不通，表现为一张灰卡）。
-     现在回到分层窗口（AllowsTransparency=True，真透明靠 WPF 自己保证），
-     模糊改为**自绘**：挂件已置底，背后必然是桌面内容 —— 抓取窗口背后的桌面像素，
-     在高斯模糊后铺成卡片背景（见 CalendarWidgetWindow.CaptureBackdrop）。
+  【毛玻璃背景】自绘模糊壁纸，不依赖系统亚克力：
+     DWM 的 DWMWA_SYSTEMBACKDROP_TYPE 亚克力只对前台窗口渲染，桌面挂件始终是非激活态，
+     用到挂件上表现为一张灰卡，此路不通。
+     故采用分层窗口（AllowsTransparency=True，真透明由 WPF 保证），模糊自绘：
+     挂件已置底，背后必然是桌面内容 → 抓取窗口背后的桌面像素、高斯模糊后铺成卡片背景
+     （见 CalendarWidgetWindow.CaptureBackdrop）。
      好处：不依赖系统版本、不依赖窗口激活状态，Win10 / Win11 表现一致。
-     抓屏时用 WDA_EXCLUDEFROMCAPTURE 把挂件自身排除掉，不会拍到自己的卡片。
+     抓屏时用 WDA_EXCLUDEFROMCAPTURE 把挂件自身排除掉，不会拍到自己。
 
-     🔴 快照会过期（2026-11-16 用户实测「换主题背景还是旧壁纸」）：已加
-        WM_SETTINGCHANGE 监听，换壁纸（"Wallpaper"）/换主题（"ImmersiveColorSet"）
-        自动重抓，无需轮询。
+     快照须跟随壁纸 / 主题变化：监听 WM_SETTINGCHANGE，换壁纸（"Wallpaper"）、
+     换主题（"ImmersiveColorSet"）时自动重抓，无需轮询。
 
-     卡片 Border 再叠一层薄白纱（浅色主题 #1AFFFFFF = 10%，用户 2026-11-16 定）：
+     卡片 Border 再叠一层薄白纱（浅色主题 #1AFFFFFF = 10%）：
      模糊层负责"糊"、白纱负责"亮"；深色主题换暗纱（见 ApplySystemTheme）。
 
-  🔴 跟随系统主题（2026-11-16 用户要求，推翻此前"不跟主题"）：卡片纱颜色与文字画笔
-     由 xaml.cs 的 ApplySystemTheme() 按注册表 AppsUseLightTheme 套用，换主题时
-     WM_SETTINGCHANGE("ImmersiveColorSet") 触发重套 + 重抓背景。
-     因此 XAML 里的十六进制颜色只是**浅色主题的初始值**，运行时会被覆盖。
+  【鼠标穿透】窗口默认带 WS_EX_TRANSPARENT —— 点击 / 滚轮直接落到下层窗口，
+     挂件只是贴在屏上的一张纸。要操作挂件本身（拖动、右键菜单）时**按住 Ctrl**：
+     轮询到 Ctrl 按下即临时取消穿透。
 
-  🔴 鼠标穿透（2026-11-14 用户要求"不能挡住其它窗口操作"）：
-     窗口默认带 WS_EX_TRANSPARENT —— 点击/滚轮直接落到下层窗口，挂件只是贴在屏上的一张纸。
-     要操作挂件本身（拖动、右键菜单）时**按住 Ctrl**：轮询到 Ctrl 按下即临时取消穿透。
+  【置底】显示时 SetWindowPos(HWND_BOTTOM)，窗口落在所有普通窗口之下、桌面之上，
+     不压住正在使用的程序；拖动结束后自动重新沉底。
+     配合默认鼠标穿透，点击不会把它顶到前面来。
 
-  🔴 置底（2026-11-14 用户要求"启动钉日历时置底"）：
-     显示时 SetWindowPos(HWND_BOTTOM)，窗口落在所有普通窗口之下、桌面之上，
-     不会再压住用户正在用的程序；拖动结束后自动重新沉底。
-     配合默认鼠标穿透，点击永远不会把它顶到前面来。
-
-  🔴 窗口尺寸由 CalendarWidgetPresets.SizeOf 按档位写死（ResizeMode=NoResize）：
+  【尺寸】由 CalendarWidgetPresets.SizeOf 按档位写死（ResizeMode=NoResize）：
      无边框窗的边缘缩放命中区不好做，档位切换（右键菜单）已覆盖需求。
 -->
 <Window x:Class="Yuandl.Services.Desktop.Views.CalendarWidgetWindow"
@@ -66,7 +59,7 @@
 
     <Window.Resources>
         <!--
-          🔴 字体恒白（2026-11-16 用户要求：挂件里所有文字一律白色，不随系统主题分支）：
+          字体恒白（挂件里所有文字一律白色，不随系统主题分支）：
           运行时 ApplySystemTheme() 会再次写入同一组键（值相同），亮暗主题只影响白纱/暗纱。
           宜忌/节日标签底色随之改为半透明深底（浅底上白字看不见），保证任意壁纸上可读。
         -->
@@ -108,7 +101,7 @@
                       IsCheckable="True" Click="OnPresetFullClick" />
             <Separator />
             <MenuItem Header="回到日历页" Style="{StaticResource WidgetMenuItem}" Click="OnOpenCalendarClick" />
-            <!-- 🔴 启动自动显示是**显式开启**的设置（用户 2026-11-14 要求：默认不随宿主自启） -->
+            <!-- 启动自动显示是**显式开启**的设置（默认不随宿主自启） -->
             <MenuItem x:Name="MenuAutoShow" Header="启动时自动显示" Style="{StaticResource WidgetMenuItem}"
                       IsCheckable="True" Click="OnAutoShowClick" />
             <!-- 天气条：数据来自 Open-Meteo，城市在设置页「桌面日历挂件」卡里改 -->
@@ -121,9 +114,9 @@
     <!--
       卡片 = 三层：①模糊壁纸层（自绘，CaptureBackdrop 抓窗口背后的桌面像素，
                      换壁纸/主题会收到系统广播自动重抓，快照永不过期）
-                     ②薄白纱（#1A = 10%，用户 2026-11-16 定：降到 10%，透出模糊壁纸）
+                     ②薄白纱（#1A = 10%，透出模糊壁纸）
                      ③内容
-      🔴 模糊层的 Margin 是**负的**：抓屏时四周多抓 Padding 像素，
+      模糊层的 Margin 是**负的**：抓屏时四周多抓 Padding 像素，
          图片放大后向内偏移，模糊边缘才不会在卡片边上留下一圈透明渐隐。
          圆角由 xaml.cs 里的圆角矩形 Clip 裁出来（分层窗口不能用 DWM 圆角）。
       🔴 无边框（与全局「卡片无边框、靠分层」规范一致）。
@@ -136,8 +129,8 @@
             </Image.Effect>
         </Image>
 
-        <!-- 🔴 内边距四边一致（14）：三档共用同一个 Border，上下左右留白必须等宽，
-             否则小档看起来"底部空、顶部挤"（用户 2026-11-14 明确要求对齐） -->
+        <!-- 内边距四边一致（14）：三档共用同一个 Border，上下左右留白必须等宽，
+             否则小档看起来"底部空、顶部挤" -->
         <Border x:Name="CardVeil"
                 CornerRadius="10"
                 Background="#1AFFFFFF"
@@ -158,7 +151,7 @@
                            Foreground="{DynamicResource SubInkBrush}" VerticalAlignment="Center" />
             </Grid>
 
-            <!-- 主视觉：公历大日 + 农历 / 干支生肖 + 当前时间（用户 2026-11-14 要求红圈位置显示 HH:mm:ss） -->
+            <!-- 主视觉：公历大日 + 农历 / 干支生肖 + 当前时间（红圈位置显示 HH:mm:ss） -->
             <Grid Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

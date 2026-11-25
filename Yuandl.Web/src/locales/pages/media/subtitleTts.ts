@@ -1,10 +1,10 @@
-// 【模块】locales/pages/media/subtitleTts.ts —— 字幕转语音页词条（glob 自动发现）
-// 🔴 必须默认导出 `{ zh, en }`（pages/index.ts 按 mod.default 发现），命名导出会被跳过
+//【模块】locales/pages/media/subtitleTts.ts —— 字幕转语音页词条（glob 自动发现）
+// 必须默认导出 `{ zh, en }`（pages/index.ts 按 mod.default 发现），命名导出会被跳过
 const subtitleTts = {
   zh: {
     title: "字幕转语音",
 
-    // 参数表单
+    //参数表单
     sectionSource: "来源",
     labelSrt: "字幕文件",
     btnPickSrt: "选择 SRT",
@@ -26,24 +26,24 @@ const subtitleTts = {
     btnChangeOutput: "更改目录",
     btnPickOutputTitle: "选择输出目录",
 
-    // 操作
+    //操作
     btnStart: "开始转换",
     btnStop: "停止",
     probing: "正在检测 ffmpeg 环境…",
     loadingVoices: "正在加载音色清单…",
 
-    // 进度
+    //进度
     phaseSynth: "合成 {current}/{total} 句",
     phaseFit: "第 {current}/{total} 句变速",
     phaseEncode: "拼接与编码",
     doneSummary: "完成：{cues} 句（{adjusted} 句变速），音频 {seconds}",
 
-    // 结果
+    //结果
     actionOpen: "播放",
     actionLocate: "打开目录",
     actionMenu: "操作",
 
-    // 提示
+    //提示
     pipelineHint:
       "流程：解析 SRT → Edge TTS 逐句合成 → 实测时长 → 超长句变速 → 按起始时间拼接 → 编码成品；可在「HTML 转视频」里把成品音频合入视频",
     emptySrt: "选择 SRT 字幕文件后开始",

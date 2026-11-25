@@ -16,34 +16,34 @@ import type {
 /**
  * 二维码 / 条形码能力层（Web-First 方案 §6 第四批 · 二维码解耦；后切换为**全前端**）
  * - **生成**：`bwip-js`（纯 JS 的 PostScript 引擎移植）覆盖原宿主 ZXing
- *   `MultiFormatWriter` 的全部符号系统 —— QR / CODE_128 / CODE_39 / CODE_93 / CODABAR /
- *   EAN_8 / EAN_13 / UPC_A / UPC_E / ITF / PDF_417 / DATA_MATRIX / AZTEC / MAXICODE /
- *   RSS_14 / RSS_EXPANDED（ZXing 独有的 `PLESSEY` 老码制无对应符号系统，现实中无使用者）。
- *   桌面与浏览器**同一套实现**，宿主的 ZXing 生成/识别链路已删除。
+ *  `MultiFormatWriter` 的全部符号系统 —— QR / CODE_128 / CODE_39 / CODE_93 / CODABAR /
+ *  EAN_8 / EAN_13 / UPC_A / UPC_E / ITF / PDF_417 / DATA_MATRIX / AZTEC / MAXICODE /
+ *  RSS_14 / RSS_EXPANDED（ZXing 独有的 `PLESSEY` 老码制无对应符号系统，现实中无使用者）。
+ *  桌面与浏览器**同一套实现**，宿主的 ZXing 生成/识别链路已删除。
  * - **识别**：`zxing-wasm`（zxing-cpp 的 wasm 构建，与宿主旧 .NET ZXing 同源）读 canvas 像素，
- *   开了 `tryHarder / tryRotate / tryDownscale`（宿主的 `BarcodeReader` 一个都没开），
- *   另有三轮「白底合成 / 补静区 / 放大」重试。按路径识别时经能力层
- *   `readBase64` 读出文件字节（宿主文件 IO），识别本身仍在前端。
+ *  开了 `tryHarder / tryRotate / tryDownscale`（宿主的 `BarcodeReader` 一个都没开），
+ *  另有三轮「白底合成 / 补静区 / 放大」重试。按路径识别时经能力层
+ *  `readBase64` 读出文件字节（宿主文件 IO），识别本身仍在前端。
  * - **图片仓库**：宿主可用时照旧落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`
- *   （**已有的库行与文件不能失去关联**）；无宿主时落 IndexedDB，
- *   入库值仍是 `BarCode\<hash>.png` 形状，两条链路对上层同形。
+ *  （**已有的库行与文件不能失去关联**）；无宿主时落 IndexedDB，
+ *  入库值仍是 `BarCode\<hash>.png` 形状，两条链路对上层同形。
  *
- * 🔴 **为什么图片仓库不做成"一律前端"**：`BarCode_Info.ImgSource` 列是 `varchar(255)`，
- *    存不下 PNG 的 Base64，只能存一个「取图句柄」。宿主侧的句柄是相对路径、
- *    文件已经在用户机器上；把这批行改去 IndexedDB 会让历史记录里的老图全部读不出来。
- *    所以能力层的判据是「宿主在不在」，而不是「谁更快」。
+ * **为什么图片仓库不做成"一律前端"**：`BarCode_Info.ImgSource` 列是 `varchar(255)`，
+ *   存不下 PNG 的 Base64，只能存一个「取图句柄」。宿主侧的句柄是相对路径、
+ *   文件已经在用户机器上；把这批行改去 IndexedDB 会让历史记录里的老图全部读不出来。
+ *   所以能力层的判据是「宿主在不在」，而不是「谁更快」。
  *
- * 🔴 **渲染尺寸语义**：原宿主是「先按 ZXing 的 margin（模块数）出图，再缩放到 width×height」，
- *    本层完全照此实现（最后一律 `drawImage` 拉伸到目标尺寸），
- *    这样同一组参数在桌面端与浏览器端得到**尺寸一致**的图。
+ * **渲染尺寸语义**：原宿主是「先按 ZXing 的 margin（模块数）出图，再缩放到 width×height」，
+ *   本层完全照此实现（最后一律 `drawImage` 拉伸到目标尺寸），
+ *   这样同一组参数在桌面端与浏览器端得到**尺寸一致**的图。
  */
 
-/* 常量                                                                        */
+/*常量                                                                        */
 
 /**
  * 纠错级别清单。
  *
- * 🔴 顺序 `M → L → H → Q` 是旧 XAML 的非自然序，不能"修正"成 L→M→Q→H。
+ * 顺序 `M → L → H → Q` 与宿主保持一致（非自然序），不能"修正"成 L→M→Q→H。
  */
 export const WEB_ERROR_LEVELS: readonly string[] = ['M', 'L', 'H', 'Q']
 
@@ -89,9 +89,9 @@ export const WEB_BARCODE_FORMATS: readonly string[] = Object.keys(BCID_BY_FORMAT
 /**
  * zxing-wasm 的格式名（canonical 枚举名）→ 宿主的 `BarcodeFormat` 名。
  *
- * 🔴 两边命名不是一套：C++ 侧是 `QRCode` / `Code128` / `EAN13` / `UPCE`，
- *    而 `BarCode_Info.barcodeType` 列与页面下拉里用的是 .NET 的 `QR_CODE` / `CODE_128` / `EAN_13` / `UPC_E`。
- *    识别结果要**原样**落进那一列，故必须映射回去；不映射的话历史记录里会出现两种拼法的同一格式。
+ * 两边命名不是一套：C++ 侧是 `QRCode` / `Code128` / `EAN13` / `UPCE`，
+ *   而 `BarCode_Info.barcodeType` 列与页面下拉里用的是 .NET 的 `QR_CODE` / `CODE_128` / `EAN_13` / `UPC_E`。
+ *   识别结果要**原样**落进那一列，故必须映射回去；不映射的话历史记录里会出现两种拼法的同一格式。
  */
 const FORMAT_NAME_BY_ZXING: Readonly<Record<string, string>> = {
   QRCode: 'QR_CODE',
@@ -130,10 +130,10 @@ const FORMAT_NAME_BY_ZXING: Readonly<Record<string, string>> = {
   MaxiCode: 'MAXICODE',
 }
 
-/** 识别前把过大图片缩到这个长边以内：ZXing 的识别耗时与像素数成正比，2000px 以上没有收益 */
+/**识别前把过大图片缩到这个长边以内：ZXing 的识别耗时与像素数成正比，2000px 以上没有收益 */
 const DECODE_MAX_SIDE = 1600
 
-/** 一次生成的请求体（在宿主入参上补一个前端专用的 Logo Base64） */
+/**一次生成的请求体（在宿主入参上补一个前端专用的 Logo Base64） */
 export interface WebBarcodeGenerateInput extends BarcodeGenerateInput {
   /**
    * Logo 的 Base64（可带 `data:` 前缀）。
@@ -147,37 +147,37 @@ export interface WebBarcodeGenerateInput extends BarcodeGenerateInput {
 /**
  * bwip-js 的渲染选项（只声明本层用到的字段）。
  *
- * 🔴 **刻意不声明 `barcolor` / `backgroundcolor`**：实测 bwip-js 4.11 对 8 位十六进制
- *    （`RRGGBBAA`）解析不对 —— 传 `FFFFFFFF`（不透明白）会整张渲染成**不透明的黑**，
- *    连白底都吃掉。改成「让 bwip-js 出黑前景 + 透明背景的掩膜，再用 canvas 着色」，
- *    既绕开这条解析路径，又顺带支持了 alpha（宿主那版用 GDI+ 直画是天然支持的）。
+ * **刻意不声明 `barcolor` / `backgroundcolor`**：bwip-js 4.11 对 8 位十六进制
+ *   （`RRGGBBAA`）解析不对 —— 传 `FFFFFFFF`（不透明白）会整张渲染成**不透明的黑**，
+ *   连白底都吃掉。改为「让 bwip-js 出黑前景 + 透明背景的掩膜，再用 canvas 着色」，
+ *   既绕开这条解析路径，又顺带支持了 alpha（宿主那版用 GDI+ 直画是天然支持的）。
  */
 interface BwipOptions {
-  /** bwip-js 符号系统名（小写，如 `qrcode` / `code128` / `ean13`） */
+  /**bwip-js 符号系统名（小写，如 `qrcode` / `code128` / `ean13`） */
   bcid: string
-  /** 待编码内容（已按符号系统补齐，见 `normalizeContent`） */
+  /**待编码内容（已按符号系统补齐，见 `normalizeContent`） */
   text: string
-  /** 放大倍数；每 1 单位把所有尺寸（含 `height`、静区）等比放大，默认 1 */
+  /**放大倍数；每 1 单位把所有尺寸（含 `height`、静区）等比放大，默认 1 */
   scale?: number
-  /** 一维码的条高，单位 pt（dpi=72 时 1pt = 1px），会随 `scale` 一起放大 */
+  /**一维码的条高，单位 pt（dpi=72 时 1pt = 1px），会随 `scale` 一起放大 */
   height?: number
-  /** 静区，单位**模块数**（与 ZXing 的 `Margin` 同义） */
+  /**静区，单位**模块数**（与 ZXing 的 `Margin` 同义） */
   paddingwidth?: number
-  /** 纵向静区，单位同为**模块数**；与 `paddingwidth` 一起决定条码四周留白 */
+  /**纵向静区，单位同为**模块数**；与 `paddingwidth` 一起决定条码四周留白 */
   paddingheight?: number
   /**
    * 是否写入校验位。
    *
-   * 🔴 CODE 93 的规范**强制**两个校验字符（C/K），而 bwip-js 的 `code93` 默认不写 ——
-   *    出来的图任何阅读器都读不出（校验失败）。ZXing 的 `Code93Writer` 默认写，
-   *    故这里对齐 ZXing：CODE_93 一律 `includecheck: true`。
+   * CODE 93 的规范**强制**两个校验字符（C/K），而 bwip-js 的 `code93` 默认不写 ——
+   *   出来的图任何阅读器都读不出（校验失败）。ZXing 的 `Code93Writer` 默认写，
+   *   故这里对齐 ZXing：CODE_93 一律 `includecheck: true`。
    */
   includecheck?: boolean
-  /** 二维码纠错级别（bwip-js 的类型声明里漏了这个键，但 `qrcode` 符号系统认它） */
+  /**二维码纠错级别（bwip-js 的类型声明里漏了这个键，但 `qrcode` 符号系统认它） */
   eclevel?: string
 }
 
-/* 内容归一化                                                                   */
+/*内容归一化                                                                   */
 
 /**
  * 按符号系统补齐内容（目前只有 CODABAR 需要）。
@@ -186,9 +186,9 @@ interface BwipOptions {
  * @param content 用户输入。
  * @returns 可交给 bwip-js 的内容。
  *
- * 🔴 CODABAR 的起止符（A/B/C/D）是**符号本身的一部分**，bwip-js 不会自动补，
- *    少一个就直接抛 `rationalizedCodabarBadStartStop`。ZXing 的 `CodabarWriter`
- *    则是"没写就默认补 A"—— 本层对齐 ZXing，用户输 `1234567890` 也能出图。
+ * CODABAR 的起止符（A/B/C/D）是**符号本身的一部分**，bwip-js 不会自动补，
+ *   少一个就直接抛 `rationalizedCodabarBadStartStop`。ZXing 的 `CodabarWriter`
+ *   则是"没写就默认补 A"—— 本层对齐 ZXing，用户输 `1234567890` 也能出图。
  */
 function normalizeContent(bcid: string, content: string): string {
   if (bcid !== 'rationalizedCodabar') return content
@@ -202,7 +202,7 @@ function normalizeContent(bcid: string, content: string): string {
   return `${head}${middle}${end}`
 }
 
-/* 颜色与画布小工具                                                             */
+/*颜色与画布小工具                                                             */
 
 /**
  * 建一张指定尺寸的 canvas 并铺好底色。
@@ -228,7 +228,7 @@ function createCanvas(width: number, height: number, backgroundCss: string): HTM
 /**
  * `#AARRGGBB` → `rgba(r, g, b, a)`（canvas 的 fillStyle 用）。
  *
- * 🔴 入参是 WPF 的 **ARGB** 序，`rgba()` 要的是 RGB + 0~1 的 alpha，两者不能直接透传。
+ * 入参是 WPF 的 **ARGB** 序，`rgba()` 要的是 RGB + 0~1 的 alpha，两者不能直接透传。
  */
 function toCssColor(text: string, fallback: string): string {
   const rgba = parseHexColor(text) ?? parseHexColor(fallback)
@@ -247,7 +247,7 @@ function stripDataUrl(value: string): string {
   return value.startsWith('data:') && comma >= 0 ? value.slice(comma + 1) : value
 }
 
-/** canvas → 裸 PNG Base64。 */
+/**canvas → 裸 PNG Base64。 */
 function toPngBase64(canvas: HTMLCanvasElement): string {
   return stripDataUrl(canvas.toDataURL('image/png'))
 }
@@ -264,12 +264,12 @@ function toPngBase64(canvas: HTMLCanvasElement): string {
  * 着色分三步（这也是"为什么不用 bwip-js 自带的 barcolor"的答案，见 {@link BwipOptions}）：
  * 1. 目标画布铺**背景色**（含 alpha）；
  * 2. 另建一层铺**前景色**，用 `destination-in` 把掩膜的不透明部分剪出来 ——
- *    相当于"给黑条上色"，同时把前景自己的 alpha 也带过去；
+ *   相当于"给黑条上色"，同时把前景自己的 alpha 也带过去；
  * 3. 把这一层叠到背景上。
  *
- * 🔴 **与宿主同口径**：ZXing 的 `BitmapRenderer` 也是把 `BitMatrix` 缩放到
- *    `Options.Width × Options.Height`。缩放会让模块宽度出现 ±1px 的差异，
- *    但这是两侧一致的行为，且实测不影响扫描（识别器按模块中心取样）。
+ * **与宿主同口径**：ZXing 的 `BitmapRenderer` 也是把 `BitMatrix` 缩放到
+ *   `Options.Width × Options.Height`。缩放会让模块宽度出现 ±1px 的差异，
+ *   但这是两侧一致的行为，且实测不影响扫描（识别器按模块中心取样）。
  */
 function scaleToTarget(
   source: HTMLCanvasElement,
@@ -286,7 +286,7 @@ function scaleToTarget(
   layerCtx.fillStyle = foregroundCss
   layerCtx.fillRect(0, 0, layer.width, layer.height)
   layerCtx.globalCompositeOperation = 'destination-in'
-  // 缩小用平滑（避免摩尔纹），放大用最近邻（保持模块边缘锐利）
+  //缩小用平滑（避免摩尔纹），放大用最近邻（保持模块边缘锐利）
   layerCtx.imageSmoothingEnabled = source.width > layer.width
   layerCtx.imageSmoothingQuality = 'high'
   layerCtx.drawImage(source, 0, 0, layer.width, layer.height)
@@ -310,7 +310,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/* 生成                                                                        */
+/*生成                                                                        */
 
 /**
  * 按目标宽度试探一次 bwip-js 的输出尺寸，据此挑一个够清晰的 `scale`。
@@ -377,11 +377,11 @@ async function renderBarcode(input: WebBarcodeGenerateInput): Promise<HTMLCanvas
   }
 
   const scratch = document.createElement('canvas')
-  // 二维码类按模块出图（scale 至少 1），一维码至少 2px/模块才扫得动
+  //二维码类按模块出图（scale 至少 1），一维码至少 2px/模块才扫得动
   const scale = pickScale(scratch, options, input.width, isMatrix ? 1 : 2)
   if (!isMatrix) {
-    // 🔴 条高要跟 scale 反比：bwip-js 的 `height` 是 pt，实际像素 = height × scale。
-    //    直接给目标高度会让条高被放大 scale 倍，再被整体缩放压扁到目标高度 —— 条码变形。
+    // 条高要跟 scale 反比：bwip-js 的 `height` 是 pt，实际像素 = height × scale。
+    //   直接给目标高度会让条高被放大 scale 倍，再被整体缩放压扁到目标高度 —— 条码变形。
     options.height = Math.max(1, Math.round(input.height / scale))
   }
 
@@ -395,7 +395,7 @@ async function renderBarcode(input: WebBarcodeGenerateInput): Promise<HTMLCanvas
 
   const target = scaleToTarget(rendered, input, backgroundCss, foregroundCss)
 
-  // Logo 只在二维码页签出现（一维码放 Logo 会盖住条码本身，宿主也只对 QR 合成）
+  //Logo 只在二维码页签出现（一维码放 Logo 会盖住条码本身，宿主也只对 QR 合成）
   if (input.logoBase64) {
     await drawLogo(target, input.logoBase64)
   }
@@ -409,8 +409,8 @@ async function renderBarcode(input: WebBarcodeGenerateInput): Promise<HTMLCanvas
  * @param logoBase64 Logo 的 Base64（可带 `data:` 前缀）。
  * @returns 绘制完成的 Promise（图片加载失败时静默放行 —— 出图不该被 Logo 拖挂）。
  *
- * 🔴 比例口径照抄宿主：`logoSize = 出图宽 × 0.2`，X 用宽居中、Y 用高居中。
- *    宿主对非正方形 Logo 直接 `DrawImage(rect)` 拉伸，本层也用 `drawImage(w,h)` 拉伸，保持一致。
+ * 比例口径照抄宿主：`logoSize = 出图宽 × 0.2`，X 用宽居中、Y 用高居中。
+ *   宿主对非正方形 Logo 直接 `DrawImage(rect)` 拉伸，本层也用 `drawImage(w,h)` 拉伸，保持一致。
  */
 async function drawLogo(target: HTMLCanvasElement, logoBase64: string): Promise<void> {
   const ctx = target.getContext('2d')
@@ -465,7 +465,7 @@ export async function barcodeGenerate(
   }
 }
 
-/* 识别                                                                        */
+/*识别                                                                        */
 
 /**
  * Base64 / Data URL → 已加载的图片元素。
@@ -548,15 +548,15 @@ function toHostFormatName(format: string): string {
  *
  * 三轮尝试（都是"提高命中率"的通用手法，不改图本身）：
  * 1. **合成白底**：用户可能选了全透明背景，而透明像素在灰度化后等价于纯黑 ——
- *    会把白条吃掉、整张图读成一片黑（宿主那版的"全透明二维码识别不出"就是这个原因）；
+ *   会把白条吃掉、整张图读成一片黑（宿主那版的"全透明二维码识别不出"就是这个原因）；
  * 2. **白底 + 加一圈静区**：一维码对左右静区宽度很敏感，出图时用户给的 `margin` 常常
- *    小于规范值（EAN/UPC 要 11 个模块），补边就能读出来；
+ *   小于规范值（EAN/UPC 要 11 个模块），补边就能读出来；
  * 3. **原图**：深色背景上的浅色码，前两轮会把码"洗掉"，这一轮保留最后的机会。
  *
- * 🔴 **为什么是 wasm 而不是 `@zxing/library`**：实测 JS 移植对 UPC-E / ITF 的
- *    reader 明显弱于 C++（同一张图 zxing-cpp 能读出、zxing-js 读不出），
- *    而换库之前这几类码在识别页签里就是"永远识别不出"。wasm 版与 zxing-cpp 同源，
- *    识别能力不低于宿主那套 .NET ZXing。
+ * **为什么是 wasm 而不是 `@zxing/library`**：JS 移植对 UPC-E / ITF 的
+ *   reader 明显弱于 C++（同一张图 zxing-cpp 能读出、zxing-js 读不出），
+ *   这几类码在识别页签里会"永远识别不出"。wasm 版与 zxing-cpp 同源，
+ *   识别能力不低于宿主那套 .NET ZXing。
  */
 async function decodeCanvas(
   canvas: HTMLCanvasElement,
@@ -568,8 +568,8 @@ async function decodeCanvas(
     canvas,
   ]
 
-  // 小图（典型是刚生成的 300×100 一维码）再补一轮 2 倍最近邻放大：
-  // 条宽不足 2px 时窄条阈值会失真，放大后能救回细条码。
+  //小图（典型是刚生成的 300×100 一维码）再补一轮 2 倍最近邻放大：
+  //条宽不足 2px 时窄条阈值会失真，放大后能救回细条码。
   const longSide = Math.max(canvas.width, canvas.height)
   if (longSide > 0 && longSide < 800) {
     attempts.push(compositeOn(canvas, white, 0.12, 2))
@@ -582,14 +582,14 @@ async function decodeCanvas(
   return null
 }
 
-/** wasm 是否已经配置过 wasm 定位（只配一次，之后 readBarcodes 复用同一个实例）。 */
+/**wasm 是否已经配置过 wasm 定位（只配一次，之后 readBarcodes 复用同一个实例）。 */
 let wasmReady = false
 
 /**
  * 让 zxing-wasm 从**本地**加载 wasm 而不是默认的 jsDelivr CDN。
  *
- * 🔴 桌面应用可能完全离线，CDN 一挂识别就全废；`?url` 让 Vite 把
- *    `zxing_reader.wasm` 复制进 `dist/assets` 并给出相对 URL（`base: './'` 也成立）。
+ * 桌面应用可能完全离线，CDN 一挂识别就全废；`?url` 让 Vite 把
+ *   `zxing_reader.wasm` 复制进 `dist/assets` 并给出相对 URL（`base: './'` 也成立）。
  */
 function ensureWasmLocator(): void {
   if (wasmReady) return
@@ -618,7 +618,7 @@ async function decodeOnce(
 
   try {
     const results = await readBarcodes(ctx.getImageData(0, 0, canvas.width, canvas.height), {
-      // 本页是"用户挑了一张图让程序找码"的一次性场景，多花 CPU 换命中率很划算
+      //本页是"用户挑了一张图让程序找码"的一次性场景，多花 CPU 换命中率很划算
       tryHarder: true,
       tryRotate: true,
       tryDownscale: true,
@@ -627,7 +627,7 @@ async function decodeOnce(
     const hit = results.find((result) => result.isValid && result.text)
     return hit ? { format: toHostFormatName(hit.format), text: hit.text } : null
   } catch {
-    // wasm 未就绪 / 图像数据异常：都按"这张图没读到码"处理，不把异常抛给页面
+    //wasm 未就绪 / 图像数据异常：都按"这张图没读到码"处理，不把异常抛给页面
     return null
   }
 }
@@ -636,8 +636,8 @@ async function decodeOnce(
  * 识别图片中的二维码 / 条形码。
  *
  * @param input `base64` 优先；只给 `path` 时经能力层 `readBase64` 读出文件字节
- *   （宿主路径走宿主文件 IO，浏览器路径走 File 句柄），识别本身仍在前端 wasm。
- * @returns 识别结果。🔴 识别不出**不是**异常：`found: false` 且照样回传源图 Base64。
+ *  （宿主路径走宿主文件 IO，浏览器路径走 File 句柄），识别本身仍在前端 wasm。
+ * @returns 识别结果。 识别不出**不是**异常：`found: false` 且照样回传源图 Base64。
  * @throws {HostCallError} `InvalidParams` —— 两个入参都为空；
  * @throws {HostCallError} `ImageLoadFailed` —— 数据不是可解码的图片。
  */
@@ -647,7 +647,7 @@ export async function barcodeDecode(
   let base64 = input.base64 ? stripDataUrl(input.base64) : ''
 
   if (!base64 && input.path) {
-    // 只有路径：先拿到文件字节（宿主 IO / 浏览器句柄都由能力层处理），识别在前端跑
+    //只有路径：先拿到文件字节（宿主 IO / 浏览器句柄都由能力层处理），识别在前端跑
     const read = await readBase64({ kind: 'host', path: input.path, name: '' })
     base64 = stripDataUrl(read.base64)
   }
@@ -670,22 +670,22 @@ export async function barcodeDecode(
     found: hit !== null,
     format: hit?.format ?? '',
     text: hit?.text ?? '',
-    // 源图已经是 PNG 就原样回传，省一次重编码（页面只拿它做预览）
+    //源图已经是 PNG 就原样回传，省一次重编码（页面只拿它做预览）
     base64: base64.startsWith('iVBORw0KGgo') ? base64 : toPngBase64(canvas),
     width: canvas.width,
     height: canvas.height,
   }
 }
 
-/* 图片仓库（宿主文件 / 浏览器 IndexedDB）                                       */
+/*图片仓库（宿主文件 / 浏览器 IndexedDB）                                       */
 
-/** 无宿主时的图片库名（与 `dataStore` 的 `YuandlWebTools` 分开，避免共用版本升级链） */
+/**无宿主时的图片库名（与 `dataStore` 的 `YuandlWebTools` 分开，避免共用版本升级链） */
 const IMAGE_DB_NAME = 'YuandlBarcodeImages'
 
-/** 图片库里的 object store 名 */
+/**图片库里的 object store 名 */
 const IMAGE_STORE_NAME = 'images'
 
-/** 入库路径前缀（与宿主 `BarcodeImageStore.RelativePrefix` 逐字一致） */
+/**入库路径前缀（与宿主 `BarcodeImageStore.RelativePrefix` 逐字一致） */
 const IMAGE_PATH_PREFIX = 'BarCode'
 
 /**
@@ -749,7 +749,7 @@ async function contentHash(base64: string): Promise<string> {
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('')
   } catch {
-    // 非安全上下文里没有 SubtleCrypto：退化成时间戳，功能不受影响（只是不再去重）
+    //非安全上下文里没有 SubtleCrypto：退化成时间戳，功能不受影响（只是不去重）
     return `t${Date.now().toString(16)}`
   }
 }
@@ -778,7 +778,7 @@ export async function barcodeStoreImage(imageBase64: string): Promise<{ path: st
  * @param storedPath 入库值（`BarCode\xxx.png`）。
  * @returns `found: false` 表示这张图不在本机（别的机器写的行，或已被清理）。
  *
- * 🔴 文件不存在**不是**错误：页面会据此回退到「按参数重新生成缩略图」。
+ * 文件不存在**不是**错误：页面会据此回退到「按参数重新生成缩略图」。
  */
 export async function barcodeReadImage(
   storedPath: string,

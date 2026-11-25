@@ -4,8 +4,7 @@ import { postToHost } from "@/api/bridge";
 import { HostMessageNames } from "@/api/messages";
 
 /**
- * 桌面化行为（WebView2 宿主内，不要网页那套交互）
- * 用户原话：「不能像网页一样全选或者放大缩小的这种网页动作，因为这是一个桌面应用」。
+ * 桌面化行为（WebView2 宿主内，不要网页那套交互）。
  *
  * 这里只处理 **CSS 管不到的那部分**（选中能力在 `styles/_base.scss` 里）：
  *
@@ -20,8 +19,7 @@ import { HostMessageNames } from "@/api/messages";
  *      drop 的默认行为（带 `v-drop-load` 的页面自己 `preventDefault` 过，不受影响）。
  *
  *   3. **右键菜单**：**交回 WebView2 原生菜单**（宿主 `AreDefaultContextMenusEnabled
- *      = true`）。早期版本自绘过一套（剪切/复制/粘贴/全选/刷新/检查），2026-11-01
- *      用户决定改回原生 —— 理由见 `MainWindow.xaml.cs` 里的设置说明：原生菜单的
+ *      = true`）。理由见 `MainWindow.xaml.cs` 里的设置说明：原生菜单的
  *      「检查」是浏览器自己的完整链路，不需要宿主再补一套附着 DevTools 前端的代码，
  *      维护成本为零，且不会随 Edge 升级失效。
  *
@@ -49,7 +47,7 @@ const CONTENT_SELECTOR = [
 /**
  * 元素是否属于「内容区」（可以选中/复制，但不一定能编辑）。
  *
- * 🔴 必须先用 `instanceof Element` 收口，不能直接 `node.closest(...)`：
+ * 必须先用 `instanceof Element` 收口，不能直接 `node.closest(...)`：
  *    键盘事件的 target 在多数情况下是元素，但**不保证** —— 派发到 `window` /
  *    `document` 时 target 就是它们，那里没有 `closest`。直接调用会抛
  *    `TypeError: node?.closest is not a function`。
@@ -66,7 +64,7 @@ function isContent(node: HTMLElement | null): boolean {
 /**
  * 请求宿主整页刷新（F5 / Ctrl+Shift+R）。
  *
- * 🔴 为什么不在前端直接 `location.reload()`：开发期要的是「拿到最新源码」。
+ * 为什么不在前端直接 `location.reload()`：开发期要的是「拿到最新源码」。
  *    改完 `.vue` 后前端靠 HMR 热替换，但一旦出现模块图失效（典型症状是控制台
  *    `Failed to fetch dynamically imported module ... 404`），`location.reload()`
  *    只会把同一个坏状态再拉一遍 —— 因为 WebView2 用的是它自己的 HTTP 缓存。
@@ -84,11 +82,11 @@ export function requestReload(): void {
 /**
  * 请求宿主打开 WebView2 开发者工具。
  *
- * 🔴 为什么由前端转发：焦点在网页内容里时按键被 WebView2 子窗口吞掉，
+ * 为什么由前端转发：焦点在网页内容里时按键被 WebView2 子窗口吞掉，
  *    WPF 的 `KeyDown` / `PreviewKeyDown` 收不到 —— 前端 keydown 是唯一必经之路。
  *    宿主侧只在 Debug 构建响应（Release 包不给终端用户开调试入口）。
  *
- * 📌 只负责「打开窗口」。定位到某个元素由原生右键菜单的「检查」完成 ——
+ * 只负责「打开窗口」。定位到某个元素由原生右键菜单的「检查」完成 ——
  *    那条是浏览器自带链路，前端与宿主都不参与。
  */
 export function requestDevTools(): void {
@@ -121,7 +119,7 @@ function onGesture(event: Event): void {
  */
 function onKeyDown(event: KeyboardEvent): void {
   // F5 / Ctrl+F5（硬刷新）、Ctrl+Shift+R：刷新页面。
-  // 🔴 必须先于「修饰键不匹配就 return」的早退，且不走浏览器默认行为 ——
+  // 必须先于「修饰键不匹配就 return」的早退，且不走浏览器默认行为 ——
   //    宿主 `AreBrowserAcceleratorKeysEnabled=false` 已交还快捷键，
   //    WebView2 自己不会响应 F5，不在这里补就彻底失效。
   if (

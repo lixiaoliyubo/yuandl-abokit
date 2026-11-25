@@ -15,7 +15,7 @@ namespace Yuandl.DevTools;
 /// 两边是同一个数，直接比版本号即可，不需要额外的"最新版清单"文件。
 /// </para>
 /// <para>
-/// 🔴 自动检查有 **24 小时节流**（<see cref="ShouldAutoCheck"/>）：
+/// 自动检查有 **24 小时节流**（<see cref="ShouldAutoCheck"/>）：
 /// 缓存放 <c>%LOCALAPPDATA%\Yuandl.DevTools\update-check.json</c>。
 /// 检查失败（离线/接口变更）也计入"已检查"，避免每次启动都对着超时干等 10 秒。
 /// </para>
@@ -92,7 +92,7 @@ internal static class UpdateChecker
     /// 是否应该做本次自动检查（24 小时节流）。
     /// </summary>
     /// <remarks>
-    /// 🔴 手动检查（设置页「检查更新」按钮）**不走**这个判断 —— 用户点了就必须真查。
+    /// 手动检查（设置页「检查更新」按钮）**不走**这个判断 —— 用户点了就必须真查。
     /// </remarks>
     /// <returns>true = 距上次检查已超过间隔（或缓存不可读），可以检查。</returns>
     public static bool ShouldAutoCheck()

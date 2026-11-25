@@ -1,16 +1,16 @@
 /**
  * regexMatch 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `tree.*` —— 语法树节点的显示文案。节点本身只带**稳定的语义 id**
- *   （`utils/regexMatch.ts` 的 `RegexTreeKind`），翻译在页面里做；
- *   这里用 `Record<RegexTreeKind, string>` 声明 —— 少写一个 id 就编译报错。
+ *  （`utils/regexMatch.ts` 的 `RegexTreeKind`），翻译在页面里做；
+ *  这里用 `Record<RegexTreeKind, string>` 声明 —— 少写一个 id 就编译报错。
  * - `presets.*` —— 「常用正则」下拉的标题。正则表达式本身是**数据**，
- *   不进词条表，仍从 `utils/regexMatch.ts` 的 `COMMON_PATTERNS` 取。
- *   slug 与 `COMMON_PATTERNS` 的顺序一一对应，见视图里的 `PRESET_SLUGS`。
+ *  不进词条表，仍从 `utils/regexMatch.ts` 的 `COMMON_PATTERNS` 取。
+ *  slug 与 `COMMON_PATTERNS` 的顺序一一对应，见视图里的 `PRESET_SLUGS`。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -43,7 +43,7 @@ const zh = {
   matchDone: "全部匹配完成",
   replaceDone: "全部替换完成",
   invalidRegex: "正则无效或替换失败",
-  /** 语法树节点标题 —— key 必须覆盖 `RegexTreeKind` 的全部取值 */
+  /**语法树节点标题 —— key 必须覆盖 `RegexTreeKind` 的全部取值 */
   tree: {
     expression: "表达式",
     boundary: "边界条件",

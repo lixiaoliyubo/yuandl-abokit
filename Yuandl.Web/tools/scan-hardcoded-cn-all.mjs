@@ -3,15 +3,15 @@
  * 全站硬编码中文扫描（src/ 全覆盖，含布局层与组件）。
  *
  * 与 `scan-hardcoded-cn.mjs` 的区别：
- *   - 范围从 `src/views` 扩到整个 `src/`（**布局层 App.vue 也在内** ——
- *     之前只扫 views，导致侧边栏「菜单加载失败」这类壳层文案被漏掉）；
- *   - 🔴 修正换行计数 bug（旧的版本遇到块注释会把后续行号算错）；
- *   - 排除 `src/locales/`（词条本身就是中文，属于翻译源，不算硬编码）。
+ *  - 范围从 `src/views` 扩到整个 `src/`（**布局层 App.vue 也在内** ——
+ *    壳层文案如侧边栏「菜单加载失败」也在覆盖之列）；
+ *  - 行号计数兼容块注释（块注释中的换行不会使后续行号错位）；
+ *  - 排除 `src/locales/`（词条本身就是中文，属于翻译源，不算硬编码）。
  *
  * 判定规则（贴近「真实可见文案」）：
- *   - 跳过注释（// / 块注释 / HTML 注释）
- *   - 跳过 import 行
- *   - 剩余含中日韩统一表意文字的行都算残留
+ *  - 跳过注释（// / 块注释 / HTML 注释）
+ *  - 跳过 import 行
+ *  - 剩余含中日韩统一表意文字的行都算残留
  *
  * 用法：node tools/scan-hardcoded-cn-all.mjs
  */
@@ -24,7 +24,7 @@ const ROOT = path.resolve(__dirname, '..')
 const SRC = path.join(ROOT, 'src')
 const CJK = /[\u4e00-\u9fff]/
 
-/** 收集 src 下所有 .vue / .ts（排除 locales） */
+/**收集 src 下所有 .vue / .ts（排除 locales） */
 function collect(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name === 'locales' || e.name === 'node_modules') continue
@@ -37,7 +37,7 @@ function collect(dir, out = []) {
 
 /**
  * 把注释和字符串字面量挖掉（用等长空白替换，保持行列号不变）。
- * 🔴 块注释必须保留其中的换行 —— 否则后面的行号全错。
+ * 块注释必须保留其中的换行 —— 否则后面的行号全错。
  */
 function blank(src) {
   const out = []
@@ -105,7 +105,7 @@ for (const f of files) {
   const hits = []
   lines.forEach((line, idx) => {
     if (!CJK.test(line)) return
-    // import 行不算
+    //import 行不算
     if (/^\s*import\b/.test(line)) return
     hits.push({ line: idx + 1, text: line.trim() })
   })

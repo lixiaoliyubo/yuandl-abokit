@@ -29,10 +29,9 @@ namespace Yuandl.Services.Desktop.Views;
 /// 始终只有一份工具条，不会出现"两个屏各一个开始按钮"。
 /// </para>
 /// <para>
-/// 🔴 <b>开录后本窗口常驻（与原版 <c>RecorderWindow</c> 一致）</b>：原版点「开始」时只是把
-/// 遮罩刷成透明、把红框的装饰层藏起来，**窗口不关**，所以工具条一直在线，用户随时能
-/// 暂停/继续/完成。这里同样保留获胜屏的窗口（只留工具条，其余视觉全藏），
-/// 其余屏的窗口关闭 —— 否则"一开录就再也点不到工具条"。
+/// <b>开录后本窗口常驻</b>：保留获胜屏的窗口（只留工具条，其余视觉全藏），
+/// 其余屏的窗口关闭。遮罩刷成透明、红框装饰层藏起来，窗口不关，
+/// 工具条一直在线，用户随时能暂停/继续/完成。
 /// </para>
 /// <para>
 /// <b>坐标口径</b>：选区在窗口内用 DIP 维护；对外一律经 <see cref="Visual.PointToScreen"/>
@@ -40,7 +39,7 @@ namespace Yuandl.Services.Desktop.Views;
 /// 若用 <c>screenRectangle.Left / dpiScale.DpiScaleX</c> 手算，多屏 DPI 不一致时必错。
 /// </para>
 /// <para>
-/// 🔴 <b>工具条不能盖在选区外**、也不能被裁掉**</b>：用户可能贴着屏幕边缘框选，
+/// <b>工具条不能盖在选区外**、也不能被裁掉**</b>：用户可能贴着屏幕边缘框选，
 /// 工具条要自动翻到选区内侧（见 <see cref="PlaceToolbar"/>），
 /// 否则贴边时会被推出屏幕。
 /// </para>
@@ -83,7 +82,7 @@ public partial class RecorderOverlayWindow : Window
     /// <remarks>
     /// 用途一：**首次框选后工具条保持可见** —— 用户画完框需要把鼠标移到工具条上点「开始」，
     /// 移动过程中若因离开红框而把工具条收掉，按钮就没法点了。
-    /// 用途二：决定按下分支 —— 画过之前一律画框（悬停吸附只是预选），画过之后
+    /// 用途二：决定按下分支 —— 未画过一律画框（悬停吸附只是预选），画过之后
     /// 点选区内 = 平移、点手柄 = 缩放、点选区外 = 重新画框。
     /// </remarks>
     private bool _hasDrawn;
@@ -164,7 +163,7 @@ public partial class RecorderOverlayWindow : Window
     private int _elapsedSeconds;
 
     /// <summary>
-    /// 计时器：每秒刷一次工具条上的 <c>mm:ss</c>（与原版 <c>RecorderTools</c> 同口径）。
+    /// 计时器：每秒刷一次工具条上的 <c>mm:ss</c>。
     /// </summary>
     private readonly DispatcherTimer _timer;
 
@@ -174,7 +173,7 @@ public partial class RecorderOverlayWindow : Window
     public event Action<int>? OwnershipTaken;
 
     /// <summary>
-    /// 用户确认区域并要开始录制（参数：显示器序号 + 物理区域）。
+    /// 确认区域并开始录制（参数：显示器序号 + 物理区域）。
     /// </summary>
     public event Action<int, Rect>? StartRequested;
 
@@ -253,7 +252,7 @@ public partial class RecorderOverlayWindow : Window
     public Rect TargetPhysicalRect { get; set; }
 
     /// <summary>
-    /// 初始化显示器序号（须在 <c>Show()</c> 之前调用）。
+    /// 初始化显示器序号（须在 <c>Show()</c> 前调用）。
     /// </summary>
     /// <param name="index">本窗口覆盖的显示器序号（与 <see cref="ScreenIndex"/> 一致）。</param>
     public void SetScreenIndex(int index) => _screenIndex = index;
@@ -290,7 +289,7 @@ public partial class RecorderOverlayWindow : Window
     /// 会话层同步录制阶段（决定工具条按钮的可用态、录制期常驻形态与计时器）。
     /// </summary>
     /// <remarks>
-    /// 🔴 <c>internal</c> 而非 <c>public</c>：参数 <see cref="RecorderPhase"/> 是 internal 类型，
+    /// <c>internal</c> 而非 <c>public</c>：参数 <see cref="RecorderPhase"/> 是 internal 类型，
     /// 公开方法不能收 internal 形参（CS0051，"可访问性不一致"）。本窗口只被宿主内部使用，
     /// 收窄可见性无副作用。
     /// </remarks>
@@ -356,7 +355,7 @@ public partial class RecorderOverlayWindow : Window
             AppLog.Info($"[录屏] 屏 {_screenIndex} 工具条归属 = {_isOwner}（选区 {_selection.Width:0}×{_selection.Height:0}）");
         }
 
-        // 🔴 拿归属的时刻可能早于/晚于选区绘制：只要已经有选区就立刻定位工具条，
+        // 拿归属的时刻可能早于/晚于选区绘制：只要已经有选区就立刻定位工具条，
         //    不能等下一次 MouseMove（鼠标一松就没有后续移动，工具条会一直藏着）。
         if (_isOwner && !_selection.IsEmpty)
         {
@@ -427,7 +426,7 @@ public partial class RecorderOverlayWindow : Window
     /// <see cref="UIElement.PreviewKeyDown"/> 事件处理：选区阶段 Esc 取消、Enter 开始录制。
     /// </summary>
     /// <remarks>
-    /// 🔴 录制期**忽略**键盘：此时窗口已透明常驻，按键要留给用户正在操作的程序；
+    /// 录制期**忽略**键盘：此时窗口已透明常驻，按键要留给用户正在操作的程序；
     /// 结束录制请用工具条（Esc 误触会把一段录制直接丢掉）。
     /// </remarks>
     /// <param name="sender">事件源（本窗口）。</param>
@@ -521,7 +520,7 @@ public partial class RecorderOverlayWindow : Window
 
         if (_hasDrawn && _selection.Contains(current))
         {
-            // 画过框后点选区内 = 整体平移（原版 selectBorder 的 MoveMouse 语义）
+            // 画过框后点选区内 = 整体平移
             _dragMode = DragMode.Move;
             _dragOrigin = _selection;
             CaptureMouse();
@@ -557,7 +556,7 @@ public partial class RecorderOverlayWindow : Window
             double left = _toolbarOrigin.X + (current.X - _toolbarDragStart.X);
             double top = _toolbarOrigin.Y + (current.Y - _toolbarDragStart.Y);
 
-            // 真拖动了才"钉住"工具条：只是点一下计时块不该让后续选区变化不再自动摆位
+            // 真拖动了才"钉住"工具条：只是点一下计时块不该让后续选区变化停止自动摆位
             if (!_toolbarPinned
                 && (Math.Abs(current.X - _toolbarDragStart.X) > 2 || Math.Abs(current.Y - _toolbarDragStart.Y) > 2))
             {
@@ -627,7 +626,7 @@ public partial class RecorderOverlayWindow : Window
 
         Root.Cursor = Cursors.Cross;
 
-        // 🔴 已经手动画过一次选区后不再吸附 —— 否则用户把鼠标移向工具条时，
+        // 手动画过一次选区后停止吸附 —— 否则把鼠标移向工具条时，
         //    途经别的窗口会把刚画好的选区**静默换掉**。
         if (_snapEnabled && !_hasDrawn && e.LeftButton == MouseButtonState.Released)
         {
@@ -675,7 +674,7 @@ public partial class RecorderOverlayWindow : Window
             {
                 ApplySelection(new Rect(_dragStart, end));
 
-                // 🔴 必须真画出了有效选区才算"画过"：误点击把选区留在原地时不能让
+                // 必须真画出了有效选区才算"画过"：误点击把选区留在原地时不能让
                 //    _hasDrawn 翻真 —— 否则之后点选区外会被当成"平移空选区"卡住。
                 _hasDrawn = !_selection.IsEmpty;
             }
@@ -700,7 +699,7 @@ public partial class RecorderOverlayWindow : Window
     {
         base.OnLostMouseCapture(e);
 
-        // 🔴 兜底：鼠标捕获可能被系统抢走（切窗口 / UAC 弹窗），
+        // 兜底：鼠标捕获可能被系统抢走（切窗口 / UAC 弹窗），
         //    不在这里复位的话 _dragMode 会一直是 Draw，之后鼠标移动都在改选区。
         if (_dragMode != DragMode.None)
         {
@@ -998,9 +997,9 @@ public partial class RecorderOverlayWindow : Window
     /// 把工具条摆到选区下方；贴底时翻到选区内侧上方。
     /// </summary>
     /// <remarks>
-    /// 🔴 用户贴着屏幕下边缘框选时，固定在"选区下方"的工具条会被推出可视区
+    /// 贴着屏幕下边缘框选时，固定在"选区下方"的工具条会被推出可视区
     /// （点不到开始按钮），所以贴底时翻到选区内侧上方。
-    /// 🔴 用户手动拖过工具条后不再自动摆位（否则一改选区位置就被拽回去）。
+    /// 手动拖过工具条后停止自动摆位（否则一改选区位置就被拽回去）。
     /// </remarks>
     private void PlaceToolbar()
     {
@@ -1106,11 +1105,9 @@ public partial class RecorderOverlayWindow : Window
     /// 换成贴在选区外侧的录制期区域框，只留工具条。
     /// </summary>
     /// <remarks>
-    /// 🔴 这就是原版"点开始后 <c>VisualCanvas.Background = Transparent</c> +
-    /// <c>adornerLayer.Visibility = Collapsed</c>"的等价物：窗口留着，画面透出去，
-    /// 工具条还在 —— 用户随时能暂停/继续/完成。幂等，可被每个阶段重复调用。
-    /// 🔴 区域框画在选区**外侧**（外扩 3 DIP）：框体整体落在录制范围之外，
-    /// 既让用户全程看得见"正在录哪块"，又不会把红框录进视频（2026-11-15 用户反馈）。
+    /// 点「开始」后保持窗口、画面透出去、工具条留着 —— 用户随时能暂停/继续/完成。幂等，可被每个阶段重复调用。
+    /// 区域框画在选区**外侧**（外扩 3 DIP）：框体整体落在录制范围之外，
+    /// 既让用户全程看得见"正在录哪块"，又不会把红框录进视频。
     /// </remarks>
     private void EnterRecordingMode()
     {
@@ -1145,11 +1142,10 @@ public partial class RecorderOverlayWindow : Window
     /// 框体内缘与录制边界之间留出间隙，确保框体不落进录制范围。
     /// </summary>
     /// <remarks>
-    /// 🔴 <see cref="RecordingBorder"/> 已设 <c>IsHitTestVisible=False</c>：
+    /// <see cref="RecordingBorder"/> 已设 <c>IsHitTestVisible=False</c>：
     /// 录制期用户要操作被录的程序，框线不能吃掉边上的点击。
-    /// 🔴 贴着屏幕边缘框选时，外扩的那条边会落到窗口外被 <c>ClipToBounds</c> 裁掉
-    /// （2026-11-15 用户反馈"录制中边框底部没有显示"）：哪条边出界就把那条边
-    /// 收进选区**内侧**描 —— 该边会以 1–2px 出现在视频边缘，属可接受的兜底。
+    /// 贴着屏幕边缘框选时，外扩的那条边会落到窗口外被 <c>ClipToBounds</c> 裁掉：
+    /// 哪条边出界就把那条边收进选区**内侧**描 —— 该边会以 1–2px 出现在视频边缘，属可接受的兜底。
     /// </remarks>
     private void ShowRecordingBorder()
     {
@@ -1200,7 +1196,7 @@ public partial class RecorderOverlayWindow : Window
     private TextBlock? _timerText;
 
     /// <summary>
-    /// 用户是否手动拖动过工具条（拖过就不再自动摆位）。
+    /// 用户是否手动拖动过工具条（拖过后停止自动摆位）。
     /// </summary>
     private bool _toolbarPinned;
 
@@ -1224,7 +1220,7 @@ public partial class RecorderOverlayWindow : Window
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
         NativeShellText text = NativeShellText.Current;
 
-        // 计时块兼作拖动把手（原版 RecordingTimer 的 Cursor=SizeAll 语义）
+        // 计时块兼作拖动把手
         _timerText = new TextBlock
         {
             Text = "00:00",
@@ -1272,7 +1268,7 @@ public partial class RecorderOverlayWindow : Window
     }
 
     /// <summary>
-    /// 点计时块开始拖动工具条（原版把 <c>CutToolStrip</c> 当拖动把手的等价物）。
+    /// 点计时块开始拖动工具条。
     /// </summary>
     /// <param name="sender">事件源（计时文本块）。</param>
     /// <param name="e">鼠标按钮事件参数。</param>
@@ -1350,9 +1346,8 @@ public partial class RecorderOverlayWindow : Window
     /// 造一个"图标 + 文案"的主按钮（用于工具条上的「完成」）。
     /// </summary>
     /// <remarks>
-    /// 🔴 录制工具条原本只有图标，而 MDL2 里"完成"常用的 <c>E70D</c> 实际渲染成**下箭头**，
-    /// 用户直接反馈"开始后没有完成按钮"（2026-11-15）。主按钮改用**勾 + 文字 + 绿底**，
-    /// 一眼能认出来，也避免依赖码位记忆。
+    /// 主按钮采用**勾 + 文字 + 绿底**：MDL2 的 <c>E70D</c> 渲染成下箭头，不足以表达"完成"，
+    /// 图标加文字一眼能认出来，也避免依赖码位记忆。
     /// </remarks>
     /// <param name="glyph">Segoe MDL2 Assets 图标字符（如 <c>\uE73E</c> 勾）。</param>
     /// <param name="label">按钮文案（取前端推送的词条）。</param>
@@ -1425,8 +1420,7 @@ public partial class RecorderOverlayWindow : Window
     /// 按当前阶段刷新工具条按钮的可见性与可用性。
     /// </summary>
     /// <remarks>
-    /// 🔴 录音/摄像头开关**只在开录前可用**（与原版 <c>RecorderEnabledBtnStyle</c> 一致：
-    /// 只有 <c>Node</c> 状态才 <c>IsEnabled=true</c>）—— 引擎已在跑的选项改不了，
+    /// 录音/摄像头开关**只在开录前可用**：引擎已在跑的选项改不了，
     /// 硬给可点外观只会让用户以为生效了。
     /// </remarks>
     private void UpdateToolbar()
@@ -1503,7 +1497,7 @@ public partial class RecorderOverlayWindow : Window
     }
 
     /// <summary>
-    /// 把已录秒数渲染成 <c>mm:ss</c>（与原版 <c>RecorderTools</c> 同口径）。
+    /// 把已录秒数渲染成 <c>mm:ss</c>。
     /// </summary>
     private void UpdateTimerText()
     {

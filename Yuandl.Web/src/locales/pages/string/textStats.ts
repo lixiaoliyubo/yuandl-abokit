@@ -1,9 +1,9 @@
 /**
  * textStats 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `metrics.*` 是统计报告与指标卡的**指标名**（会随语言变）；
  * - `readTime.*` 是阅读时长的单位（秒 / 分钟 / 小时）；
@@ -40,16 +40,16 @@ const zh = {
   formatPlain: "纯文本",
   formatMarkdown: "Markdown",
   formatJson: "JSON",
-  /** 纯文本报告里「指标名: 值」的分隔符 */
+  /**纯文本报告里「指标名: 值」的分隔符 */
   reportSeparator: "：",
-  /** Markdown 报告的表头（两列） */
+  /**Markdown 报告的表头（两列） */
   reportTableHeadMetric: "指标",
   reportTableHeadValue: "值",
   copied: "统计报告已复制",
   readTimeSeconds: "{count} 秒",
   readTimeMinutes: "{count} 分钟",
   readTimeHours: "{count} 小时 {minutes} 分钟",
-  /** 报告里的指标名（按语言取） */
+  /**报告里的指标名（按语言取） */
   report: {
     wordCount: "字数（Word 口径）",
     charCount: "字符数",
@@ -66,7 +66,7 @@ const zh = {
     punct: "标点符号",
     readTime: "预计阅读时长",
   },
-  /** 示例文本（会随语言变，让用户看到本语言下的统计效果） */
+  /**示例文本（会随语言变，让用户看到本语言下的统计效果） */
   sampleText: "工具箱是一款面向开发者的 Windows 桌面应用，内置 137 个工具页面，覆盖编码、字符串、数据格式、转换、调试与管理等九大分组。\n\n它基于 WPF + WebView2 混合架构：纯逻辑在 Vue 前端实现，触达系统边界的能力（剪贴板、窗口、钩子、原生网络）由 C# 宿主完成。Everything runs locally —— 数据不出网。",
   sampleTextEn: "The Toolbox is a Windows desktop app for developers. It ships 137 tool pages covering encoding, strings, data formats, converters, debugging and management.\n\nIt runs on a WPF + WebView2 hybrid architecture: pure logic lives in the Vue front end, while anything that touches system boundaries (clipboard, windows, hooks, native networking) is handled by the C# host. Everything runs locally — no data leaves your machine.",
 } as const

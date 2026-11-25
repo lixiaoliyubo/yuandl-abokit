@@ -27,10 +27,8 @@ import { copyText as copyToClipboard, readClipboardText } from '@/api/web'
 defineOptions({ name: "encoding-jwt" });
 
 /**
- * JWT 工具（验签 + 签发，原「JWT 解密/加密」与「JWT 验签」两页合并）
- * 两页原先各有一份 token 输入框和头部/载荷展示，来回切很别扭：
- * 签发完想看对不对得复制粘贴到另一个页面，验签时看到过期又想去改 payload 重签。
- * 合并后共用同一个 token，两个 Tab 只是「动作」不同：
+ * JWT 工具（验签 + 签发）
+ * 共用同一个 token，两个 Tab 只是「动作」不同：
  *
  *   · 验签：给定 token + 密钥/公钥，分别给出「签名 / 声明 / 格式」三个结论
  *     —— 它们经常不是同一个答案（签名对但已过期是最常见的排查结论）。
@@ -100,7 +98,7 @@ onMounted(() => {
 /**
  * 解析当前 token。
  *
- * 🔴 `parseJwt` 里的错误文案走 `translate()`（一次性快照），
+ * `parseJwt` 里的错误文案走 `translate()`（一次性快照），
  *    所以这里显式依赖 `locale` —— 切语言时重新解析，错误文案跟着变。
  */
 const parsed = computed(() => {
@@ -121,7 +119,7 @@ const clockSkew = ref(0)
 /**
  * 声明检查。
  *
- * 🔴 `checkClaims` 里的说明文案走 `translate()`（一次性快照），
+ * `checkClaims` 里的说明文案走 `translate()`（一次性快照），
  *    所以这里显式依赖 `locale` —— 切语言时重新检查，文案跟着变。
  */
 const claims = computed<ClaimCheck[]>(() => {

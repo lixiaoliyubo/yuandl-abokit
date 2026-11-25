@@ -100,7 +100,7 @@ async function loadModels(): Promise<void> {
   try {
     const result = await hostApi.chat.listModels(platform.value)
     models.value = result.models ?? []
-    // 用户之前的选择仍在列表里就保留，否则挑一个"写代码最合适"的
+    // 已选模型仍在列表里就保留，否则挑一个"写代码最合适"的
     if (!model.value || !models.value.includes(model.value)) {
       model.value = pickPreferredModel(models.value) || models.value[0] || ''
     }
@@ -115,7 +115,7 @@ async function loadModels(): Promise<void> {
 /**
  * 平台 / 模型选择（面板与页面共享同一份状态）。
  *
- * 🔴 模块级单例：5 个页面各调一次拿到的是**同一组 ref**，用户在审查页选的模型，
+ * 模块级单例：5 个页面各调一次拿到的是**同一组 ref**，用户在审查页选的模型，
  * 切到 SQL 页仍是它 —— 这是 5 个同类工具应有的行为。
  */
 export function useAiModel() {
@@ -149,7 +149,7 @@ export function useAiTask(onSettled?: (payload: AiDonePayload) => void) {
   /**
    * 事件是否属于本次任务。
    *
-   * 🔴 `taskId === ''` 也要放行：宿主在后台线程里跑，未配置这类失败可能在
+   * `taskId === ''` 也要放行：宿主在后台线程里跑，未配置这类失败可能在
    * `AiStart` 的返回值到达渲染进程**之前**就推出来了，此时本地还没记住 taskId。
    * @param incoming 事件里的任务 Id
    */

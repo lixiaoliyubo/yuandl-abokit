@@ -9,7 +9,7 @@
 /**
  * Unix 权限计算器 —— 数字 ↔ rwx 字符双向换算 + chmod 命令输出
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/permissionCalc.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/permissionCalc.ts`
  *    的 `permissionCalc` 命名空间下。
  */
 
@@ -31,7 +31,7 @@ const exec = ref<Tri>({ owner: true, group: true, other: true })
 /**
  * 特殊位。
  *
- * 🔴 `label` 是 **Unix 技术名词 + 码值**（setuid (4000)），不翻译；
+ * `label` 是 **Unix 技术名词 + 码值**（setuid (4000)），不翻译；
  *    中文说明走词条（`descKey`），渲染时 `t()` 取值。
  */
 const SPECIALS = [
@@ -106,7 +106,7 @@ async function copy(text: string) {
 /**
  * 常用权限速查表。
  *
- * 🔴 码值（755 / 1777 …）是**被展示的数据**，不翻译；中文说明走词条（`descKey`）。
+ * 码值（755 / 1777 …）是**被展示的数据**，不翻译；中文说明走词条（`descKey`）。
  */
 const COMMON = [
   { octal: '755', descKey: 'pages.permissionCalc.common755' },

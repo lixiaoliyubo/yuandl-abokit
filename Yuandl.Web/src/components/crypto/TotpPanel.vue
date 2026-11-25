@@ -8,20 +8,20 @@ import { Delete, Plus } from '@element-plus/icons-vue'
  * RFC 6238 + WebCrypto HMAC-SHA1/256/512，零依赖。
  * 多账号列表 localStorage 持久化；圆环倒计时 + 一键复制当前码。
  *
- * 🔴 词条挂在 `pages.hashGenerator.totp.*` 下 —— 本组件只被哈希生成器页使用。
+ * 词条挂在 `pages.hashGenerator.totp.*` 下 —— 本组件只被哈希生成器页使用。
  */
 
 const { t } = useI18n()
 
 const STORE_KEY = 'yd-totp-accounts'
 
-/** 列表行：持久化字段 + 运行时算出的验证码状态 */
+/**列表行：持久化字段 + 运行时算出的验证码状态 */
 interface AccountRow extends TotpAccount {
-  /** 当前验证码（未刷新或被清空时为空串） */
+  /**当前验证码（未刷新或被清空时为空串） */
   code: string
-  /** 当前周期剩余秒数，驱动圆环倒计时 */
+  /**当前周期剩余秒数，驱动圆环倒计时 */
   remaining: number
-  /** 生成失败的提示文本（密钥非法等），空串表示正常 */
+  /**生成失败的提示文本（密钥非法等），空串表示正常 */
   error: string
 }
 
@@ -29,7 +29,7 @@ const accounts = ref<AccountRow[]>(loadAccounts())
 const newSecret = ref('')
 const newLabel = ref('')
 
-/** 加载账号。 */
+/**加载账号。 */
 function loadAccounts(): AccountRow[] {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? '[]') as TotpAccount[]
@@ -39,7 +39,7 @@ function loadAccounts(): AccountRow[] {
   }
 }
 
-/** 持久化。 */
+/**持久化。 */
 function persist(): void {
   const raw: TotpAccount[] = accounts.value.map(({ id, label, secret, algorithm, digits, period }) => ({
     id,
@@ -52,12 +52,12 @@ function persist(): void {
   localStorage.setItem(STORE_KEY, JSON.stringify(raw))
 }
 
-/** 返回用户 ID。 */
+/**返回用户 ID。 */
 function uid(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
 }
 
-/** 响应添加事件。 */
+/**响应添加事件。 */
 function onAdd(): void {
   if (!newSecret.value.trim()) {
     ElMessage.warning(t('pages.hashGenerator.totp.needSecret'))
@@ -85,13 +85,13 @@ function onAdd(): void {
   }
 }
 
-/** 响应移除事件。 */
+/**响应移除事件。 */
 function onRemove(id: string): void {
   accounts.value = accounts.value.filter((a) => a.id !== id)
   persist()
 }
 
-/** 复制代码。 */
+/**复制代码。 */
 async function copyCode(row: AccountRow): Promise<void> {
   if (!row.code) return
   try {
@@ -106,11 +106,11 @@ async function copyCode(row: AccountRow): Promise<void> {
   }
 }
 
-/* 计时刷新 */
+/*计时刷新 */
 
 let timer: ReturnType<typeof setInterval> | null = null
 
-/** 刷新全部。 */
+/**刷新全部。 */
 async function refreshAll(): Promise<void> {
   const now = Date.now()
   for (const row of accounts.value) {
@@ -134,11 +134,11 @@ onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
 })
 
-/** 圆环倒计时：剩余/周期 比例（SVG stroke-dashoffset）。 */
+/**圆环倒计时：剩余/周期 比例（SVG stroke-dashoffset）。 */
 const R = 15
 const CIRC = 2 * Math.PI * R
 
-/** 返回环形偏移量。 */
+/**返回环形偏移量。 */
 function ringOffset(row: AccountRow): number {
   return CIRC * (1 - row.remaining / Math.max(row.period, 1))
 }

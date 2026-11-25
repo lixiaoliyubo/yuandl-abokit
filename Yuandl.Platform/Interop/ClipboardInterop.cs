@@ -11,28 +11,19 @@ namespace Yuandl.Platform.Interop;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么需要这组调用</b>（起因是一个真实故障，结论由 <c>tools/oracle-clipboard</c> 实测得出）：
-/// </para>
-/// <para>
-/// 宿主 <c>CopyText</c> 曾稳定返回
-/// <c>{"ok":false,"code":"ClipboardFailed","message":"OpenClipboard 失败 (0x800401D0 (CLIPBRD_E_CANT_OPEN))"}</c>，
-/// 而紧接着 <c>ReadClipboardText</c> 又能读回内容，看起来像"报错但写成功"。
-/// 在 <c>tools/oracle-clipboard</c>（独立进程、逐条对比 WPF 三条路径 + 裸 Win32 一条路径）里量到的事实是：
+/// <b>为什么需要这组调用</b>：剪贴板可能被外部进程独占，裸 Win32 与 WPF 都会失败，
+/// 换 API 绕不过去；这组调用用于探测可用性并给出归因信息（见 <c>tools/oracle-clipboard</c>）。
 /// </para>
 /// <list type="bullet">
-/// <item>失败<b>只发生在</b>有外部进程占用剪贴板的时刻 —— 失败瞬间
-///       <c>GetOpenClipboardWindow()</c> 每次都指向同一个第三方远控进程
-///       （本机为 <c>AweSun.exe</c>，即向日葵），<c>GetLastError</c> 为
-///       <c>ERROR_ACCESS_DENIED (5)</c>，即 <c>OpenClipboard</c> 被别的窗口挡下。</item>
-/// <item>占用是<b>突发</b>的：同一段代码连续调用，前一次失败、下一次可能立刻成功；
-///       也可能一口气占用 5 秒以上（实测 163 次重试全败）。因此"重试"是有效的，
-///       但<b>不能保证</b>成功。</item>
-/// <item>被占用时 <b>WPF 与裸 Win32 一起失败</b> —— 换 API 绕不过去。
-///       保留"WPF 失败就改用 Win32"的兜底只是多一层保险，
-///       它对付不了外部占用。</item>
+/// <item>失败发生在外部进程占用剪贴板时 —— <c>GetOpenClipboardWindow()</c> 指向持有者窗口，
+///       <c>GetLastError</c> 为 <c>ERROR_ACCESS_DENIED (5)</c>，即 <c>OpenClipboard</c> 被挡下。</item>
+/// <item>占用可能是突发的：连续调用前一次失败、下一次可能成功，也可能持续数秒。
+///       因此"重试"有效，但<b>不能保证</b>成功。</item>
+/// <item>被占用时 <b>WPF 与裸 Win32 一起失败</b> —— 换 API 绕不过去，
+///       "WPF 失败就改用 Win32"的兜底只是多一层保险。</item>
 /// </list>
 /// <para>
-/// ⚠️ 兜底写入用 <c>CF_UNICODETEXT</c> 而非 ANSI 文本，避免非 ASCII 内容变成问号。
+/// 兜底写入用 <c>CF_UNICODETEXT</c> 而非 ANSI 文本，避免非 ASCII 内容变成问号。
 /// </para>
 /// </remarks>
 internal static class ClipboardInterop
@@ -96,9 +87,9 @@ internal static class ClipboardInterop
     /// </summary>
     /// <returns>可打开返回 <c>true</c>。</returns>
     /// <remarks>
-    /// 这层探测不是多余：WPF 的 <c>Clipboard.SetText</c> 在"打不开"时的**失败路径固定要 ~1 秒**
-    /// （实测 5 次独立样本 969 / 980 / 1008 / 1024 / 1024 ms —— 它内部有一圈带 sleep 的重试）。
-    /// 而裸 <c>OpenClipboard</c> 探测是 0ms。所以先用 0ms 的代价判断，能省掉那 1 秒白等。
+    /// 这层探测不是多余：WPF 的 <c>Clipboard.SetText</c> 在"打不开"时内部带一圈 sleep 重试，
+    /// 失败路径固定要 ~1 秒；而裸 <c>OpenClipboard</c> 探测是 0ms。
+    /// 先用 0ms 的代价判断，能省掉那 1 秒白等。
     /// </remarks>
     public static bool IsAvailable()
     {

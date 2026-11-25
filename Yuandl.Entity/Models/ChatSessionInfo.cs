@@ -1,4 +1,4 @@
-// 【模块】Yuandl.Entity/Models/ChatSessionInfo.cs
+﻿// 【模块】Yuandl.Entity/Models/ChatSessionInfo.cs
 // 【性质】数据实体层（数据库/服务共用模型）
 using SqlSugar;
 using Yuandl.Entity.RootTkey;
@@ -20,12 +20,12 @@ namespace Yuandl.Entity.Models;
 /// 只在本地 SQLite 覆盖模式下才影响建表，按远程值写可避免两套 DDL 分叉。
 /// </para>
 /// <para>
-/// ⚠️ <b>NOT NULL 列必须在写入前给值</b>：新增一行时若漏传 <c>Name</c> / <c>SessionId</c> /
+/// <b>NOT NULL 列必须在写入前给值</b>：新增一行时若漏传 <c>Name</c> / <c>SessionId</c> /
 /// <c>Provider</c> / <c>Model</c> / <c>Content</c>，远程会直接拒收
 /// （<c>Column 'xxx' cannot be null</c>）。故这里一律给非 null 默认值 + <c>IsNullable = false</c>。
 /// </para>
 /// <para>
-/// ⚠️ <c>Name</c> 只有 <b>50</b> 个字符：默认命名
+/// <c>Name</c> 只有 <b>50</b> 个字符：默认命名
 /// <c>$"新会话 {DateTime.Now:yyyy-MM-dd HH:mm:ss}"</c>（4 + 19 = 23 字符），刚好放得下；
 /// 若将来改成更长的命名，会撞 1406（Data too long）。
 /// </para>
@@ -49,7 +49,7 @@ public class ChatSessionInfo : DateEntityTkey<int>
     /// AI 服务提供商。
     /// </summary>
     /// <remarks>
-    /// ⚠️ 发送消息时会把 <c>Model</c> 写进这一列（等价保留既有行为 —— 见 README §6.53）。
+    /// 发送消息时会把 <c>Model</c> 写进这一列（等价保留既有行为 —— 见 README §6.53）。
     /// 该列在本页只读不显。
     /// </remarks>
     [SugarColumn(ColumnDataType = "nvarchar", Length = 250, IsNullable = false)]

@@ -4,7 +4,7 @@
  * （校验位正确，仅作测试，页面显著标注）/ UUID / IPv4 / 日期。
  * 输出：JSON / CSV / SQL INSERT 三种格式。
  *
- * ⚠️ 所有数据均为随机拼合，如与真实信息雷同纯属巧合，仅限软件测试用途。
+ * 所有数据均为随机拼合，如与真实信息雷同纯属巧合，仅限软件测试用途。
  */
 
 import { generateUuid } from '@/utils/uuid'
@@ -20,7 +20,7 @@ export interface FakeFieldConfig {
   /**
    * 导出数据里的**列名**（JSON 的 key / CSV 的表头 / SQL 的列名）。
    *
-   * 🔴 这是**数据格式**，不随界面语言变 —— 下游脚本按列名解析，
+   * 这是**数据格式**，不随界面语言变 —— 下游脚本按列名解析，
    *    翻译了就对不上。所以这里固定中文。
    */
   label: string
@@ -33,7 +33,7 @@ export interface FakeFieldConfig {
 /**
  * 字段清单。
  *
- * 🔴 `label`（数据列名）与 `labelKey`（界面文案）**故意分开**：
+ * `label`（数据列名）与 `labelKey`（界面文案）**故意分开**：
  *    界面切英文后按钮标签变英文，但导出的 JSON/CSV/SQL 列名保持中文不变。
  */
 export const FAKE_FIELDS: { type: FakeFieldType; label: string; labelKey: string }[] = [

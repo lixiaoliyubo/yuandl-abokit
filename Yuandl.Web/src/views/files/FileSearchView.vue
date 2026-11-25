@@ -35,8 +35,8 @@ defineOptions({ name: "management-file-search" });
  * 文件搜索
  * 核心是递归搜索文件/目录名 → 走桥接（`native.SearchFilesStart` 异步递归，结果经消息通道回推）。
  *
- * 🔴 持久化：过滤目录落**远程库** `CheckedItem`
- * （`FilterType = CheckedTypeEnum.FilterDir`）。经宿主通用表桥接读写，不再用 `localStorage`。
+ * 持久化：过滤目录落**远程库** `CheckedItem`
+ * （`FilterType = CheckedTypeEnum.FilterDir`）。经宿主通用表桥接读写，不落 `localStorage`。
  *
  * 三点说明：
  *   ① 「库里没有则写入默认值」的种子逻辑保留；
@@ -53,7 +53,7 @@ const { t } = useI18n()
 /**
  * 远程库操作失败的话术。
  *
- * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
+ * 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
  *    文案写死在共享层（含中文），本页改走自己的词条。
  */
 function dataError(cause: unknown, messageKey: string): string {
@@ -310,7 +310,7 @@ onMounted(async () => {
     void loadFilterDirs()
     unsubscribeResults = onHostEvent<FileSearchResultsPayload>(HostMessageNames.FileSearchResults, (payload) => {
       if (currentTaskId && payload?.taskId === currentTaskId && payload.items?.length) {
-        // 🔴 整批一次替换（而不是逐条 push）：一批只触发一次表格更新。
+        // 整批一次替换（而不是逐条 push）：一批只触发一次表格更新。
         //    宿主已按 200 条 / 120ms 攒批，逐条 push 会让 el-table 每批重排 N 次。
         results.value = results.value.concat(payload.items)
         statusText.value = t('pages.fileSearch.foundCount', { count: results.value.length })
@@ -376,7 +376,7 @@ usePageTask({
           :title="isRunning ? t('pages.fileSearch.stopSearch') : t('pages.fileSearch.startSearch')"
           @click="onSearch"
         >
-          <!-- 🔴 不用 el-button 的 loading 属性：loading 会吃掉点击（无法「停止搜索」），
+          <!-- 不用 el-button 的 loading 属性：loading 会吃掉点击（无法「停止搜索」），
                这里自己放一个旋转图标 —— 运行中的主按钮既要转圈，又必须可点 -->
           <el-icon class="search-btn__icon" :class="{ 'is-loading': isRunning }">
             <Loading v-if="isRunning" />

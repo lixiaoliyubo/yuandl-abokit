@@ -18,7 +18,7 @@ import { usePageTask } from '@/composables/usePageTask'
 defineOptions({ name: "management-registry-scan" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/registryScan.ts` 的 `registryScan` 命名空间下。
  */
 const { t } = useI18n()
@@ -28,11 +28,10 @@ const { t } = useI18n()
  * 核心是递归扫描注册表 + 关键字匹配（值名/值数据）→ 走桥接
  * （`native.ScanRegistryStart` 异步扫描，结果经消息通道实时回推）。
  *
- * 本轮（#155）补齐旧页缺失的 3 项：
- *   · 「删除选中」：结果表加勾选列 + 表头全选，一次删掉所有勾选值
- *     （对应旧 `OnDeleteSelectedEntries` + `OnToggleSelectAll`）；
- *   · 「定位位置」：regedit 跳到该项（旧地址列右键 `OnOpen`）；
- *   · 「复制地址」：复制完整注册表路径（旧地址列右键 `OnCopyButton`）。
+ * 功能清单：
+ *   · 「删除选中」：结果表加勾选列 + 表头全选，一次删掉所有勾选值；
+ *   · 「定位位置」：regedit 跳到该项；
+ *   · 「复制地址」：复制完整注册表路径。
  */
 
 const nativeBridgeAvailable = isDomainAvailable('native')
@@ -111,7 +110,7 @@ async function stopScan(): Promise<void> {
 /**
  * 工具栏「停止扫描」按钮：停完给一句反馈。
  *
- * 🔴 不能指望 done 事件来提示 —— stopScan 已把 taskId 清空，宿主回推的 done
+ * 不能指望 done 事件来提示 —— stopScan 已把 taskId 清空，宿主回推的 done
  *    匹配不上（那是刻意的：关闭页面时不该弹提示）。所以按钮自己报一声。
  */
 async function onStopClick(): Promise<void> {
@@ -122,7 +121,7 @@ async function onStopClick(): Promise<void> {
 /**
  * 扫描在跑 → 登记为页面任务：关闭标签页前必须确认。
  *
- * 🔴 确认后走 {@link stopScan}，宿主 CTS 会让递归遍历立刻退出 ——
+ * 确认后走 {@link stopScan}，宿主 CTS 会让递归遍历立刻退出 ——
  *    否则用户切到别的 tab 再关掉这一页时，后台还会继续扫完整棵注册表树。
  */
 usePageTask({

@@ -1,9 +1,9 @@
 /**
  * whois 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - whois 返回的**字段名与字段值**是被展示的数据，不翻译、不入词条；
  * - 技术名词（Whois / IANA / TCP 43 / GDPR / DNS）保留原文。

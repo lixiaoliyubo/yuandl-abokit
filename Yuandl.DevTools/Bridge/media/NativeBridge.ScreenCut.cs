@@ -21,7 +21,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 终态走 <see cref="HostMessageNames.ScreenCutDone"/>。
 /// </para>
 /// <para>
-/// ⚠️ <b>会话是应用级的</b>（同一时刻只允许一个覆盖层），与页面生命周期解耦；
+/// <b>会话是应用级的</b>（同一时刻只允许一个覆盖层），与页面生命周期解耦；
 /// 页面卸载后截图照常进行到收尾（同 GIF 录制 §6.55 的取舍）。
 /// </para>
 /// </remarks>
@@ -76,7 +76,7 @@ public sealed partial class NativeBridge
                 return Task.FromResult(BridgeResult.FailJson("Busy", string.Empty, "pages.host.errors.Busy"));
             }
 
-            // 🔴 BeginAsync 在调用线程上同步走到第一个 await 之前（含建窗口/抓快照），
+            // BeginAsync 在调用线程上同步走到第一个 await 前（含建窗口/抓快照），
             //    必须整段切到 UI 线程，否则在线程池线程上创建 WPF 窗口会直接抛。
             _ = _dispatcher.InvokeAsync(() => _ = AwaitScreenCutSessionAsync(session));
 
@@ -173,8 +173,7 @@ public sealed partial class NativeBridge
     /// 会话收尾时把结果回推给前端（<c>screencut.done</c> 事件）。
     /// </summary>
     /// <param name="result">会话结果（是否取消、保存路径、PNG Base64、尺寸、剪贴板状态、提示词条）。</param>
-    private void OnScreenCutFinished(ScreenCutResult result)
-    {
+    private void OnScreenCutFinished(ScreenCutResult result) =>
         _eventHub.Publish(HostMessageNames.ScreenCutDone, new
         {
             canceled = result.Canceled,
@@ -186,25 +185,4 @@ public sealed partial class NativeBridge
             noticeKey = result.NoticeKey,
             noticeParams = result.NoticeParams,
         });
-
-        // 灵动岛「任务完成」瞬态：截图成功复制到剪贴板时推送（失败静默）
-        if (!result.Canceled && result.ClipboardCopied)
-        {
-            try
-            {
-                string detail = $"{result.Width} × {result.Height} · 已复制到剪贴板";
-                string actionKind = string.IsNullOrEmpty(result.SavedPath) ? string.Empty : $"folder|{result.SavedPath}";
-                Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.NotifyTask(
-                    new Yuandl.Services.Desktop.DynamicIsland.IslandTaskInfo(
-                        "截图已复制到剪贴板",
-                        detail,
-                        string.IsNullOrEmpty(result.SavedPath) ? string.Empty : "打开文件夹",
-                        actionKind));
-            }
-            catch (Exception ex)
-            {
-                AppLog.Warn($"[灵动岛] 截图任务推送失败（已忽略）：{ex.Message}");
-            }
-        }
-    }
 }

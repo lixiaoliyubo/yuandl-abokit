@@ -1,7 +1,7 @@
 /**
  * Unicode 编码转换页（UnicodeConvertView）词条（中文 / English 成对）。
  * `PageMessages<typeof zh>` 在编译期保证 en 与 zh 同构。
- * 🔴 词条里不要裸写保留字符（@、{、|）：转义串示例中的 \\u 本身 OK，@ 要写转义。
+ * 词条里不要裸写保留字符（@、{、|）：转义串示例中的 \\u 本身 OK，@ 要写转义。
  */
 import type { PageMessages } from '../../catalog-types/types'
 

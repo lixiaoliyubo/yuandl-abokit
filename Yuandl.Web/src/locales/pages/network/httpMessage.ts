@@ -1,12 +1,12 @@
 /**
  * httpMessage 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `notes.*` 是解析过程中的提示，由 `src/utils/httpMessage.ts` 以
- *   `{ key, params }` 形式产出，页面用 `t('pages.httpMessage.notes.' + key)` 取值；
+ *  `{ key, params }` 形式产出，页面用 `t('pages.httpMessage.notes.' + key)` 取值；
  * - 报文内容（首行、头部值、body）是**数据**，不翻译。
  */
 

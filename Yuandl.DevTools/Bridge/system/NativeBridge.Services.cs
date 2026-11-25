@@ -177,7 +177,7 @@ public sealed partial class NativeBridge
                 startType,
                 ServiceInterop.ServiceNoChange,
                 null, null, IntPtr.Zero, null, null, null,
-                null); // lpDisplayName —— 不改；🔴 此参数不能漏（见 ServiceInterop 注释）
+                null); // lpDisplayName —— 不改；此参数不能漏（见 ServiceInterop 注释）
             DiagLog($"ServiceSetStartMode ← ChangeServiceConfig(ok={ok})");
 
             if (ok && delayed)
@@ -288,7 +288,7 @@ public sealed partial class NativeBridge
                     startTypeValue,
                     ServiceInterop.ServiceNoChange,
                     null, null, IntPtr.Zero, null, null, null,
-                    null); // lpDisplayName —— 不改；🔴 此参数不能漏（见 ServiceInterop 注释）
+                    null); // lpDisplayName —— 不改；此参数不能漏（见 ServiceInterop 注释）
                 DiagLog($"ServiceUpdate ← ChangeServiceConfig(ok={ok})");
 
                 if (ok)
@@ -380,7 +380,7 @@ public sealed partial class NativeBridge
                 return Task.FromResult(LastErrorFailJson("ServiceCreateFailed", "OpenSCManager"));
             }
 
-            // 🔴 binPath 含空格时必须整体加引号，否则 SCM 会把路径从空格处截断，
+            // binPath 含空格时必须整体加引号，否则 SCM 会把路径从空格处截断，
             //    服务能建出来但一启动就失败（Windows 服务的 ImagePath 约定）。
             string imagePath = binPath.Contains(' ') ? $"\"{binPath}\"" : binPath;
 
@@ -481,16 +481,16 @@ public sealed partial class NativeBridge
     /// 列出全部计划任务。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>首选 Task Scheduler COM（<c>Schedule.Service</c>），不再解析 schtasks 文本</b>。
+    /// <b>首选 Task Scheduler COM（<c>Schedule.Service</c>）</b>。
     ///    <c>schtasks /query /fo csv</c> 的输出**没有稳定契约**：列数、列序、表头语言、
-    ///    编码都随 Windows 版本与系统区域变化。按固定列号取字段已经踩过两次：
+    ///    编码都随 Windows 版本与系统区域变化，按固定列号取字段不可靠：
     ///    <list type="bullet">
     ///      <item>取到主机名当任务名 → 每行同名，界面看起来「大量重复项」；</item>
     ///      <item>按「第 N 列必须以 \ 开头」过滤 → 结构一变就一行都匹配不上 → 列表空。</item>
     ///    </list>
     ///    COM 接口给的是结构化数据（<c>Path</c> / <c>State</c> 枚举 / <c>NextRunTime</c>），
     ///    与语言、编码、列序完全无关，也不会有重复行。
-    ///    只有在 COM 枚举失败或返回空时才回退到 schtasks 文本解析（兜底，不再是主路径）。
+    ///    只有在 COM 枚举失败或返回空时才回退到 schtasks 文本解析（仅作兜底）。
     /// </remarks>
     /// <returns>BridgeResult JSON：<c>{ tasks: [{ name, location, nextRun, triggers, status }] }</c></returns>
     public async Task<string> TaskList()
@@ -675,7 +675,7 @@ public sealed partial class NativeBridge
     /// <param name="task">COM 的 <c>IRegisteredTask</c>。</param>
     /// <returns>逗号分隔的稳定标识（如 <c>Daily,Logon</c>）；读不到定义时返回空串。</returns>
     /// <remarks>
-    /// 🔴 <b>只回稳定英文标识，不回本地化文案</b>（与状态列、错误码同一治理方向）：
+    /// <b>只回稳定英文标识，不回本地化文案</b>（与状态列、错误码同一治理方向）：
     /// 界面用 <c>pages.winServices.taskTrigger.*</c> 词条渲染，宿主不产生中文。
     /// 读 <c>Definition</c> 对个别受保护/损坏的任务会抛错，异常就地吞掉 ——
     /// 一个任务读不到触发器不该让整张列表失败。
@@ -729,7 +729,7 @@ public sealed partial class NativeBridge
     /// <param name="state"><c>TASK_STATE</c> 值：0 未知 / 1 禁用 / 2 排队 / 3 就绪 / 4 运行中。</param>
     /// <returns><c>Disabled</c> / <c>Queued</c> / <c>Ready</c> / <c>Running</c> / <c>Unknown</c>。</returns>
     /// <remarks>
-    /// 🔴 <b>回稳定英文标识而不是本地化文案</b>：界面文案归 i18n 词条渲染，
+    /// <b>回稳定英文标识而不是本地化文案</b>：界面文案归 i18n 词条渲染，
     /// 宿主只提供可判定的枚举名（与快捷键、错误码同一治理方向）。
     /// </remarks>
     private static string TaskStateText(int state) => state switch
@@ -845,7 +845,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <param name="message">日志正文。</param>
     /// <remarks>
-    /// 🔴 <b>为什么不用 NLog 写这种日志</b>：<c>nlog.config</c> 的 target 是
+    /// <b>为什么不用 NLog 写这种日志</b>：<c>nlog.config</c> 的 target 是
     /// <c>async="true"</c>（异步批量刷盘），进程被原生访问违例直接杀掉时
     /// <b>缓冲区里的最后几条日志会全部丢失</b> —— 正是「崩溃了却一条日志都没有」的原因。
     /// 这里用 <see cref="File.AppendAllText(string, string)"/> 同步落盘：
@@ -854,7 +854,7 @@ public sealed partial class NativeBridge
     /// </remarks>
     private static void DiagLog(string message)
     {
-        // 设置页「记录诊断日志」关掉时不再写盘（每次现读，改完立刻生效）
+        // 设置页「记录诊断日志」关掉时不写盘（每次现读，改完立刻生效）
         if (!Web.StartupDiagnostics.IsEnabled())
         {
             return;
@@ -882,13 +882,13 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>自检报告文本。</returns>
     /// <remarks>
-    /// 🔴 <b>为什么需要它</b>：这两条路径的故障形态是「进程被原生访问违例直接杀掉」——
+    /// <b>为什么需要它</b>：这两条路径的故障形态是「进程被原生访问违例直接杀掉」——
     ///    没有托管异常、没有 NLog（异步 target 丢缓冲）、Windows 事件日志也常常没有记录。
     ///    有了这个入口就能在**不开界面**的情况下复现与定位（也能在 CI/命令行里跑）。
     /// </remarks>
     internal static string RunSelfTest()
     {
-        // 逐行同步落盘：任何一步崩溃（原生访问违例直接杀进程）都能留下崩之前走到哪
+        // 逐行同步落盘：任何一步崩溃（原生访问违例直接杀进程）都能留下崩前走到哪
         var sb = new System.Text.StringBuilder();
 
         void Emit(string line)
@@ -923,7 +923,6 @@ public sealed partial class NativeBridge
         Emit(SelfTestIis().TrimEnd());
 
         // 关闭行为：点关闭是「最小化到托盘」还是「真正退出」——宿主读到的真实值。
-        // 之前这个开关只有前端在保存、宿主从不读取，于是怎么切都是常驻（进程关不掉）。
         Emit($"[exit] minimizeToTrayOnClose={Yuandl.DevTools.MainWindow.MinimizeToTrayOnClose()}"
             + $"（false=点关闭即退出进程，true=最小化到托盘常驻）");
 
@@ -1046,7 +1045,7 @@ public sealed partial class NativeBridge
             Emit($"[cert/inspect] 失败：{ex.GetType().Name}: {ex.Message}");
         }
 
-        // 6) 翻译引擎（2026-11-05 移植）：Bing 免密钥链路真打（其余引擎要密钥，跳过）
+        // 6) 翻译引擎：Bing 免密钥链路真打（其余引擎要密钥，跳过）
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -1063,7 +1062,7 @@ public sealed partial class NativeBridge
             Emit($"[translate/bing] 失败：{ex.GetType().Name}: {ex.Message}");
         }
 
-        // 7) 屏幕伽马（2026-11-05 新增）：先轻微压亮度（95%）再复位——两步都成功才算通。
+        // 7) 屏幕伽马：先轻微压亮度（95%）再复位——两步都成功才算通。
         //    压 5% 肉眼几乎不可察觉，且立刻复位；Reset 幂等，崩溃残留也能一键还原。
         try
         {
@@ -1078,7 +1077,7 @@ public sealed partial class NativeBridge
             Emit($"[screen/gamma] 失败：{ex.GetType().Name}: {ex.Message}");
         }
 
-        // 8) 文件监控（2026-11-05 新增）：临时目录建 watcher → 写一个文件 → 收到 created → 停止
+        // 8) 文件监控：临时目录建 watcher → 写一个文件 → 收到 created → 停止
         try
         {
             string tmpDir = Path.Combine(Path.GetTempPath(), "yd-selftest-watcher");
@@ -1239,7 +1238,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>可执行文件完整路径；两个候选都不存在时回退为 <c>schtasks.exe</c> 交给 PATH 搜索。</returns>
     /// <remarks>
-    /// 🔴 <b>为什么不能直接写 "schtasks.exe"</b>：本应用以 x86（Prefer32Bit）运行在
+    /// <b>为什么不能直接写 "schtasks.exe"</b>：本应用以 x86（Prefer32Bit）运行在
     /// 64 位 Windows 上时，`CreateProcess` 的 PATH 搜索会被 WOW64 文件系统重定向
     /// 带去 <c>SysWOW64</c>，而 <c>SysWOW64</c> 里**没有** schtasks.exe —— 表现为
     /// 启动进程直接抛「拒绝访问」（0x80070005），页面报「读取计划任务失败」。
@@ -1338,7 +1337,7 @@ public sealed partial class NativeBridge
     /// 服务名的合法字符集（与服务控制管理器一致：仅允许字母数字与 <c>_ . -</c>）。
     /// </summary>
     /// <remarks>
-    /// 🔴 这不只是"防手滑"：服务名会进注册表键名（<c>HKLM\SYSTEM\CurrentControlSet\Services\</c>），
+    /// 这不只是"防手滑"：服务名会进注册表键名（<c>HKLM\SYSTEM\CurrentControlSet\Services\</c>），
     ///    放开 <c>\ / : * ? " &lt; &gt; |</c> 等字符会建出打不开、删不掉的僵尸键。
     /// </remarks>
     private static readonly Regex ServiceNameRegex = new(@"^[A-Za-z0-9_.\-]{1,256}$", RegexOptions.Compiled);
@@ -1419,7 +1418,7 @@ public sealed partial class NativeBridge
     /// <param name="displayName">显示名。</param>
     /// <returns>是否成功。</returns>
     /// <remarks>
-    /// 🔴 <b>显示名只能走 <c>ChangeServiceConfig</c> 的 <c>lpDisplayName</c>（最后一个参数）</b>。
+    /// <b>显示名只能走 <c>ChangeServiceConfig</c> 的 <c>lpDisplayName</c>（最后一个参数）</b>。
     ///    这里曾错误地用 <c>ChangeServiceConfig2(2, …)</c> —— 2 号其实是
     ///    <c>SERVICE_CONFIG_FAILURE_ACTIONS</c>，它按 <c>SERVICE_FAILURE_ACTIONSW</c> 解析传入指针，
     ///    于是把「只有一个字符串指针的结构」当大结构体读 → 原生访问违例 →
@@ -1477,9 +1476,9 @@ public sealed partial class NativeBridge
     /// 读全部服务的启动模式（含「延迟自动」）。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>为什么不直接用 <c>ServiceController.StartType</c></b>：它只区分
+    /// <b>为什么不直接用 <c>ServiceController.StartType</c></b>：它只区分
     /// <c>Automatic / Manual / Disabled</c>，**把「延迟自动」也报成 Automatic** ——
-    /// 界面上就分不出这两种自启动方式，用户改回去时会把延迟特性丢掉。
+    /// 界面上就分不出这两种自启动方式，保存时会把延迟特性丢掉。
     /// 注册表 <c>Start</c>（DWORD）+ <c>DelayedAutostart</c>（DWORD）才是完整信息。
     /// </remarks>
     /// <returns>服务名 → 启动模式（<c>auto</c> / <c>delayed-auto</c> / <c>manual</c> / <c>disabled</c>）。</returns>

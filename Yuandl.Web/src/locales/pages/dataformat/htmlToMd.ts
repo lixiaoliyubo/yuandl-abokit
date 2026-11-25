@@ -1,8 +1,8 @@
 /**
  * HTML → Markdown（HtmlToMdView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
- * 🔴 turndown 选项名（setext/atx/fenced 等）是库的固定标识，不翻译。
+ * 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
+ * turndown 选项名（setext/atx/fenced 等）是库的固定标识，不翻译。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

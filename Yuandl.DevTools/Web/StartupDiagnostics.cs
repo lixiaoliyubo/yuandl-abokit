@@ -32,8 +32,6 @@ internal static class StartupDiagnostics
     /// </summary>
     /// <returns>开启或读不到配置时回 <see langword="true"/>（诊断默认开，坏了才有人看得见）。</returns>
     /// <remarks>
-    /// 🔴 此前该开关只有前端在保存、宿主从不读取 —— 关掉后 <c>startup-status.txt</c> 与
-    /// <c>bridge-diag.log</c> 照写不误（2026-11-14 用户反馈"设置不生效"时发现）。
     /// 每次写入都现读：设置页改完立刻生效，不做进程内缓存。
     /// </remarks>
     public static bool IsEnabled() =>

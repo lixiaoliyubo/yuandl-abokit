@@ -6,14 +6,14 @@
 declare module 'turndown-plugin-gfm' {
   import type TurndownService from 'turndown'
 
-  /** 聚合插件：highlightedCodeBlock + strikethrough + tables + taskListItems */
+  /**聚合插件：highlightedCodeBlock + strikethrough + tables + taskListItems */
   export function gfm(service: TurndownService): void
-  /** 高亮代码块（`<code class="language-*">` → 围栏代码块带语言标注） */
+  /**高亮代码块（`<code class="language-*">` → 围栏代码块带语言标注） */
   export function highlightedCodeBlock(service: TurndownService): void
-  /** `<del>`/`<s>`/`<strike>` → `~~文本~~` */
+  /**`<del>`/`<s>`/`<strike>` → `~~文本~~` */
   export function strikethrough(service: TurndownService): void
-  /** `<table>` → GFM 管道表格 */
+  /**`<table>` → GFM 管道表格 */
   export function tables(service: TurndownService): void
-  /** `<input type="checkbox">` → `[ ]` / `[x]` */
+  /**`<input type="checkbox">` → `[ ]` / `[x]` */
   export function taskListItems(service: TurndownService): void
 }

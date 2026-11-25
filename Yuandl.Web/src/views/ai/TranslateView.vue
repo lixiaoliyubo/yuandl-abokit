@@ -41,7 +41,7 @@ const engineKeys = Object.fromEntries(ENGINES.map((e) => [e.key, e.key]))
 
 /**
  * 语种清单（语言自称，非界面文案故不进词条）。
- * 🔴 与宿主各引擎 Lang 映射的覆盖范围对齐 —— 加语种要同步宿主 switch。
+ * 与宿主各引擎 Lang 映射的覆盖范围对齐 —— 加语种要同步宿主 switch。
  */
 const LANGS = [
   'zh-CN', 'zh-TW', 'yue', 'en', 'ja', 'ko', 'fr', 'es', 'ru', 'de', 'it',
@@ -125,7 +125,7 @@ let autoTimer: number | undefined
 /**
  * 请求序号：只用**最后一次**请求的结果。
  *
- * 🔴 自动翻译会在连续输入时并发多个请求（每个 700ms 静默窗口一个），
+ * 自动翻译会在连续输入时并发多个请求（每个 700ms 静默窗口一个），
  *    HTTP 返回顺序不保证 —— 不用序号的话，先发的慢请求后到会把新译文覆盖掉，
  *    看起来就是"译文老是慢半拍、对不上原文"。
  */
@@ -207,7 +207,7 @@ function goSettings(): void {
 /**
  * 打开配置弹窗并回读当前配置（原值回显，与设置页纪律一致）。
  *
- * 🔴 自定义 API（地址/令牌）**不在这里**：它是"服务端点"级别的配置，
+ * 自定义 API（地址/令牌）**不在这里**：它是"服务端点"级别的配置，
  *    与其它引擎的密钥不是一类东西，统一收在「设置 → 翻译服务」里配（带协议格式说明）。
  */
 async function openConfig(): Promise<void> {
@@ -247,14 +247,14 @@ watch(engine, (v) => localStorage.setItem(LS_ENGINE, v))
 watch(from, (v) => localStorage.setItem(LS_FROM, v))
 watch(to, (v) => localStorage.setItem(LS_TO, v))
 
-/* 自动翻译（用户 2026-11-05：输入完就自动翻，不用再点按钮）                      */
+/* 自动翻译：输入完就自动翻，不用再点按钮 */
 
 /**
  * 输入/语种/引擎任一变化 → 排一次自动翻译。
  *
- * 🔴 空文本必须**取消在途请求并清空结果**：否则清空输入框后，上一笔请求回来的
+ * 空文本必须**取消在途请求并清空结果**：否则清空输入框后，上一笔请求回来的
  *    译文会留在右侧，看起来像"删了原文译文还在"。
- * 🔴 自定义 API 未配置时直接跳过：地址为空一定失败，自动重试只会每 700ms 弹一次错误。
+ * 自定义 API 未配置时直接跳过：地址为空一定失败，自动重试只会每 700ms 弹一次错误。
  */
 watch([source, engine, from, to], () => {
   window.clearTimeout(autoTimer)
@@ -494,9 +494,8 @@ const apiMissing = computed(() => engine.value === 'api' && !apiConfigured.value
 }
 
 .panel {
-  /* 🔴 卡片必须自己撑满页面：`.page` 是 flex 列容器，卡片不给 flex 就按内容高度收缩，
-     于是下面的 `.editors { flex: 1 }` 拿不到剩余空间 —— 输入框永远只有两行高。
-     这是上一版「输入框高度不自适应」的真正根因。 */
+  /* 卡片必须自己撑满页面：`.page` 是 flex 列容器，卡片不给 flex 就按内容高度收缩，
+     于是下面的 `.editors { flex: 1 }` 拿不到剩余空间 —— 输入框就只有两行高。 */
   flex: 1;
   min-height: 0;
   display: flex;
@@ -577,7 +576,7 @@ const apiMissing = computed(() => engine.value === 'api' && !apiConfigured.value
   min-height: 0;
 }
 
-/* 输入框铺满整列高度（用户 2026-11-05：高度要自适应，不要固定 10 行）。
+/* 输入框铺满整列高度（高度自适应，不固定 10 行）。
    el-input type=textarea 的根元素就是 .el-textarea，给它 flex:1 后
    内层 textarea 吃满父高 —— 左右两栏始终等高，窗口变大时一起变高。 */
 .source-input {

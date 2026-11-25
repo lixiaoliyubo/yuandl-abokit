@@ -3,12 +3,12 @@
  * ---------------------------------------------------------------------------
  * 用法：node tools/verify-i18n-hot-switch.mjs [--only=<子串,子串,...>]
  *
- * 🔴 **为什么需要这个脚本**（`verify-i18n-migration.mjs` 查不出来的盲区）
+ * **为什么需要这个脚本**（`verify-i18n-migration.mjs` 查不出来的盲区）
  *
  * 现有巡检是**冷加载**：先用 `localStorage` 设好 `en-US`，再打开页面。
  * 这种方式查不出「**快照**」问题 ——
  *
- *     const label = ref(t('pages.x.label'))   // ← setup 时求值一次
+ *    const label = ref(t('pages.x.label'))   // ← setup 时求值一次
  *
  * 冷加载时 `t()` 拿到的就是英文，页面看着完全正常；
  * 但用户**先开中文页、再切到英文**时，这个 `ref` 不会重算 → 留在中文。
@@ -27,11 +27,11 @@ import { extname, join, resolve, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-// 🔴 路径必须相对**项目根**（脚本在 `tools/` 下运行，cwd 可能不是根目录）
-//    `dirname` 取脚本所在目录，再上溯一级 → 项目根
+// 路径必须相对**项目根**（脚本在 `tools/` 下运行，cwd 可能不是根目录）
+//   `dirname` 取脚本所在目录，再上溯一级 → 项目根
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-// 🔴 构建目录参数必须**排除** `--only=` 这类开关（否则 `process.argv[2]`
-//    会被当成目录名 → 静态服务 404 → 页面全白）
+// 构建目录参数必须**排除** `--only=` 这类开关（否则 `process.argv[2]`
+//   会被当成目录名 → 静态服务 404 → 页面全白）
 const DIST_ARG = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const DIST = resolve(ROOT, DIST_ARG ?? 'dist');
 const PORT = 5297;
@@ -50,7 +50,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
-/** 起一个静态服务（热切换必须在**同一个页面实例**里做，不能重新加载） */
+/**起一个静态服务（热切换必须在**同一个页面实例**里做，不能重新加载） */
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', BASE);
@@ -79,17 +79,17 @@ const ONLY = (() => {
     .filter(Boolean);
 })();
 
-/** 与 `verify-i18n-migration.mjs` 保持一致：这些是**数据本身**，不翻译 */
+/**与 `verify-i18n-migration.mjs` 保持一致：这些是**数据本身**，不翻译 */
 const KEEP_CJK_RE =
   /浣犲ソ|重庆|锛|銆|浣|源动力技术栈|微软雅黑|MySQL|TiDB|SQL Server|PostgreSQL|SQLite|内存|軟體|記憶體|鼠标|软件|北京市|天津市|河北省|山西省|内蒙古自治区|辽宁省|吉林省|黑龙江省|上海市|江苏省|浙江省|安徽省|福建省|江西省|山东省|河南省|湖北省|湖南省|广东省|广西壮族自治区|海南省|重庆市|四川省|贵州省|云南省|西藏自治区|陕西省|甘肃省|青海省|宁夏回族自治区|新疆维吾尔自治区|香港特别行政区|澳门特别行政区|台湾省|360 极速浏览器|QQ 浏览器/;
 
 /**
- * 🔴 **演示数据**白名单（子串匹配）。
+ * **演示数据**白名单（子串匹配）。
  *
  * 这些是「工具要处理的**内容本身**」—— 翻译了反而破坏演示效果：
- *   · html-sanitize 的 XSS 演示 HTML（标题 / 坏链接 / 正文 …）
- *   · graphql 的演示 query（中文注释）
- *   · scaffold 的演示目录树（系统 / 目录属性 …）
+ *  · html-sanitize 的 XSS 演示 HTML（标题 / 坏链接 / 正文 …）
+ *  · graphql 的演示 query（中文注释）
+ *  · scaffold 的演示目录树（系统 / 目录属性 …）
  *
  * 用**子串**匹配而不是全等：这些内容在 `<pre>` 里是**多行**文本节点，
  * 一行文本里混着英文，全等匹配必然落空。
@@ -122,16 +122,16 @@ const COLLECT_CJK = `(() => {
     const p = n.parentElement;
     if (!p) continue;
     if (p.closest(${JSON.stringify(DATA_SELECTORS).replace(/"/g, "'")})) continue;
-    // 语言选择器里「中文 / English」是母语名自称，故意保留
+    //语言选择器里「中文 / English」是母语名自称，故意保留
     if (p.closest('.shell__locale-menu')) continue;
-    // 显式标记「允许中文」的区域（代码编辑器里的用户数据等）
+    //显式标记「允许中文」的区域（代码编辑器里的用户数据等）
     if (p.closest('[data-i18n-allow-zh]')) continue;
     out.push({ text: t.slice(0, 90), tag: p.tagName, cls: (p.className || '').toString().slice(0, 60) });
   }
   return out;
 })()`;
 
-/** 路由清单：从路由表里抓 `path:` */
+/**路由清单：从路由表里抓 `path:` */
 async function collectRoutes() {
   const routerDir = resolve(ROOT, 'src/router');
   const files = await readdir(routerDir);
@@ -139,7 +139,7 @@ async function collectRoutes() {
   for (const f of files) {
     if (!/\.ts$/.test(f)) continue;
     const src = await readFile(join(routerDir, f), 'utf8');
-    // 🔴 路由表的 `path:` 用**双引号**（单引号正则会抓到 0 条 —— 实测踩过）
+    // 路由表的 `path:` 用**双引号**（单引号正则会抓到 0 条）
     for (const m of src.matchAll(/path:\s*["']([^"']+)["']/g)) {
       const p = m[1];
       if (!p.startsWith('/')) continue;
@@ -168,9 +168,9 @@ for (const route of targets) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.addInitScript(() => localStorage.setItem('yd-locale', 'zh-CN'));
-  // 把白名单正则注入页面上下文（页面里要用 `window.__KEEP_CJK_RE.test(...)`）
+  //把白名单正则注入页面上下文（页面里要用 `window.__KEEP_CJK_RE.test(...)`）
   await page.addInitScript((src) => {
-    // eslint-disable-next-line no-eval
+    //eslint-disable-next-line no-eval
     window.__KEEP_CJK_RE = new RegExp(src);
   }, KEEP_CJK_RE.source);
   await page.addInitScript((list) => {
@@ -185,8 +185,8 @@ for (const route of targets) {
     if (!n) console.log('   [debug] body =', html.slice(0, 600));
   }
 
-  // 🔴 运行时切语言（不是重新加载）—— 这是本脚本的核心
-  // 语言按钮现在是**直接切换**：点一次在中 / 英之间来回切，不再弹出下拉菜单。
+  // 运行时切语言（不是重新加载）—— 这是本脚本的核心
+  //语言按钮**直接切换**：点一次在中 / 英之间来回切，不弹出下拉菜单。
   const isEnglish = async () =>
     (await page.evaluate(() => document.documentElement.lang || ''))
       .toLowerCase()
@@ -194,7 +194,7 @@ for (const route of targets) {
 
   await page.locator('.shell__lang-btn').click();
   await page.waitForTimeout(500);
-  // 起点可能已是英文 → 再点一次切回英文
+  //起点可能已是英文 → 再点一次切回英文
   if (!(await isEnglish())) {
     await page.locator('.shell__lang-btn').click();
     await page.waitForTimeout(500);

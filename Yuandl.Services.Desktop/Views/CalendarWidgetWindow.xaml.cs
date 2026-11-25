@@ -20,19 +20,17 @@ namespace Yuandl.Services.Desktop.Views;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 2026-11-14 按用户要求重构：**不再承载 WebView2**，卡片用 XAML 画的，
-/// 黄历数据由 <see cref="Calendar.CalendarWidgetData"/> 在宿主侧算（<c>lib/lunar.dll</c>）。
-/// 好处是挂件不再拉一个 Chromium 渲染进程 —— 打开是毫秒级、常驻内存只有几百 KB。
+/// 卡片用纯 XAML 渲染，不承载 WebView2；黄历数据由 <see cref="Calendar.CalendarWidgetData"/> 在宿主侧算（<c>lib/lunar.dll</c>）。
+/// 无需拉起 Chromium 渲染进程，打开为毫秒级、常驻内存仅几百 KB。
 /// </para>
 /// <para>
-/// 🔴 刻意不继承宿主的主窗口类型：主窗口承担托盘、启动动画、快捷键、
+/// 刻意不继承宿主的主窗口类型：主窗口承担托盘、启动动画、快捷键、
 /// 边缘缩放代理等一大堆应用级职责，挂件只需要"能显示一张卡片"；
 /// 也刻意不实现宿主壳的 <c>IShellWindowActions</c> —— 挂件不在多窗口管理列表里，
 /// 那几个动作（最大化 / 最小化到任务栏 / 隐藏到托盘）对一张桌面卡片没有意义。
 /// </para>
 /// <para>
-/// 🔴 置底（用户 2026-11-14 要求）：挂件显示时被压到 z 序最底层，
-/// 位置在所有普通窗口之下、桌面之上 —— 它是一张"摊在桌面上的纸"，
+/// 置底：挂件显示时被压到 z 序最底层，位置在所有普通窗口之下、桌面之上，
 /// 不能压住用户正在用的程序。拖动结束后自动重新沉底。
 /// </para>
 /// <para>
@@ -170,10 +168,7 @@ public partial class CalendarWidgetWindow : Window
     /// 天气拉取失败后的快速重试间隔。
     /// </summary>
     /// <remarks>
-    /// 🔴 正常节奏是 20 分钟一轮，但失败后若也等 20 分钟，「天气暂不可用」会把一次
-    /// 瞬时的网络抖动（启动时网络未就绪 / 接口偶发超时）粘住半个钟头
-    /// （2026-11-16 用户实测「天气获取失败」，而接口本身可达）。失败改 90 秒快速重试，
-    /// 成功即停。
+    /// 正常节奏是 20 分钟一轮；失败后改用 90 秒快速重试，避免瞬时网络抖动让「天气暂不可用」长时间粘住，成功即停。
     /// </remarks>
     private static readonly TimeSpan WeatherRetryInterval = TimeSpan.FromSeconds(90);
 
@@ -187,7 +182,7 @@ public partial class CalendarWidgetWindow : Window
     /// </summary>
     /// <param name="options">持久化偏好（位置 / 尺寸档位）。</param>
     /// <remarks>
-    /// 🔴 构造函数只能 internal：参数类型 <see cref="CalendarWidgetOptions"/> 是程序集内部类型，
+    /// 构造函数只能 internal：参数类型 <see cref="CalendarWidgetOptions"/> 是程序集内部类型，
     /// public 构造函数会触发 CS0051（可访问性不一致）。窗口本身也不需要被外部程序集构造。
     /// </remarks>
     internal CalendarWidgetWindow(CalendarWidgetOptions options)
@@ -233,10 +228,9 @@ public partial class CalendarWidgetWindow : Window
 
         UpdateBackdropClip();
 
-        // 🔴 毛玻璃是壁纸快照，壁纸/主题变了必须跟着重抓：系统换壁纸会广播
+        // 毛玻璃是壁纸快照，壁纸/主题变了必须跟着重抓：系统换壁纸会广播
         //    WM_SETTINGCHANGE（lParam 指向 "Wallpaper"），换亮暗主题广播
-        //    "ImmersiveColorSet"。不监听的话快照永远停在启动那次（2026-11-16 用户
-        //    实测「换个电脑主题背景还是上次的壁纸」）。
+        //    "ImmersiveColorSet"。
         if (HwndSource.FromHwnd(new WindowInteropHelper(this).Handle) is HwndSource source)
         {
             source.AddHook(OnWndProc);
@@ -263,7 +257,7 @@ public partial class CalendarWidgetWindow : Window
         string? section = Marshal.PtrToStringUni(lParam);
         if (section is "Wallpaper" or "ImmersiveColorSet")
         {
-            // 🔴 主题切换（ImmersiveColorSet）要同时换卡片配色 + 重抓背景：
+            // 主题切换（ImmersiveColorSet）要同时换卡片配色 + 重抓背景：
             //    背景是壁纸快照，壁纸本身变了走 "Wallpaper"；主题亮暗只影响纱与文字颜色
             ApplySystemTheme();
             ScheduleBackdropRecapture();
@@ -294,11 +288,10 @@ public partial class CalendarWidgetWindow : Window
     /// 按系统主题套用卡片配色（纱颜色；文字画笔恒白）。
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// 2026-11-16 用户要求：跟随系统主题的只剩**纱颜色**（浅色 10% 白纱 / 深色暗纱）；
-    /// 字体一律恒白（同日用户要求"所有字体颜色换成白色"），不再按亮暗主题分支。
-    /// 宜忌/节日标签底色改为半透明深底 —— 浅色底上白字看不见，深底保证任意壁纸可读。
-    /// </para>
+/// <para>
+/// 跟随系统主题的只有纱颜色（浅色 10% 白纱 / 深色暗纱）；字体一律恒白，不按亮暗主题分支。
+/// 宜忌/节日标签底色为半透明深底，保证白字在任意壁纸上可读。
+/// </para>
     /// <para>
     /// 画笔在 XAML 里全部以 DynamicResource 引用，这里直接覆盖 Resources 即可全卡生效。
     /// </para>
@@ -311,7 +304,7 @@ public partial class CalendarWidgetWindow : Window
             ? new SolidColorBrush(Color.FromArgb(0x66, 0x10, 0x14, 0x18))
             : new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
 
-        // 🔴 字体恒白（2026-11-16 用户定）：主字 / 次要字 / 正文 / 分隔线 / 宜忌文字，一律白系
+        // 字体恒白：主字 / 次要字 / 正文 / 分隔线 / 宜忌文字，一律白系
         Resources["InkBrush"] = new SolidColorBrush(Colors.White);
         Resources["SubInkBrush"] = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF));
         Resources["BodyInkBrush"] = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF));
@@ -328,22 +321,19 @@ public partial class CalendarWidgetWindow : Window
     /// 抓取挂件背后的像素，作为模糊背景层：优先抓壁纸层，失败回退抓屏幕。
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// 🔴 <b>为什么自己做模糊，而不是用 DWM 系统亚克力</b>：Windows 11 的系统亚克力
-    /// 只对**前台窗口**渲染，窗口一旦失去激活就回退成纯色 —— 桌面挂件永远是置底、
-    /// 不激活的，所以那条路对挂件天生不通（2026-11-14 实测：启动瞬间能糊，
-    /// 点一下别处就变灰卡）。自绘模糊不依赖系统版本与激活状态。
-    /// </para>
-    /// <para>
-    /// 🔴 <b>为什么优先抓壁纸层而不是屏幕</b>：挂件永远置底，屏幕抓取会把"抓屏
-    /// 那一刻盖在挂件上的窗口"一起烤进玻璃（2026-11-16 用户实测：挂件挪到右上角后
-    /// 毛玻璃变纯白，就是抓到了盖着的窗口）。壁纸层快照（<see cref="WallpaperSampler"/>，
-    /// 对桌面宿主 Progman 做 PrintWindow）与覆盖窗口无关，挂件在桌面上的观感恒定。
-    /// </para>
-    /// <para>
-    /// 🔴 <b>抓屏回退路径不会拍到自己的卡片</b>：抓屏前给窗口设
+/// <para>
+/// <b>为什么自己做模糊，而不是用 DWM 系统亚克力</b>：Windows 11 的系统亚克力只对前台窗口渲染，
+/// 窗口一旦失去激活就回退成纯色，而桌面挂件永远置底、不激活。自绘模糊不依赖系统版本与激活状态。
+/// </para>
+/// <para>
+/// <b>为什么优先抓壁纸层而不是屏幕</b>：挂件永远置底，屏幕抓取会把抓屏那一刻盖在挂件上的窗口
+/// 一起烤进玻璃。壁纸层快照（<see cref="WallpaperSampler"/>，对桌面宿主 Progman 做 PrintWindow）
+/// 与覆盖窗口无关，挂件在桌面上的观感恒定。
+/// </para>
+/// <para>
+/// <b>抓屏回退路径不会拍到自己的卡片</b>：抓屏前给窗口设
     /// <c>WDA_EXCLUDEFROMCAPTURE</c>（屏幕照常显示、捕获拍不到），抓完立刻还原，
-    /// 不影响用户自己录屏。系统太旧（Win10 2004 之前）设不上时，
+    /// 不影响用户自己录屏。系统版本低于 Win10 2004 设不上时，
     /// 降级为"临时把窗口设为全透明再抓"。
     /// </para>
     /// <para>
@@ -378,9 +368,8 @@ public partial class CalendarWidgetWindow : Window
             return;
         }
 
-        // 🔴 优先抓桌面壁纸层（Progman 渲染）：挂件永远置底，屏幕抓取会把"抓屏那一刻
-        //    盖在挂件上的窗口"烤进玻璃 —— 表现为背景变成一整块窗口的纯色
-        //    （2026-11-16 用户实测：挂件挪到右上角后毛玻璃变纯白，就是抓到了盖着的窗口）。
+        // 优先抓桌面壁纸层（Progman 渲染）：挂件永远置底，屏幕抓取会把"抓屏那一刻
+        //    盖在挂件上的窗口"烤进玻璃 —— 表现为背景变成一整块窗口的纯色。
         //    壁纸层快照与覆盖窗口无关，且不需要 WDA_EXCLUDEFROMCAPTURE / 透明度 hack。
         //    挂件在副屏（Progman 只覆盖主屏）或渲染失败时，走下面的抓屏回退。
         if (WallpaperSampler.TryCaptureRegion(
@@ -482,10 +471,9 @@ public partial class CalendarWidgetWindow : Window
     /// 壁纸 / 主题广播后的重抓调度：延迟抓一次，再追抓一次兜底。
     /// </summary>
     /// <remarks>
-    /// 🔴 广播到达那一刻桌面还没按新壁纸 / 新主题重绘完（Explorer 的壁纸过渡与
-    /// 主题资源刷新要几百毫秒），立刻抓只能抓到上一个主题的背景（2026-11-16 用户
-    /// 实测「切了主题背景还是上一次的」）。这里只排两个一次性定时器 —— 每次广播
-    /// 总共就抓两帧，保持低频，避免反复过合成造成闪烁。
+    /// 广播到达那一刻桌面还没按新壁纸 / 新主题重绘完（Explorer 的壁纸过渡与
+    /// 主题资源刷新要几百毫秒），立刻抓只能抓到上一个主题的背景。
+    /// 这里只排两个一次性定时器 —— 每次广播总共就抓两帧，保持低频，避免反复过合成造成闪烁。
     /// </remarks>
     private void ScheduleBackdropRecapture()
     {
@@ -527,7 +515,7 @@ public partial class CalendarWidgetWindow : Window
     /// 用户在右键菜单点了「回到日历页」。
     /// </summary>
     /// <remarks>
-    /// 🔴 窗口只表达意图、不做跳转：唤出主窗口与切路由是宿主壳的职责，
+    /// 窗口只表达意图、不做跳转：唤出主窗口与切路由是宿主壳的职责，
     /// 由 <see cref="Calendar.CalendarWidgetManager"/> 订阅并向上转发给 <c>App</c>。
     /// </remarks>
     internal event EventHandler? CalendarPageRequested;
@@ -554,7 +542,7 @@ public partial class CalendarWidgetWindow : Window
     }
 
     /// <summary>
-    /// 隐藏挂件（用户语义上的"关闭"），并记住"下次不再自动显示"。
+    /// 隐藏挂件（用户语义上的"关闭"），并记住"下次不自动显示"。
     /// </summary>
     internal void HideWidget()
     {
@@ -583,8 +571,8 @@ public partial class CalendarWidgetWindow : Window
     /// <remarks>
     /// 无边框窗口没有系统标题栏可借，用 WPF 原生 <see cref="System.Windows.Window.DragMove"/>；
     /// 拖动结束后窗口位置由 <see cref="OnWidgetLocationChanged"/> 落盘。
-    /// 🔴 拖完立刻重新沉底：按住 Ctrl 拖动时窗口会被激活并升到最前，
-    /// 松手后不压回底层就变成"置顶"了，与用户要求的置底相悖。
+    /// 拖完立刻重新沉底：按住 Ctrl 拖动时窗口会被激活并升到最前，
+    /// 松手后必须压回底层以维持置底。
     /// </remarks>
     private void StartDrag()
     {
@@ -608,7 +596,7 @@ public partial class CalendarWidgetWindow : Window
     /// 重新计算并绑定当天黄历数据。
     /// </summary>
     /// <remarks>
-    /// 🔴 绑定完必须重跑一次档位布局：节气标签的可见性取决于"今天有没有节气"，
+    /// 绑定完必须重跑一次档位布局：节气标签的可见性取决于"今天有没有节气"，
     /// 跨日之后（例如今天正好是立冬）标签要能自己冒出来。
     /// </remarks>
     private void RefreshData()
@@ -626,7 +614,7 @@ public partial class CalendarWidgetWindow : Window
     /// 把顶部时钟刷成当前时刻（<c>HH:mm:ss</c>，24 小时制）。
     /// </summary>
     /// <remarks>
-    /// 🔴 用不变文化强制 <c>:</c> 分隔符：部分区域设置的时分分隔符不是冒号，
+    /// 用不变文化强制 <c>:</c> 分隔符：部分区域设置的时分分隔符不是冒号，
     /// 挂件要求固定数字表盘观感。秒位每秒都变，文本比较只是兜底判等
     /// （计时器偶尔提前触发时不做无谓重绘）。
     /// </remarks>
@@ -643,7 +631,7 @@ public partial class CalendarWidgetWindow : Window
     /// 天气图标用的路径几何（24×24 视框，描边绘制，颜色取 XAML 里的 <c>SubInkBrush</c>）。
     /// </summary>
     /// <remarks>
-    /// 🔴 不用字体图标：Segoe MDL2 里没有成体系的天气字形（云/雨/雪要拼多个码位），
+    /// 不用字体图标：Segoe MDL2 里没有成体系的天气字形（云/雨/雪要拼多个码位），
     /// 描边几何既可控又不依赖系统字体版本，17px 下也清楚。
     /// </remarks>
     private static readonly Dictionary<WidgetWeatherCondition, string> WeatherGeometries = new()
@@ -682,7 +670,7 @@ public partial class CalendarWidgetWindow : Window
     /// <param name="force">为 <see langword="true"/> 时忽略节流（换城市 / 手动开开关后立即拉）。</param>
     /// <returns>拉取流程完成的任务（调用方一般 <c>_ =</c> 丢弃）。</returns>
     /// <remarks>
-    /// 🔴 全链路吞异常：断网、接口异常、DOM 结构变化都只让天气条说"暂不可用"，
+    /// 全链路吞异常：断网、接口异常、DOM 结构变化都只让天气条说"暂不可用"，
     /// 绝不能让挂件抛异常 —— 它只是个桌面小卡片，不该影响主程序。
     /// </remarks>
     internal async Task RefreshWeatherAsync(bool force)
@@ -711,10 +699,10 @@ public partial class CalendarWidgetWindow : Window
                 .FetchAsync(_options.WeatherCity, _options.WeatherLatitude, _options.WeatherLongitude)
                 .ConfigureAwait(false);
 
-            // 🔴 必须显式切回 UI 线程，不能靠 `ConfigureAwait(true)`：
+            // 必须显式切回 UI 线程，不能靠 `ConfigureAwait(true)`：
             //    窗口**构造函数里**就会发起首次拉取，那时调度器还没开始跑消息循环，
             //    SynchronizationContext 可能为空，续体会落到线程池 ——
-            //    直接改控件就是"调用线程无法访问此对象"（2026-11-15 离屏渲染实测踩到）。
+            //    直接改控件就是"调用线程无法访问此对象"。
             if (Dispatcher.CheckAccess())
             {
                 ApplyWeatherResult(result);
@@ -752,7 +740,7 @@ public partial class CalendarWidgetWindow : Window
     }
 
     /// <summary>
-    /// 排一次失败快速重试（到点后自动停表再拉，成功后不再排）。
+    /// 排一次失败快速重试（到点后自动停表再拉，成功后停止排期）。
     /// </summary>
     private void ScheduleWeatherRetry()
     {
@@ -795,7 +783,7 @@ public partial class CalendarWidgetWindow : Window
     /// </summary>
     /// <param name="result">天气拉取结果。</param>
     /// <remarks>
-    /// 🔴 只能在 UI 线程调用（内部直接改控件）。
+    /// 只能在 UI 线程调用（内部直接改控件）。
     /// </remarks>
     private void ApplyWeatherResult(CalendarWidgetWeatherResult result)
     {
@@ -807,8 +795,8 @@ public partial class CalendarWidgetWindow : Window
             _options.Save();
         }
 
-        // 🔴 天气拉取只更新天气条本身，不动背景：毛玻璃快照与天气无关，重抓会让
-        //    整张卡片的模糊层重渲染一遍（用户 2026-11-16 明确要求）。壁纸轮换导致的
+        // 天气拉取只更新天气条本身，不动背景：毛玻璃快照与天气无关，重抓会让
+        //    整张卡片的模糊层重渲染一遍。壁纸轮换导致的
         //    背景过期可接受 —— 重抓只在启动/显示/拖动/换档这些几何真正变化的时机做。
 
         if (result.Snapshot is { } snapshot)
@@ -875,14 +863,13 @@ public partial class CalendarWidgetWindow : Window
 
         ExcludeFromAltTab();
 
-        // 置底：用户 2026-11-14 要求"启动钉日历时置底"，新窗口默认会被系统顶到最前，
-        // 必须显式压回底层（延迟一个 Loaded 周期，等窗口真正映射完成）
+        // 置底：新窗口默认会被系统顶到最前，必须显式压回底层（延迟一个 Loaded 周期，等窗口真正映射完成）
         SendToBottomDeferred();
 
         // 抓取挂件背后的桌面像素做模糊背景（同样要等窗口映射完成）
         CaptureBackdropDeferred();
 
-        // 默认穿透：挂件不能挡住其它窗口的操作（用户 2026-11-14 要求）。
+        // 默认穿透：挂件不能挡住其它窗口的操作。
         // 想操作挂件本身（拖动 / 右键菜单）时按住 Ctrl，见 OnClickThroughPoll。
         SetClickThrough(true);
 
@@ -982,13 +969,13 @@ public partial class CalendarWidgetWindow : Window
     /// </summary>
     /// <param name="enabled"><see langword="true"/> 穿透（不挡任何操作）；<see langword="false"/> 可交互。</param>
     /// <remarks>
+/// <para>
+/// 挂件不能挡住其它窗口的操作。实现是给窗口加
+/// <c>WS_EX_TRANSPARENT</c> —— 命中测试直接跳过本窗口，鼠标事件由下面的窗口接管，
+/// 挂件退化成"贴在屏幕上的一张纸"。
+/// </para>
     /// <para>
-    /// 用户 2026-11-14 要求：挂件不能挡住其它窗口的操作。实现是给窗口加
-    /// <c>WS_EX_TRANSPARENT</c> —— 命中测试直接跳过本窗口，鼠标事件由下面的窗口接管，
-    /// 挂件退化成"贴在屏幕上的一张纸"。
-    /// </para>
-    /// <para>
-    /// 🔴 穿透状态下挂件自己的鼠标交互（拖动 / 右键菜单）也收不到，
+    /// 穿透状态下挂件自己的鼠标交互（拖动 / 右键菜单）也收不到，
     /// 因此配套"按住 Ctrl 临时取消穿透"（见 <see cref="OnClickThroughPoll"/>）。
     /// </para>
     /// </remarks>
@@ -1033,7 +1020,7 @@ public partial class CalendarWidgetWindow : Window
     /// <remarks>
     /// 用 <c>GetAsyncKeyState</c> 轮询而不是全局键盘钩子：钩子要额外权限、
     /// 还要处理钩子被系统摘除的情况；挂件只需要一个修饰键状态，150ms 采一次足够。
-    /// 🔴 菜单打开期间不恢复穿透 —— 否则菜单项点不动。
+    /// 菜单打开期间不恢复穿透 —— 否则菜单项点不动。
     /// </remarks>
     private void OnClickThroughPoll(object? sender, EventArgs e)
     {
@@ -1095,9 +1082,9 @@ public partial class CalendarWidgetWindow : Window
     /// 右键菜单：回到主程序的日历页并收起挂件。
     /// </summary>
     /// <remarks>
-    /// 🔴 顺序不能换：先抛跳转意图（壳层负责唤出主窗口 + 推路由）→ 再隐藏挂件。
+    /// 顺序不能换：先抛跳转意图（壳层负责唤出主窗口 + 推路由）→ 再隐藏挂件。
     /// 先隐藏的话，万一壳层唤出失败，用户就"两边都没有"了。
-    /// 🔴 这里不能直接用 <c>WindowManager</c>：它在宿主项目里，桌面服务层引它会造成反向依赖。
+    /// 这里不能直接用 <c>WindowManager</c>：它在宿主项目里，桌面服务层引它会造成反向依赖。
     /// </remarks>
     /// <param name="sender">事件源（未使用）。</param>
     /// <param name="e">事件参数（未使用）。</param>
@@ -1122,7 +1109,7 @@ public partial class CalendarWidgetWindow : Window
     private void OnHideClick(object sender, RoutedEventArgs e) => HideWidget();
 
     /// <summary>
-    /// 右键菜单：切换「启动时自动显示」设置（用户 2026-11-14 要求显式开关，默认关）。
+    /// 右键菜单：切换「启动时自动显示」设置（显式开关，默认关）。
     /// </summary>
     /// <param name="sender">事件源（未使用）。</param>
     /// <param name="e">事件参数（未使用）。</param>
@@ -1217,7 +1204,7 @@ public partial class CalendarWidgetWindow : Window
     /// 位置写盘计时器到点：把当前坐标写入偏好，并重新抓取新位置下的背景。
     /// </summary>
     /// <remarks>
-    /// 🔴 拖完必须重抓背景：模糊层是"看穿到桌面"的静态快照，位置一变，
+    /// 拖完必须重抓背景：模糊层是"看穿到桌面"的静态快照，位置一变，
     /// 旧快照就和背后的壁纸错位了（表现为卡片上的模糊纹路在滑动）。
     /// </remarks>
     /// <param name="sender">事件源（未使用）。</param>
@@ -1249,10 +1236,9 @@ public partial class CalendarWidgetWindow : Window
         MinWidth = width;
         MaxWidth = width;
 
-        // 🔴 高度不再锁死为档位常量：MinHeight/MaxHeight 之前钳住档位值，
-        //    内容比档位矮时（例如某天宜忌少折一行）底部必然多出一截空白，
-        //    这就是"底部总比上/左/右边距多"的根因。宽度仍是档位定值，
-        //    高度交给 UpdateHeightToFit 按内容实测需求设置（2026-11-14 用户要求四边内边距等宽）。
+        // 高度不锁死为档位常量：MinHeight/MaxHeight 仅作测量兜底，不钳住档位值；
+        //    内容比档位矮时（例如某天宜忌少折一行）底部不会多出空白。宽度仍是档位定值，
+        //    高度交给 UpdateHeightToFit 按内容实测需求设置（四边内边距等宽）。
         Height = height;
         MinHeight = MinWindowHeight;
         MaxHeight = MaxWindowHeight;
@@ -1263,7 +1249,7 @@ public partial class CalendarWidgetWindow : Window
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 必须用「无限可用高」做 Measure 再读 <c>DesiredSize</c>：
+    /// 必须用「无限可用高」做 Measure 再读 <c>DesiredSize</c>：
     /// 直接读 <see cref="FrameworkElement.ActualHeight"/> 拿到的是被父容器拉伸后的值（恒等于可用高）。
     /// </para>
     /// <para>
@@ -1280,11 +1266,11 @@ public partial class CalendarWidgetWindow : Window
         double need = Math.Ceiling(CardBody.DesiredSize.Height + 30);
         Height = Math.Clamp(need, MinWindowHeight, MaxWindowHeight);
 
-        // 🔴 高度变了位置必须跟着处理：锚定模式按右上角重摆（向下生长不会被任务栏挡），
+        // 高度变了位置必须跟着处理：锚定模式按右上角重摆（向下生长不会被任务栏挡），
         //    拖动过的位置也要钳回工作区
         if (_anchorTopRight)
         {
-            // 🔴 程序化锚定不落盘：保持"无历史位置"状态，下次启动（以及这次内容
+            // 程序化锚定不落盘：保持"无历史位置"状态，下次启动（以及这次内容
             //    再长高）都能按实测高度重新锚在右上角；用户一旦拖动即失效
             _restoringPlacement = true;
             try
@@ -1328,8 +1314,8 @@ public partial class CalendarWidgetWindow : Window
     /// </summary>
     /// <param name="options">持久化偏好。</param>
     /// <remarks>
-    /// 🔴 必须校验"位置还在不在屏幕上"：多显示器拔掉、分辨率变小之后，
-    /// 之前记下的坐标可能落在屏幕外 —— 直接套用会让挂件"启动了但看不见"。
+    /// 必须校验"位置还在不在屏幕上"：多显示器拔掉、分辨率变小之后，
+    /// 保存的坐标可能落在屏幕外 —— 直接套用会让挂件"启动了但看不见"。
     /// </remarks>
     private void RestorePlacement(CalendarWidgetOptions options)
     {
@@ -1342,7 +1328,7 @@ public partial class CalendarWidgetWindow : Window
             {
                 Left = left;
                 Top = top;
-                // 🔴 历史位置是按旧高度记的，天气条等新内容会把窗口撑高 ——
+                // 保存的位置按旧高度记，天气条等内容会把窗口撑高 ——
                 //    恢复后立刻按工作区钳一次（UpdateHeightToFit 实测完高度还会再钳）
                 ClampToWorkArea();
                 return;
@@ -1351,7 +1337,7 @@ public partial class CalendarWidgetWindow : Window
             _anchorTopRight = true;
             Rect workArea = SystemParameters.WorkArea;
             Left = Math.Max(workArea.Left, workArea.Right - Width - DefaultMargin);
-            // 🔴 此时 Height 还是 XAML 初始值（264），实际内容更高 —— 这里只给个大概，
+            // 此时 Height 还是 XAML 初始值（264），实际内容更高 —— 这里只给个大概，
             //    精确落点交给 UpdateHeightToFit 实测完高度后的 AnchorTopRight
             Top = workArea.Top + DefaultMargin;
         }
@@ -1382,9 +1368,8 @@ public partial class CalendarWidgetWindow : Window
     /// 把窗口钳回**工作区**内（换档位导致变大、内容长高之后调用）。
     /// </summary>
     /// <remarks>
-    /// 🔴 不能只对虚拟屏幕钳制：任务栏不在虚拟屏幕之外，窗口底部压进任务栏区域
-    /// 时依然"合法"，但任务栏是置顶的，会把挂件盖住 —— 表现为挂件最底下几行被截断
-    /// （2026-11-16 用户实测：天气条把窗口撑高后"下一条日程"整行看不见）。
+    /// 不能只对虚拟屏幕钳制：任务栏不在虚拟屏幕之外，窗口底部压进任务栏区域
+    /// 时依然"合法"，但任务栏是置顶的，会把挂件盖住。
     /// 因此窗口横向落在主屏范围内时按 <see cref="SystemParameters.WorkArea"/> 钳制；
     /// 挂在副屏上时 WorkArea 覆盖不到，退回虚拟屏幕钳制。
     /// </remarks>
@@ -1439,12 +1424,11 @@ public partial class CalendarWidgetWindow : Window
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 用户 2026-11-14 要求"启动钉日历时置底"：挂件不能压住正在用的程序。
-    /// <c>HWND_BOTTOM</c> 会让窗口落到所有普通窗口之下，但仍然画在壁纸之上
+    /// 挂件不能压住正在用的程序。<c>HWND_BOTTOM</c> 会让窗口落到所有普通窗口之下，但仍然画在壁纸之上
     /// （桌面窗口是 z 序的特殊锚点，不会把挂件盖掉）。
     /// </para>
     /// <para>
-    /// 🔴 带 <c>SWP_NOACTIVATE</c>：改 z 序时不得抢焦点，否则用户正在输入的
+    /// 带 <c>SWP_NOACTIVATE</c>：改 z 序时不得抢焦点，否则用户正在输入的
     /// 光标会被挂件打断（显示挂件的动作发生在用户点设置页开关之后，
     /// 焦点应当留在设置页）。
     /// </para>
@@ -1487,7 +1471,7 @@ public partial class CalendarWidgetWindow : Window
     /// 把窗口排除出 Alt+Tab 列表。
     /// </summary>
     /// <remarks>
-    /// 🔴 <c>ShowInTaskbar=false</c> 只影响任务栏，窗口仍会出现在 Alt+Tab 与 Win+Tab 里 ——
+    /// <c>ShowInTaskbar=false</c> 只影响任务栏，窗口仍会出现在 Alt+Tab 与 Win+Tab 里 ——
     /// 一个常驻桌面角落的小挂件出现在切窗列表里既多余又容易被误关。
     /// 加 <c>WS_EX_TOOLWINDOW</c> 是唯一可靠的做法。
     /// </remarks>

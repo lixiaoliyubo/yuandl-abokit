@@ -10,10 +10,10 @@ namespace Yuandl.Entity.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 远程库现有 **4 行**（分组 1 行），是真实的用户连接配置。
+/// 远程库中的记录是真实的用户连接配置，不应视为测试数据。
 /// </para>
 /// <para>
-/// 🔴 <b>远程列几乎全为 <c>NOT NULL</c></b>（<c>Name</c> / <c>Remark</c> / <c>Host</c> /
+/// <b>远程列几乎全为 <c>NOT NULL</c></b>（<c>Name</c> / <c>Remark</c> / <c>Host</c> /
 /// <c>Port</c> / <c>Domain</c> / <c>PassWord</c> / <c>UserName</c>），
 /// 写入前须把空值归一为 <c>""</c>（<c>Port</c> 用 <c>3389</c> 兜底），不能写 null。
 /// </para>

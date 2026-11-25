@@ -18,7 +18,7 @@ import {
 defineOptions({ name: "converters-unit-convert" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/unitConvert.ts` 的 `unitConvert` 命名空间下。
  */
 const { t, locale } = useI18n()
@@ -72,7 +72,7 @@ const rmbUpper = computed(() => {
   const n = Number(rmbInput.value)
   if (!Number.isFinite(n)) return t('pages.unitConvert.rmbInvalid')
   if (Math.abs(n) >= 1e16) return t('pages.unitConvert.rmbTooLarge')
-  // 🔴 中文大写与英文金额是两种文字体系，按当前语言分支（locale 是响应式的，
+  // 中文大写与英文金额是两种文字体系，按当前语言分支（locale 是响应式的，
   //    切语言时本 computed 会自动重算）
   return locale.value === 'en-US' ? rmbAmountEnglish(n) : rmbUppercase(n)
 })

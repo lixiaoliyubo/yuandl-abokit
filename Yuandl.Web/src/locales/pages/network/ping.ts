@@ -1,7 +1,7 @@
 /**
  * ping 页的词条（中文 / English 成对）。
- *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+ * 
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
 
 import type { PageMessages } from '../../catalog-types/types'
 
@@ -18,7 +18,7 @@ const zh = {
       bridgeUnavailable: "宿主桥接不可用",
       needHost: "请输入主机地址",
       pingFailed: "Ping 失败：{msg}",
-      /** 任务注册名：关闭标签页前的确认框里展示 */
+      /**任务注册名：关闭标签页前的确认框里展示 */
       taskRunning: "Ping 进行中",
     } as const
 
@@ -35,7 +35,7 @@ const en: PageMessages<typeof zh> = {
       bridgeUnavailable: "The host bridge is unavailable",
       needHost: "Please enter a host address",
       pingFailed: "Ping failed: {msg}",
-      /** Task label shown in the close-confirmation dialog */
+      /**Task label shown in the close-confirmation dialog */
       taskRunning: "Ping in progress",
     }
 

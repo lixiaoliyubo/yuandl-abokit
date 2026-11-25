@@ -1,21 +1,21 @@
 /**
  * urlParser 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- * 🔴 **协议说明 / 解析提示 / 示例名称**：`utils/urlParser.ts` 里存**词条 key**
- *    （`SCHEME_HINT_KEYS` / `notes[].key` / `demo.labelKey`），页面用 `t()` 翻译。
- *    示例的 **URL 本身是数据**（工具要处理的内容），保持原样不翻译。
+ * **协议说明 / 解析提示 / 示例名称**：`utils/urlParser.ts` 里存**词条 key**
+ *   （`SCHEME_HINT_KEYS` / `notes[].key` / `demo.labelKey`），页面用 `t()` 翻译。
+ *   示例的 **URL 本身是数据**（工具要处理的内容），保持原样不翻译。
  *
- * 🔴 **文件对话框 filter 的竖线**：`|` 是 vue-i18n 的复数分隔符，
- *    所以 filter 拆成不含 `|` 的四条词条，由页面用 `join('|')` 拼回去
- *    （见 `UrlParserView.vue` 的 `pickFilter`）。
+ * **文件对话框 filter 的竖线**：`|` 是 vue-i18n 的复数分隔符，
+ *   所以 filter 拆成不含 `|` 的四条词条，由页面用 `join('|')` 拼回去
+ *   （见 `UrlParserView.vue` 的 `pickFilter`）。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // 输入区
+  //输入区
   rawUrl: "原始 URL",
   paste: "粘贴",
   openFile: "打开文件",
@@ -23,7 +23,7 @@ const zh = {
   inputPlaceholder: "粘贴任意形态的 URL：带中文、缺协议、含账号密码都可以",
   demo: "示例",
 
-  // 结构面板
+  //结构面板
   structure: "结构",
   relativePath: "相对路径",
   scheme: "协议",
@@ -39,7 +39,7 @@ const zh = {
   portOptional: "可空",
   defaultPortTag: "默认端口，可省略",
 
-  // 查询参数面板
+  //查询参数面板
   queryTitle: "查询参数（{enabled} / {total} 启用）",
   add: "添加",
   sortByName: "按名排序",
@@ -57,14 +57,14 @@ const zh = {
   queryLabel: "query 串",
   emptyParen: "（空）",
 
-  // 重拼结果
+  //重拼结果
   rebuildTitle: "重拼结果",
   encodePath: "编码路径",
   copyUrl: "复制 URL",
   noContent: "（无内容）",
   unencodedCompare: "未编码对比",
 
-  // 说明（拆成片段，模板里保留 <strong> / <code> 标记）
+  //说明（拆成片段，模板里保留 <strong> / <code> 标记）
   hintIntro: "解析用宽松正则（缺协议自动补 http、中文原样展示），结构由原生",
   hintIntroAfter: "复核。",
   hintQueryBefore: "query 按",
@@ -73,7 +73,7 @@ const zh = {
   hintQueryEnd: "）不会被合并 —— 它们在服务端是两条独立记录。",
   hintToggle: "取消勾选某行的「启用」可以临时去掉参数试效果，不用删。",
 
-  // 协议说明（utils/urlParser.ts 的 SCHEME_HINT_KEYS 指向这里）
+  //协议说明（utils/urlParser.ts 的 SCHEME_HINT_KEYS 指向这里）
   schemeHints: {
     http: "明文 HTTP，默认端口 80",
     https: "TLS 加密 HTTP，默认端口 443",
@@ -94,7 +94,7 @@ const zh = {
     blob: "Blob 引用",
   },
 
-  // 解析提示（utils/urlParser.ts 返回词条 key，由页面翻译）
+  //解析提示（utils/urlParser.ts 返回词条 key，由页面翻译）
   notes: {
     leadingSlash: "以 // 开头，已按当前协议（http）处理",
     missingScheme: "缺少协议，已按 http 补全",
@@ -105,7 +105,7 @@ const zh = {
     defaultPort: "端口 {port} 是该协议的默认端口，可以省略",
   },
 
-  // 示例名称（utils/urlParser.ts 的 DEMO_URLS 指向这里）
+  //示例名称（utils/urlParser.ts 的 DEMO_URLS 指向这里）
   demos: {
     withQueryAndHash: "带 query 与锚点",
     withChineseParam: "含中文参数",
@@ -115,7 +115,7 @@ const zh = {
     webSocket: "WebSocket",
   },
 
-  // 提示消息
+  //提示消息
   contentLabel: "内容",
   copied: "{label}已复制",
   copyFailed: "复制失败：{msg}",
@@ -127,14 +127,14 @@ const zh = {
   fileEmpty: "文件里没有可用内容",
   openFailed: "打开文件失败：{msg}",
 
-  // 原生「打开文件」对话框
-  /** filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
+  //原生「打开文件」对话框
+  /**filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
   pickFilterText: "文本文件 (*.txt;*.log;*.json;*.csv;*.md)",
   pickFilterTextPattern: "*.txt;*.log;*.json;*.csv;*.md",
   pickFilterAll: "所有文件 (*.*)",
   pickFilterAllPattern: "*.*",
 
-  // 拖放提示
+  //拖放提示
   dropHint: "松开载入文件中的 URL",
 } as const
 

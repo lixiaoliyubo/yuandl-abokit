@@ -52,7 +52,7 @@ public sealed partial class NativeBridge
             return Task.FromResult(BridgeResult.OkJson(Array.Empty<FileIconDto>()));
         }
 
-        // 🔴 必须丢到线程池：COM 宿主对象的方法体是在 **UI 线程**上执行的，
+        // 必须丢到线程池：COM 宿主对象的方法体是在 **UI 线程**上执行的，
         // 而图标提取是纯 CPU/GDI+ 的重活（~150 个路径串行要几百毫秒）。
         // 在方法体里同步跑完会把主窗口连同 WebView 一起冻住 —— 表现为"刷新进程列表时界面卡一下"。
         return Task.Run(() =>

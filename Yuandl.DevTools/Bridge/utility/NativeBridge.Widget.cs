@@ -1,9 +1,9 @@
 // 【宿主桥接】Yuandl.DevTools/Bridge/utility/NativeBridge.Widget.cs
 // 【前端入口】Yuandl.Web/src/api/host.ts —— hostApi.calendarWidget.*
 // 【调用链】设置页/挂件卡 .vue → hostApi.calendarWidget.<方法> → invokeDomain("native", …) → 本文件 → CalendarWidgetManager
-// 【口径】2026-11-14 挂件改纯 XAML 渲染后，档位与"回到日历页"原本只在挂件右键菜单里；
-//         同日追加 CalendarWidgetSetPreset / CalendarWidgetSetAutoShow，让设置页也能直接设置；
-//         挂件本体（窗口/数据/管理器）已迁到 Yuandl.Services.Desktop（Views + Calendar）
+// 【口径】挂件为纯 XAML 渲染，档位与"回到日历页"由设置页经
+//         CalendarWidgetSetPreset / CalendarWidgetSetAutoShow 直接设置；
+//         挂件本体（窗口/数据/管理器）在 Yuandl.Services.Desktop（Views + Calendar）
 using Yuandl.Services.Desktop.Calendar;
 
 namespace Yuandl.DevTools.Bridge;
@@ -18,7 +18,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 新开域会让前端多一套"域是否可用"的探测分支，却没有对应的隔离收益。
 /// </para>
 /// <para>
-/// 🔴 所有方法都必须切回 UI 线程：挂件是 WPF 窗口，窗口的 Show/Hide/Topmost
+/// 所有方法都必须切回 UI 线程：挂件是 WPF 窗口，窗口的 Show/Hide/Topmost
 /// 都只能在创建它的线程上操作；桥接方法由 WebView2 的调用线程进入，
 /// 不切线程会拿到 <c>InvalidOperationException</c>（调用线程无法访问此对象）。
 /// </para>
@@ -90,7 +90,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>统一响应；<c>data</c> 为 <c>{ available, visible, preset }</c>。</returns>
     /// <remarks>
-    /// 🔴 <c>available</c> 恒为 <see langword="true"/>：挂件是宿主内建能力，
+    /// <c>available</c> 恒为 <see langword="true"/>：挂件是宿主内建能力，
     /// 只有"宿主不可用"（浏览器直开）时前端才拿不到本方法 —— 那种情况下
     /// 调用本身就会抛 <c>HostUnavailableError</c>，不需要再用字段表达。
     /// </remarks>
@@ -186,7 +186,7 @@ public sealed partial class NativeBridge
     /// </param>
     /// <returns>统一响应；<c>data</c> 为最新挂件状态（<c>weatherCity</c> 为归一化后的城市名）。</returns>
     /// <remarks>
-    /// 🔴 剩余的城市名解析（没带坐标时）放在挂件侧异步做（<c>CalendarWidgetWeather</c>）：
+    /// 剩余的城市名解析（没带坐标时）放在挂件侧异步做（<c>CalendarWidgetWeather</c>）：
     /// 桥接方法要保持"调用即返回"，不能因为一次网络请求把设置页的保存按钮卡住。
     /// </remarks>
     public Task<string> CalendarWidgetSetWeatherCity(string optionsJson)

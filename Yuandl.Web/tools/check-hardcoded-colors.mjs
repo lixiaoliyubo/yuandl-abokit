@@ -1,32 +1,32 @@
-// tools/check-hardcoded-colors.mjs
-// ---------------------------------------------------------------------------
-// 硬编码色闸门：业务样式里出现裸色值 = 缺陷。
+//tools/check-hardcoded-colors.mjs
+//---------------------------------------------------------------------------
+//硬编码色闸门：业务样式里出现裸色值 = 缺陷。
 //
-// 用法：node tools/check-hardcoded-colors.mjs    （退出码非 0 表示有违规）
+//用法：node tools/check-hardcoded-colors.mjs    （退出码非 0 表示有违规）
 //
-// 判据（见 docs/design/03-前端落地.md §1.3）：
-//   ① 原始色板层   —— 唯一定义处，允许 HEX
-//   ② 主题语义层   —— 允许 var() 与「半透明叠加」（如 rgb(0 0 0 / 28%)，本身就是叠加语义）
-//   ③ 组件桥接层   —— 允许 var()
-//   业务样式（components/views/*.vue）—— 一律 var(--ydl-*) / var(--el-*)，禁止裸色值
+//判据（见 docs/design/03-前端落地.md §1.3）：
+//  ① 原始色板层   —— 唯一定义处，允许 HEX
+//  ② 主题语义层   —— 允许 var() 与「半透明叠加」（如 rgb(0 0 0 / 28%)，本身就是叠加语义）
+//  ③ 组件桥接层   —— 允许 var()
+//  业务样式（components/views/*.vue）—— 一律 var(--ydl-*) / var(--el-*)，禁止裸色值
 //
-// 豁免（ALLOW）分三类，每类都必须在注释里写明理由：
-//   - 单点定义：_palette.scss / _themes.scss
-//   - 运行时算色：用户数据的颜色计算工具（值来自用户输入，不是主题色）
-//   - 示例字符串 / 数据契约：展示样例 CSS、ARGB 契约字段
-// ---------------------------------------------------------------------------
+//豁免（ALLOW）分三类，每类都必须在注释里写明理由：
+//  - 单点定义：_palette.scss / _themes.scss
+//  - 运行时算色：用户数据的颜色计算工具（值来自用户输入，不是主题色）
+//  - 示例字符串 / 数据契约：展示样例 CSS、ARGB 契约字段
+//---------------------------------------------------------------------------
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url))
 
-/** 允许出现裸色值的文件（相对 SRC 的 posix 路径），附豁免理由 */
+/**允许出现裸色值的文件（相对 SRC 的 posix 路径），附豁免理由 */
 const ALLOW = new Map([
-  // — 单点定义（三层 token 架构的定义处）—
+  //— 单点定义（三层 token 架构的定义处）—
   ['styles/_palette.scss', '原始色板层：全局唯一 HEX 出处'],
   ['styles/_themes.scss', '语义层：允许半透明叠加色（叠加语义本身）'],
-  // — 运行时算色：值来自用户数据 / 计算，不是主题色 —
+  //— 运行时算色：值来自用户数据 / 计算，不是主题色 —
   ['components/ColorPaletteEditor.vue', '渐变与色板的运行时计算（用户数据）'],
   ['views/ColorPickerView.vue', '取色器的运行时计算（用户选色）'],
   [
@@ -42,7 +42,7 @@ const ALLOW = new Map([
     'views/A11yColorView.vue',
     '无障碍对比度的默认前景/背景初值：进入用户输入、对比度计算与色觉模拟（用户数据 + 计算结果），不是主题样式色',
   ],
-  // — 标准色名表 / 格式模板（纯数据，非 UI 配色）—
+  //— 标准色名表 / 格式模板（纯数据，非 UI 配色）—
   ['utils/colorData.ts', 'WPF 命名颜色清单（141 条 #AARRGGBB，oracle 基准生成）'],
   ['utils/tailwindMap.ts', 'Tailwind 官方默认调色板的字典数据（类名 → HEX 映射表，不是界面配色）'],
   ['utils/colorFormats.ts', '格式串模板（rgb(%Re,…) 里的 %Re 是占位符，非色值）'],
@@ -50,7 +50,7 @@ const ALLOW = new Map([
     'views/RecorderView.vue',
     'ARGB 数据契约：鼠标点击高亮的 #AARRGGBB 是**用户可配置的录制参数**（写进 mp4 的画面叠加色），随用户选色变化，不是主题色',
   ],
-  // — 示例字符串 / 数据契约 —
+  //— 示例字符串 / 数据契约 —
   ['views/CssFormatView.vue', 'SAMPLE_CSS 示例字符串（格式化样例，非样式）'],
   [
     'views/converters/TailwindView.vue',
@@ -67,7 +67,7 @@ const ALLOW = new Map([
     'api/web/barcode.ts',
     '出图能力层：`#AARRGGBB` 是 Barcode_Info 表的数据契约（与 utils/barcode.ts 同一套值），`rgba(...)` 是把用户选的颜色喂进 canvas 的运行时算色；都不参与界面主题',
   ],
-  // — 运行时算色 —
+  //— 运行时算色 —
   [
     'composables/useTitlebarParticles.ts',
     '页眉点阵 canvas 兜底色：正常路径取 getComputedStyle(host).color 与 --el-color-primary（换肤自动跟随），字面量只是「CSS 变量读不到」时的防御性初值，不参与界面主题',
@@ -115,10 +115,6 @@ const ALLOW = new Map([
   [
     'views/system/ScreenAdjustView.vue',
     '色温滑杆轨道的橙→蓝渐变：物理色温的示意刻度（暖=低K 冷=高K），是「仪表刻度」而非主题色，语义上必须固定不随主题切换',
-  ],
-  [
-    'island/island.scss',
-    '灵动岛挂件：悬浮在任意桌面壁纸上的**恒亮色卡片**（不随应用深浅主题切换），与日历挂件 XAML 硬编码色是同一条产品决策；独立 WebView2 入口，不与主应用界面共存',
   ],
   [
     'views/CssGradientView.vue',
@@ -204,7 +200,7 @@ const violations = []
 /**
  * 判断文件是否在白名单里。
  *
- * 🔴 白名单键按「分类目录无关」的形式登记（`views/Xxx.vue` / `locales/pages/xxx.ts`），
+ * 白名单键按「分类目录无关」的形式登记（`views/Xxx.vue` / `locales/pages/xxx.ts`），
  * 因为页面与词条已按 A-I 分类放进子目录（`views/encoding/Xxx.vue`）。
  * 这里在比较时去掉分类这一层，避免每次移动文件都要改一遍白名单。
  * @param {string} rel 相对 src 的 posix 路径

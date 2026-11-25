@@ -11,8 +11,8 @@
  * 回答四个问题：**面向哪个框架**（TargetFrameworkAttribute）、**引了谁**（AssemblyRef）、
  * **有哪些公开类型**（TypeDef 树）、**带了什么程序集级特性**。
  *
- * 🔴 宿主侧用 MetadataReader 只读解析，不加载、不执行目标代码 —— 依赖缺失也不影响查看。
- * 🔴 页面不渲染页面级标题（菜单 / 页签已有），工具行直接从路径输入开始。
+ * 宿主侧用 MetadataReader 只读解析，不加载、不执行目标代码 —— 依赖缺失也不影响查看。
+ * 页面不渲染页面级标题（菜单 / 页签已有），工具行直接从路径输入开始。
  */
 import { hostApi } from '@/api/host'
 import { formatHostError, isDomainAvailable } from '@/api/bridge'

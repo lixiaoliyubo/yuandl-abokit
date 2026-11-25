@@ -1,15 +1,15 @@
 /**
  * AssemblyInspect 页的词条（中文 / English 成对）。
  * `PageMessages<typeof zh>` 在编译期保证 en 与 zh 同构。
- * 🔴 词条里不要裸写保留字符（@、{、|）：需要时按项目约定转义。
+ * 词条里不要裸写保留字符（@、{、|）：需要时按项目约定转义。
  */
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
   pathPlaceholder: 'dll / exe 文件路径',
   pick: '选择文件',
-  // 🔴 `\\|` 是 vue-i18n 复数分隔符 `|` 的转义写法（源码里写 `\\|`，运行时是 `\|`），
-  //    裸 `|` 会被当复数分隔符截断，导致原生对话框报「筛选器字符串无效」。
+  // `\\|` 是 vue-i18n 复数分隔符 `|` 的转义写法（源码里写 `\\|`，运行时是 `\|`），
+  //   裸 `|` 会被当复数分隔符截断，导致原生对话框报「筛选器字符串无效」。
   pickFilter: '程序集 (*.dll;*.exe)\\|*.dll;*.exe\\|所有文件 (*.*)\\|*.*',
   inspect: '解析',
   internal: '包含内部类型',

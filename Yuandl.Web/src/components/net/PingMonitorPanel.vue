@@ -21,11 +21,11 @@ const intervalSec = ref(1)
 const isRunning = ref(false)
 
 interface Sample {
-  /** 第几次探测（从 1 起递增，CSV 导出时作为第一列） */
+  /**第几次探测（从 1 起递增，CSV 导出时作为第一列） */
   index: number
-  /** 探测时刻，`HH:mm:ss` 本地时间串 */
+  /**探测时刻，`HH:mm:ss` 本地时间串 */
   time: string
-  /** 延迟 ms；null = 丢包 */
+  /**延迟 ms；null = 丢包 */
   latency: number | null
 }
 
@@ -46,7 +46,7 @@ const stats = computed(() => {
   }
 })
 
-/* 折线图（SVG 手绘，零依赖） */
+/*折线图（SVG 手绘，零依赖） */
 
 const CHART_W = 860
 const CHART_H = 200
@@ -58,7 +58,7 @@ const yMax = computed(() => {
   return Math.max(50, Math.ceil((Math.max(...vals) * 1.2) / 10) * 10)
 })
 
-/** 最近 MAX_POINTS 个点映射为折线坐标。 */
+/**最近 MAX_POINTS 个点映射为折线坐标。 */
 const chartPoints = computed(() => {
   const view = samples.value.slice(-MAX_POINTS)
   const n = Math.max(view.length - 1, 1)
@@ -73,10 +73,10 @@ const chartPoints = computed(() => {
 
 const polylineD = computed(() => chartPoints.value.map((p) => `${p.x.toFixed(1)},${(p.y as number).toFixed(1)}`).join(' '))
 
-/** 折线上的数据点（剔除丢包点，供画圆点用）。 */
+/**折线上的数据点（剔除丢包点，供画圆点用）。 */
 const dotPoints = computed(() => chartPoints.value.filter((p) => p.y !== null) as { x: number; y: number }[])
 
-/** 丢包点（红色叉标）——丢包点无 y，按相邻有值点的均值高度放。 */
+/**丢包点（红色叉标）——丢包点无 y，按相邻有值点的均值高度放。 */
 const lossMarks = computed(() => {
   const view = samples.value.slice(-MAX_POINTS)
   const n = Math.max(view.length - 1, 1)
@@ -86,7 +86,7 @@ const lossMarks = computed(() => {
     .map(({ x }) => ({ x, y: CHART_H / 2 }))
 })
 
-/* 监控循环 */
+/*监控循环 */
 
 let stopFlag = false
 let currentTaskId: string | null = null
@@ -95,13 +95,13 @@ let unsubOutput: (() => void) | null = null
 let unsubDone: (() => void) | null = null
 let outputBuf = ''
 
-/** 解析延迟。 */
+/**解析延迟。 */
 function parseLatency(text: string): number | null {
   const m = text.match(/(?:time|时间)[=<]\s*([\d.]+)\s*ms/i)
   return m ? Number(m[1]) : null
 }
 
-/** 安装监听器。 */
+/**安装监听器。 */
 function installListeners(): void {
   if (unsubOutput) return
   unsubOutput = onHostEvent<PingOutputPayload>(HostMessageNames.PingOutput, (payload) => {
@@ -116,7 +116,7 @@ function installListeners(): void {
   })
 }
 
-/** 卸载监听器。 */
+/**卸载监听器。 */
 function uninstallListeners(): void {
   unsubOutput?.()
   unsubDone?.()
@@ -124,14 +124,14 @@ function uninstallListeners(): void {
   unsubDone = null
 }
 
-/** 返回 Ping。 */
+/**返回 Ping。 */
 async function pingOnce(): Promise<number | null> {
   outputBuf = ''
   const result = await hostApi.native.ping(host.value.trim(), 32, 2000, 1)
   currentTaskId = result.taskId
   await new Promise<void>((resolve) => {
     pendingResolve = resolve
-    // 宿主 6 秒兜底：万一 done 事件丢失不至卡死
+    //宿主 6 秒兜底：万一 done 事件丢失不至卡死
     setTimeout(() => {
       if (pendingResolve === resolve) {
         pendingResolve = null
@@ -143,7 +143,7 @@ async function pingOnce(): Promise<number | null> {
   return parseLatency(outputBuf)
 }
 
-/** 启动监控。 */
+/**启动监控。 */
 async function startMonitor(): Promise<void> {
   if (!nativeBridgeAvailable) {
     ElMessage.warning('宿主桥接不可用')
@@ -169,7 +169,7 @@ async function startMonitor(): Promise<void> {
         ElMessage.error(`Ping 失败：${cause instanceof Error ? cause.message : String(cause)}`)
         break
       }
-      // 被「停止」中断的那一次不计入统计：否则会凭空多出一条丢包，污染丢包率
+      //被「停止」中断的那一次不计入统计：否则会凭空多出一条丢包，污染丢包率
       if (stopFlag) break
       index++
       samples.value = [
@@ -186,10 +186,10 @@ async function startMonitor(): Promise<void> {
 
 /**
  * 停止监控。
- *
- * 🔴 不能只置 `stopFlag`：此时可能有一次 ping.exe 正在跑（超时最长 2 秒 ×上限），
- *    要立刻杀掉它，否则「停止」点下去画面还会僵住一两秒。杀了之后手动 resolve
- *    在等的那次 ping —— done 事件因为 taskId 已清空不会再匹配。
+ * 
+ * 不能只置 `stopFlag`：此时可能有一次 ping.exe 正在跑（超时最长 2 秒 ×上限），
+ *   要立刻杀掉它，否则「停止」点下去画面还会僵住一两秒。杀了之后手动 resolve
+ *   在等的那次 ping —— done 事件因为 taskId 已清空不会再匹配。
  */
 async function stopMonitor(): Promise<void> {
   stopFlag = true
@@ -201,11 +201,11 @@ async function stopMonitor(): Promise<void> {
   try {
     await hostApi.native.pingCancel(taskId)
   } catch {
-    /* 已结束 */
+    /*已结束 */
   }
 }
 
-/** 监控在跑 → 登记为页面任务：关闭标签页前确认，确认后杀掉在飞的 ping。 */
+/**监控在跑 → 登记为页面任务：关闭标签页前确认，确认后杀掉在飞的 ping。 */
 usePageTask({
   id: 'ping-monitor',
   label: 'pages.pingMonitor.taskMonitoring',
@@ -213,12 +213,12 @@ usePageTask({
   stop: stopMonitor,
 })
 
-/* 导出 CSV */
+/*导出 CSV */
 
 async function exportCsv(): Promise<void> {
   if (!samples.value.length) return
-  // 🔴 CSV 的**列名**是数据格式（下游脚本按列名解析）→ 保持中文不译；
-  //    但「丢包」占位值和提示消息是**文案** → 走词条。
+  // CSV 的**列名**是数据格式（下游脚本按列名解析）→ 保持中文不译；
+  //   但「丢包」占位值和提示消息是**文案** → 走词条。
   const lines = [
     '序号,时间,延迟(ms)',
     ...samples.value.map(
@@ -239,7 +239,7 @@ async function exportCsv(): Promise<void> {
 }
 
 onBeforeUnmount(() => {
-  // 卸载即停：宿主 ping.exe 不杀会挂到自己的超时结束
+  //卸载即停：宿主 ping.exe 不杀会挂到自己的超时结束
   void stopMonitor()
   uninstallListeners()
 })

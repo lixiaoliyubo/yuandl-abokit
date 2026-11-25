@@ -10,12 +10,12 @@ namespace Yuandl.Platform.Interop;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <b>不这么做，放大镜就是废的</b>：它正对着光标抓屏，而它自己就画在光标上 ——
+/// <b>不这么做，放大镜就是废的</b>：它正对着光标抓屏，而它自己就画在光标上 ——
 /// 抓出来的图像里含它自己（见 README §6.52 的 F6）。
 /// </para>
 /// <para>
 /// <c>WDA_EXCLUDEFROMCAPTURE</c> 的效果是"屏幕上照常显示，但任何屏幕捕获都拍不到"，
-/// 正是覆盖层需要的语义。Windows 10 2004 之前的系统不支持，调用会失败 ——
+/// 正是覆盖层需要的语义。Windows 10 2004 以下的系统不支持，调用会失败 ——
 /// 此时只降级（图像里可能带上浮窗自身），不影响取色可用性。
 /// </para>
 /// </remarks>
@@ -30,7 +30,7 @@ internal static class OverlayCaptureExclusion
     /// 对窗口生效（幂等；窗口句柄尚未创建时返回 <see langword="false"/>）。
     /// </summary>
     /// <param name="window">要排除的浮窗（须已创建窗口句柄）。</param>
-    /// <returns>设置成功返回 <c>true</c>；句柄未创建或系统不支持（Windows 10 2004 之前）返回 <c>false</c>。</returns>
+    /// <returns>设置成功返回 <c>true</c>；句柄未创建或系统不支持（Windows 10 2004 以下）返回 <c>false</c>。</returns>
     public static bool Apply(Window window)
     {
         IntPtr handle = new WindowInteropHelper(window).Handle;

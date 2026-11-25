@@ -386,7 +386,7 @@ public class ApkService : IApkService
                 return apkInfo;
             }
 
-            // 本地已有缓存时不再重复拉取
+            // 本地已有缓存时直接复用，跳过拉取
             if (!File.Exists(tempApkPath))
             {
                 token.ThrowIfCancellationRequested();

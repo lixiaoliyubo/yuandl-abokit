@@ -106,7 +106,7 @@ function formatStartTime(ms: number): string {
 
 /**
  * 已运行时长文案（天/小时/分 → 取最多两级，够判断"刚起来"还是"跑了一周"）。
- * 🔴 单位走词条，不在代码里拼中文。
+ * 单位走词条，不在代码里拼中文。
  */
 function formatUptime(ms: number): string {
   if (!ms) {
@@ -127,7 +127,7 @@ function formatUptime(ms: number): string {
 
 /**
  * 名称列的比较器。
- * 🔴 el-table 内置排序对字符串用 UTF-16 码元序，中文会排得"看起来是乱的"；
+ * el-table 内置排序对字符串用 UTF-16 码元序，中文会排得"看起来是乱的"；
  * 传入 `sort-method` 后仍走内置机制（箭头、列间互斥都由 EP 管），只是换了比较规则，
  * 与软件管理页的名称排序口径一致（见 `utils/sort.ts`）。
  */
@@ -184,7 +184,7 @@ function clearChildFilter(): void {
 
 /** 刷新数据。 */
 async function refresh(): Promise<void> {
-  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
+  // 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
   if (!nativeBridgeAvailable) {
     markLoaded()
     return

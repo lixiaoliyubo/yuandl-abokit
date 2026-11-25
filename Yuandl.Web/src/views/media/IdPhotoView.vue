@@ -19,7 +19,7 @@ defineOptions({ name: "mediaing-id-photo" });
 interface Spec { id: string; label: string; w: number; h: number } // 像素（按 300dpi）
 
 /**
- * 🔴 标签用 `computed` 而非常量数组 ——
+ * 标签用 `computed` 而非常量数组 ——
  *    常量里的 `t()` 只在 setup 求值一次，**切语言不更新**（热切换残留）。
  */
 const SPECS = computed<Spec[]>(() => [
@@ -38,7 +38,7 @@ const BG_COLORS = computed(() => [
 ])
 
 /**
- * 🔴 当前选中项存 **id**（不存对象引用）——
+ * 当前选中项存 **id**（不存对象引用）——
  *    存引用的话，语言切换后 computed 重建了数组，选中项仍指向**旧对象**，
  *    标签留在旧语言。存 id 再查表，label 始终是当前语言的。
  */
@@ -615,7 +615,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
 }
 
 /* 「选择照片」按钮 + 铺满按钮的透明 file input。
-   🔴 定位会话根必须是**按钮自身**（label 包住 el-button）：
+   定位会话根必须是**按钮自身**（label 包住 el-button）：
       早期把 input 绝对定位挂在 `.el-button` 上，而该元素 `position` 是
       `static`，`inset: 0` 于是相对最近的定位祖先解析成**整页**大小 ——
       一张透明的文件选择热区覆盖全屏，点页面任何地方都会弹出系统文件框。 */
@@ -702,7 +702,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', renderPreview))
   flex-wrap: wrap;
 
   .bg-chip {
-    // 🔴 宽度用 min-width 而非固定 width：英文色名比中文长得多
+    // 宽度用 min-width 而非固定 width：英文色名比中文长得多
     //    （"Gradient" 约需 51px，中文"渐变"只要 24px）。
     //    固定 52px + 2px 内边距后内容盒只剩 44px → 英文单词被裁成 "Gradien…"，
     //    且因为是 flex 容器，text-overflow: ellipsis 也不生效（没有文本节点匿名块）。

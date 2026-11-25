@@ -110,7 +110,7 @@ public class EnvironmentService : IEnvironmentService
                 await _installService.ConfigureAvd(device.Name, isTablet);
 
                 var arguments = $"-avd {device.Name} " +
-                               //"-no-snapshot-load " + //禁止模拟器从之前保存的快照中加载虚拟设备的状态
+                               //"-no-snapshot-load " + //禁止模拟器从已保存的快照中加载虚拟设备的状态
                                "-gpu host " + //指定模拟器使用主机（即运行模拟器的计算机）的 GPU 进行图形渲染
                                "-no-audio " + //禁用模拟器的音频功能
                                "-scale 1 " + //参数调整屏幕显示大小

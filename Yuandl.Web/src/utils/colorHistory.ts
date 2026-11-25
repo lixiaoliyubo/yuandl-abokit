@@ -10,7 +10,7 @@
  *
  * ## 两处有意差异
  * 1. `ToTxt` 里 `Decimal` 的"补空格"判断改为大小写无关（原写法 `key == "Decimal"` 永假），
- *    DECIMAL 行不再与 `colorN` 粘连（否则结果是 `color116711169` 这种不可读的粘连）。
+ *    DECIMAL 行不与 `colorN` 粘连（否则结果是 `color116711169` 这种不可读的粘连）。
  * 2. 删除时若选中集合为空，返回 `-1`（不选中）而不抛。
  *
  * 注意 `CIEXYZXYZ(...)` 这种"格式名重复"**照留**：它是"把格式名从展示文本里剥掉"
@@ -30,7 +30,7 @@ export function colorKey(c: Rgb): string {
 export const SEED_COLOR_STRINGS = ['254|254|254|1', '204|254|204|1'] as const
 
 /**
- * 解析 `"A|R|G|B"`（🔴 首段是 **Alpha**，不是常见 RGBA 的 R）。
+ * 解析 `"A|R|G|B"`（首段是 **Alpha**，不是常见 RGBA 的 R）。
  * 解析失败返回 null。
  */
 export function parseSeedColor(text: string): Rgb | null {
@@ -65,7 +65,7 @@ export function promoteColor(history: Rgb[], color: Rgb): number {
  * @param indicesToRemove 被删除颜色在**原**列表中的下标（顺序即 `SelectedItems` 顺序）
  * @returns 应选中的下标；无剩余则返回 -1
  *
- * 🔴 逐行转录，包括 `appearancesOfMinusOne` 那套"把原下标折算成剩余列表下标"的做法。
+ * 逐行转录，包括 `appearancesOfMinusOne` 那套"把原下标折算成剩余列表下标"的做法。
  * 别改成"就地删完再找相邻"——多选非连续时结论不同。
  */
 export function computeIndexToSelectAfterDeletion(colorsCount: number, indicesToRemove: number[]): number {
@@ -106,7 +106,7 @@ export type ExportDictionary = Record<string, Record<string, string>>
 function exportedValue(color: Rgb, formatKey: string): string {
   const label = formatLabel(formatKey)
   let text = getColorText(color, formatKey)
-  // 🔴 只为 HEX 补 '#'（在剥前缀**之前**）
+  // 只为 HEX 补 '#'（在剥前缀**之前**）
   if (label === 'HEX') text = '#' + text
   return stripCaseInsensitive(text, label.toLowerCase())
 }
@@ -154,7 +154,7 @@ export function groupForExport(colors: Rgb[], method: GroupExportedColorsBy): Ex
 /**
  * `SerializationHelper.ToTxt(source, separator)`。
  *
- * 🔴 差异 #1：`Decimal` 补空格的特例用大小写无关比较（原写法 `key == "Decimal"` 永假），
+ * 差异 #1：`Decimal` 补空格的特例用大小写无关比较（原写法 `key == "Decimal"` 永假），
  * 这里改成大小写无关比较 —— 于是"按格式分组"时 DECIMAL 行变成 `color1 130814`。
  */
 export function exportToTxt(source: ExportDictionary, separator = ';'): string {
@@ -174,7 +174,7 @@ export function exportToTxt(source: ExportDictionary, separator = ';'): string {
 /**
  * `SerializationHelper.ToJson(source, indented)`。
  *
- * ⚠️ .NET 的缩进用 `Environment.NewLine`（本机 = CRLF），而 `JSON.stringify(d, null, 2)`
+ * .NET 的缩进用 `Environment.NewLine`（本机 = CRLF），而 `JSON.stringify(d, null, 2)`
  * 用 `\n`，故缩进版必须把换行补成 CRLF 才能逐字节对齐。
  */
 export function exportToJson(source: ExportDictionary, indented = true): string {

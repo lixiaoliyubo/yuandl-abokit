@@ -21,15 +21,15 @@ import {
 
 /**
  * 请求编辑面板（清单 ①.2～①.8）
- * 🔴 **本组件直接改写传入的 `request` 对象**（而非逐字段 emit）。
+ * **本组件直接改写传入的 `request` 对象**（而非逐字段 emit）。
  * 理由：这里有 4 张可增删行的表格 + 十余个标量字段 + 一组引擎选项，
  * 逐字段走 `emit('update', {…})` 会写出几十个几乎相同的转发分支，
  * 且每次输入都要造一个新对象（编辑器里打字会明显卡）。
  * 父组件持有的是 `ref<ApiRequestModel>`，子组件改它即可触发响应式更新；
  * 改动后调 `emit('dirty')` 让父组件记脏、提示未保存。
- *
- * 🔴 词条在 `pages.apiClientRequest.*`（本面板专属）；
- *    「变量类型」等与变量面板共用的词条在 `pages.apiClientVariable.*`。
+ * 
+ * 词条在 `pages.apiClientRequest.*`（本面板专属）；
+ *   「变量类型」等与变量面板共用的词条在 `pages.apiClientVariable.*`。
  */
 
 const { t } = useI18n()
@@ -37,25 +37,25 @@ const { t } = useI18n()
 const props = defineProps<{
   /**
    * 当前请求。
-   *
-   * 🔴 类型是**非空**（不是 `ApiRequestModel | null`）：调用方 `ApiClientView` 用
+   * 
+   * 类型是**非空**（不是 `ApiRequestModel | null`）：调用方 `ApiClientView` 用
    * `v-if="selectedRequest"` 保证挂载时一定有值。写成可空会让模板里几十处
    * `request.xxx` 全部变成「可能为 null」——vue-tsc 在**每个**单元格作用域里
    * 都要报一次，而真正为空的场景（无选中）本来就该由调用方展示空态。
    */
   request: ApiRequestModel
-  /** 当前请求是否正在发送 */
+  /**当前请求是否正在发送 */
   sending: boolean
-  /** WebSocket 会话是否已连接 */
+  /**WebSocket 会话是否已连接 */
   wsConnected: boolean
-  /** 可用变量（已按作用域优先级合并，含来源层说明） */
+  /**可用变量（已按作用域优先级合并，含来源层说明） */
   variables: Array<{
     name: string
     value: string
     sourceKey: string
     sourceParams?: Record<string, string>
   }>
-  /** 插值后 URL 上仍未解析到的变量名 */
+  /**插值后 URL 上仍未解析到的变量名 */
   missingVariables: string[]
 }>()
 
@@ -72,12 +72,12 @@ const dragDepth = ref(0)
 const dragActive = ref(false)
 const variableMenuVisible = ref(false)
 
-// 认证（Bruno 的 Auth 页签）
+//认证（Bruno 的 Auth 页签）
 
 /**
  * 认证方案候选（与 `AuthKind` 一一对应）。
- *
- * 🔴 `labelKey` / `hintKey` 存**词条 key** 而不是现成文案 —— 由 `t()` 取值。
+ * 
+ * `labelKey` / `hintKey` 存**词条 key** 而不是现成文案 —— 由 `t()` 取值。
  */
 const AUTH_KINDS: Array<{ value: AuthKind; labelKey: string; hintKey: string }> = [
   {
@@ -102,10 +102,10 @@ const AUTH_KINDS: Array<{ value: AuthKind; labelKey: string; hintKey: string }> 
   },
 ]
 
-/** Bearer / Basic 恒走请求头；只有 API Key 让用户选放哪（与 Bruno 一致） */
+/**Bearer / Basic 恒走请求头；只有 API Key 让用户选放哪（与 Bruno 一致） */
 const authKind = computed<AuthKind>(() => props.request?.auth.kind ?? 'none')
 
-/** 响应鉴权种类改变事件。 */
+/**响应鉴权种类改变事件。 */
 function onAuthKindChange(kind: AuthKind): void {
   const request = props.request
   if (!request) return
@@ -113,11 +113,11 @@ function onAuthKindChange(kind: AuthKind): void {
   emit('dirty')
 }
 
-// Params 的 Bulk Edit
+//Params 的 Bulk Edit
 
 /**
  * Params 的批量编辑模式。
- *
+ * 
  * Bruno 的做法：表格与多行文本**双向**可切，一行一条 `名: 值`，粘贴一堆 cURL 参数时
  * 比逐格填快得多。解析规则刻意宽松：`:` 缺省整行当名称、值里的 `:` 原样保留
  * （URL / JWT 里冒号很常见，不能拿第一个冒号切完就丢）。
@@ -125,13 +125,13 @@ function onAuthKindChange(kind: AuthKind): void {
 const bulkEdit = ref(false)
 const bulkText = ref('')
 
-/** 处理回车批量 Edit。 */
+/**处理回车批量 Edit。 */
 function enterBulkEdit(): void {
   bulkText.value = rowsOf('params').map((row) => `${row.key}: ${row.value}`).join('\n')
   bulkEdit.value = true
 }
 
-/** 应用批量编辑。 */
+/**应用批量编辑。 */
 function applyBulkEdit(): void {
   const request = props.request
   if (!request) return
@@ -152,13 +152,13 @@ function applyBulkEdit(): void {
   emit('dirty')
 }
 
-/** 当前协议名 */
+/**当前协议名 */
 const protocol = computed(() => protocolOfCode(props.request?.protocol ?? 0))
 
-/** REST 才让用户选 HTTP 方法；GraphQL / SOAP 恒 POST（宿主也会强制） */
+/**REST 才让用户选 HTTP 方法；GraphQL / SOAP 恒 POST（宿主也会强制） */
 const methodEditable = computed(() => protocol.value === 'rest')
 
-/** WebSocket 用「连接/断开」替代「发送」 */
+/**WebSocket 用「连接/断开」替代「发送」 */
 const isWebSocket = computed(() => protocol.value === 'websocket')
 
 const activeRequestBodyKind = computed<BodyKind>(() => bodyKindOfCode(props.request?.dataFormat ?? 0))
@@ -186,7 +186,7 @@ const bodyKinds = computed(() => {
   ]
 })
 
-/** 切协议时同步两处派生状态（Body 形态、方法），避免出现"协议是 GraphQL 但 body 是 binary"的非法组合 */
+/**切协议时同步两处派生状态（Body 形态、方法），避免出现"协议是 GraphQL 但 body 是 binary"的非法组合 */
 function onProtocolChange(): void {
   const request = props.request
   if (!request) return
@@ -205,12 +205,12 @@ function onProtocolChange(): void {
   emit('dirty')
 }
 
-/** 响应方法改变事件。 */
+/**响应方法改变事件。 */
 function onMethodChange(): void {
   emit('dirty')
 }
 
-/** 响应请求体种类改变事件。 */
+/**响应请求体种类改变事件。 */
 function onBodyKindChange(kind: BodyKind): void {
   const request = props.request
   if (!request) return
@@ -223,16 +223,16 @@ function onBodyKindChange(kind: BodyKind): void {
   emit('dirty')
 }
 
-// 表格行操作
+//表格行操作
 
 type RowField = 'headers' | 'params' | 'formData' | 'xFormData'
 
-/** 返回行。 */
+/**返回行。 */
 function rowsOf(field: RowField) {
   return props.request ? props.request[field] : []
 }
 
-/** 添加行。 */
+/**添加行。 */
 function addRow(field: RowField): void {
   const request = props.request
   if (!request) return
@@ -240,7 +240,7 @@ function addRow(field: RowField): void {
   emit('dirty')
 }
 
-/** 移除行。 */
+/**移除行。 */
 function removeRow(field: RowField, index: number): void {
   const request = props.request
   if (!request) return
@@ -248,7 +248,7 @@ function removeRow(field: RowField, index: number): void {
   emit('dirty')
 }
 
-/** 表头全选：按表批量置勾选态 */
+/**表头全选：按表批量置勾选态 */
 function toggleAll(field: RowField, checked: boolean): void {
   const request = props.request
   if (!request) return
@@ -259,25 +259,25 @@ function toggleAll(field: RowField, checked: boolean): void {
   emit('dirty')
 }
 
-/** 返回勾选。 */
+/**返回勾选。 */
 function allChecked(field: RowField): boolean {
   const rows = rowsOf(field)
   return rows.length > 0 && rows.every((row) => row.isCheck)
 }
 
-/** 返回勾选。 */
+/**返回勾选。 */
 function someChecked(field: RowField): boolean {
   return rowsOf(field).some((row) => row.isCheck)
 }
 
-// 文件选择 / 拖拽投放
+//文件选择 / 拖拽投放
 
 /**
  * 原生文件对话框的 filter 串。
- *
- * 🔴 vue-i18n 把竖线 `|` 当**复数分隔符** —— 词条里直接写 `|` 会被静默截断
- *    （用户选不到正确文件类型，属于功能损坏）。故词条拆成「描述 / 匹配式」
- *    两条**无竖线**的，这里用 `join('|')` 拼回去。
+ * 
+ * vue-i18n 把竖线 `|` 当**复数分隔符** —— 词条里直接写 `|` 会被静默截断
+ *   （用户选不到正确文件类型，属于功能损坏）。故词条拆成「描述 / 匹配式」
+ *   两条**无竖线**的，这里用 `join('|')` 拼回去。
  */
 function filterAll(): string {
   return [t('pages.apiClientRequest.filterAllDesc'), t('pages.apiClientRequest.filterAllPattern')].join(
@@ -285,7 +285,7 @@ function filterAll(): string {
   )
 }
 
-/** 过滤证书。 */
+/**过滤证书。 */
 function filterCert(): string {
   return [
     t('pages.apiClientRequest.filterCertDesc'),
@@ -295,7 +295,7 @@ function filterCert(): string {
   ].join('|')
 }
 
-/** 过滤客户端证书。 */
+/**过滤客户端证书。 */
 function filterClientCert(): string {
   return [
     t('pages.apiClientRequest.filterClientCertDesc'),
@@ -305,7 +305,7 @@ function filterClientCert(): string {
   ].join('|')
 }
 
-/** 选取到目标位置。 */
+/**选取到目标位置。 */
 async function pickFileInto(target: { value: string }): Promise<void> {
   const result = await hostApi.file.pickOpen({
     title: t('pages.apiClientRequest.pickFileTitle'),
@@ -316,7 +316,7 @@ async function pickFileInto(target: { value: string }): Promise<void> {
   emit('dirty')
 }
 
-/** 选取表单数据文件。 */
+/**选取表单数据文件。 */
 async function pickFormDataFile(index: number): Promise<void> {
   const request = props.request
   if (!request) return
@@ -329,10 +329,10 @@ async function pickFormDataFile(index: number): Promise<void> {
   emit('dirty')
 }
 
-/** 上限 256MB（与宿主一致） */
+/**上限 256MB（与宿主一致） */
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 
-/** 应用二进制路径。 */
+/**应用二进制路径。 */
 async function applyBinaryPath(path: string): Promise<void> {
   const request = props.request
   if (!request) return
@@ -351,28 +351,28 @@ async function applyBinaryPath(path: string): Promise<void> {
   emit('dirty')
 }
 
-/** 响应拖拽回车事件。 */
+/**响应拖拽回车事件。 */
 function onDragEnter(): void {
   dragDepth.value += 1
   dragActive.value = true
 }
 
-/** 响应拖拽超出事件。 */
+/**响应拖拽超出事件。 */
 function onDragOver(event: DragEvent): void {
   if (hasDropFiles(event)) {
     event.preventDefault()
   }
 }
 
-/** 响应拖拽离开事件。 */
+/**响应拖拽离开事件。 */
 function onDragLeave(): void {
-  // 嵌套计数而非布尔：拖过子元素时 dragleave 会先于 dragenter 触发，
-  // 用布尔会让高亮闪烁（证书页踩过，见 README §6.48）
+  //嵌套计数而非布尔：拖过子元素时 dragleave 会先于 dragenter 触发，
+  //用布尔会让高亮闪烁（见 README §6.48）
   dragDepth.value = Math.max(0, dragDepth.value - 1)
   if (dragDepth.value === 0) dragActive.value = false
 }
 
-/** 响应丢弃事件。 */
+/**响应丢弃事件。 */
 async function onDrop(event: DragEvent): Promise<void> {
   dragDepth.value = 0
   dragActive.value = false
@@ -390,7 +390,7 @@ async function onDrop(event: DragEvent): Promise<void> {
   await applyBinaryPath(paths[0])
 }
 
-/** 清空二进制。 */
+/**清空二进制。 */
 function clearBinary(): void {
   const request = props.request
   if (!request) return
@@ -398,7 +398,7 @@ function clearBinary(): void {
   emit('dirty')
 }
 
-// 变量
+//变量
 
 function insertVariable(name: string, target: 'url' | 'raw'): void {
   const request = props.request
@@ -414,7 +414,7 @@ function insertVariable(name: string, target: 'url' | 'raw'): void {
   emit('dirty')
 }
 
-/** 自动推断 binary 的 Content-Type */
+/**自动推断 binary 的 Content-Type */
 const binaryContentType = computed(() => {
   const path = props.request?.binaryFile ?? ''
   if (!path) return ''
@@ -423,7 +423,7 @@ const binaryContentType = computed(() => {
   return mimeForExtension(path.slice(dot))
 })
 
-/** 选取 Ca 文件。 */
+/**选取 Ca 文件。 */
 function pickCaFile(): void {
   if (!props.request) return
   void (async () => {
@@ -437,7 +437,7 @@ function pickCaFile(): void {
   })()
 }
 
-/** 选取客户端证书文件。 */
+/**选取客户端证书文件。 */
 function pickClientCertFile(): void {
   if (!props.request) return
   void (async () => {
@@ -1068,14 +1068,14 @@ function pickClientCertFile(): void {
   width: 104px;
   flex: none;
 
-  // 方法名用方法色（Bruno 的视觉锚点之一：一眼分清 GET / POST / DELETE）
-  // ⚠️ 用 `:deep` 打进 Element Plus 的 input 内层，外层盒子仍是组件默认描边。
-  // 禁用态（非 REST 协议）也照常着色 —— 禁用只是不可改，颜色本身仍是有效信息。
+  //方法名用方法色（Bruno 的视觉锚点之一：一眼分清 GET / POST / DELETE）
+  // 用 `:deep` 打进 Element Plus 的 input 内层，外层盒子仍是组件默认描边。
+  //禁用态（非 REST 协议）也照常着色 —— 禁用只是不可改，颜色本身仍是有效信息。
   //
-  // 🔴 收敛：$color 由 HEX 改为 var() 字符串 —— SCSS 只把它当字符串原样输出，
-  //    编译后得到 `color: var(--ydl-method-get)`，主题切换由 CSS 变量接管。
-  //    CSS 变量不能参与 SCSS 编译期逻辑（条件/函数），但作为「值」传递完全合法。
-  //    故循环结构不动，只换色值 + 用 `#{}` 插值避免 Sass 对 var() 做求值尝试。
+  // 收敛：$color 由 HEX 改为 var() 字符串 —— SCSS 只把它当字符串原样输出，
+  //   编译后得到 `color: var(--ydl-method-get)`，主题切换由 CSS 变量接管。
+  //   CSS 变量不能参与 SCSS 编译期逻辑（条件/函数），但作为「值」传递完全合法。
+  //   故循环结构不动，只换色值 + 用 `#{}` 插值避免 Sass 对 var() 做求值尝试。
   @each $name, $color in (get, 'var(--ydl-method-get)'), (post, 'var(--ydl-method-post)'),
     (put, 'var(--ydl-method-put)'), (delete, 'var(--ydl-method-delete)'),
     (patch, 'var(--ydl-method-patch)'), (head, 'var(--ydl-method-head)'),
@@ -1095,7 +1095,7 @@ function pickClientCertFile(): void {
   flex: 1;
   min-width: 0;
 
-  // 「+变量」挂在输入框 append 槽上（Bruno 的变量下拉就在 URL 旁，不占第二行）
+  //「+变量」挂在输入框 append 槽上（Bruno 的变量下拉就在 URL 旁，不占第二行）
   :deep(.el-input-group__append) {
     padding: 0 8px;
     background: transparent;
@@ -1117,11 +1117,11 @@ function pickClientCertFile(): void {
 }
 
 .send-btn {
-  // Bruno 的 Send 是整条 URL 栏里唯一的实心按钮，加一点最小宽度让它更"可点"
+  //Bruno 的 Send 是整条 URL 栏里唯一的实心按钮，加一点最小宽度让它更"可点"
   min-width: 84px;
 }
 
-// 段标题（Query / Bulk Edit / 认证方案）：比 grid-head 更轻的一行
+//段标题（Query / Bulk Edit / 认证方案）：比 grid-head 更轻的一行
 .grid-section {
   display: flex;
   gap: 10px;
@@ -1143,7 +1143,7 @@ function pickClientCertFile(): void {
   margin-top: 4px;
 }
 
-// 认证（Bruno 的 Auth 页签）
+//认证（Bruno 的 Auth 页签）
 .auth-block {
   display: flex;
   flex-direction: column;

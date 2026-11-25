@@ -1,13 +1,13 @@
 /**
  * regexViz 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `presets.<slug>` —— 「常用正则」按钮的标题（正则表达式本身是**数据**，
- *   不进词条表，仍从 `utils/regexMatch.ts` 的 `COMMON_PATTERNS` 取）。
- *   slug 与 `COMMON_PATTERNS` 的顺序一一对应，见视图里的 `PRESET_SLUGS`。
+ *  不进词条表，仍从 `utils/regexMatch.ts` 的 `COMMON_PATTERNS` 取）。
+ *  slug 与 `COMMON_PATTERNS` 的顺序一一对应，见视图里的 `PRESET_SLUGS`。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -28,7 +28,7 @@ const zh = {
     negated: "否定字符类",
     nonCapturing: "虚线框 = 非捕获",
   },
-  /** railroad 语法图里解析器产出的语义标签（`utils/railroad.ts` 传入译文） */
+  /**railroad 语法图里解析器产出的语义标签（`utils/railroad.ts` 传入译文） */
   railroad: {
     captureGroup: "捕获组",
     anyChar: "任意字符",
@@ -45,7 +45,7 @@ const zh = {
     extendedGroup: "扩展分组",
     defaultFlags: "默认",
   },
-  /** 解析失败时的提示（`RailroadParseError` 带 key + 参数） */
+  /**解析失败时的提示（`RailroadParseError` 带 key + 参数） */
   errors: {
     emptyPattern: "请输入正则表达式",
     unexpectedEnd: "表达式意外结束",

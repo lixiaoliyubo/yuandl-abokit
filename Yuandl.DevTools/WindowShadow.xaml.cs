@@ -13,7 +13,7 @@ namespace Yuandl.DevTools;
 /// <para>
 /// <b>为什么需要它。</b>主窗口是 <c>WindowStyle="None" + WindowChrome</c> 的无框架窗口，
 /// Windows 11 的 DWM 会为它画投影（配合 <c>DWMWA_WINDOW_CORNER_PREFERENCE</c>），
-/// Windows 10 不会 —— 本机实测（2026-11-05 用户反馈）：区域裁剪的圆角有了，投影没有。
+/// Windows 10 不会为这类无框架窗口画投影（区域裁剪只提供圆角，不提供投影）。
 /// 而 <c>AllowsTransparency</c> 的分层窗口上 WebView2 无法渲染（空域问题，见
 /// <c>MainWindow.xaml</c> 注释），所以主窗口自身不能自绘阴影；
 /// 唯一出路是把阴影画在一个**独立的透明窗口**里垫在主窗口下面。
@@ -27,12 +27,9 @@ namespace Yuandl.DevTools;
 /// <c>SetWindowPos(InsertAfter=主窗口)</c> 钉住。
 /// </para>
 /// <para>
-/// <b>位置同步。</b>🔴 2026-11-05 用户反馈「阴影还是没有」的根因：启动揭幕是**改
-/// <c>Left</c>/<c>Top</c>** 把主窗口从屏幕外挪回屏幕中央，而影子当时只订阅了
-/// <c>SizeChanged</c> / <c>StateChanged</c> —— 位置变了没人通知，影子一直停在
-/// <c>Show()</c> 那一刻的坐标上（用户看到的是"窗口没有阴影"）。
-/// 现在 <c>LocationChanged</c> 也订阅，并且由 <see cref="MainWindow"/> 在
-/// 挪窗 / 揭幕后显式调 <see cref="Refresh"/> 兜底。
+/// <b>位置同步。</b>启动揭幕通过改 <c>Left</c>/<c>Top</c> 把主窗口从屏幕外挪回中央，
+/// 因此影子除 <c>SizeChanged</c> / <c>StateChanged</c> 外还须订阅 <c>LocationChanged</c>，
+/// 并由 <see cref="MainWindow"/> 在挪窗 / 揭幕后显式调 <see cref="Refresh"/> 兜底。
 /// </para>
 /// <para>
 /// <b>交互隔离。</b>影子带 <c>WS_EX_TOOLWINDOW</c>（不进 Alt-Tab / 任务视图）、
@@ -62,7 +59,7 @@ public partial class WindowShadow : Window
     /// 构造并订阅主窗口的位置 / 尺寸 / 状态 / 可见性事件。
     /// </summary>
     /// <remarks>
-    /// 🔴 构造时**不 <c>Show()</c>**：此刻主窗口自己还没显示（<c>Visibility</c> 为
+    /// 构造时**不 <c>Show()</c>**：此刻主窗口自己还没显示（<c>Visibility</c> 为
     /// <c>Hidden</c>），先弹影子会在桌面中心闪一下。等主窗口真正可见时由
     /// <see cref="SyncToOwner"/> 拉起。
     /// </remarks>
@@ -128,9 +125,9 @@ public partial class WindowShadow : Window
     /// 与主窗口对齐：位置尺寸同步 + 按窗口状态显隐（最大化 / 最小化 / 隐藏时收起）。
     /// </summary>
     /// <remarks>
-    /// 🔴 主窗口 <c>Left</c> 在从未定位过时是 <c>NaN</c>，直接算会抛异常 —— 跳过本次，
+    /// 主窗口 <c>Left</c> 在从未定位过时是 <c>NaN</c>，直接算会抛异常 —— 跳过本次，
     ///    等 <c>LocationChanged</c>（第一次定位必然触发）再来。
-    /// 🔴 用 <c>Show</c>/<c>Hide</c> 而不是改 <c>Visibility</c>：<c>Show()</c> 之后
+    /// 用 <c>Show</c>/<c>Hide</c> 而不是改 <c>Visibility</c>：<c>Show()</c> 之后
     ///    再赋 <c>Visibility=Hidden</c> 会走 WPF 的隐藏路径，而 <c>Visibility=Visible</c>
     ///    在分层窗口上恢复显示时偶发不重绘（表现为影子彻底消失）。
     /// </remarks>

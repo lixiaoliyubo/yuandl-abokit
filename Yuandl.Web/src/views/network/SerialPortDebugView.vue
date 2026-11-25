@@ -133,11 +133,11 @@ function showError(cause: unknown): void {
 /**
  * 把复选框"退回"到未勾选。
  *
- * ⚠️ 必须**先接受、下一帧再退回**，不能在同一 tick 里直接置 `false`：
+ * 必须**先接受、下一帧再退回**，不能在同一 tick 里直接置 `false`：
  * Element Plus 的复选框点击时会先把结果写进**自己的内部状态**，再通过
  * `update:modelValue` 通知父层。若父层在同一个 tick 里把值原样退回（`false → false`），
  * 组件对 `props.modelValue` 的 `watch` 观察不到变化，内部状态不会复位 ——
- * 结果是**数据已退回、界面仍显示勾选**（实测踩过）。
+ * 结果是**数据已退回、界面仍显示勾选**。
  */
 async function revertCheckbox(assign: (value: boolean) => void): Promise<void> {
   assign(true);
@@ -274,7 +274,7 @@ async function togglePort(): Promise<void> {
 /**
  * 关闭串口（幂等、静默）。
  *
- * 🔴 串口是独占资源：不关就关页面，宿主侧句柄会一直占着，
+ * 串口是独占资源：不关就关页面，宿主侧句柄会一直占着，
  *    下次打开同一串口会报「拒绝访问」。
  */
 async function closePort(): Promise<void> {
@@ -865,8 +865,8 @@ function onAutoSendChange(checked: boolean): void {
   min-height: 0;
 }
 
-// 收发区已从原生 textarea 换成 el-textarea（用户 2026-11-01：全站禁用原生
-// textarea，统一走全局输入控件层 —— 井色背景 / 焦点画环动画由全局层提供）。
+// 收发区走 el-textarea（全站统一输入控件层 ——
+// 井色背景 / 焦点画环动画由全局层提供）。
 // class 落在 .el-textarea 容器上，内部样式 :deep 下探。
 .rx-box,
 .tx-box {

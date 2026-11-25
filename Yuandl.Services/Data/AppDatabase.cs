@@ -257,13 +257,12 @@ internal sealed class AppDatabase : IDisposable
     /// 远程库的表本就存在且带着用户数据，客户端**不得**对它做结构变更；
     /// 本地覆盖模式的建表语义为 <c>SetStringDefaultLength(200)</c> + <c>InitTables</c>。
     /// </para>
-    /// <para>
-    /// 🔴 <b>失败时补上真正的原因</b>：SqlSugar 的 <c>CodeFirst</c> 报错固定是
-    /// "创建表 X 失败,请认真检查 1、属性需要get set 2、特殊类型需要加Ignore 具体错误内容：…"，
-    /// 前半句与病因**毫无关系** —— 连不上库、provider 与连接串不匹配都套这一句。
-    /// 2026-10-12 就因此把一个 provider 配置错误排成了"实体属性有问题"。这里把
-    /// provider / 脱敏目标 / 常见病因补在前面，原始异常照旧挂在 <c>InnerException</c> 上。
-    /// </para>
+/// <para>
+/// <b>失败时补上真正的原因</b>：SqlSugar 的 <c>CodeFirst</c> 报错固定是
+/// "创建表 X 失败,请认真检查 1、属性需要get set 2、特殊类型需要加Ignore 具体错误内容：…"，
+/// 前半句与病因无关 —— 连不上库、provider 与连接串不匹配都套这一句。
+/// 这里把 provider / 脱敏目标 / 常见病因补在前面，原始异常照旧挂在 <c>InnerException</c> 上。
+/// </para>
     /// </remarks>
     /// <param name="client">目标客户端。</param>
     /// <param name="entityTypes">要确保存在的实体类型。</param>
@@ -373,19 +372,16 @@ internal sealed class AppDatabase : IDisposable
     /// 定 provider：显式声明优先，缺省按连接串形状推断。
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// 🔴 <b>唯一会推翻声明的例外：<c>Sqlite</c> 配了带 <c>server=</c>/<c>host=</c> 的连接串。</b>
-    /// 本地 SQLite 的库是一个**文件**，既没有服务器也没有主机；<c>Microsoft.Data.Sqlite</c> 遇到
-    /// 这两个关键字会直接抛 <c>Connection string keyword 'server' is not supported</c>。
-    /// 这个组合**没有任何配置方式能跑通**，所以按连接串纠正成 MySql 不会把"本来能用"的配置改坏，
-    /// 而放着不管只会换来一个看不出原因的启动失败 —— 2026-10-12 用户就是这样撞上的：
-    /// <c>appsettings.json</c> 里 <c>Provider: "Sqlite"</c>（从 example 模板带过来的默认值）
-    /// 配着一条 TiDB 连接串，报出来却是"创建表 NavigationCard 失败，请检查属性 get set"。
-    /// </para>
-    /// <para>
-    /// 🔴 <b>反方向故意不纠正</b>：<c>MySql</c> 配 <c>Data Source=…</c> 是**合法**的
-    /// （MySQL 连接串允许用 <c>Data Source</c> 当 <c>Server</c> 的别名），判不出对错，乱改才危险。
-    /// </para>
+/// <para>
+/// <b>唯一会推翻声明的例外：<c>Sqlite</c> 配了带 <c>server=</c>/<c>host=</c> 的连接串。</b>
+/// 本地 SQLite 的库是一个文件，既没有服务器也没有主机；<c>Microsoft.Data.Sqlite</c> 遇到
+/// 这两个关键字会直接抛 <c>Connection string keyword 'server' is not supported</c>。
+/// 这个组合没有任何配置方式能跑通，因此按连接串纠正成 MySql。
+/// </para>
+/// <para>
+/// <b>反方向故意不纠正</b>：<c>MySql</c> 配 <c>Data Source=…</c> 是合法的
+/// （MySQL 连接串允许用 <c>Data Source</c> 当 <c>Server</c> 的别名），判不出对错，保持原样。
+/// </para>
     /// </remarks>
     /// <param name="name">声明的 provider 名（可为空）。</param>
     /// <param name="connection">连接串（可为空）。</param>

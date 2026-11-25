@@ -21,7 +21,7 @@ import { CopyDocument, Delete, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "dataformat-graphql" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n，
+ * 本页所有面向用户的文案都走 vue-i18n，
  *    词条在 `locales/pages/graphqlFormat.ts` 的 `graphqlFormat` 命名空间下。
  *
  *    例：**示例 GraphQL 代码本身是数据**（不翻译），界面文案与结构校验提示才走词条。
@@ -401,7 +401,7 @@ fragment UserFields on User { avatar bio }`
 /**
  * 速查表数据（非响应式，放普通 script 常量）
  *
- * 🔴 `titleKey` 存的是**词条 key**（不是文案本身）—— 标题是界面文案，要翻译；
+ * `titleKey` 存的是**词条 key**（不是文案本身）—— 标题是界面文案，要翻译；
  *    `code` 是 **GraphQL 代码示例**（数据，不翻译）。
  */
 const CHEATS = [
@@ -457,7 +457,7 @@ query { user { ...F posts { ...F } } }`,
   height: 100%;
 }
 .main-card {
-  // 🔴 随窗口自适应：占满页面可用宽高，卡片 → 内容区 → 栅格 → 两个 textarea
+  // 随窗口自适应：占满页面可用宽高，卡片 → 内容区 → 栅格 → 两个 textarea
   //    逐级分高度，窗口变高时输入/输出框跟着变高，而不是永远 16 行。
   height: 100%;
   display: flex;
@@ -522,7 +522,7 @@ query { user { ...F posts { ...F } } }`,
     min-height: 0;
   }
 
-  // 🔴 EP 会按 `rows` 给 textarea 写死内联 min-height，必须 !important 覆盖
+  // EP 会按 `rows` 给 textarea 写死内联 min-height，必须 !important 覆盖
   :deep(.el-textarea__inner) {
     flex: 1;
     min-height: 0 !important;
@@ -530,7 +530,7 @@ query { user { ...F posts { ...F } } }`,
   }
 }
 .pane-head {
-  // 🔴 左右两栏头部必须等高（24px = el-button small 高度）：左侧只有文字、
+  // 左右两栏头部必须等高（24px = el-button small 高度）：左侧只有文字、
   //    右侧多了「复制」小按钮，若不钉死高度，右栏头部会高出几像素，
   //    把输出 textarea 顶低，出现「输入框比输出框高」的观感。
   height: 24px;

@@ -40,7 +40,7 @@ export interface JsonSchema {
   type?: string | string[]
   /** 对象类型各成员的定义，键为字段名 */
   properties?: Record<string, JsonSchema>
-  /** 必填字段名列表，只列字段名、不再重复类型 */
+  /** 必填字段名列表，只列字段名、不重复类型 */
   required?: string[]
   /** 未在 `properties` 中声明的多余键：false 一律禁止，给 Schema 则按它校验 */
   additionalProperties?: boolean | JsonSchema

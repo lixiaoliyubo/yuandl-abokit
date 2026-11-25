@@ -1,13 +1,13 @@
 /**
  * ipLookup 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 归属地数据本身（国家 / 省 / 市 / 运营商等）是接口返回的**内容**，不翻译；
  * - 接口请求语言跟随界面语言（`utils/ipLookup.ts` 的 `lang` 参数），
- *   所以英文态下国家名也是英文，不会出现「中文地名混在英文界面里」。
+ *  所以英文态下国家名也是英文，不会出现「中文地名混在英文界面里」。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

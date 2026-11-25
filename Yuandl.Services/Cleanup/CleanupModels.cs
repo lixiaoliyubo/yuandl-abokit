@@ -297,7 +297,7 @@ public sealed class CleanupProgress
     public CleanupStatus Status { get; set; }
 
     /// <summary>
-    /// 兜底文案（🔴 宿主不再产生界面文案，保持空串；界面由前端词条渲染）
+    /// 兜底文案（宿主保持空串；界面文案由前端词条渲染）
     /// </summary>
     public string Message { get; set; } = string.Empty;
 
@@ -409,8 +409,7 @@ public sealed record CleanupFailure(string FullPath, string Detail);
 /// 单条清理命令的执行结果。
 /// </summary>
 /// <remarks>
-/// 🔴 为什么需要它：以前删除失败只写 <c>Debug.WriteLine</c>，上层仍然把明细从列表里移除、
-/// 计成功、报"已完成"，用户以为空间已释放。现在失败项必须留在列表里并说明原因。
+/// 删除失败时，失败项必须留在列表里并说明原因，不能移除后计成功、报"已完成"。
 /// </remarks>
 /// <param name="Deleted">成功删除的明细数量。</param>
 /// <param name="Failed">删除失败的明细数量。</param>

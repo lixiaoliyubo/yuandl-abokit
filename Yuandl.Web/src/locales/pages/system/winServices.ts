@@ -1,8 +1,8 @@
 /**
  * winServices 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
@@ -29,11 +29,11 @@ const zh = {
   taskStateDisabled: "已禁用",
   taskStateQueued: "排队中",
   taskStateUnknown: "未知",
-  /** 空表引导：服务列表为空 */
+  /**空表引导：服务列表为空 */
   emptyServices: "没有匹配的服务",
-  /** 空表引导：计划任务列表为空 */
+  /**空表引导：计划任务列表为空 */
   emptyTasks: "没有匹配的计划任务",
-  /** 空表引导：清空搜索关键字 */
+  /**空表引导：清空搜索关键字 */
   clearKeyword: "清空搜索",
   taskTrigger: {
     event: "事件触发",
@@ -75,13 +75,13 @@ const zh = {
   loadServicesFailed: "读取服务失败：{msg}",
   loadTasksFailed: "读取计划任务失败：{msg}",
   readyState: "准备就绪",
-  /* 启动类型 */
+  /*启动类型 */
   startModeAuto: "自动",
   startModeDelayedAuto: "延迟自动",
   startModeManual: "手动",
   startModeDisabled: "禁用",
   startModeUnknown: "未知",
-  /* 新建 / 修改服务弹窗 */
+  /*新建 / 修改服务弹窗 */
   dialogCreateTitle: "新建 Windows 服务",
   dialogSetStartModeTitle: "修改启动类型",
   dialogEditTitle: "修改服务",
@@ -100,7 +100,7 @@ const zh = {
   validateServiceNamePattern: "服务名仅限字母、数字与 _ . - 字符",
   validateBinPathRequired: "请选择可执行文件",
   validateBinPathNotExe: "请选择 .exe 可执行文件",
-  /* 文件对话框的 filter 拆成「描述 / 通配符」两条 ——
+  /*文件对话框的 filter 拆成「描述 / 通配符」两条 ——
    * 原生 filter 用 `|` 分隔，而 `|` 又是 vue-i18n 的复数分隔符，
    * 只能拆开存、页面再拼回去。 */
   filter: {
@@ -194,13 +194,13 @@ const en: PageMessages<typeof zh> = {
   loadServicesFailed: "Failed to load services: {msg}",
   loadTasksFailed: "Failed to load scheduled tasks: {msg}",
   readyState: "Ready",
-  /* Startup type */
+  /*Startup type */
   startModeAuto: "Automatic",
   startModeDelayedAuto: "Automatic (delayed)",
   startModeManual: "Manual",
   startModeDisabled: "Disabled",
   startModeUnknown: "Unknown",
-  /* New / edit service dialog */
+  /*New / edit service dialog */
   dialogCreateTitle: "New Windows service",
   dialogSetStartModeTitle: "Change startup type",
   dialogEditTitle: "Edit service",

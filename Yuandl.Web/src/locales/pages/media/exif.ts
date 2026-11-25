@@ -1,12 +1,12 @@
 /**
  * exif 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `tags.*` 是 EXIF / PNG 元数据标签名 —— 由 `utils/exif.ts` 产出的
- *   **ASCII key**（`cameraMake` 等）查表得到，不在解析层写死文案；
+ *  **ASCII key**（`cameraMake` 等）查表得到，不在解析层写死文案；
  * - `groups.*` 是 IFD 分组名（IFD0 / ExifIFD / GPS / Other）；
  * - 图像的**字节内容**（作者、版权、时间戳等）是被展示的数据，不入词条。
  */
@@ -47,8 +47,8 @@ const zh = {
   pickSaveTitle: "保存清理后的图片",
   saved: "已保存到 {path}",
   /**
-   * 🔴 文件对话框的 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的
-   *    复数分隔符 —— 所以**拆成不含 `|` 的词条**，页面用 `join('|')` 拼回去。
+   * 文件对话框的 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的
+   *   复数分隔符 —— 所以**拆成不含 `|` 的词条**，页面用 `join('|')` 拼回去。
    */
   filterPngDesc: "PNG (*.png)",
   filterPngPattern: "*.png",
@@ -56,15 +56,15 @@ const zh = {
   filterJpegPattern: "*.jpg",
   filterAllDesc: "所有文件 (*.*)",
   filterAllPattern: "*.*",
-  /** 二进制值的渲染：`<{count} 字节二进制>` */
+  /**二进制值的渲染：`<{count} 字节二进制>` */
   valueBinary: "<{count} 字节二进制>",
-  /** 压缩文本值的渲染：`<{count} 字节压缩文本>` */
+  /**压缩文本值的渲染：`<{count} 字节压缩文本>` */
   valueCompressed: "<{count} 字节压缩文本>",
-  /** 物理分辨率的渲染：{x} × {y} {unit} */
+  /**物理分辨率的渲染：{x} × {y} {unit} */
   valueResolution: "{x} × {y} {unit}",
   unitPixelsPerMeter: "像素/米",
   unitUnknown: "未知单位",
-  /** 未知标签的渲染：`Tag 0x{id}` */
+  /**未知标签的渲染：`Tag 0x{id}` */
   unknownTag: "Tag 0x{id}",
   tags: {
     cameraMake: "相机制造商",

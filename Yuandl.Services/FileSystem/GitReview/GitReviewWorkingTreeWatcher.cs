@@ -38,7 +38,7 @@ public sealed class GitReviewWorkingTreeWatcher : IDisposable
     private Timer? _poll;
 
     /// <summary>
-    /// 是否已释放；释放后回调不再触发。
+    /// 是否已释放；释放后回调停止触发。
     /// </summary>
     private bool _disposed;
 

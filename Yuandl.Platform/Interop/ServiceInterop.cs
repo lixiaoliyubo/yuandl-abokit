@@ -12,7 +12,7 @@ namespace Yuandl.Platform.Interop;
 /// 与 <see cref="NativeMethods"/> / <see cref="PortInterop"/> 同属「P/Invoke 集中放置、便于审计」的约定。
 /// </para>
 /// <para>
-/// 🔴 <b>为什么不用 <c>sc.exe</c> 子进程</b>（这是本文件存在的全部理由）：
+/// <b>为什么不用 <c>sc.exe</c> 子进程</b>（这是本文件存在的全部理由）：
 /// </para>
 /// <list type="bullet">
 /// <item><b>文案是本地化的</b>：<c>sc.exe</c> 的输出 / 错误信息在中文 Windows 上是中文，
@@ -26,10 +26,10 @@ namespace Yuandl.Platform.Interop;
 ///       而 <c>ChangeServiceConfig</c> 是一次同步 RPC，量级完全不同。</item>
 /// </list>
 /// <para>
-/// ⚠️ <b>权限</b>：改启动类型 / 建服务 / 删服务都要管理员。
+/// <b>权限</b>：改启动类型 / 建服务 / 删服务都要管理员。
 /// 应用清单是 <c>requireAdministrator</c>，正常路径下天然满足；
-/// 仍由调用方显式做 <see cref="ElevationHelper.IsElevated"/> 检查，
-/// 便于在清单被改回 <c>asInvoker</c> 时给出可读提示而不是原始 Win32 错误。
+/// 调用方仍显式做 <see cref="ElevationHelper.IsElevated"/> 检查，
+/// 以便在清单为 <c>asInvoker</c> 时给出可读提示而不是原始 Win32 错误。
 /// </para>
 /// </remarks>
 internal static class ServiceInterop
@@ -120,11 +120,11 @@ internal static class ServiceInterop
     /// </summary>
     public const int ServiceConfigDelayedAutoStartInfo = 3;
 
-    // ⚠️ 这里**没有** SERVICE_CONFIG_DISPLAY_NAME 这种 InfoLevel —— 它不存在。
+    // 这里**没有** SERVICE_CONFIG_DISPLAY_NAME 这种 InfoLevel —— 它不存在。
     //    ChangeServiceConfig2 的 2 号是 SERVICE_CONFIG_FAILURE_ACTIONS（要 SERVICE_FAILURE_ACTIONSW
-    //    结构体：dwResetPeriod + 两个字符串 + 动作数组）。曾经把它当「显示名」用（塞一个只有
-    //    单个指针的结构）→ 原生层按大结构体解析栈上垃圾 → 访问违例 → 进程直接崩溃、无日志。
-    //    🔴 改显示名必须走 <see cref="ChangeServiceConfig"/> 的最后一个参数 <c>lpDisplayName</c>。
+    //    结构体：dwResetPeriod + 两个字符串 + 动作数组）。按显示名用途传单个指针的结构会被
+    //    原生层当大结构体解析，导致访问违例、进程崩溃且无日志。
+    //    改显示名必须走 <see cref="ChangeServiceConfig"/> 的最后一个参数 <c>lpDisplayName</c>。
 
     // Win32 错误码（只取本文件会用到的）
 
@@ -239,11 +239,10 @@ internal static class ServiceInterop
     /// <param name="displayName">显示名；<see langword="null"/> 表示不改。</param>
     /// <returns>是否成功。</returns>
     /// <remarks>
-    /// 🔴 <b>签名必须与 Win32 完全一致（共 11 个参数）</b>：原生 <c>ChangeServiceConfigW</c>
+    /// <b>签名必须与 Win32 完全一致（共 11 个参数）</b>：原生 <c>ChangeServiceConfigW</c>
     ///    最后一个参数是 <c>lpDisplayName</c>。若托管声明漏掉它，x64 调用约定下
     ///    原生函数会从栈上读到垃圾指针当 <c>lpDisplayName</c> 用 → 访问违例 →
     ///    进程直接崩溃（不抛托管异常、无日志可查）。
-    ///    「修改服务就崩、一点日志没有」即由此而来。
     /// </remarks>
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "ChangeServiceConfigW")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -294,9 +293,9 @@ internal static class ServiceInterop
         public IntPtr Description;
     }
 
-    // ⚠️ 刻意**不提供**「显示名结构体」：ChangeServiceConfig2 没有显示名这个 InfoLevel，
+    // 刻意**不提供**「显示名结构体」：ChangeServiceConfig2 没有显示名这个 InfoLevel，
     //    显示名走 ChangeServiceConfig 的 lpDisplayName 参数。留一个同名结构体只会诱使
-    //    后来者再踩一次「塞错结构体 → 原生解析栈垃圾 → 进程崩溃」。详见文件顶部常量区的说明。
+    //    塞错结构体 → 原生解析栈垃圾 → 进程崩溃。详见文件顶部常量区的说明。
 
     /// <summary>
     /// <c>SERVICE_DELAYED_AUTO_START_INFO</c> —— 延迟自动启动标志。

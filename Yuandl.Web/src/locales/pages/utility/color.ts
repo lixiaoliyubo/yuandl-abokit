@@ -1,14 +1,14 @@
 /**
  * color 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（按钮 / 表头 / 提示）在本文件；
  * - **颜色名**（爱丽丝蓝 / AliceBlue）不是词条 —— 它是颜色本身的数据，
- *   由 `utils/color.ts` 的 `DataColor` 同时携带中文名与 WPF 名，
- *   视图按当前语言挑一个显示（见 `colorNameOf`）。
+ *  由 `utils/color.ts` 的 `DataColor` 同时携带中文名与 WPF 名，
+ *  视图按当前语言挑一个显示（见 `colorNameOf`）。
  * - 导出文件（TXT / JSON）的字段名**不随语言变** —— 它是数据格式，不是界面文案。
  */
 
@@ -23,13 +23,13 @@ const zh = {
   exportJson: "导出为 JSON",
   noFavorites: "暂无收藏",
   noFavoritesToExport: "暂无收藏颜色",
-  /** 收藏色块的悬浮提示 */
+  /**收藏色块的悬浮提示 */
   favSwatchTitle: "{name} {value}（右键删除）",
   labelColor: "颜色",
   labelColorName: "颜色名称",
   /**
    * 颜色名那一栏的表头。
-   * 🔴 两种语言下这一栏显示的**不是同一种名** —— 中文态显示中文名，英文态显示 WPF 名。
+   * 两种语言下这一栏显示的**不是同一种名** —— 中文态显示中文名，英文态显示 WPF 名。
    */
   labelName: "中文名称",
   labelContrast: "反差色",

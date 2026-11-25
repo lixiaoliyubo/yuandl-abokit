@@ -22,7 +22,7 @@ export type IndentSize = 2 | 4
 /**
  * 缩进选项。
  *
- * 🔴 这里存的是**词条 key** 而不是文案 —— 工具函数不该写死语言，
+ * 这里存的是**词条 key** 而不是文案 —— 工具函数不该写死语言，
  *    视图侧用 `t(item.labelKey)` 取值（`pages.jsonYaml.indent2` / `indent4`）。
  */
 export const INDENT_OPTIONS: readonly { value: IndentSize; labelKey: string }[] = [
@@ -34,7 +34,7 @@ export const INDENT_OPTIONS: readonly { value: IndentSize; labelKey: string }[] 
  * 解析错误 —— 携带**词条 key** 与插值参数，
  * 由调用方按当前语言拼出文案（工具里不写死语言）。
  *
- * 🔴 只用于 `jsonToYaml` / `yamlToJson`（JSON ↔ YAML 互转页）；
+ * 只用于 `jsonToYaml` / `yamlToJson`（JSON ↔ YAML 互转页）；
  *    YAML 格式化页走 `parseYamlWithIssue`，不受影响。
  */
 export class JsonYamlParseError extends Error {
@@ -77,7 +77,7 @@ function yamlErrorReason(cause: unknown): string {
  *     与历史输出顺序一致；
  *   · 大整数会经 double 丢精度（`9007199254740993` → `...992`），同样保持一致。
  *
- * ⚠️ 代价：`JSON.parse` 较严格（不接受尾逗号 / 注释 / 单引号），这是有意的。
+ * 代价：`JSON.parse` 较严格（不接受尾逗号 / 注释 / 单引号），这是有意的。
  */
 export function jsonToYaml(json: string, indent: IndentSize): string {
   if (!json.trim()) {
@@ -197,7 +197,7 @@ export interface YamlIssue {
   snippet: string
   /**
    * 「怎么办」提示的**词条 key 后缀**（拼在 `pages.yamlFormat.advice.` 之后）。
-   * 🔴 不直接给成品文案 —— 页面按当前语言渲染，切语言时能即时刷新。
+   * 不直接给成品文案 —— 页面按当前语言渲染，切语言时能即时刷新。
    */
   adviceKey: string
 }
@@ -211,7 +211,7 @@ export interface YamlNote {
 }
 
 /**
- * 🔴 格式化失败时抛出的**结构化**错误。
+ * 格式化失败时抛出的**结构化**错误。
  *
  * 为什么不直接抛中文消息：错误消息会直接显示在页面上，
  * 而 `formatYaml` 在 `utils/` 里拿不到组件的 `useI18n()`。
@@ -356,7 +356,7 @@ export function formatYaml(text: string, options: YamlFormatOptions): { output: 
   if (!options.keepComments) {
     const parsed = parseYamlWithIssue(source)
     if (!parsed.ok) {
-      // 🔴 抛出的错误消息是**结构化的**（key + params），由页面按语言渲染
+      // 抛出的错误消息是**结构化的**（key + params），由页面按语言渲染
       throw new YamlFormatError(parsed.issue.message, parsed.issue.line, parsed.issue.adviceKey)
     }
     if (parsed.value === undefined || parsed.value === null) {

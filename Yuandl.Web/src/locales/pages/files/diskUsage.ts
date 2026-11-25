@@ -1,9 +1,9 @@
 /**
  * diskUsage 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 文件名 / 路径 / 体积数值是**数据**，不翻译；
  * - 扫描进度、树图、详情面板的界面文案在本文件。
@@ -22,7 +22,7 @@ const zh = {
   stopping: "正在停止…",
   scanCancelled: "扫描已停止",
   stopFailed: "停止请求失败：{msg}",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskScanning: "磁盘占用扫描进行中",
   scanned: "已扫 {bytes} · {files} 个文件 · {dirs} 个子目录 · {elapsed}s",
   totalFiles: "{count} 个文件",
@@ -67,7 +67,7 @@ const en: PageMessages<typeof zh> = {
   stopping: "Stopping…",
   scanCancelled: "Scan stopped",
   stopFailed: "Failed to request stop: {msg}",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskScanning: "Disk usage scan in progress",
   scanned:
     "Scanned {bytes} · {files} files · {dirs} subdirectories · {elapsed}s",

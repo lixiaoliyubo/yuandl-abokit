@@ -26,11 +26,11 @@ defineOptions({ name: "mediaing-video-transcript" });
 /**
  * 视频文案提取
  *
- * 🔴 **链路分工**：抽音（ffmpeg 子进程）、转写（Whisper.net 进程内推理）、
+ * **链路分工**：抽音（ffmpeg 子进程）、转写（Whisper.net 进程内推理）、
  * 模型下载落盘（%LOCALAPPDATA%）**全部在宿主**（Services/VideoTranscript）；
  * 本页只负责选文件、选模型、展示进度、编辑分段与导出。
  *
- * 🔴 **交互形态**：发起立即返回 taskId；进度/终态走
+ * **交互形态**：发起立即返回 taskId；进度/终态走
  * `videoTranscript.progress` / `videoTranscript.done` 消息回推，
  * 模型下载复用同一对消息（taskId 为 `model:<id>`）。
  */

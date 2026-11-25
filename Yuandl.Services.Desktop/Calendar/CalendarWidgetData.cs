@@ -19,12 +19,12 @@ internal sealed record CalendarWidgetRow(string Label, string Value);
 /// </summary>
 /// <remarks>
 /// <para>
-/// 挂件改为**纯 XAML 渲染**（用户 2026-11-14 要求）后，农历换算从浏览器搬到了宿主：
-/// 用 6tail 的 C# 版农历库（<c>lib/lunar.dll</c>，与前端曾用的 lunar-typescript 同源同数据），
+/// 挂件采用纯 XAML 渲染，农历换算在宿主侧完成：
+/// 用 6tail 的 C# 版农历库（<c>lib/lunar.dll</c>，与前端 lunar-typescript 同源同数据），
 /// 这里把库输出整理成"拿来就能绑"的字符串 —— XAML 只做排版，不做任何计算。
 /// </para>
 /// <para>
-/// 🔴 文案是中文常量而非 i18n 词条：挂件不再走前端 i18n 体系（那条链路随 WebView2 一起去掉了），
+/// 文案是中文常量而非 i18n 词条：挂件不走前端 i18n 体系（该链路随 WebView2 一并移除），
 /// 农历术语本身也只有中文（库里没有英文 API）。主界面是英文时挂件仍显示中文 ——
 /// 这是刻意的取舍：宁可少一套半吊子翻译，也不要给农历硬造英文名。
 /// </para>
@@ -99,8 +99,8 @@ internal sealed class CalendarWidgetData
         string[] weekdayChars = ["日", "一", "二", "三", "四", "五", "六"];
         string weekday = $"星期{weekdayChars[solar.Week % 7]}";
 
-        // 🔴 MonthInChinese 只给月份名（正/二/…/十/冬/腊），不带"月"字 —— 不补的话
-        //    十月会显示成"十初六"（2026-11-14 实测），必须自己拼上"月"；
+        // MonthInChinese 只给月份名（正/二/…/十/冬/腊），不带"月"字 —— 不补的话
+        //    十月会显示成"十初六"，必须自己拼上"月"；
         //    "正月/冬月/腊月"带"月"也恰好是正确写法，全月通用。
         string lunarMonthDay = $"{lunar.MonthInChinese}月{lunar.DayInChinese}";
         string shengXiao = lunar.YearShengXiao;

@@ -61,7 +61,7 @@ export function useTabsWheelScroll() {
    */
   function onWheel(event: WheelEvent): void {
     try {
-      // 自己派发的合成事件不再处理
+      // 自己派发的合成事件直接忽略
       if (syntheticEvents.has(event)) return;
 
       const nav = resolveNav(event.target);

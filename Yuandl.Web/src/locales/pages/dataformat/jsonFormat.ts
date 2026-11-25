@@ -1,25 +1,25 @@
 /**
  * jsonFormat 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 界面文案（面板标题 / 工具栏按钮 / 状态条 / 提示消息）在本文件；
  * - `utils/format.ts` 的 `friendlyJsonError` 产出 `{ key, params }`，
- *   由页面用 `t('pages.jsonFormat.errors.' + key, params)` 渲染；
+ *  由页面用 `t('pages.jsonFormat.errors.' + key, params)` 渲染；
  * - 示例 JSON 的**结构**是数据（键名不翻译），但里面的中文**取值**走词条
- *   （`sample.*`）—— 否则英文态下树视图里会残留中文。
+ *  （`sample.*`）—— 否则英文态下树视图里会残留中文。
  *
- * 🔴 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
- *    否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
- *    字面 `@` 同理要写 `\\@`。
+ * 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
+ *   否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
+ *   字面 `@` 同理要写 `\\@`。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // 顶部统计条
+  //顶部统计条
   stats: {
     chars: "{count} 字符",
     lines: "{count} 行",
@@ -28,7 +28,7 @@ const zh = {
   fullscreen: "全屏",
   fullscreenTitle: "全屏 / 退出全屏",
 
-  // 输入面板
+  //输入面板
   inputPane: "输入 JSON",
   keepEscape: "保留转义",
   keepEscapeTitle: "解析前对反斜杠与引号做双重转义，兼容粘贴带转义的 JSON",
@@ -38,7 +38,7 @@ const zh = {
   clearTitle: "清空输入",
   inputPlaceholder: "请输入 JSON 数据，例如：\\{\"name\": \"Tom\"\\}",
 
-  // 输出面板
+  //输出面板
   outputPane: "解析结果",
   format: "格式化",
   formatTitle: "格式化（恢复 4 空格缩进）",
@@ -60,14 +60,14 @@ const zh = {
   downloadTitle: "下载为 .json / .xml 文件",
   dividerTitle: "拖拽调整分栏",
 
-  // 状态条
+  //状态条
   waiting: "等待输入…",
   parseFailed: "JSON 解析失败：{msg}",
   parseOk: "JSON 解析成功，共 {count} 个节点",
   locateError: "点击定位错误位置",
   elapsed: "{ms}ms",
 
-  // 提示消息
+  //提示消息
   edited: "已修改",
   keyExists: "键名已存在或不可修改：{key}",
   formatted: "已格式化（4 空格缩进）",
@@ -82,22 +82,22 @@ const zh = {
   saved: "已保存 {path}",
   saveFailed: "保存失败：{msg}",
 
-  // 保存对话框
+  //保存对话框
   saveTitle: "保存结果",
-  /** 原生对话框过滤器：**不能含竖线**（vue-i18n 拿它当复数分隔符），由视图拼接 */
+  /**原生对话框过滤器：**不能含竖线**（vue-i18n 拿它当复数分隔符），由视图拼接 */
   saveFilterXml: "XML 文件 (*.xml)",
   saveFilterTxt: "文本文件 (*.txt)",
   saveFilterJson: "JSON 文件 (*.json)",
   saveFilterAll: "所有文件 (*.*)",
 
-  // 结构树
+  //结构树
   tree: {
     itemCount: "{count} 项",
     editKeyTitle: "点击编辑键名",
     editValueTitle: "点击编辑值",
   },
 
-  // 示例数据（键名是数据结构，不翻译；中文取值走这里）
+  //示例数据（键名是数据结构，不翻译；中文取值走这里）
   sample: {
     title: "JSON 在线解析与格式化验证",
     author: "本地工具",
@@ -112,7 +112,7 @@ const zh = {
     tip: "顶栏与左栏可拖拽调整宽度",
   },
 
-  // 错误文案（utils/format.ts 的 friendlyJsonError 产出 key + params）
+  //错误文案（utils/format.ts 的 friendlyJsonError 产出 key + params）
   errors: {
     unexpectedToken: "存在无法识别的符号 {token}，请检查引号与逗号",
     unexpectedString: "出现未闭合的字符串（缺少结束引号）",

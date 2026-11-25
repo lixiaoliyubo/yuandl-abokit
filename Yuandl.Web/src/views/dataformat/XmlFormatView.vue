@@ -19,7 +19,7 @@ defineOptions({ name: "dataformat-xml" });
  * 缩进选项：2 空格 / 4 空格 / 1 制表符 / 不缩进，
  * 以及 `NewLineOnAttributes`（每个属性单独一行）。
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/xmlFormat.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/xmlFormat.ts`
  *    的 `xmlFormat` 命名空间下。
  */
 
@@ -28,7 +28,7 @@ const { t } = useI18n()
 /**
  * 缩进选项。
  *
- * 🔴 只存**词条 key**（`labelKey`），渲染时再 `t()` 取值 —— 存中文会让切语言不刷新。
+ * 只存**词条 key**（`labelKey`），渲染时再 `t()` 取值 —— 存中文会让切语言不刷新。
  */
 const INDENT_OPTIONS: { labelKey: string; value: XmlIndentMode }[] = [
   { labelKey: 'pages.xmlFormat.indentTwo', value: 'two' },
@@ -102,7 +102,7 @@ async function openFile(): Promise<void> {
   try {
     const picked = await pickOpen({
       title: t('pages.xmlFormat.pickTitle'),
-      // 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+      // filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
       //    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
       filter: [
         t('pages.xmlFormat.pickFilterXml'),
@@ -213,7 +213,7 @@ function clearAll(): void {
   flex-direction: column;
   gap: 12px;
   height: 100%;
-  /* 🔴 缺 min-height: 0 时，flex 子项默认 `min-height: auto`，
+  /* 缺 min-height: 0 时，flex 子项默认 `min-height: auto`，
      里面的 CodeEditor 会按内容撑高，把整个页面顶出滚动条。
      页面自身的滚动应该只发生在 .cm-scroller 内部。 */
   min-height: 0;

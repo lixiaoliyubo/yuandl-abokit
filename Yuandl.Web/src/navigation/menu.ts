@@ -1,6 +1,6 @@
 /**
  * 侧边导航常量 —— 菜单结构的**唯一权威**。
- * 🔴 这里**只有结构**（分组标识 / 路由 / 图标码位），**没有任何界面文案**：
+ * 这里**只有结构**（分组标识 / 路由 / 图标码位），**没有任何界面文案**：
  *    - 分组标题 → 词条 `pages.routeTitles.group.<groupKey>`
  *    - 菜单项标题 → 词条 `pages.routeTitles.<titleKey>`（由路由名派生，见 App.vue `routeTitle()`）
  *
@@ -21,7 +21,7 @@ export interface MenuItemDef {
   /**
    * 桌面专属：web 端折进「桌面专属」分组（默认收起，点击提示需桌面版）。
    *
-   * 🔴 登记口径是「**浏览器里跑不了**」，不是「还没迁移」：
+   * 登记口径是「**浏览器里跑不了**」，不是「还没迁移」：
    *    页面还依赖 Win32 / 子进程 / 宿主原生算法（直接引 `@/api/host`、
    *    `@/api/drop`、`@/api/appData`）就必须标；已改走 `@/api/web` 能力层
    *    （宿主可用则走宿主、浏览器自动降级）的页面一律不标。
@@ -47,7 +47,7 @@ export interface MenuGroupDef {
  * （默认收起、项置灰）。**不隐藏**：用户要能看到「桌面版还有这些工具」，
  * 这也是唯一的下载引导位。宿主环境下本分组不出现。
  *
- * 🔴 分组标题走词条 `pages.routeTitles.group.desktopOnly` —— 结构与文案分家。
+ * 分组标题走词条 `pages.routeTitles.group.desktopOnly` —— 结构与文案分家。
  */
 export const DESKTOP_ONLY_GROUP: MenuGroupDef = {
   groupKey: "desktopOnly",
@@ -59,8 +59,8 @@ export const DESKTOP_ONLY_GROUP: MenuGroupDef = {
 /**
  * 置顶的**独立**菜单项：不属于任何分组，直接渲染成一级菜单。
  *
- * 🔴 用户 2026-11-01：原来「首页」藏在「常用」分组里，而应用启动后第一眼就是首页，
- *    分组反而多出一层折叠动作。现在把它提到一级，并删掉「常用」分组：
+ * 「首页」是应用启动后第一眼看到的页面，放进分组会多出一层折叠动作，
+ *    因此置顶为一级项，并删掉「常用」分组：
  *      · 首页 → 一级项（本常量）
  *      · 设置 → 窗口右上角齿轮（`components/TitleBar.vue`）
  *      · 宿主桥接自检 / CSS 变量管理 → 从菜单隐藏（路由保留，仅调试直达）
@@ -70,7 +70,7 @@ export const HOME_MENU_ITEM: MenuItemDef = { route: "/", icon: "E80F" };
 /**
  * 全部菜单分组。
  *
- * 🔴 顺序即使用频率：编码 → 字符串 → 数据格式 → 转换 → 工具 → 调试 → 管理 → 媒体处理。
+ * 顺序即使用频率：编码 → 字符串 → 数据格式 → 转换 → 工具 → 调试 → 管理 → 媒体处理。
  * 与 `src/router/index.ts` 的路由表成对维护（门禁脚本会交叉校验）。
  */
 export const menuGroups: readonly MenuGroupDef[] = [
@@ -528,7 +528,7 @@ export const menuGroups: readonly MenuGroupDef[] = [
 /**
  * 无路由落点的旧页面 → 标题词条 key。
  *
- * 🔴 为什么需要：这三个页面在宿主 `LegacyPageCatalog` 里有登记、可收藏、
+ * 为什么需要：这三个页面在宿主 `LegacyPageCatalog` 里有登记、可收藏、
  *    卡片墙要显示，但**尚未迁移到前端路由**，因此宿主下发的 `titleKey` 为空。
  *    前端用 `NavigationCard.Name`（页面类名）查这张小表，仍能按语言显示标题。
  *    页面迁移后，宿主会直接给出 `titleKey`，本表条目可删。

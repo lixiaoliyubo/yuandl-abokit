@@ -12,9 +12,9 @@ namespace Yuandl.Services.FileSystem;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么必须干跑</b>：时间戳一旦改写，没有「原来的值」可回退 —— 系统不记这份历史。
+/// <b>为什么必须干跑</b>：时间戳一旦改写，没有原值可回退 —— 系统不记这份历史。
 /// 因此 <see cref="FileTimeRequest.DryRun"/> 为 <see langword="true"/> 时只**读**不写，
-/// 前端用它渲染「原值 → 新值」对照表，用户确认后才发一次 <c>DryRun=false</c>。
+/// 前端用它渲染「原值 → 新值」对照表，确认后才发一次 <c>DryRun=false</c>。
 /// </para>
 /// <para>
 /// <b>为什么不改目录时间</b>：目录的修改时间会被系统在自己子项变化时随时刷新，

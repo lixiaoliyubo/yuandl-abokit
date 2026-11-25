@@ -21,7 +21,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <para>
 /// <b>存储走 <c>data</c> 域</b>（方案原文口径）：<c>HostsProfile_Info</c> 已登记进
 /// <see cref="AppTableRegistry"/>，与其它页面同一套 CRUD，前端也能直接看到这份数据。
-/// 🔴 远程库要先执行 <c>docs/sql/2026-10-29-hosts-profile.sql</c>；
+/// 远程库要先执行 <c>docs/sql/2026-10-29-hosts-profile.sql</c>；
 /// 表不存在时这些方法会回 <c>UnknownTable</c> / 库报错，前端据此提示「先建表」。
 /// </para>
 /// <para>
@@ -40,7 +40,7 @@ public sealed partial class NativeBridge
     /// 方案名白名单：中英文 / 数字 / 空格 / 下划线 / 点 / 连字符，1–64 字符。
     /// </summary>
     /// <remarks>
-    /// 名字只进数据库列（不再当文件名），但仍限制字符集：
+    /// 名字只进数据库列（不作文件名），但仍限制字符集：
     /// 控制字符与奇怪符号会让「看起来一样的两个方案名」分不清。
     /// </remarks>
     private static readonly Regex HostsProfileNamePattern = new(
@@ -240,7 +240,7 @@ public sealed partial class NativeBridge
         HostsProfile_Info? row;
         try
         {
-            // 🔴 这里在 async 方法里拿不到 Guard 的同步包裹（取行在写 hosts 之前），
+            // 这里在 async 方法里拿不到 Guard 的同步包裹（取行在写 hosts 前），
             //    表缺失的库异常必须就地收敛，否则会以未处理异常穿透到 COM 边界
             row = LoadRows(lookup.Table!).FirstOrDefault(item => item.Id == profileId);
         }
@@ -323,7 +323,7 @@ public sealed partial class NativeBridge
     /// 方案表专用的异常收敛：比 <see cref="Guard"/> 多识别一种「表还没建」。
     /// </summary>
     /// <remarks>
-    /// 🔴 <see cref="AppTableRegistry.Resolve"/> 只查白名单，**不探物理表**——
+    /// <see cref="AppTableRegistry.Resolve"/> 只查白名单，**不探物理表**——
     /// 远程库没执行 DDL 时异常从 <c>ListAll</c> 里冒出来，被 <see cref="Guard"/>
     /// 包成 <c>DataError</c>，前端就分不出「环境未就绪」和「真故障」。
     /// 这里把它收敛成 <c>UnknownTable</c>，前端据此在卡片里给建表指引而不是弹错误。
@@ -331,7 +331,7 @@ public sealed partial class NativeBridge
     /// <param name="action">实际动作</param>
     /// <returns>动作的成功 JSON；表缺失归为 <c>UnknownTable</c>，其它异常归为 <c>DataError</c>。</returns>
     /// <remarks>
-    /// 🔴 与 <see cref="Guard"/> 一样走 <c>Task.Run</c>：宿主对象方法体在 UI 线程执行，
+    /// 与 <see cref="Guard"/> 一样走 <c>Task.Run</c>：宿主对象方法体在 UI 线程执行，
     /// 方案表的读写是真实数据库 IO，不能占住主线程。
     /// </remarks>
     private static Task<string> GuardProfileTable(Func<string> action) =>

@@ -1,20 +1,20 @@
 /**
  * settings 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 顶栏 / 卡片标题 / 分组文案在本文件；
  * - 宿主下发的**数据**（配置段名、供应商 label、探测结果 message、
- *   `appsettings.json` 的实际内容、连接串示例）**不翻译**；
+ *  `appsettings.json` 的实际内容、连接串示例）**不翻译**；
  * - 文件对话框的 filter 拆成「描述」两条 —— 原生 filter 用 `|` 分隔，
- *   而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
+ *  而 `|` 又是 vue-i18n 的复数分隔符，只能拆开存、页面再拼回去；
  * - 字面花括号（`{基地址}` / `{地址}`）必须写成 `\\{` `\\}` —— 否则
- *   vue-i18n 会把它当具名占位符解析，非 ASCII 标识符直接抛
- *   `SyntaxError: Invalid token in placeholder`；
- * - 🔴 每个词条值都写成**单行** —— `tools/check-i18n-special-chars.cjs`
- *   按行扫描换行符之间的内容，多行写法会漏检特殊字符。
+ *  vue-i18n 会把它当具名占位符解析，非 ASCII 标识符直接抛
+ *  `SyntaxError: Invalid token in placeholder`；
+ * -  每个词条值都写成**单行** —— `tools/check-i18n-special-chars.cjs`
+ *  按行扫描换行符之间的内容，多行写法会漏检特殊字符。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
@@ -28,7 +28,6 @@ const zh = {
   card: {
     app: "通用",
     widget: "桌面日历挂件",
-    island: "灵动岛",
     appearance: "外观",
     features: "功能开关",
     tools: "工具路径",
@@ -72,18 +71,6 @@ const zh = {
     weatherCityPlaceholder: "搜索城市，如 上海 / Tokyo",
     weatherCitySaved: "天气城市已设为 {city}",
   },
-  island: {
-    enabled: "启用灵动岛",
-    enabledDesc:
-      "吸附在屏幕边缘的悬浮胶囊：悬停展开、离开收起；默认显示音乐播放器，录制/番茄钟/取色等场景自动接管。",
-    anchor: "吸附位置",
-    anchorDesc:
-      "上=屏幕顶部居中（默认），下=任务栏上方居中，左/右=两侧垂直居中；展开时朝屏幕内侧生长。",
-    anchorTop: "上",
-    anchorBottom: "下",
-    anchorLeft: "左",
-    anchorRight: "右",
-  },
   appearance: {
     fontSize: "字号 {size}px",
     fontScale: "全局字号",
@@ -120,9 +107,9 @@ const zh = {
     ytdlpPlaceholder: "例如 D:\\tools\\yt-dlp.exe",
     scrcpyHint: "留空 = 先找 ADB 同目录，再走 PATH；投屏时使用",
     scrcpyPlaceholder: "例如 D:\\Android\\scrcpy\\scrcpy.exe",
-    /** 路径检查：用户还没填就点了检查 */
+    /**路径检查：用户还没填就点了检查 */
     pathRequired: "请先填写路径",
-    /** 路径检查结果（宿主只回 code/词条键） */
+    /**路径检查结果（宿主只回 code/词条键） */
     pathValid: "路径有效",
     pathWrongFile: "文件存在，但不是 {expected}（功能调用时可能失败）",
     pathMissing: "文件不存在，请确认路径",
@@ -145,7 +132,7 @@ const zh = {
     baseUrlLabel: "基地址",
     modelLabel: "模型名称",
     modelPlaceholder: "例如 glm-4-plus",
-    /** 连通性测试结果（宿主只回 messageKey，文案在这里） */
+    /**连通性测试结果（宿主只回 messageKey，文案在这里） */
     connected: "已连接（{count} 个模型）",
     connectedNoModels: "已连接（未返回模型列表）",
     requestFailed: "请求失败",
@@ -212,7 +199,7 @@ const zh = {
     },
     connStringPlaceholder:
       "SQLite：Data Source=D:\\data\\yuandl.db　\\|　MySQL：server=…;Port=…;Database=…;Uid=…;Pwd=…",
-    /** 连通性测试结果（宿主只回 messageKey） */
+    /**连通性测试结果（宿主只回 messageKey） */
     testSucceeded: "连接成功",
   },
   about: {
@@ -224,16 +211,16 @@ const zh = {
     sponsor: "如果这个工具箱对你有帮助，欢迎赞助支持开发：",
     sponsorWechatAlt: "微信赞助",
     sponsorAlipayAlt: "支付宝赞助",
-    /** WebView2 运行时版本取不到时显示 */
+    /**WebView2 运行时版本取不到时显示 */
     unknown: "未知",
-    /** 浏览器直开时的版本行（无桌面版本号可显示） */
+    /**浏览器直开时的版本行（无桌面版本号可显示） */
     webBuild: "在线版（浏览器）",
-    /** 数据边界：浏览器端只有本机 IndexedDB，不跨设备漫游 */
+    /**数据边界：浏览器端只有本机 IndexedDB，不跨设备漫游 */
     dataScope: "数据范围",
     dataScopeWeb: "仅本机浏览器，不跨设备同步",
-    /** UA 认不出浏览器时显示 */
+    /**UA 认不出浏览器时显示 */
     browserUnknown: "其他浏览器",
-    /** 手动检查更新 */
+    /**手动检查更新 */
     checkUpdate: "检查更新",
     checkUpdateChecking: "正在检查…",
     checkUpdateFailed: "检查失败：{msg}",
@@ -313,7 +300,7 @@ const zh = {
     pathCopied: "路径已复制",
     copyFailed: "复制失败",
   },
-  /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
+  /**宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
   errors: {
     contentEmpty: "配置内容不能为空",
     patchNotObject: "配置补丁必须是 JSON 对象",
@@ -343,7 +330,6 @@ const en: PageMessages<typeof zh> = {
   card: {
     app: "General",
     widget: "Desktop calendar widget",
-    island: "Dynamic Island",
     appearance: "Appearance",
     features: "Feature flags",
     tools: "Tool paths",
@@ -388,18 +374,6 @@ const en: PageMessages<typeof zh> = {
       "Search and pick a city (applied on selection with coordinates sent from here — no re-geocoding); the placeholder shows the current city.",
     weatherCityPlaceholder: "Search a city, e.g. Shanghai / Tokyo",
     weatherCitySaved: "Weather city set to {city}",
-  },
-  island: {
-    enabled: "Enable Dynamic Island",
-    enabledDesc:
-      "A floating capsule docked to the screen edge: hover to expand, leave to collapse. Music player is the default scene; recording, pomodoro, color picking and more take over automatically.",
-    anchor: "Dock position",
-    anchorDesc:
-      "Top = top-center of the screen (default), Bottom = above the taskbar, Left/Right = vertically centered on either side. The card grows inward when expanded.",
-    anchorTop: "Top",
-    anchorBottom: "Bottom",
-    anchorLeft: "Left",
-    anchorRight: "Right",
   },
   appearance: {
     fontSize: "Font size {size}px",
@@ -533,7 +507,7 @@ const en: PageMessages<typeof zh> = {
     },
     connStringPlaceholder:
       "SQLite: Data Source=D:\\data\\yuandl.db \\| MySQL: server=…;Port=…;Database=…;Uid=…;Pwd=…",
-    /** 连通性测试结果（宿主只回 messageKey） */
+    /**连通性测试结果（宿主只回 messageKey） */
     testSucceeded: "Connected",
   },
   about: {
@@ -547,14 +521,14 @@ const en: PageMessages<typeof zh> = {
     sponsorWechatAlt: "Sponsor via WeChat",
     sponsorAlipayAlt: "Sponsor via Alipay",
     unknown: "Unknown",
-    /** Version row when opened directly in a browser (no desktop version to show) */
+    /**Version row when opened directly in a browser (no desktop version to show) */
     webBuild: "Online build (browser)",
-    /** Data boundary: the browser build only has local IndexedDB */
+    /**Data boundary: the browser build only has local IndexedDB */
     dataScope: "Data scope",
     dataScopeWeb: "This browser only — no cross-device sync",
-    /** Shown when the UA cannot be recognised */
+    /**Shown when the UA cannot be recognised */
     browserUnknown: "Other browser",
-    /** Manual update check */
+    /**Manual update check */
     checkUpdate: "Check for updates",
     checkUpdateChecking: "Checking…",
     checkUpdateFailed: "Check failed: {msg}",
@@ -638,7 +612,7 @@ const en: PageMessages<typeof zh> = {
     pathCopied: "Path copied",
     copyFailed: "Copy failed",
   },
-  /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
+  /**宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
   errors: {
     contentEmpty: "The configuration content cannot be empty",
     patchNotObject: "The configuration patch must be a JSON object",

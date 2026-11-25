@@ -1,11 +1,11 @@
 /**
  * sqlDialect 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
- * 🔴 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
- *    否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
+ * 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
+ *   否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -41,7 +41,7 @@ const zh = {
   noWarnings: '没有需要人工确认的地方',
   sqlWithWhere: 'SQL（含 WHERE）',
   mongoQuery: 'Mongo 查询',
-  /** 复制提示里的「结果」标签 */
+  /**复制提示里的「结果」标签 */
   resultLabel: '结果',
   usableFor: '可用于',
   orDotNet: '或 .NET 里的',
@@ -62,8 +62,8 @@ const zh = {
   of: '的',
   /**
    * `utils/sqlDialect.ts` 产出的「改了什么 / 哪里要人工看」提示。
-   * 🔴 这些字符串是**直接上屏的界面文案**（页面的「改动」与「警告」两块），
-   *    不是数据 —— utils 不是组件，用 `translate()` 取词条。
+   * 这些字符串是**直接上屏的界面文案**（页面的「改动」与「警告」两块），
+   *   不是数据 —— utils 不是组件，用 `translate()` 取词条。
    */
   notes: {
     pageToOffsetFetchLimit: '分页改为 OFFSET … FETCH NEXT（LIMIT …）',
@@ -91,7 +91,7 @@ const zh = {
     untranslatable: '这条条件没法直译，已原样保留为注释：{text}',
     orBranch: '$or 分支',
     orFlattened: '含 OR 的分支被扁平处理，复杂组合请人工调整',
-    /** 标识符引用改写提示（{quote} = 带引号的示例名，{count} = 处数） */
+    /**标识符引用改写提示（{quote} = 带引号的示例名，{count} = 处数） */
     identifierQuoted: '标识符引用改为 {quote}（{count} 处）',
   },
 }

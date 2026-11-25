@@ -14,7 +14,7 @@
  *   3. 绘制：所见即所得画布 —— 矩形/圆/椭圆/直线/路径/文字，画完可**选中拖动、
  *      拉伸、改属性、删层**，最后导出为 SVG 代码。
  *
- * 🔴 绘制部分的设计取舍（参考 svgtool.cn 的交互，但不引第三方库）：
+ * 绘制部分的设计取舍（参考 svgtool.cn 的交互，但不引第三方库）：
  *   · 用原生 SVG 元素 + `v-for` 渲染对象数组，而不是 v-html 拼字符串 ——
  *     字符串方案没法给每个图形绑事件，选中/拖动都做不到；
  *   · 选中后显示 8 个控制点，边角缩放（shift 保持比例）；
@@ -22,7 +22,7 @@
  *     快照成本可以忽略，代码量却少一个量级；
  *   · 坐标一律换算到 viewBox 空间（0..DRAW_SIZE），导出时才与屏幕分辨率解耦。
  *
- * 🔴 安全：代码 Tab 的预览走 blob URL（隔离上下文）+ sanitize 去掉 script/on*，
+ * 安全：代码 Tab 的预览走 blob URL（隔离上下文）+ sanitize 去掉 script/on*，
  *   内联渲染也只喂净化后的字符串。
  */
 
@@ -205,7 +205,7 @@ const tool = ref<ShapeKind>('rect')
 const brush = ref({ fill: '#409EFF', stroke: '#303133', strokeWidth: 2, radius: 6, fontSize: 28, text: i18nT('pages.svgTool.text') })
 
 /**
- * 🔴 文本图标的**默认内容**跟随语言切换。
+ * 文本图标的**默认内容**跟随语言切换。
  *
  *    `brush.text` 是画布上新建文本框的默认文字（会真的渲染到画布）。
  *    它初始取自词条，但 `ref` 初始化只求值一次 → 切语言后画布上留旧语言。
@@ -217,7 +217,7 @@ const brushTextTouched = ref(false)
 let applyingLocale = false
 watch(locale, () => {
   if (!brushTextTouched.value) {
-    // 🔴 置 `applyingLocale` 标记：下面那个 watch 不能把它当成「用户改的」
+    // 置 `applyingLocale` 标记：下面那个 watch 不能把它当成「用户改的」
     applyingLocale = true
     brush.value.text = i18nT('pages.svgTool.text')
     void nextTick(() => {
@@ -609,10 +609,8 @@ function esc(v: string): string {
 /**
  * 画布是否有未同步到源码的改动。
  *
- * 🔴 用户 2026-11-01：在「绘制」里画完直接点「预览」看不到自己的图，必须点一次
- *    「生成 SVG」才行 —— 因为预览读的是代码文本，代码只在导出时才重写。
- *    这里改为**切到预览/代码前自动同步**（有改动才写），同时保留用户手改代码的权力：
- *    只有画布真的变过（canvasDirty）才覆盖源码。
+ * 预览读的是代码文本，画布改动不自动重写源码；因此切到预览/代码前自动同步（有改动才写），
+ *    同时保留手改代码的可能：只有画布真的变过（canvasDirty）才覆盖源码。
  */
 const canvasDirty = ref(false)
 watch(shapes, () => { canvasDirty.value = true }, { deep: true })
@@ -741,7 +739,7 @@ watch(activeTab, async (tab) => {
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 /**
- * 🔴 形状列表用 `computed` —— 常量里的 `i18nT()` 只求值一次，切语言不更新。
+ * 形状列表用 `computed` —— 常量里的 `i18nT()` 只求值一次，切语言不更新。
  *    （`tool` 存的是形状 id，不受语言影响。）
  */
 const TOOLS = computed<Array<{ id: ShapeKind; label: string }>>(() => [

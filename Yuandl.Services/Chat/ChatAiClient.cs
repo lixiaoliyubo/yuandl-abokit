@@ -1,4 +1,4 @@
-// 【模块】Yuandl.Services/Chat/ChatAiClient.cs
+﻿// 【模块】Yuandl.Services/Chat/ChatAiClient.cs
 // 【前端入口】经宿主桥接 NativeBridge.Settings、NativeBridge.Chat 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.IO;
 using System.Net.Http;
@@ -83,7 +83,7 @@ internal sealed class ChatAiClient
     /// 线上 JSON 设置。
     /// </summary>
     /// <remarks>
-    /// ⚠️ <b>没有</b> <c>DefaultIgnoreCondition</c>：null 会被写进请求体（线上请求里确实带着
+    /// <b>没有</b> <c>DefaultIgnoreCondition</c>：null 会被写进请求体（线上请求里确实带着
     /// <c>"tool_choice":null</c>）。这不是遗漏，是有意为之。
     /// </remarks>
     internal static readonly JsonSerializerOptions WireJson = new()
@@ -182,7 +182,7 @@ internal sealed class ChatAiClient
     /// <para>
     /// 读取循环把取消令牌传给 <c>ReadLineAsync(token)</c>，
     /// 这样"停止"按钮在响应头已到达后也能立即断流
-    /// （否则 <c>while</c> 条件要等到下一行数据到达才会再次求值，若对端不再发数据就会一直挂着）。
+    /// （否则 <c>while</c> 条件要等到下一行数据到达才会再次求值，若对端没有后续数据就会一直挂着）。
     /// </para>
     /// <para>
     /// 非 2xx 时**不抛异常**：把错误原文填进 <see cref="ErrorMsg"/> 后正常结束序列，

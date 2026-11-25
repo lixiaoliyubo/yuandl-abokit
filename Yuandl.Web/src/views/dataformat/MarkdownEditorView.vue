@@ -67,7 +67,7 @@ const mode = ref<'wysiwyg' | 'ir' | 'sv'>('wysiwyg')
 /**
  * 编辑器挂载点的 key。
  *
- * 🔴 模式**或语言**变化都要换全新挂载 div —— Vditor 销毁后在旧容器上原地重建
+ * 模式**或语言**变化都要换全新挂载 div —— Vditor 销毁后在旧容器上原地重建
  *    有静默挂载失败的风险，换新容器最稳。
  */
 const editorKey = computed(() => `${mode.value}:${locale.value}`)
@@ -424,7 +424,7 @@ async function exportImage(): Promise<void> {
     `background:${bg}`,
     `color:${fg}`,
     'font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
-    // 🔴 这里刻意**不走** --ydl-font-* 令牌：导出的是一张「图片」，
+    // 这里刻意**不走** --ydl-font-* 令牌：导出的是一张「图片」，
     //    它的版式（字号/行高/页边距）应当可预期，不随全局字体档位漂移。
     //    15px 也满足「任何地方不小于 13px」的下限。
     'font-size:15px',
@@ -598,7 +598,7 @@ async function uploadImage(files: File[]): Promise<string> {
  * Vditor 运行时资源根（本地，不用 CDN）—— 详见 `utils/vditorAssets.ts` 与
  * `tools/sync-vditor-assets.mjs` 的头注释。
  *
- * 🔴 这是本页最关键的配置：Vditor 初始化时会用 `addScript(cdn + '/dist/js/…')`
+ * 这是本页最关键的配置：Vditor 初始化时会用 `addScript(cdn + '/dist/js/…')`
  *    动态加载 i18n 文案、工具栏图标、lute 编译器、代码高亮。默认 cdn 指向
  *    `https://unpkg.com/vditor@4.0.0`，一旦不可达（断网 / 网络封锁 / WebView2
  *    跟踪防护），i18n 的 Promise 链断在 `.catch`，`Vditor.prototype.init`
@@ -617,9 +617,9 @@ const initFailed = ref(false)
 function createVditor(value = '', disableCache = false): Vditor {
   const instance = new Vditor(editorRef.value!, {
     // 见 VDITOR_CDN 注释：必须是本地资源，否则离线即白屏。
-    // 🔴 注意这里传的是「资源根」，Vditor 内部会自己再拼 `/dist/js/…`。
+    // 注意这里传的是「资源根」，Vditor 内部会自己再拼 `/dist/js/…`。
     //    所以必须是 public/vditor 的上一级，即 public 根 —— 传 public/vditor
-    //    会拼成 vditor/dist/js/… 直接 404（这个坑实机踩过）。
+    //    会拼成 vditor/dist/js/… 直接 404。
     cdn: VDITOR_CDN,
     mode: mode.value,
     theme: isDark.value ? 'dark' : 'classic',
@@ -689,15 +689,15 @@ onMounted(() => {
   attachCodeCardObserver()
   scheduleDecorate()
 
-  // 🔴 兜底巡检：Vditor 的初始化是异步的（先 addScript 加载 i18n / 图标 / lute，
+  // 兜底巡检：Vditor 的初始化是异步的（先 addScript 加载 i18n / 图标 / lute，
   //    成功后才 init）。这条链一旦 reject，异常只出现在控制台的
   //    "Uncaught (in promise)"，本组件毫无感知 —— 用户看到的就是整页空白。
   //    这里在下一个宏任务检查挂载点有没有被 Vditor 接管，没接管就认定失败。
   //
-  //    ⚠️ 判据必须用 `classList.contains('vditor')` 而不是 `querySelector('.vditor')`：
+  //    判据必须用 `classList.contains('vditor')` 而不是 `querySelector('.vditor')`：
   //       Vditor 是**给挂载元素自己加 `.vditor` 类**，不会创建一层子节点。
   //       用 querySelector 永远返回 null，会把成功的初始化误判成失败并盖上兜底层
-  //       （实机踩过：编辑器明明渲染好了，却被"初始化失败"覆盖）。
+  //       （编辑器明明渲染好了，却被"初始化失败"覆盖）。
   window.setTimeout(() => {
     if (!vditor || editorRef.value?.classList.contains('vditor')) {
       return
@@ -709,8 +709,7 @@ onMounted(() => {
 /**
  * 记录初始化失败并给出可见反馈。
  *
- * 为什么重要：以前这里失败是「静默白屏 + 控制台一堆 Promise 未捕获」，
- * 排查成本极高。现在页面内显示可重试的兜底层，控制台也留一条带原因的日志。
+ * 失败不能静默：页面内显示可重试的兜底层，控制台也留一条带原因的日志。
  */
 function reportInitFailure(error: unknown): void {
   initFailed.value = true
@@ -743,7 +742,7 @@ async function retryInit(): Promise<void> {
 onBeforeUnmount(() => {
   codeCardObserver?.disconnect()
   codeCardObserver = null
-  // 🔴 destroy 必须包 try：初始化失败（异步资源没加载完）时，Vditor 实例内部
+  // destroy 必须包 try：初始化失败（异步资源没加载完）时，Vditor 实例内部
   //    的 element / toolbar 字段还是 undefined，destroy() 会抛
   //    「Cannot read properties of undefined (reading 'element')」，
   //    把异常冒到全局 —— 用户一离开页面就整片白。

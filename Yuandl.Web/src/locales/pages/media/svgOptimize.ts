@@ -1,8 +1,8 @@
 /**
  * SVG 优化压缩（SvgOptimizeView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
- * 🔴 示例文案不放具体色值（色值门禁会拦）；svgo 插件名等固定标识不翻译。
+ * 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
+ * 示例文案不放具体色值（色值门禁会拦）；svgo 插件名等固定标识不翻译。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

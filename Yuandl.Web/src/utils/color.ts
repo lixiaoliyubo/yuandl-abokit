@@ -33,7 +33,7 @@ export interface DataColor {
 /**
  * `System.Drawing.Color.GetHue()` —— 全程 float32 舍入的单精度语义。
  *
- * 🔴 导出给 `utils/colorFormats.ts` 复用：取色工具的 6 个色彩空间换算全部经由此函数，
+ * 导出给 `utils/colorFormats.ts` 复用：取色工具的 6 个色彩空间换算全部经由此函数，
  * 边界处差一个 float32 舍入就会让分桶/百分比不一致。不要在这里"顺手简化"。
  */
 export function getHue(r: number, g: number, b: number): number {

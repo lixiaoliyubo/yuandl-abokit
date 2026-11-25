@@ -1,6 +1,6 @@
 /**
  * sqlIn 页的词条（中文 / English 成对）。
- * 🔴 IN / ANY / foreach 等 SQL 关键字与格式名是技术标识，不翻译。
+ * IN / ANY / foreach 等 SQL 关键字与格式名是技术标识，不翻译。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

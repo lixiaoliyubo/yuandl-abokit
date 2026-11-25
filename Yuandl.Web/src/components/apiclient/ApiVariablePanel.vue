@@ -12,39 +12,39 @@ import { Check, Download, Plus, Upload } from '@element-plus/icons-vue'
 /**
  * 变量 / 环境 / Cookie 管理面板（清单 ③）
  * 三段职责，按作用域归属分：
- *
+ * 
  * | 区段   | 数据落在哪                               | 作用范围                     |
  * |--------|-----------------------------------------|------------------------------|
  * | 变量   | 全局行 `RequestGroup_info.varsJson`      | 全部请求                     |
  * |        | 当前节点 `.varsJson`                     | 该节点及其子孙请求           |
  * | 环境   | 当前节点 `.envJson`（多套，可继承）       | 同一节点作用域，按名字启用   |
  * | Cookie | 当前节点 `.cookieJson`                    | 该集合发出的请求自动带 Cookie |
- *
- * 🔴 与环境相关的两条设计取舍：
+ * 
+ * 与环境相关的两条设计取舍：
  * 1. **环境挂在"最内层有环境的节点"上**，而不是单独一张表：
- *    「零 DDL 增量、随树导出」。
+ *   「零 DDL 增量、随树导出」。
  * 2. **当前启用哪个环境不进库**（`activeEnv` 只是前端内存字段）。它属于"本机偏好"，
- *    落库会让两台机器互相覆盖对方的选择；与 Bruno 的做法一致（切环境是本地状态）。
- *
- * 🔴 本面板**直接改写传入的节点对象**（与 `ApiRequestPanel` 同一套约定，见其文件头），
+ *   落库会让两台机器互相覆盖对方的选择；与 Bruno 的做法一致（切环境是本地状态）。
+ * 
+ * 本面板**直接改写传入的节点对象**（与 `ApiRequestPanel` 同一套约定，见其文件头），
  * 改完 `emit('dirty')` 由页面决定何时落库 —— 逐字段 emit 会写几十个分支。
- *
- * 🔴 词条在 `pages.apiClientVariable.*`（本面板专属）。
+ * 
+ * 词条在 `pages.apiClientVariable.*`（本面板专属）。
  */
 const { t } = useI18n()
 
 const props = defineProps<{
-  /** 全局配置单例行（可能不存在） */
+  /**全局配置单例行（可能不存在） */
   globalNode: ApiNodeModel | null
-  /** 当前请求所属节点（环境 / Cookie / 节点变量挂在它上面） */
+  /**当前请求所属节点（环境 / Cookie / 节点变量挂在它上面） */
   ownerNode: ApiNodeModel | null
-  /** 已合并的作用域链（只读，用于"生效值"预览） */
+  /**已合并的作用域链（只读，用于"生效值"预览） */
   scopes: VarScope[]
 }>()
 
 /**
  * 改动上报。
- *
+ * 
  * 只报「有改动」，**不带作用域**：本面板会改到两个对象（`globalNode` 与 `ownerNode`，
  * 在库里是两行），让 35 处内联输入各自判断"我属于哪一行"既脆又啰嗦
  * （el-table 的单元格作用域里拿不到"这行属于哪张表"）。改为由页面在落库时把两行都存一遍
@@ -64,10 +64,10 @@ const VAR_TYPES: Array<{ value: ApiVariableModel['type']; labelKey: string }> = 
   { value: 'secret', labelKey: 'pages.apiClientVariable.varTypeSecret' },
 ]
 
-/** 当前节点的环境列表可写引用（无节点时为 null，全部入口禁用） */
+/**当前节点的环境列表可写引用（无节点时为 null，全部入口禁用） */
 const environments = computed<ApiEnvironmentModel[]>(() => props.ownerNode?.environments ?? [])
 
-/** 当前节点启用中的环境名 */
+/**当前节点启用中的环境名 */
 const activeEnv = computed({
   get: () => props.ownerNode?.activeEnv ?? '',
   set: (value: string) => {
@@ -77,25 +77,25 @@ const activeEnv = computed({
   },
 })
 
-/** 打开编辑的环境名 */
+/**打开编辑的环境名 */
 const editingEnv = ref('')
 
-/** 正在编辑的环境对象 */
+/**正在编辑的环境对象 */
 const editingEnvironment = computed<ApiEnvironmentModel | null>(
   () => environments.value.find((env) => env.name === editingEnv.value) ?? null,
 )
 
-/** 生效值预览（把作用域链摊开，让用户看到最终用的是哪个值） */
+/**生效值预览（把作用域链摊开，让用户看到最终用的是哪个值） */
 const effective = computed(() => describeVariables(props.scopes))
 
-/** 当前环境解析后的扁平表（含继承来的，用于环境页脚提示） */
+/**当前环境解析后的扁平表（含继承来的，用于环境页脚提示） */
 const resolvedActive = computed(() => {
   if (!props.ownerNode || !activeEnv.value) return []
   const resolved = resolveEnvironment(environments.value, activeEnv.value)
   return Object.entries(resolved).sort((a, b) => a[0].localeCompare(b[0]))
 })
 
-/** 无环境时新建的名字（避免重名） */
+/**无环境时新建的名字（避免重名） */
 function nextEnvName(): string {
   const used = new Set(environments.value.map((env) => env.name))
   let index = environments.value.length + 1
@@ -103,7 +103,7 @@ function nextEnvName(): string {
   return t('pages.apiClientVariable.envNameTemplate', { n: index })
 }
 
-// 变量增删
+//变量增删
 function addVar(list: ApiVariableModel[]): void {
   list.push({ name: '', value: '', type: 'string', enabled: true })
   emit('dirty')
@@ -111,7 +111,7 @@ function addVar(list: ApiVariableModel[]): void {
 
 /**
  * 删除一行变量。
- *
+ * 
  * 这里**用 splice 而不是 filter 重建数组**：`list` 是从 props 拿到的响应式数组引用，
  * 直接改它能保留其它行的对象身份（Element Plus 的输入框不会丢焦点）。
  */
@@ -120,27 +120,27 @@ function removeVar(list: ApiVariableModel[], index: number): void {
   emit('dirty')
 }
 
-/** 全局变量列表的可写引用 */
+/**全局变量列表的可写引用 */
 const globalVars = computed<ApiVariableModel[]>(() => {
   if (!props.globalNode) return []
   return props.globalNode.vars
 })
 
-/** 当前节点变量列表的可写引用 */
+/**当前节点变量列表的可写引用 */
 const nodeVars = computed<ApiVariableModel[]>(() => props.ownerNode?.vars ?? [])
 
-// 环境增删
+//环境增删
 async function addEnvironment(): Promise<void> {
   if (!props.ownerNode) return
   const name = nextEnvName()
   props.ownerNode.environments.push({ name, inherits: '', vars: [] })
   editingEnv.value = name
-  // 新建后自动切过去（Bruno 的行为），省去用户再点一次
+  //新建后自动切过去（Bruno 的行为），省去用户再点一次
   props.ownerNode.activeEnv = name
   emit('dirty')
 }
 
-/** 移除环境。 */
+/**移除环境。 */
 async function removeEnvironment(env: ApiEnvironmentModel): Promise<void> {
   if (!props.ownerNode) return
 
@@ -155,7 +155,7 @@ async function removeEnvironment(env: ApiEnvironmentModel): Promise<void> {
       },
     )
   } catch {
-    // 用户取消：ElMessageBox 以 reject 表达「取消」，不是错误
+    //用户取消：ElMessageBox 以 reject 表达「取消」，不是错误
     return
   }
 
@@ -165,7 +165,7 @@ async function removeEnvironment(env: ApiEnvironmentModel): Promise<void> {
 
   node.environments.splice(index, 1)
 
-  // 被删的正好是启用中的环境 → 回落到第一个（或空），否则界面上"启用环境"会指向不存在的名字
+  //被删的正好是启用中的环境 → 回落到第一个（或空），否则界面上"启用环境"会指向不存在的名字
   if (node.activeEnv === env.name) {
     node.activeEnv = node.environments[0]?.name ?? ''
   }
@@ -177,7 +177,7 @@ async function removeEnvironment(env: ApiEnvironmentModel): Promise<void> {
   emit('dirty')
 }
 
-/** 环境名不可重名（重名会让"继承"和"启用哪个"产生歧义） */
+/**环境名不可重名（重名会让"继承"和"启用哪个"产生歧义） */
 function renameEnvironment(env: ApiEnvironmentModel, name: string): void {
   const trimmed = name.trim()
   if (!trimmed || trimmed === env.name) return
@@ -189,7 +189,7 @@ function renameEnvironment(env: ApiEnvironmentModel, name: string): void {
   const previous = env.name
   env.name = trimmed
 
-  // 改名要连带修好三处引用，否则会留下"指向已不存在环境"的悬空名字
+  //改名要连带修好三处引用，否则会留下"指向已不存在环境"的悬空名字
   if (props.ownerNode?.activeEnv === previous) props.ownerNode.activeEnv = trimmed
   if (editingEnv.value === previous) editingEnv.value = trimmed
   for (const item of environments.value) {
@@ -199,32 +199,32 @@ function renameEnvironment(env: ApiEnvironmentModel, name: string): void {
   emit('dirty')
 }
 
-/** 可继承的目标环境（排除自己，否则形成自环） */
+/**可继承的目标环境（排除自己，否则形成自环） */
 function inheritOptions(env: ApiEnvironmentModel): string[] {
   return environments.value.filter((item) => item !== env).map((item) => item.name)
 }
 
-// 环境批量导入 / 导出（清单 三.7）
+//环境批量导入 / 导出（清单 三.7）
 const ioVisible = ref(false)
 const ioText = ref('')
-/** 导入模式：合并（同名覆盖）或替换 */
+/**导入模式：合并（同名覆盖）或替换 */
 const ioMode = ref<'merge' | 'replace'>('merge')
 
-/** 导出：把当前节点的环境集合序列化成 JSON（只导出环境，不含 Cookie / 变量） */
+/**导出：把当前节点的环境集合序列化成 JSON（只导出环境，不含 Cookie / 变量） */
 function openExport(): void {
   ioMode.value = 'merge'
   ioText.value = JSON.stringify(environments.value, null, 2)
   ioVisible.value = true
 }
 
-/** 导入：解析 JSON 后按模式落到当前节点 */
+/**导入：解析 JSON 后按模式落到当前节点 */
 function openImport(): void {
   ioMode.value = 'merge'
   ioText.value = ''
   ioVisible.value = true
 }
 
-/** 确认 Io。 */
+/**确认 Io。 */
 function confirmIo(): void {
   if (!props.ownerNode) return
   const node = props.ownerNode
@@ -246,7 +246,7 @@ function confirmIo(): void {
     return
   }
 
-  // 逐项校验并归一：外部文本是不可信输入，缺字段一律补默认值而不是让界面崩
+  //逐项校验并归一：外部文本是不可信输入，缺字段一律补默认值而不是让界面崩
   const incoming: ApiEnvironmentModel[] = parsed
     .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
     .map((item) => ({
@@ -303,14 +303,14 @@ function confirmIo(): void {
   )
 }
 
-// Cookie 增删
-/** 节点级 Cookie */
+//Cookie 增删
+/**节点级 Cookie */
 const cookies = computed(() => props.ownerNode?.cookies ?? [])
 
-/** 全局 Cookie（清单 八：全局 Cookie + 集合级 Cookie） */
+/**全局 Cookie（清单 八：全局 Cookie + 集合级 Cookie） */
 const globalCookies = computed(() => props.globalNode?.cookies ?? [])
 
-/** 添加 Cookie。 */
+/**添加 Cookie。 */
 function addCookie(list: ApiCookieRow[]): void {
   const stamp = Date.now().toString(36)
   list.push({
@@ -326,13 +326,13 @@ function addCookie(list: ApiCookieRow[]): void {
   emit('dirty')
 }
 
-/** 移除 Cookie。 */
+/**移除 Cookie。 */
 function removeCookie(list: ApiCookieRow[], index: number): void {
   list.splice(index, 1)
   emit('dirty')
 }
 
-/** 把响应里下发的 Cookie 合并进集合 Cookie（同名同域覆盖） */
+/**把响应里下发的 Cookie 合并进集合 Cookie（同名同域覆盖） */
 </script>
 
 <template>

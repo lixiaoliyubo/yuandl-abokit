@@ -250,7 +250,7 @@ async function getInfo(): Promise<void> {
 }
 
 /**
- * 🔴 原生对话框的 filter 用 `|` 分隔，而 `|` 是 vue-i18n 的复数分隔符 ——
+ * 原生对话框的 filter 用 `|` 分隔，而 `|` 是 vue-i18n 的复数分隔符 ——
  *    所以词条里拆成无竖线的多条，页面用 `join('|')` 拼回 Win32 过滤器语法。
  */
 const pickOpenFilter = computed(() =>

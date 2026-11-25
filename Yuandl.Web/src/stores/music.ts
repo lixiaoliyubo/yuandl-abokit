@@ -2,14 +2,13 @@ import type { MusicCloudSongPayload } from '@/api/messages'
 
 /**
  * 音乐播放器页面级状态（跨路由存活）。
- * 🔴 **为什么需要这个 store**（用户 2026-10-12 反馈："搜索了云音乐，切到别的页面再切回来被初始化了"）：
- * `MusicView` 没挂 `keep-alive`（**不能挂** —— 离开页面时宿主靠 `pageUnmounted` 落盘播放状态），
+ * **为什么需要这个 store**：`MusicView` 没挂 `keep-alive`（**不能挂** —— 离开页面时宿主靠 `pageUnmounted` 落盘播放状态），
  * 所以路由一切走组件就 `unmount`，写在组件里的 `ref` 全丢。把"用户看得见的数据"
  * 提到 store（模块级、随应用存活）后，切回来仍是刚才那批搜索结果。
- * 🔴 **只放"数据"，不放"忙碌态"**：`cloudLoading` / `cloudBusyIndex` / `cloudAllBusy` 这类
+ * **只放"数据"，不放"忙碌态"**：`cloudLoading` / `cloudBusyIndex` / `cloudAllBusy` 这类
  * 一次性交互状态留在组件里 —— 切回来时不可能还有旧请求的 UI 在转圈，
  * 存进 store 反而会把新组件的整列按钮锁死（残留的 busyIndex 无人清）。
- * 🔴 播放引擎 / 队列 / 播放模式 / 播放态**都不在这里**：那些是宿主的（`MusicPlayerSession`），
+ * 播放引擎 / 队列 / 播放模式 / 播放态**都不在这里**：那些是宿主的（`MusicPlayerSession`），
  * 前端只是其中一个视图。本 store 只承载**纯前端**的视图状态。
  */
 

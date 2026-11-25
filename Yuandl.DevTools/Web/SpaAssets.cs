@@ -42,10 +42,10 @@ internal static class SpaAssets
     public const string CoverHost = "covers.yuandl";
 
     /// <summary>
-    /// 把封面缓存目录映射成虚拟主机（播放页与灵动岛共用；目录不存在时先建）。
+    /// 把封面缓存目录映射成虚拟主机（播放页封面；目录不存在时先建）。
     /// </summary>
     /// <remarks>
-    /// 🔴 必须在**导航之前**调用：等页面渲染时再映射，已加载的 <c>img</c> 不会重试。
+    /// 必须在**导航前**调用：等页面渲染时再映射，已加载的 <c>img</c> 不会重试。
     /// </remarks>
     /// <param name="core">已就绪的 <see cref="CoreWebView2"/>。</param>
     public static void MapCoverHost(CoreWebView2 core)
@@ -134,48 +134,6 @@ internal static class SpaAssets
             CoreWebView2HostResourceAccessKind.Allow);
 
         return $"https://{VirtualHost}/{EntryFileName}#/";
-    }
-
-    /// <summary>
-    /// 计算灵动岛页面（<c>island.html</c>，独立 WebView2 入口）的加载地址。
-    /// </summary>
-    /// <remarks>
-    /// 与 <see cref="ResolveEntryUriAsync"/> 同一套策略：dev server 可达优先（热更新），
-    /// 否则虚拟主机映射产物目录。岛是独立入口（多页应用），不带 hash 路由。
-    /// </remarks>
-    /// <param name="core">灵动岛窗口的 <see cref="CoreWebView2"/>。</param>
-    /// <returns>应当导航到的灵动岛页面地址。</returns>
-    /// <exception cref="FileNotFoundException">dev server 不可达，且输出目录中没有 island.html。</exception>
-    public static async Task<string> ResolveIslandUriAsync(CoreWebView2 core)
-    {
-        const string islandEntry = "island.html";
-        // 灵动岛同样要显示封面（与主窗口各有一份 WebView2，映射要各建各的）
-        MapCoverHost(core);
-
-        string distDirectory = Path.Combine(AppContext.BaseDirectory, DistFolderName);
-        string islandPath = Path.Combine(distDirectory, islandEntry);
-        bool distAvailable = File.Exists(islandPath);
-
-        // 1) 开发期：dev server 可达就直连（热更新）
-        string? devServer = BuildInfo.SpaDevServerUrl;
-        if (devServer is not null && await IsReachableAsync(devServer))
-        {
-            return $"{devServer.TrimEnd('/')}/{islandEntry}";
-        }
-
-        // 2) 发布形态 / 回退：映射输出目录下的 web\ 到虚拟主机
-        if (!distAvailable)
-        {
-            throw new FileNotFoundException(
-                $"未找到灵动岛页面产物：{islandPath}。请构建前端产物（dotnet build -p:WebBuildEnabled=true）或启动 dev server。");
-        }
-
-        core.SetVirtualHostNameToFolderMapping(
-            VirtualHost,
-            distDirectory,
-            CoreWebView2HostResourceAccessKind.Allow);
-
-        return $"https://{VirtualHost}/{islandEntry}";
     }
 
     /// <summary>

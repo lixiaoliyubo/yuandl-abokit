@@ -17,11 +17,11 @@ namespace Yuandl.DevTools.Bridge;
 /// 要把撤销清单写到用户目录 —— 这些只有原生侧做得到。
 /// </para>
 /// <para>
-/// 🔴 <b>干跑前置</b>：预览与执行走同一套规则链与冲突检测；执行阶段仍会再检一次
+/// <b>干跑前置</b>：预览与执行走同一套规则链与冲突检测；执行阶段仍会再检一次
 /// （预览后外部可能新建了同名文件），目标位被占的条目拒绝而不是覆盖。
 /// </para>
 /// <para>
-/// 🔴 <b>宿主不产文案</b>：错误码（invalidChars / reservedName / pathTooLong /
+/// <b>宿主不产文案</b>：错误码（invalidChars / reservedName / pathTooLong /
 /// duplicateTarget / targetExists）是稳定标识，说明文案由前端词条渲染。
 /// </para>
 /// </remarks>

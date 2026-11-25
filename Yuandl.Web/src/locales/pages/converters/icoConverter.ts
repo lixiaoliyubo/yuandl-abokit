@@ -1,7 +1,7 @@
 /**
  * icoConverter 页的词条（中文 / English 成对）。
- *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
+ * 
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。 */
 
 import type { PageMessages } from '../../catalog-types/types'
 
@@ -15,7 +15,7 @@ const zh = {
   dropHint: "把图片拖到这里",
   dropHintSub: "支持 .png / .jpg / .jpeg / .bmp",
   unsupportedFormat: "只支持以下图片格式：.png, .jpg, .jpeg, .bmp",
-  /** 状态栏：尺寸（未选时 size 传「未选」） */
+  /**状态栏：尺寸（未选时 size 传「未选」） */
   statusSize: "尺寸 {size}",
   sizeUnset: "未选",
   statusZoom: "缩放 {scale}%",
@@ -23,10 +23,10 @@ const zh = {
   pickFileFirst: "请选择一个图像文件。",
   pickSizeFirst: "请选择要输出的Ico大小。",
   converted: "转换成功！文件已保存到 {path}.",
-  /** 落盘字节数与内存不一致（内部一致性校验失败） */
+  /**落盘字节数与内存不一致（内部一致性校验失败） */
   byteMismatch: "落盘字节数不符：写入 {written}，应为 {expected}",
   failed: "Error: {msg}",
-  /** utils/ico.ts 抛出的可预期失败 */
+  /**utils/ico.ts 抛出的可预期失败 */
   errSizeInvalid: "ICO 尺寸必须是 1~256 的整数",
   errCanvasUnavailable: "无法创建 2D 画布上下文",
   errPngEncodeFailed: "PNG 编码失败",

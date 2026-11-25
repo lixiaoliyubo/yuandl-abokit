@@ -6,12 +6,12 @@ import { HostMessageNames } from '@/api/messages'
  * 与 `stores/app.ts`（宿主连接状态）**刻意分开**：主题是独立关注点，
  * 与宿主连接无关。新 store 零波及现有消费者（`App.vue` 仍只依赖 `app.ts`）。
  *
- * 🔴 本模块与 `index.html` 的内联脚本共享同一套约定：
+ * 本模块与 `index.html` 的内联脚本共享同一套约定：
  *   - localStorage 键名 `yd-theme`；
  *   - 合法值 `light | dark | custom | jinqiu | auto`；
  *   - `<html>` 上的 `data-yd-theme` = 具体主题，`dark` 类 = 是否为暗色系。
- *   改任何一处必须同步改另一处（内联脚本无法 import 本模块 —— 它要在打包产物之前执行）。
- *   🔴 新主题的完整接入点清单见 `styles/_themes.scss` 文件头注释。
+ *   改任何一处必须同步改另一处（内联脚本无法 import 本模块 —— 它要在打包产物前执行）。
+ *   新主题的完整接入点清单见 `styles/_themes.scss` 文件头注释。
  */
 
 /**
@@ -27,7 +27,7 @@ export type ResolvedTheme = 'light' | 'dark' | 'custom' | 'jinqiu'
 /**
  * 暗色系家族：登记在这里的主题会在 `<html>` 上挂 `dark` 类（复用 EP 暗色分支）。
  *
- * 🔴 `jinqiu`（激战金秋·龙狮城）**刻意不在**这张表里 —— 它是浅色系主题，
+ * `jinqiu`（激战金秋·龙狮城）**刻意不在**这张表里 —— 它是浅色系主题，
  *    挂了 `dark` 类会让 EP 的浮层/遮罩走暗色分支，与浅蓝底撞成"白边裂开"。
  */
 export const DARK_FAMILY: readonly ResolvedTheme[] = ['dark', 'custom']
@@ -36,10 +36,10 @@ const STORAGE_KEY = 'yd-theme'
 /**
  * 默认主题：浅色。
  *
- * 🔴 不跟随系统明暗（`auto` 仅作为可选项保留，默认不启用）——
+ * 不跟随系统明暗（`auto` 仅作为可选项保留，默认不启用）——
  *    产品基线与参考稿都是浅色 Mica，首屏直接给浅色才不会出现
  *    「系统是深色 → 首帧整片深灰」的错位观感。
- * 🔴 与 `index.html` 内联脚本、宿主 `ShellThemePreference.DefaultTheme` 三处同步。
+ * 与 `index.html` 内联脚本、宿主 `ShellThemePreference.DefaultTheme` 三处同步。
  */
 const DEFAULT_THEME: ThemeName = 'light'
 const VALID_THEMES: readonly ThemeName[] = ['light', 'dark', 'custom', 'jinqiu', 'auto']
@@ -47,7 +47,7 @@ const VALID_THEMES: readonly ThemeName[] = ['light', 'dark', 'custom', 'jinqiu',
 /**
  * 读取持久化主题。
  *
- * 🔴 WebView2 沙箱 / 隐私模式下 `localStorage` 可能直接抛 `SecurityError`，
+ * WebView2 沙箱 / 隐私模式下 `localStorage` 可能直接抛 `SecurityError`，
  *    必须 try/catch 兜底为默认值 —— 与 `index.html` 内联脚本同一策略。
  */
 export function readStoredTheme(): ThemeName {
@@ -87,7 +87,7 @@ export function resolveTheme(theme: ThemeName): ResolvedTheme {
 /**
  * 把主题落到 `<html>`。
  *
- * 🔴 双轨制：
+ * 双轨制：
  *   - `dark` 类 = 「是否为暗色系」—— Element Plus 的暗色**不只有变量**，
  *     还有 `html.dark .el-*` 的**选择器分支**（dialog 遮罩 / loading 底 / popper border）。
  *     Dark 与 Custom 都是暗色系，必须让 EP 的暗色分支生效，否则这些浮层会走浅色分支，
@@ -104,7 +104,7 @@ export function applyThemeToDom(resolved: ResolvedTheme): void {
 /**
  * 主题切换瞬间全局禁用 CSS transition，一帧后恢复。
  *
- * 🔴 背景（2026-10-30 用户截图的像素级分析）：EP 给 `td.el-table__cell` 等组件
+ * 背景：EP 给 `td.el-table__cell` 等组件
  *    挂了 `transition: background-color .25s`，切主题时大量属性同时在过渡；
  *    WebView2 合成器偶发不失效图层，个别区域冻结在过渡起点 —— 音乐页出现
  *    一整行停留在浅色选中底（旧值 #eaf0fd@95%），而 computed style 已是深色值。
@@ -139,7 +139,7 @@ export const useThemeStore = defineStore('theme', () => {
    * 顺序很重要：先落 DOM（视觉立即生效），再持久化（失败不影响视觉），
    * 最后上报（宿主不在线也不能拖慢切换）。
    *
-   * ⚠️ **不上报的后果**：原生区域（标题栏 / 窗口按钮 / 骨架屏 / 错误兜底页）的画笔
+   * **不上报的后果**：原生区域（标题栏 / 窗口按钮 / 骨架屏 / 错误兜底页）的画笔
    * 在宿主的 `App.xaml` 里，前端改 `data-yd-theme` 影响不到它们 —— 切到浅色后
    * 左边菜单栏与顶部标题栏会仍是深色，形成可见的色差缝。
    * 故 `theme.changed` 是保证「宿主 ↔ 前端视觉一致」的必要一环。
@@ -165,7 +165,7 @@ export const useThemeStore = defineStore('theme', () => {
   /**
    * 把当前主题补报一次宿主。
    *
-   * 用途：宿主在我们上报之前就绪（或 WebView2 重建导致消息丢失）时，
+   * 用途：宿主早于上报就绪（或 WebView2 重建导致消息丢失）时，
    * 由 `App.vue` 在挂载后调用一次对齐 —— 与既有 `reportRoute(route.path)` 同一套路。
    */
   function syncToHost(): void {
@@ -175,7 +175,7 @@ export const useThemeStore = defineStore('theme', () => {
   /**
    * 主题循环（供单按钮快捷切换用）。
    *
-   * 🔴 顺序 = 浅 → 深 → 青灰 → 金秋：前两个是"明暗"主序，后两个是"配色变体"，
+   * 顺序 = 浅 → 深 → 青灰 → 金秋：前两个是"明暗"主序，后两个是"配色变体"，
    *    按此序按压手感是"先翻明暗、再换色调"。
    */
   function cycle(): void {

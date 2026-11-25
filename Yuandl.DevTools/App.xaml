@@ -7,11 +7,11 @@
             <!--
                 原生壳画笔（暗色默认值）。
 
-                🔴 **这些值是运行时可变的三套主题之一** —— 前端切主题时会经
+                **这些值是运行时可变的三套主题之一** —— 前端切主题时会经
                 `theme.changed` 消息触发 `Services/ShellThemePalette.Apply()`，
                 就地把同名的资源项换成另一套色值。
-                ⚠️ 引用这些画笔**必须用 DynamicResource**（含样式内部）：
-                StaticResource 会在解析时固化实例引用，运行时替换不生效（已实测踩坑）。
+                引用这些画笔**必须用 DynamicResource**（含样式内部）：
+                StaticResource 会在解析时固化实例引用，运行时替换不生效。
                 这里写的是**暗色**（与前端 `html.dark` 段一致），也是启动时的初值。
 
                 改色值务必同步改 `Services/ShellThemePalette.cs`，否则切主题会跳回这里的旧值。
@@ -27,15 +27,15 @@
             <SolidColorBrush x:Key="SkeletonBlockBrush" Color="#2A2A2C" />
             <!--
                 标题栏窗口按钮的悬停 / 按下底色。
-                🔴 曾硬编码 #2B2C2F —— 浅色主题下悬停最小化/最大化会出现一个刺眼的深色方块
-                   （用户实测反馈）。现与三主题同源，经 ShellThemePalette.Apply 运行时替换。
+                浅色主题下悬停最小化/最大化不得出现深色方块 —— 因此这两个画笔
+                   必须与三主题同源，经 ShellThemePalette.Apply 运行时替换。
             -->
             <SolidColorBrush x:Key="CaptionHoverBrush" Color="#2B2C2F" />
             <SolidColorBrush x:Key="CaptionPressedBrush" Color="#3A3B3F" />
 
             <!--
                 字体图标（Windows 自带 Segoe MDL2 Assets，非第三方资源）。
-                ⚠️ 必须定义在资源字典**最前面**：StaticResource 不允许前向引用，
+                必须定义在资源字典**最前面**：StaticResource 不允许前向引用，
                 而窗口按钮样式在其内部模板里用到它。
             -->
             <FontFamily x:Key="WindowIconFont">Segoe MDL2 Assets</FontFamily>
@@ -46,7 +46,7 @@
                 隐式样式（无 x:Key）→ 窗口内所有 WPF ScrollBar 自动采用，与暗色主题协调。
                 隐藏两端箭头按钮、细滑块圆角、透明轨道。
 
-                ⚠️ 垂直/水平模板必须抽成独立 ControlTemplate 资源、由 **Style.Triggers** 切换：
+                垂直/水平模板必须抽成独立 ControlTemplate 资源、由 **Style.Triggers** 切换：
                 WPF 的 StyleHelper.SealTemplate 会拒绝「ControlTemplate.Triggers 里设置 Template 属性」
                 （抛 InvalidOperationException「无法在当前元素的 Template 中设置 "Template" 属性」），
                 而样式级触发器切换模板是合法的。

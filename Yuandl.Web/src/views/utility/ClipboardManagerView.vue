@@ -44,16 +44,15 @@ function dataError(cause: unknown, messageKey: string): string {
  * 核心是剪贴板历史（文本/图片）+ 搜索 + 复制回剪贴板。
  * 简化：文本自动轮询（500ms）；图片用「手动捕获」按钮（避免高频轮询截图的代价）。
  *
- * 🔴 持久化：落**远程库** `ClipboardHistory_Info`
- * （探测时库内有 140 行真实历史）。经宿主通用表桥接 `dataStore.*` 读写，
- * 不再使用浏览器 `localStorage`（远程库是唯一权威数据源）。
- * 历史上限 200 条沿用原语义：**保留最新 200 条，多出的最旧行同时从库里删掉**
- * （原实现是 `localStorage` 里 `slice(0, 200)`，库模式下必须显式删除才不会「删了又回来」）。
+ * 持久化：落**远程库** `ClipboardHistory_Info`，经宿主通用表桥接 `dataStore.*` 读写；
+ * 远程库是唯一权威数据源，不使用浏览器 `localStorage`。
+ * 历史上限 200 条：**保留最新 200 条，多出的最旧行同时从库里删掉**
+ * （库模式下必须显式删除，否则会「删了又回来」）。
  */
 
 const nativeBridgeAvailable = isHostAvailable()
 
-/** 历史上限（沿用原实现） */
+/** 历史上限 */
 const MAX_HISTORY = 200
 /** 文本轮询间隔，毫秒 */
 const POLL_INTERVAL = 500

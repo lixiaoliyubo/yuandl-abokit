@@ -7,9 +7,9 @@ namespace Yuandl.Services.Adb;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <b>为什么服务层不再直接返回句子</b>：界面语言由前端切换，
+/// <b>服务层只返回稳定标识</b>：界面语言由前端切换，
 /// 宿主把中文或英文句子透传上去，必然有一半用户看到外语。
-/// 现在服务层只回这里的标识，由 <c>NativeBridge.Adb</c> 拼成词条键
+/// 标识由 <c>NativeBridge.Adb</c> 拼成词条键
 /// （<c>pages.adb.warn.&lt;id&gt;</c>），文案在前端 <c>locales/pages/adb.ts</c>。
 /// </para>
 /// <para>

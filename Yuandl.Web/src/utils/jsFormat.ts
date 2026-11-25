@@ -11,7 +11,7 @@
  *
  * ## 体积
  * standalone 84KB + babel 312KB + estree 208KB（未压缩）。
- * 🔴 全部**动态 import**（`formatJs` 首次调用时加载，之后走模块缓存）——
+ * 全部**动态 import**（`formatJs` 首次调用时加载，之后走模块缓存）——
  *    静态引的话这 ~600KB 会打进 JsFormatView 页面 chunk，页面打开就要等它；
  *    动态引后页面骨架秒开，解析器只在真正点「格式化」时拉取。
  */
@@ -24,7 +24,7 @@ export type JsParser = 'babel' | 'babel-ts' | 'json'
 /**
  * 可选解析器。
  *
- * 🔴 `hint` 存的是**词条 key**（不是文案）—— 中文/英文由页面用 `t()` 取，
+ * `hint` 存的是**词条 key**（不是文案）—— 中文/英文由页面用 `t()` 取，
  *    这样两种语言不会各写一份、也不可能漏改一边。
  *    `label` 是语言名（JavaScript / TypeScript / JSON），属于技术名词，不翻译。
  */

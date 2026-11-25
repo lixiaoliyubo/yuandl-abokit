@@ -1,6 +1,6 @@
 /**
  * 响应式图片 srcset 生成器页词条（中文 / English 成对）。
- *
+ * 
  * `srcset` / `sizes` / `<picture>` 等是 HTML 规范术语，不进词条。
  */
 import type { PageMessages } from '../../catalog-types/types'

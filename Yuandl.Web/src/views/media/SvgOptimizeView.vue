@@ -8,11 +8,11 @@
 /**
  * SVG 优化压缩 —— 纯前端：svgo 浏览器构建（按需动态 import，不进首屏 chunk）。
  *
- * 🔴 `svgo` 的主入口是 Node 版（fs/路径相关），浏览器必须用 `svgo/browser`：
+ * `svgo` 的主入口是 Node 版（fs/路径相关），浏览器必须用 `svgo/browser`：
  *    `await import('svgo/browser')`，Vite 会把它单独切成 chunk。
- * 🔴 精度、multipass 等只影响输出结果；「移除 width/height」是显式追加插件
+ * 精度、multipass 等只影响输出结果；「移除 width/height」是显式追加插件
  *    （svgo v3+ 传入 plugins 即完全接管插件列表，所以要带上全部内置插件名）。
- * 🔴 体积占比用 `utils/treemap.ts` 的 squarify 布局画两块矩形（原始/优化后），
+ * 体积占比用 `utils/treemap.ts` 的 squarify 布局画两块矩形（原始/优化后），
  *    面积即字节数占比；填充色全部走 CSS 变量（色值门禁）。
  */
 

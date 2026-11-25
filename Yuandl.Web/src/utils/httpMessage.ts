@@ -3,7 +3,7 @@
  * 粘贴浏览器 DevTools 里「Copy as cURL」的响应、或 `curl -v` 的输出、
  * 或直接从抓包工具复制的原始报文，解析成结构化表格。
  *
- * 解析要点（都是实际踩过的坑）：
+ * 解析要点：
  *   1. **CRLF vs LF**：HTTP 规范要求 CRLF，但很多工具导出时写成 LF，两种都要吃；
  *   2. **头部折行**：RFC 7230 允许 header 续行（下一行以空格/Tab 开头），要拼接；
  *   3. **chunked 编码**：body 前面有 `size\r\n` 分块标记，要还原；
@@ -23,7 +23,7 @@ export interface HttpHeader {
 
 /**
  * 解析过程中的提示。
- * 🔴 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
+ * 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
  *    由页面用 `t('pages.httpMessage.notes.' + note.key, note.params)` 取值。
  */
 export interface HttpNote {

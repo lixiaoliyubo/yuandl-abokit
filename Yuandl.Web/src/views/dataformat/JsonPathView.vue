@@ -34,7 +34,7 @@ defineOptions({ name: "dataformat-json-path" });
  *     避免打一半就闪成空白；
  *   · 结果只在**点行时**展示详情，不预先渲染全部大对象（1000 条命中也不会卡）。
  *
- * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/jsonPath.ts`）；
+ * 界面文案全部走 vue-i18n（词条在 `src/locales/pages/jsonPath.ts`）；
  *    示例 JSON 是**数据**，不翻译。
  */
 

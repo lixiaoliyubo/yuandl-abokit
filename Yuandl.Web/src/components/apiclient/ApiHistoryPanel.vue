@@ -10,19 +10,19 @@ import { Delete } from '@element-plus/icons-vue'
  * 一个集合的接口往往有共用的鉴权与域名，把十几个集合的历史混在一起会让
  * 「上次那个 401 是怎么发的」变得无从查起。
  *
- * 🔴 历史里存的是**最终 URL 与状态**，不存请求体与响应体。
+ * 历史里存的是**最终 URL 与状态**，不存请求体与响应体。
  * 理由：一次响应可能几十兆（这正是本项目要有"大小"指标的原因），把正文塞进
  * 一个 `mediumtext` 历史列里，几十条就能把这一列撑爆，而且每次读写整列都要
  * 传输全量 JSON。要看内容就重发一次（历史条目的价值是"记起发过什么"）。
  *
- * 🔴 词条在 `pages.apiClientHistory.*`（本面板专属）。
- *    历史条目里的 URL / 方法 / 状态码是**数据**，不翻译。
+ * 词条在 `pages.apiClientHistory.*`（本面板专属）。
+ *   历史条目里的 URL / 方法 / 状态码是**数据**，不翻译。
  */
 const { t } = useI18n()
 
 const props = defineProps<{
   history: ApiHistoryEntry[]
-  /** 历史上限（由页面传入，落库时按此裁剪） */
+  /**历史上限（由页面传入，落库时按此裁剪） */
   limit: number
 }>()
 
@@ -33,7 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const keyword = ref('')
-/** 只看失败的（排错时最常用） */
+/**只看失败的（排错时最常用） */
 const onlyFailures = ref(false)
 
 const filtered = computed(() => {
@@ -49,14 +49,14 @@ const filtered = computed(() => {
   })
 })
 
-/** 统计：总数 / 失败数（放在头部，一眼看出这个集合的健康度） */
+/**统计：总数 / 失败数（放在头部，一眼看出这个集合的健康度） */
 const stats = computed(() => {
   const total = props.history.length
   const failed = props.history.filter((entry) => !entry.ok || entry.statusCode >= 400).length
   return { total, failed }
 })
 
-/** 确认清空。 */
+/**确认清空。 */
 async function confirmClear(): Promise<void> {
   if (props.history.length === 0) return
   try {
@@ -76,7 +76,7 @@ async function confirmClear(): Promise<void> {
   emit('clear')
 }
 
-/** 时间戳 → 紧凑显示（同一天只显示时分秒，跨天带日期） */
+/**时间戳 → 紧凑显示（同一天只显示时分秒，跨天带日期） */
 function whenLabel(at: string): string {
   const date = new Date(at)
   if (Number.isNaN(date.getTime())) return at
@@ -90,7 +90,7 @@ function whenLabel(at: string): string {
   return sameDay ? time : `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${time}`
 }
 
-/** 状态码语义色（沿用响应面板的同一对语义色） */
+/**状态码语义色（沿用响应面板的同一对语义色） */
 function statusColor(entry: ApiHistoryEntry): string {
   if (!entry.ok) return 'var(--ydl-status-error)'
   if (entry.statusCode >= 200 && entry.statusCode < 300) return 'var(--ydl-status-ok)'
@@ -98,7 +98,7 @@ function statusColor(entry: ApiHistoryEntry): string {
   return 'var(--ydl-status-error)'
 }
 
-/** 方法名（历史里存的是字符串，这里只做配色映射） */
+/**方法名（历史里存的是字符串，这里只做配色映射） */
 function methodTint(entry: ApiHistoryEntry): string {
   const found = HTTP_METHODS.find((item) => item.name === entry.method.toUpperCase())
   return found?.color ?? methodColor(0)

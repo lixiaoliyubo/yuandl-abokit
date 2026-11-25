@@ -18,7 +18,7 @@ import {
  * 这一层存在的唯一理由是「把 JSON 字符串列解析成对象、改完再序列化回去」有且只有一个关口。
  * 若让页面各处自己 `JSON.parse`，必然会漏掉某条写回路径（表现是"改了变量保存后没了"）。
  *
- * 🔴 三条硬约定：
+ * 三条硬约定：
  *   1. 库里 HostParams 那四列由宿主 SqlSugar 用 **Newtonsoft 默认规则**序列化
  *      （PascalCase + 枚举整数）；经桥接往返则是 camelCase。故 DTO 类型里是
  *      `isCheck` / `valueType`，而进库是 `IsCheck` / `ValueType` —— 转换由宿主负责，
@@ -125,7 +125,7 @@ export function nodeFromDto(dto: RequestGroupDto): ApiNodeModel {
     nodeType: dto.nodeType ?? NodeTypeCode.Folder,
     sort: dto.sort ?? 0,
     childrenRaw: dto.children ?? '[]',
-    // 🔴 保留 Typed 列表原形，**不要在这里压平**：变量编辑器要 名称/值/类型/启用 四项，
+    // 保留 Typed 列表原形，**不要在这里压平**：变量编辑器要 名称/值/类型/启用 四项，
     // 压平成 Record 会丢掉三项，且 `collectScopes` 里的 `flattenTyped` 收的是数组
     // （压平是它的职责，只在算作用域那一刻做一次）
     vars: parseVariables(dto.varsJson),
@@ -174,7 +174,7 @@ function normalizeRows(rows: HeaderParamsDto[] | null | undefined): HeaderParams
   return rows.map((row) => ({
     key: row?.key ?? '',
     value: row?.value ?? '',
-    // ⚠️ 默认 true 与 C# `HeaderParamsModel.IsCheck` 的默认值一致；写成 false 会让
+    // 默认 true 与 C# `HeaderParamsModel.IsCheck` 的默认值一致；写成 false 会让
     // 旧数据里没带该字段的行在界面上显示为"未勾选"
     isCheck: row?.isCheck !== false,
     valueType: typeof row?.valueType === 'number' ? row.valueType : 1,
@@ -191,7 +191,7 @@ export function nodeToDto(node: ApiNodeModel): Partial<RequestGroupDto> {
     nodeType: node.nodeType,
     sort: node.sort,
     varsJson: safeStringify(node.vars),
-    // 保留未编辑的列：认证配置本轮（Phase A）不做编辑入口，但**不能**把它清空
+    // 保留未编辑的列：认证配置不做编辑入口，但**不能**把它清空
     authJson: node.raw.authJson,
     envJson: safeStringify(node.environments),
     cookieJson: safeStringify(node.cookies),
@@ -232,10 +232,10 @@ export function requestToDto(request: ApiRequestModel): Partial<RequestInfoDto> 
 /**
  * 审计列：插入与更新必须走不同的分支。
  *
- * 🔴 插入**必须**带 `createTime`：远程库 `CreateTime` 是 `NOT NULL` 且无 DB 默认值，
+ * 插入**必须**带 `createTime`：远程库 `CreateTime` 是 `NOT NULL` 且无 DB 默认值，
  * 漏传会以 `0001-01-01` 落库并报 1292（见 `docs/_ledger/07-remote-baseline.md`）。
  *
- * 🔴 更新**绝不能**带 `createTime`：宿主 `AppTable<T>.Update` 是 PATCH 语义
+ * 更新**绝不能**带 `createTime`：宿主 `AppTable<T>.Update` 是 PATCH 语义
  * （只有 JSON 里真出现的键才写），带上它会把「创建时间」改成「最后保存时间」。
  * 本版只在插入时写 `createTime`，
  * 更新时改写 `modifyTime`（这才是修改时间该落的列）。

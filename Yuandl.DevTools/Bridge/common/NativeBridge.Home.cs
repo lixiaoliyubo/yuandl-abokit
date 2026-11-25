@@ -28,7 +28,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 未迁移卡片的提示文案。
 /// </para>
 /// <para>
-/// 🔴 <b>【按键上报契约】</b>：快捷键捕获用对话框打开期间的 <c>keydown</c> ——
+/// <b>【按键上报契约】</b>：快捷键捕获用对话框打开期间的 <c>keydown</c> ——
 /// 只在本程序获得焦点时才收得到。这是**收窄**，但正好符合语义：设置快捷键时对话框必然持有焦点，
 /// 全局钩子路径在这里没有额外收益，反而会让"别的程序里的打字"污染对话框。
 /// 已在 README §6.60 登记为等价改写。
@@ -45,7 +45,7 @@ public sealed partial class NativeBridge
     /// 全局键盘钩子是否处于激活状态（键鼠录制期间）。
     /// </summary>
     /// <remarks>
-    /// 🔴 需求（用户明确要求）：「如果有全局钩子应该忽略不处理」。
+    /// 全局钩子活跃时一律忽略快捷键处理：
     /// 钩子那条通道捕获的按键**只归录制流** —— 不允许流进快捷键设置，
     /// 否则"在别的程序里打的字"会被误当成用户想设置的组合键。
     /// <para>
@@ -92,7 +92,7 @@ public sealed partial class NativeBridge
             return Task.FromResult(BridgeResult.OkJson(new
             {
                 db = store.Target,
-                // 🔴 热键摘要只回**词条 key + 参数**，界面文案由前端按当前语言渲染
+                // 热键摘要只回**词条 key + 参数**，界面文案由前端按当前语言渲染
                 hotkeysKey = stats.MessageKey,
                 hotkeysParams = stats.Params,
                 cards,
@@ -111,7 +111,7 @@ public sealed partial class NativeBridge
     /// </remarks>
     public Task<string> HomeDescribeShortcut(string json)
     {
-        // 🔴 需求（用户明确要求）：「如果有全局钩子应该忽略不处理」。
+        // 全局钩子活跃时一律忽略快捷键处理：
         //    键鼠录制期间宿主挂着 WH_KEYBOARD_LL 全局钩子，那条通道捕获的按键
         //    归「录制流」所有 —— 一律不进快捷键设置。
         if (GlobalHookActive)
@@ -154,10 +154,10 @@ public sealed partial class NativeBridge
             accessible = shortcut.IsAccessibleShortcut(),
             // 是否按下了主键 —— 有主键时才动保存按钮与错误态
             hasMainKey = shortcut.Code > 0,
-            // 🔴 键数不足下限（两个键的组合，如 Ctrl+F）：
+            // 键数不足下限（两个键的组合，如 Ctrl+F）：
             //    前端据此显示「请至少用三个键」而不是笼统的「快捷键无效」。
             tooFewKeys = shortcut.HasTooFewKeys(),
-            // 🔴 系统级保留组合（如 Ctrl+Shift+Esc / Alt+Tab / Win+E）：
+            // 系统级保留组合（如 Ctrl+Shift+Esc / Alt+Tab / Win+E）：
             //    前端据此显示「该组合被系统占用」并禁用保存。
             //    回传的是**稳定标识**而不是成品文案 —— 界面文案走 i18n 词条。
             systemReserved = reservedKey is not null,
@@ -177,7 +177,7 @@ public sealed partial class NativeBridge
     /// 对应 <c>HomePageViewModel.OnHotkeyChanged</c>（<c>:113-138</c>）：
     /// ① 重复校验以 <see cref="HotkeyCode.ToString"/> 文本为唯一键、排除自身；
     /// ② 只提交 <c>Shortcut</c> / <c>KeyboardValue</c> / <c>ModifyTime</c> 三列
-    /// （🔴 不能 <c>Updateable(entity)</c> 一把梭，未提交列会以默认值落库）；
+    /// （不能 <c>Updateable(entity)</c> 一把梭，未提交列会以默认值落库）；
     /// ③ 保存后需"重建全局热键 + 前端重拉卡片"。
     /// </remarks>
     public Task<string> HomeSetShortcut(string id, string json)
@@ -189,7 +189,7 @@ public sealed partial class NativeBridge
 
         HotkeyCode shortcut = HotKeyCodeOrEmpty(json);
 
-        // 🔴 需求（用户明确要求）：「如果有全局钩子应该忽略不处理」。
+        // 全局钩子活跃时一律忽略快捷键处理：
         //    录制期间全局钩子那条通道的按键归录制流所有，不允许拿来设快捷键。
         if (GlobalHookActive)
         {
@@ -204,17 +204,17 @@ public sealed partial class NativeBridge
                 return Task.FromResult(FailDbNotConfigured(dbError));
             }
 
-            // 🔴 系统级保留组合（Ctrl+Shift+Esc / Alt+Tab / Win+E …）：
-            //    单独给一个错误码，前端据此显示「该组合被系统占用」而不是笼统的「无效快捷键」。
-            //    需求（用户明确要求）：「不能占用电脑快捷键」。
+            // 系统级保留组合（Ctrl+Shift+Esc / Alt+Tab / Win+E …）：
+            // 单独给一个错误码，前端据此显示「该组合被系统占用」而不是笼统的「无效快捷键」。
+            // 保留组合一律拒绝，不占用系统快捷键。
             if (!shortcut.IsEmpty() && shortcut.GetSystemReservedReason() is not null)
             {
                 return Task.FromResult(BridgeResult.FailJson("SystemReservedShortcut", string.Empty, "pages.host.errors.SystemReservedShortcut"));
             }
 
-            // 🔴 键数不足（两个键的组合，如 Ctrl+F）：
-            //    单独给一个错误码，前端据此显示「请至少用三个键」而不是笼统的「无效快捷键」。
-            //    需求（用户明确要求，2026-10-30）：「两个组合直接拦截，会跟系统冲突」。
+            // 键数不足（两个键的组合，如 Ctrl+F）：
+            // 单独给一个错误码，前端据此显示「请至少用三个键」而不是笼统的「无效快捷键」。
+            // 两键组合直接拦截，避免与系统快捷键冲突。
             if (!shortcut.IsEmpty() && shortcut.HasTooFewKeys())
             {
                 return Task.FromResult(BridgeResult.FailJson("HotkeyTooFewKeys", string.Empty, "pages.host.errors.HotkeyTooFewKeys"));
@@ -234,7 +234,7 @@ public sealed partial class NativeBridge
                 return Task.FromResult(BridgeResult.FailJson("HotkeyDuplicate", string.Empty, "pages.host.errors.HotkeyDuplicate"));
             }
 
-            // 🔴 真值探测：这个组合是不是**已经被别的程序**抢占了？
+            // 真值探测：这个组合是不是**已经被别的程序**抢占了？
             //    静态名单只覆盖 Windows 自己的保留键；第三方 App 抢占的组合静态查不出来。
             //    不探的后果：用户保存成功、热键却注册不上 → "按了永远没反应"，且没有任何提示。
             if (!string.IsNullOrEmpty(keyboardValue) && ProbeHotkeyOccupied(shortcut, out string? occupyError))
@@ -272,7 +272,7 @@ public sealed partial class NativeBridge
     /// <returns>页面状态 JSON：词条 key、是否系统页、是否已收藏、收藏项主键与当前热键；<c>dbError</c> 非空表示数据库不可用。</returns>
     /// <remarks>
     /// <para>
-    /// 收藏键是**前端路由**（<see cref="FavoriteToolInfo.Route"/>），宿主不再维护
+    /// 收藏键是**前端路由**（<see cref="FavoriteToolInfo.Route"/>），宿主不维护
     /// 「路由 → 旧页面类名」的收藏映射；旧类名表只用来判断「是否系统页」这类展示属性。
     /// </para>
     /// <para>
@@ -293,7 +293,7 @@ public sealed partial class NativeBridge
             {
                 known = true,
                 route,
-                // 🔴 标题只回**词条 key**，文案由前端按当前语言渲染
+                // 标题只回**词条 key**，文案由前端按当前语言渲染
                 titleKey = RouteTitleKey.TryFromRoute(route),
                 iconFluent = meta?.Icon ?? string.Empty,
                 iconGlyph = NavCardIcons.Resolve(route, meta?.Icon ?? string.Empty),
@@ -323,7 +323,7 @@ public sealed partial class NativeBridge
     /// 并回读自增主键，<c>Id &gt; 0</c> 才算成功。
     /// </para>
     /// <para>
-    /// 🔴 <b>首页与系统页直接拒绝</b>：前端对这类页隐藏星标，这里再挡一道，
+    /// <b>首页与系统页直接拒绝</b>：前端对这类页隐藏星标，这里再挡一道，
     /// 避免任何旁路把「首页」收藏成一条记录。
     /// </para>
     /// <para>
@@ -383,7 +383,7 @@ public sealed partial class NativeBridge
     /// <param name="hotkeys">全局热键注册表，可为 <c>null</c>（此时 <c>hotkeyRegistered</c> 恒为 <c>false</c>）。</param>
     /// <returns>匿名对象，含主键、路由、词条 key、图标兜底码位、快捷键与热键注册状态。</returns>
     /// <remarks>
-    /// 🔴 收藏表**不存标题 / 描述 / 图标**：标题与描述由前端按路由从词条解析，
+    /// 收藏表**不存标题 / 描述 / 图标**：标题与描述由前端按路由从词条解析，
     /// 图标优先由前端菜单常量给出码位，这里只回兜底字形（见 <see cref="NavCardIcons"/>）。
     /// </remarks>
     private static object ProjectCard(FavoriteToolInfo card, NavigationCardHotkeys? hotkeys)
@@ -397,7 +397,7 @@ public sealed partial class NativeBridge
         {
             id = card.Id,
             name = route,
-            // 🔴 标题只回**词条 key**（`pages.routeTitles.<key>`）；描述已迁前端词条
+            // 标题只回**词条 key**（`pages.routeTitles.<key>`）；描述已迁前端词条
             titleKey = RouteTitleKey.TryFromRoute(route),
             iconFluent = string.Empty,
             iconGlyph = NavCardIcons.Resolve(route, string.Empty),
@@ -435,17 +435,17 @@ public sealed partial class NativeBridge
     /// <returns>被别的程序占用返回 <see langword="true"/>。</returns>
     /// <remarks>
     /// <para>
-    /// 🔴 <b>为什么必须有这一层</b>：<see cref="HotkeyCode.GetSystemReservedReason"/>
+    /// <b>为什么必须有这一层</b>：<see cref="HotkeyCode.GetSystemReservedReason"/>
     /// 只认 Windows 自己的保留键；某个播放器抢占了 <c>Ctrl+Alt+K</c> 时静态名单无从得知。
     /// 用户在这类组合上看到的现象是「保存成功、按了永远没反应」——
     /// 因为 <c>RegisterHotKey</c> 失败只写进诊断日志，不告诉任何人。
     /// </para>
     /// <para>
-    /// 🔴 <b>探测必须在 UI 线程做</b>：<c>WM_HOTKEY</c> 投递到注册线程的消息队列，
+    /// <b>探测必须在 UI 线程做</b>：<c>WM_HOTKEY</c> 投递到注册线程的消息队列，
     /// 与 <c>GlobalHotkeyService.TryRegister</c> 同一约束。
     /// </para>
     /// <para>
-    /// ⚠️ <b>探测失败不阻断保存</b>：宿主热键服务还没起来、或 Win32 报了个别的错，
+    /// <b>探测失败不阻断保存</b>：宿主热键服务还没起来、或 Win32 报了个别的错，
     /// 都按「不占用」处理 —— 真正的注册结果在随后的全量重建里还会再验一次，
     /// 那时失败会写进诊断摘要。宁可放过，不可误杀。
     /// </para>
@@ -468,7 +468,7 @@ public sealed partial class NativeBridge
 
         try
         {
-            // 🔴 局部元组承载结果：lambda 内部的 out 变量在 lambda 外不可见
+            // 局部元组承载结果：lambda 内部的 out 变量在 lambda 外不可见
             (int Code, string? Message) probeResult = _dispatcher.Invoke(() =>
             {
                 int code = service.ProbeAvailability(probe, out string? probeMessage);

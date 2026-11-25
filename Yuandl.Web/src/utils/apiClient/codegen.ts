@@ -6,7 +6,7 @@ import type { BodyKind } from './model'
  * 纯逻辑，放前端：它只把「已经插值好的请求」翻译成另一种文本表示，不碰系统边界。
  * 放在宿主反而要多一次跨进程往返，且改了模板还得重启应用。
  *
- * 🔴 生成用的是**插值后的实际请求**（`httpSend` 同一份数据），
+ * 生成用的是**插值后的实际请求**（`httpSend` 同一份数据），
  * 不是编辑区里的原始模板 —— 否则复制出来的 curl 会带着 `{{baseUrl}}` 这种没法直接跑的东西。
  */
 
@@ -161,7 +161,7 @@ export function generateJavaScript(request: EffectiveRequest): string {
   }
   lines.push(...before)
   lines.push(`const response = await fetch(${js(request.url)}, {`)
-  // 🔴 用 `join(',\n')` 一次性拼**全部**成员，不要把 body 另起一行 push：
+  // 用 `join(',\n')` 一次性拼**全部**成员，不要把 body 另起一行 push：
   // 那样 headers 对象与 body 之间会漏掉逗号（生成出来的 JS 是语法错误）。
   // 成员文本里**不带**尾逗号，由 join 统一补 —— 最后一个成员才不会有悬空逗号。
   lines.push(members.join(',\n'))

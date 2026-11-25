@@ -39,7 +39,7 @@ public sealed partial class NativeBridge
     /// 必须能**从另一个线程**打断它 —— CTS 正是为此设计的。
     /// </para>
     /// <para>
-    /// 🔴 为什么用 <c>Interlocked.Exchange</c> 换入新 CTS：
+    /// 为什么用 <c>Interlocked.Exchange</c> 换入新 CTS：
     /// 「开始扫描」与「停止扫描」可能并发（用户连点），必须保证
     /// 换入新 CTS 与取消旧 CTS 之间没有窗口 —— 交换是原子的。
     /// </para>
@@ -56,7 +56,7 @@ public sealed partial class NativeBridge
     {
         _ = int.TryParse(maxChildren, out int max);
 
-        // 🔴 取消上一次未完成的扫描，再开新的。
+        // 取消上一次未完成的扫描，再开新的。
         //    否则用户快速切换目录时，会有多个扫描同时跑、互相抢 CPU。
         var cts = new CancellationTokenSource();
         CancellationTokenSource? previous = Interlocked.Exchange(ref _diskUsageScanCts, cts);
@@ -89,7 +89,7 @@ public sealed partial class NativeBridge
 
             if (outcome.Failure is not null)
             {
-                // 服务层只给词条键与参数，宿主不再拼中文文案
+                // 服务层只给词条键与参数，宿主不拼中文文案
                 return BridgeResult.FailJson(
                     "ScanFailed",
                     outcome.Failure.Detail ?? string.Empty,
@@ -100,7 +100,7 @@ public sealed partial class NativeBridge
         }
         catch (OperationCanceledException)
         {
-            // 🔴 取消不是错误：返回专门的错误码，前端据此保留已有结果、不弹错误提示。
+            // 取消不是错误：返回专门的错误码，前端据此保留已有结果、不弹错误提示。
             return BridgeResult.FailJson("ScanCancelled", string.Empty, "pages.host.errors.ScanCancelled");
         }
         catch (Exception ex)
@@ -109,7 +109,7 @@ public sealed partial class NativeBridge
         }
         finally
         {
-            // 🔴 只有当 CTS 仍是当前那一个时才清理 —— 期间可能已经开始了新扫描。
+            // 只有当 CTS 仍是当前那一个时才清理 —— 期间可能已经开始了新扫描。
             if (Interlocked.CompareExchange(ref _diskUsageScanCts, null, cts) == cts)
             {
                 cts.Dispose();

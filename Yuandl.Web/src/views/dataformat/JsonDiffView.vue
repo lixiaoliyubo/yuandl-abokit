@@ -18,7 +18,7 @@ defineOptions({ name: "dataformat-json-diff" });
  * 两栏粘贴 → 按键路径深比较（对象按键、数组按索引），差异树形展示：
  * 新增(绿) / 删除(红) / 修改(橙) / 类型变化(紫)。逻辑在 utils/jsonDiff.ts。
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/jsonDiff.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/jsonDiff.ts`
  *    的 `jsonDiff` 命名空间下。
  */
 
@@ -85,7 +85,7 @@ function toTable(nodes: DiffNode[]): (DiffNode & { hasChildren: boolean })[] {
 /**
  * 差异类型的展示元信息。
  *
- * 🔴 放在 `computed` 里而不是模块级常量 —— `t()` 必须在渲染时调用，
+ * 放在 `computed` 里而不是模块级常量 —— `t()` 必须在渲染时调用，
  *    否则切语言后标签不会刷新（模块级常量只算一次）。
  */
 const KIND_META = computed<Record<DiffKind, { label: string; type: 'success' | 'danger' | 'warning' | 'primary' }>>(() => ({

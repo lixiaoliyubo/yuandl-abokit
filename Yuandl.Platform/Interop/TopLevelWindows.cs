@@ -19,9 +19,9 @@ namespace Yuandl.Platform.Interop;
 /// 覆盖层只需要「一组矩形」，要标题没有用场。
 /// </para>
 /// <para>
-/// 🔴 <b>取的是 DWM 的「扩展框架边界」</b>（<c>DWMWA_EXTENDED_FRAME_BOUNDS</c> = 9），
+/// <b>取的是 DWM 的「扩展框架边界」</b>（<c>DWMWA_EXTENDED_FRAME_BOUNDS</c> = 9），
 /// 而不是 <c>GetWindowRect</c>。Win10 起 <c>GetWindowRect</c> 会把不可见的
-/// 阴影/调整边框一并算进来（实测左右各多出 7 像素左右），用它做选框会录进一圈桌面背景。
+/// 阴影/调整边框一并算进来，用它做选框会录进一圈桌面背景。
 /// 这里优先用扩展边界、失败才降级。
 /// </para>
 /// </remarks>
@@ -62,7 +62,7 @@ internal static class TopLevelWindows
     /// </summary>
     /// <returns>所有候选窗口的框架矩形（DWM 扩展边界）；宽或高不足 1 像素的会被丢弃。</returns>
     /// <remarks>
-    /// 筛选条件与旧 <c>WindowInfo.EnumerateVisible</c> 一致：
+    /// 筛选条件：
     /// 可见 + 有标题 + 非 UWP 框架窗口（<c>WS_EX_APPWINDOW</c> 例外）+ 无属主 + 非工具窗口 +
     /// 不是 DWM 悬挂（cloaked）窗口。最后额外排除本进程自己的窗口 ——
     /// 否则覆盖层会把自己高亮出来。
@@ -164,7 +164,7 @@ internal static class TopLevelWindows
     /// <returns>标题字符数；无标题返回 0。</returns>
     private static int GetTitleLength(IntPtr hwnd)
     {
-        // ⚠️ GetWindowTextLength 对**别的进程**的窗口恒返回 0，所以标题长度必须用
+        // GetWindowTextLength 对**别的进程**的窗口恒返回 0，所以标题长度必须用
         // GetWindowText 的实际写入长度来判定。
         StringBuilder buffer = new(256);
         int length = NativeMethods.GetWindowText(hwnd, buffer, buffer.Capacity);

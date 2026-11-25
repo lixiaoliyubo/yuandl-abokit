@@ -1,14 +1,14 @@
 /**
  * imageConvert 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 格式元信息（PNG / JPEG / WebP 的说明）在本文件，页面用 `hintKey` 查表；
  * - 文件名、体积、尺寸是**被展示的数据**，不翻译、不入词条；
- * - 🔴 文件对话框的 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的
- *   复数分隔符 —— 所以拆成不含 `|` 的词条，页面用 `join('|')` 拼回去。
+ * -  文件对话框的 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的
+ *  复数分隔符 —— 所以拆成不含 `|` 的词条，页面用 `join('|')` 拼回去。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -58,16 +58,16 @@ const zh = {
   reconverted: "已按新参数重新转换",
   exported: "已导出 {count} 张到 {path}",
   pickFolderTitle: "选择输出目录",
-  /** 压缩率描述：正数 = 变小了多少百分比 */
+  /**压缩率描述：正数 = 变小了多少百分比 */
   savingLess: "省 {ratio}%",
   savingMore: "增 {ratio}%",
-  /** 各目标格式的说明 */
+  /**各目标格式的说明 */
   hints: {
     png: "无损、支持透明，体积最大",
     jpeg: "有损、不支持透明，照片首选",
     webp: "同体积更清晰，现代浏览器全支持",
   },
-  /** 文件对话框 filter（拆开存，页面用 `|` 拼接） */
+  /**文件对话框 filter（拆开存，页面用 `|` 拼接） */
   filterImagesDesc: "图片 (*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.avif)",
   filterImagesPattern: "*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.avif",
   filterAllDesc: "所有文件 (*.*)",

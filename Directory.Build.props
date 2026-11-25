@@ -1,12 +1,8 @@
 <Project>
 
-  <!-- 全解决方案共享的编译约定（对齐原项目 .cursorrules） -->
+  <!-- 全解决方案共享的编译约定 -->
   <PropertyGroup>
-    <!--
-      🔴 钉死 C# 12：CI 的 build@dotnet 插件只有 .NET 8 SDK（C# 12），
-      本地是 .NET 10 SDK —— 用 latest 会在本地用上 C# 13/14 语法而 CI 编不过
-      （实例：cache?[pid]=name 空条件赋值，CS0131）。
-    -->
+    <!-- 钉死 C# 12：CI 构建环境仅提供 .NET 8 SDK，使用更高版本语法会导致 CI 编译失败 -->
     <LangVersion>12</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -16,24 +12,18 @@
     <Version>0.1.0</Version>
     <Copyright>Copyright © Yuandl</Copyright>
     <!-- 4 空格缩进 / Allman 由 .editorconfig 约束 -->
+    <!-- Debug 生成 XML 文档供 IDE 智能提示；Release 不生成，保持发布产物精简 -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <!--
-      🔴 发布产物里不留 XML 文档文件：`GenerateDocumentationFile=false` 只保证「我们自己」
-      不生成 Yuandl.*.xml，但 NuGet 引用自带的 `*.xml`（如 Microsoft.Web.WebView2.*.xml）
-      仍会作为「引用关联文件」被复制到输出目录 —— 那些文件的内容全是注释。
-      置空该属性即不再复制任何引用的 .xml / .pdb 关联文件。
-    -->
+    <!-- 发布产物不复制任何引用的 .xml / .pdb 关联文件 -->
     <AllowedReferenceRelatedFileExtensions></AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
 
-  <!--
-    🔴 发布产物不带调试符号（.pdb）：上面的 AllowedReferenceRelatedFileExtensions
-    只挡「引用包自带」的 *.pdb，项目自身的 PDB 由 DebugType 控制（Release 默认
-    portable，实测 publish\win-x64 下有 6 个）。本地与 CI 发布均走 -c Release，
-    故在 Release 统一关闭；Debug 保留 portable 以便本地断点调试。
-    如需临时产出符号，命令行覆盖 -p:DebugType=portable 即可。
-  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- Release 发布产物不带调试符号；Debug 保留 portable 以便本地断点调试 -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>

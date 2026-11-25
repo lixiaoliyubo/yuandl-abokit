@@ -19,7 +19,7 @@ const output = ref('')
 
 const enabledCount = computed(() => fields.value.filter((f) => f.enabled).length)
 
-/** 响应生成事件。 */
+/**响应生成事件。 */
 function onGenerate(): void {
   if (!enabledCount.value) {
     ElMessage.warning(t('pages.fakeData.needField'))
@@ -29,7 +29,7 @@ function onGenerate(): void {
   output.value = formatFakeRows(rows, format.value, sqlTable.value.trim() || 'test_user')
 }
 
-/** 响应复制事件。 */
+/**响应复制事件。 */
 async function onCopy(): Promise<void> {
   if (!output.value) return
   try {

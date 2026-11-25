@@ -1,9 +1,9 @@
 /**
  * junkCleaner 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 类别分组标签（浏览器 / 开发工具 …）是**界面文案**，在本文件；
  * - 宿主下发的命令名、明细路径、扫描日志是**数据**，不翻译；
@@ -29,7 +29,7 @@ const zh = {
   },
 
   commands: {
-    // —— 文件清理：系统标准可再生成缓存 ——
+    //—— 文件清理：系统标准可再生成缓存 ——
     userTemp: { name: "用户临时文件", desc: "清理当前用户临时目录" },
     systemTemp: { name: "系统临时文件", desc: "清理系统临时目录" },
     windowsUpdateCache: {
@@ -74,7 +74,7 @@ const zh = {
       desc: "清理字体缓存（需停 FontCache 服务）",
     },
 
-    // —— 文件清理：浏览器 ——
+    //—— 文件清理：浏览器 ——
     chromeCache: { name: "Chrome 缓存", desc: "清理 Chrome 缓存" },
     edgeCache: { name: "Edge 缓存", desc: "清理 Edge 缓存" },
     firefoxCache: { name: "Firefox 缓存", desc: "清理 Firefox 缓存" },
@@ -83,7 +83,7 @@ const zh = {
     vivaldiCache: { name: "Vivaldi 缓存", desc: "清理 Vivaldi 缓存" },
     legacyIeCache: { name: "旧 IE 缓存", desc: "清理 IE/Edge 旧缓存" },
 
-    // —— 文件清理：应用缓存 ——
+    //—— 文件清理：应用缓存 ——
     feishuCache: { name: "飞书缓存", desc: "清理飞书浏览器内核缓存" },
     discordCache: { name: "Discord 缓存", desc: "清理 Discord 缓存" },
     slackCache: { name: "Slack 缓存", desc: "清理 Slack 缓存" },
@@ -94,7 +94,7 @@ const zh = {
       desc: "清理 Windows 应用商店应用缓存",
     },
 
-    // —— 文件清理：开发工具 ——
+    //—— 文件清理：开发工具 ——
     nugetCache: { name: "NuGet 包缓存", desc: "清理 NuGet 包缓存" },
     gradleCache: { name: "Gradle 构建缓存", desc: "清理 Gradle 构建缓存" },
     npmCache: { name: "npm 包缓存", desc: "清理 npm 缓存" },
@@ -125,7 +125,7 @@ const zh = {
       desc: "清理 Maven 本地依赖仓库（删除后需重新下载）",
     },
 
-    // —— 文件清理：日志与报告 ——
+    //—— 文件清理：日志与报告 ——
     systemLogFiles: { name: "系统日志", desc: "清理系统日志文件" },
     werQueue: { name: "WER 报告队列", desc: "清理错误报告队列" },
     windowsRootLogs: {
@@ -152,7 +152,7 @@ const zh = {
       desc: "清理磁盘检查产生的文件碎片",
     },
 
-    // —— 文件清理：系统缓存 ——
+    //—— 文件清理：系统缓存 ——
     certificateCache: { name: "证书缓存", desc: "清理证书吊销列表缓存" },
     prefetchFiles: {
       name: "预取文件",
@@ -169,7 +169,7 @@ const zh = {
     qqCache: { name: "QQ 缓存", desc: "清理 QQ 缓存" },
     otherCache: { name: "其他缓存", desc: "清理 AppData 下未归类的缓存" },
 
-    // —— 文件清理：系统清理（含需确认项） ——
+    //—— 文件清理：系统清理（含需确认项） ——
     systemAccountTemp: {
       name: "系统账户临时文件",
       desc: "清理系统账户临时目录",
@@ -193,7 +193,7 @@ const zh = {
       desc: "关闭休眠并删除 hiberfil.sys",
     },
 
-    // —— 注册表清理 ——
+    //—— 注册表清理 ——
     invalidUninstallEntries: {
       name: "无效的软件卸载条目",
       desc: "扫描无效的软件卸载条目",
@@ -243,7 +243,7 @@ const zh = {
   },
 
   categoriesTitle: "清理类别（{selected}/{total}）",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskRunning: "垃圾扫描 / 清理进行中",
   toggleAll: "全选/反选",
   searchPlaceholder: "搜索清理类别…",
@@ -348,7 +348,7 @@ const en: PageMessages<typeof zh> = {
   },
 
   commands: {
-    // —— File cleanup: standard regenerable system cache ——
+    //—— File cleanup: standard regenerable system cache ——
     userTemp: {
       name: "User temp files",
       desc: "Clean the current user temp folder",
@@ -411,7 +411,7 @@ const en: PageMessages<typeof zh> = {
       desc: "Clean the font caches (requires stopping the FontCache service)",
     },
 
-    // —— File cleanup: browsers ——
+    //—— File cleanup: browsers ——
     chromeCache: { name: "Chrome cache", desc: "Clean the Chrome cache" },
     edgeCache: { name: "Edge cache", desc: "Clean the Edge cache" },
     firefoxCache: { name: "Firefox cache", desc: "Clean the Firefox cache" },
@@ -423,7 +423,7 @@ const en: PageMessages<typeof zh> = {
       desc: "Clean the legacy IE/Edge cache",
     },
 
-    // —— File cleanup: app caches ——
+    //—— File cleanup: app caches ——
     feishuCache: {
       name: "Feishu cache",
       desc: "Clean the Feishu browser engine cache",
@@ -440,7 +440,7 @@ const en: PageMessages<typeof zh> = {
       desc: "Clean the caches of Microsoft Store apps",
     },
 
-    // —— File cleanup: developer tools ——
+    //—— File cleanup: developer tools ——
     nugetCache: {
       name: "NuGet package cache",
       desc: "Clean the NuGet package cache",
@@ -489,7 +489,7 @@ const en: PageMessages<typeof zh> = {
       desc: "Clean the local Maven repository (dependencies must be re-downloaded)",
     },
 
-    // —— File cleanup: logs and reports ——
+    //—— File cleanup: logs and reports ——
     systemLogFiles: {
       name: "System logs (System32\\LogFiles)",
       desc: "Clean the system log files",
@@ -531,7 +531,7 @@ const en: PageMessages<typeof zh> = {
       desc: "Clean the fragments left by disk checks",
     },
 
-    // —— File cleanup: system caches ——
+    //—— File cleanup: system caches ——
     certificateCache: {
       name: "Certificate cache",
       desc: "Clean the certificate revocation list cache",
@@ -554,7 +554,7 @@ const en: PageMessages<typeof zh> = {
       desc: "Clean the unclassified caches under AppData",
     },
 
-    // —— File cleanup: system cleanup (including items needing confirmation) ——
+    //—— File cleanup: system cleanup (including items needing confirmation) ——
     systemAccountTemp: {
       name: "System account temp files",
       desc: "Clean the temp folders of system accounts",
@@ -584,7 +584,7 @@ const en: PageMessages<typeof zh> = {
       desc: "Disable hibernation and delete hiberfil.sys",
     },
 
-    // —— Registry cleanup ——
+    //—— Registry cleanup ——
     invalidUninstallEntries: {
       name: "Invalid uninstall entries",
       desc: "Scan for invalid software uninstall entries",
@@ -647,7 +647,7 @@ const en: PageMessages<typeof zh> = {
   },
 
   categoriesTitle: "Cleanup categories ({selected}/{total})",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskRunning: "Junk scan / cleanup in progress",
   toggleAll: "Select all / invert",
   searchPlaceholder: "Search cleanup categories…",

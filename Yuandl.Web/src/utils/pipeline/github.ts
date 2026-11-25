@@ -8,7 +8,7 @@
  * 为什么发布必须独立 job：只有把六个平台的产物聚到同一个工作目录，才能一次
  * 发一个 Release 带六个附件、一次推一个多架构镜像。
  *
- * 🔴 GitHub 特有坑：
+ * GitHub 特有坑：
  * - 矩阵里有 windows runner 时 `run:` 默认是 pwsh，`mkdir -p` / `cp` 全废 →
  *   含非 Linux 目标的 run 步骤一律显式 `shell: bash`（windows-latest 自带 Git Bash）；
  * - `run:` 里可以直接用 `$VERSION`（job env 已注入），但 `with:` 里**必须**用
@@ -30,7 +30,7 @@ function setupSteps(r: ResolvedPipeline): string[] {
   const version = r.versions[0]
   const lockPath = r.workDir ? `${r.workDir}/${r.preset.lockFile}` : r.preset.lockFile
   const cache = r.options.cache
-  // 🔴 缓存目录不存在时 setup-* 的**收尾（Post）步骤会硬失败**，不是警告：
+  // 缓存目录不存在时 setup-* 的**收尾（Post）步骤会硬失败**，不是警告：
   //    实测 .NET 项目没有任何 NuGet 依赖时，~/.nuget/packages 根本不会被创建，
   //    restore 明明成功，job 却以
   //      ##[error]Cache folder path is retrieved for .NET CLI but doesn't exist on disk
@@ -38,7 +38,7 @@ function setupSteps(r: ResolvedPipeline): string[] {
   //    先在 setup 之前把目录建出来，代价是一条 mkdir，换来「零依赖项目也能跑」。
   const prepCache: string[] = []
   if (cache && r.preset.cachePath) {
-    // 🔴 不能直接给 ~ 加引号："~/x" 里的 ~ 不会被展开，mkdir 会造出一个名为 ~ 的目录
+    // 不能直接给 ~ 加引号："~/x" 里的 ~ 不会被展开，mkdir 会造出一个名为 ~ 的目录
     const dir = r.preset.cachePath.replace(/^~/, '$HOME')
     prepCache.push('- name: Prepare cache dir', `  run: mkdir -p "${dir}"`, '')
   }
@@ -121,7 +121,7 @@ function dotnetPublishStep(r: ResolvedPipeline, targetExpr: string, bash: boolea
     '      -p:Version="$VERSION" -p:InformationalVersion="$VERSION" \\',
     `      -o "${out}"`,
     `    test -d "${out}" || { echo "publish 输出为空"; exit 1; }`,
-    // 🔴 不能用 `| head -30`：GitHub 的 bash 默认 -e -o pipefail，head 提前退出会让 ls
+    // 不能用 `| head -30`：GitHub 的 bash 默认 -e -o pipefail，head 提前退出会让 ls
     //    收到 SIGPIPE（退出码 141），整个步骤被判失败。用 sed 读完输入即可避免
     `    ls -lh "${out}" | sed -n '1,30p'`,
   ]
@@ -231,7 +231,7 @@ function toolSteps(r: ResolvedPipeline, tools: string[]): string[] {
 
 /**
  * 各发布渠道在 GitHub Actions 上依赖的凭据名。
- * 🔴 GitHub 的 repository secrets **不会**自动注入成环境变量（GitLab 的 CI/CD variables 会），
+ * GitHub 的 repository secrets **不会**自动注入成环境变量（GitLab 的 CI/CD variables 会），
  *    而发布脚本都用 `${VAR:?请设置 …}` 直接读环境变量 —— 不显式声明 env 的话，
  *    用户即使在 Settings → Secrets 里配好了，脚本里读到的仍是空值、当场 exit 1。
  */
@@ -281,7 +281,7 @@ function publishJob(r: ResolvedPipeline): string[] {
   const head = ['  publish:', '    needs: build', '    runs-on: ubuntu-latest', '    permissions:', '      contents: write']
   if (r.registries.includes('ghcr.io')) head.push('      packages: write')
 
-  // 🔴 publish job 与 build job 是两个容器：build 里 export 的 VERSION/TAG 不会传过来。
+  // publish job 与 build job 是两个容器：build 里 export 的 VERSION/TAG 不会传过来。
   //    缺了它们，docker tag ":$VERSION" / git commit "deploy $VERSION" 全是空值。
   const envLines: string[] = [`      VERSION: ${r.version}`, `      TAG: ${r.tag}`]
   if (r.registries.includes('ghcr.io')) {
@@ -308,7 +308,7 @@ function publishJob(r: ResolvedPipeline): string[] {
   const blocks = publishBlocks(r, 'github')
   const tools = new Set<string>()
   for (const block of blocks) for (const tool of block.tools) tools.add(tool)
-  // 🔴 打包本身就要用 zip：工具必须先装，否则顺序反过来（先 pack 后 install tools）
+  // 打包本身就要用 zip：工具必须先装，否则顺序反过来（先 pack 后 install tools）
   //    在没预装 zip 的 runner 上必挂 —— ubuntu-latest 恰好自带才被掩盖。
   if (r.publishes.includes('release') && hasArtifactSource(r)) {
     for (const tool of packBlock(r).tools) tools.add(tool)

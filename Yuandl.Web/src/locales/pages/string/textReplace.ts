@@ -1,8 +1,8 @@
 /**
  * textReplace 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
@@ -46,7 +46,7 @@ const zh = {
   elapsed: "耗时 {seconds}s",
   colPath: "文件路径",
   openHint: "双击打开",
-  /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
+  /**宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
   errors: {
     folderRequired: "请先选择文件夹",
     folderNotExist: "文件夹不存在：{path}",
@@ -93,7 +93,7 @@ const en: PageMessages<typeof zh> = {
   elapsed: "Elapsed {seconds}s",
   colPath: "File path",
   openHint: "Double-click to open",
-  /** 宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
+  /**宿主失败回推的模板文案（宿主只回 messageKey + 参数） */
   errors: {
     folderRequired: "Select a folder first",
     folderNotExist: "The folder does not exist: {path}",

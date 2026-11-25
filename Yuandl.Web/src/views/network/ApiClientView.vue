@@ -114,7 +114,7 @@ const { t, te } = useI18n();
 /**
  * 远程库操作失败的话术。
  *
- * 🔴 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
+ * 不用 `api/appData.ts` 的 `describeDataError` —— 它是给尚未迁移的页面用的，
  *    话术写死在共享层（含中文），本页改走自己的词条（与 Chat 页同一范式）。
  */
 function dataError(cause: unknown, messageKey: string): string {
@@ -140,7 +140,7 @@ const requests = ref<RequestInfoDto[]>([]);
 /**
  * 装配好的树。
  *
- * 🔴 这是 `ref` 而不是 `computed`：面板会**直接改写**树里的 `ApiRequestModel` /
+ * 这是 `ref` 而不是 `computed`：面板会**直接改写**树里的 `ApiRequestModel` /
  * `ApiNodeModel` 对象（见 `ApiRequestPanel` 文件头）。若用 computed 依赖
  * `groups`/`requests`，任何一次 DTO 变动都会重建全部模型对象，用户正在编辑的
  * 内容会被上一份 DTO 覆盖掉。所以只在「结构变了」时显式 `rebuild()`。
@@ -182,7 +182,7 @@ function openDrawer(kind: DrawerKind): void {
  * 已打开的请求页签（存 Id，渲染时回树里找模型 —— rebuild 后对象身份会变，
  * 存对象会拿到一份"死"模型）。
  *
- * 🔴 只增不清：切换/关闭都由用户显式操作。刷新（rebuild）后若某个 Id 已不存在，
+ * 只增不清：切换/关闭都由用户显式操作。刷新（rebuild）后若某个 Id 已不存在，
  * 渲染时会被 `openTabModels` 过滤掉，不留死页签。
  */
 const openTabIds = ref<number[]>([]);
@@ -279,7 +279,7 @@ function onSplitDrag(event: MouseEvent): void {
   if (!main) return;
   const rect = main.getBoundingClientRect();
   const offset = event.clientY - rect.top;
-  // 🔴 首尾各留 10%：拖没了请求区或响应区都算"把界面拖坏了"，直接夹住
+  // 首尾各留 10%：拖没了请求区或响应区都算"把界面拖坏了"，直接夹住
   const pct = Math.min(80, Math.max(10, (offset / rect.height) * 100));
   splitPct.value = Math.round(pct);
 }
@@ -570,7 +570,7 @@ async function onAddNode(payload: {
 /**
  * 把一个请求草稿插入库并选中它（新建请求与 cURL 导入共用）。
  *
- * 🔴 抽出来是为了让「新建」只有一条落库路径 —— 否则 cURL 导入会再抄一遍
+ * 抽出来是为了让「新建」只有一条落库路径 —— 否则 cURL 导入会再抄一遍
  *    insert / rebuild / 开页签 / 清脏标记，两处必然慢慢走样。
  *
  * @param node 挂载的节点
@@ -852,7 +852,7 @@ async function onMove(payload: {
             );
       if (!targetNode) return;
 
-      // 🔴 防环：不能把节点拖进自己的子孙里，否则这棵子树会从树上脱落（谁也不再引用它）
+      // 防环：不能把节点拖进自己的子孙里，否则这棵子树会从树上脱落（没有任何引用）
       if (
         payload.dropType === "inner" &&
         isDescendant(moved.id, targetNode.id)
@@ -1487,7 +1487,7 @@ function nameFromUrl(url: string): string {
  * 覆盖模式与新建模式共用：只动「cURL 能表达的那几项」，请求名 / 分组 / 文档 /
  * 请求级变量原样保留 —— 用户点「导入」是为了换请求内容，不是重置整条请求。
  *
- * 🔴 选项采用「只会打开、不会重置」的合并方式：cURL 没写 `--location` 不代表用户
+ * 选项采用「只会打开、不会重置」的合并方式：cURL 没写 `--location` 不代表用户
  *    想关掉之前勾的「跟随重定向」，写 `false` 会把已有配置静默清掉。
  */
 function applyParsedCurl(
@@ -1649,7 +1649,7 @@ onBeforeUnmount(() => {
   if (sideSaveTimer !== null) clearTimeout(sideSaveTimer);
   void flushSidePanelSave();
 
-  // 🔴 页面卸载必须让宿主收摊：在飞请求的 CancellationToken 会一直挂着，
+  // 页面卸载必须让宿主收摊：在飞请求的 CancellationToken 会一直挂着，
   // WebSocket 长连接更会一直占着句柄。`reset` 一次把两者都清掉。
   void hostApi.apiClient.reset();
 });
@@ -1671,7 +1671,7 @@ function createFirstRequest(): void {
 /**
  * 侧栏（变量 / 环境 / Cookie）每次输入都会报 `dirty`。
  *
- * 🔴 必须防抖：那几张表是**逐字符**触发 `@input` 的，直接落库会让「打十个字
+ * 必须防抖：那几张表是**逐字符**触发 `@input` 的，直接落库会让「打十个字
  * 就发十次跨进程写 + 十次远程库 UPDATE」。600ms 是「停手即存」与「不打断输入」
  * 的折中；切走页面（`onBeforeUnmount`）时再补一次强制保存，不丢最后一次改动。
  */
@@ -1691,7 +1691,7 @@ function onNodeDirty(): void {
 /**
  * 把侧栏的改动落库。
  *
- * 🔴 这里**同时存两行**：侧栏既可能改到当前节点（节点变量 / 环境 / 集合 Cookie），
+ * 这里**同时存两行**：侧栏既可能改到当前节点（节点变量 / 环境 / 集合 Cookie），
  * 也可能改到全局行（全局变量 / 全局 Cookie），而面板只报「有改动」不报"改了哪一行"
  * —— 让 30 多处内联输入各自判断归属既脆又啰嗦。代价是每次多一次 PATCH
  * （远程库约几十毫秒，且只在停手 600ms 后发生一次），换掉一个容易错的隐式约定。

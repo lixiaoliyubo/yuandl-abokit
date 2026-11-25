@@ -12,7 +12,7 @@ namespace Yuandl.Services.Document;
 /// <b>为什么需要它</b>：Word 文档在 .NET 里没有可靠的纯托管渲染方案，页面级保真必须靠
 /// LibreOffice headless；而 LibreOffice 有三种存在形态（免安装解包到 <c>tools/libreoffice</c>、
 /// 官方安装包装在 <c>%ProgramFiles%\LibreOffice</c>、以及商店/Portable 版本），
-/// 定位逻辑集中在这里，桥接层与服务层不再各写一份。
+/// 定位逻辑集中在这里，桥接层与服务层共用。
 /// </para>
 /// <para>
 /// <b>探测顺序</b>：环境变量 <c>YUANDL_LIBREOFFICE</c> → <c>appsettings.json</c> 的

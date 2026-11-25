@@ -1,13 +1,13 @@
 /**
  * textDiff 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 原生文件对话框的 filter 用 `|` 分隔多个「描述|通配符」，
- *   而 `|` 又是 vue-i18n 的复数分隔符 —— 所以**拆成不含 `|` 的词条**，
- *   由页面用 `join('|')` 拼回去（见 `pickFilter`）。
+ *  而 `|` 又是 vue-i18n 的复数分隔符 —— 所以**拆成不含 `|` 的词条**，
+ *  由页面用 `join('|')` 拼回去（见 `pickFilter`）。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -41,7 +41,7 @@ const zh = {
   pasteFailed: "粘贴失败：{msg}",
   notInHost: "当前不在宿主中，无法调用原生文件对话框",
   pickTitle: "选择文本文件",
-  /** filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
+  /**filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
   pickFilterAll: "所有文件 (*.*)",
   pickFilterAllPattern: "*.*",
   readOk: "已读取 {path}",

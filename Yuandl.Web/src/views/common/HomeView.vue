@@ -32,7 +32,7 @@ defineOptions({ name: "home" });
  *
  * 结构（自上而下）：全局搜索 → 常用工具（收藏）→ 最近使用 → 按分类浏览。
  *
- * 🔴 三条设计约束（用户 2026-11-16 定）：
+ * 三条设计约束：
  *    ① **永不空白**：常用与最近都可以为空，分类浏览恒有内容（由菜单常量派生）；
  *    ② **收藏全部入库**：常用区读宿主 `FavoriteTool_Info`（路由唯一键），
  *       本页不写 localStorage；最近使用属本机偏好，留在 localStorage；
@@ -49,7 +49,7 @@ const nativeBridgeAvailable = isDomainAvailable("native");
 
 const loading = ref(false);
 /**
- * 🔴 结构性错误用 **key** 存，渲染时 `t()` 解析 ——
+ * 结构性错误用 **key** 存，渲染时 `t()` 解析 ——
  *    一次性 `t()` 快照会导致切语言后错误提示留在旧语言。
  */
 const loadErrorKey = ref<string | null>(null);
@@ -110,7 +110,7 @@ const catalog: ToolGroup[] = buildToolCatalog(router, nativeBridgeAvailable);
 const allTools: ToolEntry[] = catalog.flatMap((group) => group.items);
 const toolByRoute = new Map(allTools.map((tool) => [tool.route, tool]));
 
-/** 分类/工具规模（替换旧版「共 N 张卡片 · 已设快捷键 N」——那句统计信息价值太低） */
+/** 分类/工具规模 */
 const catalogStats = computed(() =>
   t("pages.home.catalogStats", {
     groups: catalog.length,
@@ -250,7 +250,7 @@ watch(keyword, () => {
 /**
  * Ctrl+K 聚焦搜索。
  *
- * 只在首页挂载期间生效；输入框里已有焦点时不再抢（浏览器默认无冲突，这里只为幂等）。
+ * 只在首页挂载期间生效；输入框里已有焦点时不抢（浏览器默认无冲突，这里只为幂等）。
  */
 function onGlobalKeydown(event: KeyboardEvent): void {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -330,7 +330,7 @@ const expandedItems = computed<ToolEntry[]>(
 /**
  * 收藏卡片图标。
  *
- * 🔴 优先用**侧边菜单常量**的码位：同一功能在侧栏与卡片必须是同一个图标；
+ * 优先用**侧边菜单常量**的码位：同一功能在侧栏与卡片必须是同一个图标；
  *    菜单里没有该路由时回落宿主换算好的 `iconGlyph`。
  */
 function glyphOfCard(card: NavCardDto): string {
@@ -387,7 +387,7 @@ function cardTitle(card: NavCardDto): string {
   return card.migrated ? desc : `${desc}${t("pages.home.notMigratedSuffix")}`;
 }
 
-/* 快捷键设置对话框（逻辑与旧版一致，仅入口挪到收藏卡片上） */
+/* 快捷键设置对话框（入口在收藏卡片上） */
 
 const dialogVisible = ref(false);
 const dialogCard = ref<NavCardDto | null>(null);
@@ -474,7 +474,7 @@ async function describe(input: ShortcutKeyPress | string): Promise<void> {
 /**
  * 对话框期间的按键捕获。
  *
- * 🔴 只在本窗口获得焦点时收得到按键 —— 正好符合语义；
+ * 只在本窗口获得焦点时收得到按键 —— 正好符合语义；
  *    代价是 Win 组合键基本拿不到（OS 会先吃掉 Win+D / Win+E 之类）。
  */
 function onDialogKeyDown(event: KeyboardEvent): void {

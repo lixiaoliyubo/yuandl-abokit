@@ -59,9 +59,9 @@ public class EdgeTTSService : IEdgeTTSService
     /// 合成端点地址模板（<c>{0}</c> 由 v2 令牌填充，<c>{1}</c> 为 ConnectionId）。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>2026-10 起微软强制 v2 令牌</b>：<c>Sec-MS-GEC-Version</c> 升至 <c>2-</c> 前缀，
-    /// 令牌本体改走 <see cref="SecMsGecV2"/>（CS64 + 修改版 SHA256），
-    /// 旧版纯 SHA256（v1）全球范围被 403 拒绝；请求需带 <c>ConnectionId</c> 与 <c>Cookie: muid=</c>
+    /// <b>使用 v2 令牌</b>：<c>Sec-MS-GEC-Version</c> 为 <c>2-</c> 前缀，
+    /// 令牌本体走 <see cref="SecMsGecV2"/>（CS64 + 修改版 SHA256）；
+    /// v1 令牌会被 403 拒绝。请求需带 <c>ConnectionId</c> 与 <c>Cookie: muid=</c>
     /// （对齐 edge-tts 7.3.x 参考实现）。
     /// </remarks>
     private static readonly string WebSocketUrlFormat =
@@ -402,8 +402,8 @@ public class EdgeTTSService : IEdgeTTSService
     /// <param name="prefix">错误消息前缀</param>
     private void HandleException(Exception ex, string prefix = "Error")
     {
-        // 补入：把失败原因留下来，供上层（桥接 → 前端）转成可见提示，
-        // 不再让「合成失败」表现为「点了没反应」
+        // 把失败原因留下来，供上层（桥接 → 前端）转成可见提示，
+        // 避免「合成失败」表现为「点了没反应」
         (LastErrorKey, LastErrorParams) = DescribeFailure(ex);
         LastError = ex.GetBaseException().Message;
         _logger.LogError(ex, $"{prefix}: {ex.Message}");

@@ -6,7 +6,7 @@ import { HostMessageNames, type ApiClientResponsePayload } from '@/api/messages'
 import { onHostEvent } from '@/api/bridge'
 
 /**
- * 🔴 label 用**词条 key** 而非中文原文 —— 这是数据常量，视图层用 `$t()` 取值，
+ * label 用**词条 key** 而非中文原文 —— 这是数据常量，视图层用 `$t()` 取值，
  *    才能随界面语言切换（否则 en-US 下拉里仍是中文）。
  */
 export interface UnitDef {
@@ -389,7 +389,7 @@ export interface RateResult { rate: number; date: string }
 export const ERR_RATE_UNSUPPORTED = 'ERR_RATE_UNSUPPORTED'
 
 /**
- * 🔴 2026-10-30（UX 方案 #9）：汇率获取**必须经宿主 HTTP 通道**。
+ * 汇率获取**必须经宿主 HTTP 通道**。
  *    页面源是 `https://app.yuandl/`，前端 `fetch` 任意第三方接口会被
  *    同源策略（CORS）拦死 —— 这正是「Failed to fetch」的根因
  *    （见 `NativeBridge.Http` 类注释与 `api/host.ts` 的网络域约定）。
@@ -446,7 +446,7 @@ function parseErApi(text: string, to: string): RateResult {
 /**
  * 拉取 Rate（多源回退：frankfurter → er-api → 浏览器直连兜底）。
  *
- * 🔴 每个源失败都静默换下一个 —— 用户只关心「拿到没有」；
+ * 每个源失败都静默换下一个 —— 用户只关心「拿到没有」；
  *    全部失败才把最后一个错误抛给页面（词条 key 由页面翻译）。
  */
 export async function fetchRate(from: string, to: string): Promise<RateResult> {

@@ -32,7 +32,7 @@ defineOptions({ name: "dataformat-js" });
  *   · **语法校验** —— 语法错误直接把行列号 + 代码帧摆在结果面板，不输出坏代码；
  *   · **语言** —— JS / TS / JSON 三选一，拖入或打开文件时按扩展名自动切换。
  *
- * ⚠️ 输出框在按下「格式化」前保持为空，不做"输入即镜像到输出"（大文件会卡）。
+ * 输出框在按下「格式化」前保持为空，不做"输入即镜像到输出"（大文件会卡）。
  */
 
 const { t } = useI18n()
@@ -70,7 +70,7 @@ const editorLanguage = computed(() => EDITOR_LANGUAGE[options.parser])
 /**
  * 原生文件对话框的 filter。
  *
- * 🔴 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
+ * 宿主要求「描述|通配符」交替的格式，而 `|` 又是 vue-i18n 的复数分隔符 ——
  *    所以词条里**不存 `|`**，这里用 `join('|')` 拼回去。
  */
 const pickFilter = computed(() =>
@@ -214,7 +214,7 @@ function onParserChange(value: JsParser): void {
 const dropLoad: DropLoadOptions = {
   exts: ['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.json', '.txt'],
   /**
-   * 🔴 用 **getter** 而不是静态字符串：指令在语言切换时会重新读
+   * 用 **getter** 而不是静态字符串：指令在语言切换时会重新读
    *    `binding.value.hint`（见 directives/dropLoad.ts 的 applyHint / overlayHint），
    *    getter 才会拿到**当前**语言的文案；写成静态字符串就永远停在中英文切换前的那一版。
    */

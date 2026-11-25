@@ -1,8 +1,8 @@
 /**
  * screenCut 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
@@ -24,7 +24,7 @@ const zh = {
   saveTitle: "保存图片",
   filterImages: "图片文件 (*.png;*.jpg;*.jpeg;*.bmp)",
   filterAll: "所有文件 (*.*)",
-  /** 宿主截图终态的提示（宿主只回 noticeKey + 参数） */
+  /**宿主截图终态的提示（宿主只回 noticeKey + 参数） */
   startFailed: "截图启动失败：{msg}",
   captureFailed: "截图失败：{msg}",
   capturedCopied: "截图成功并复制到剪贴板",
@@ -52,7 +52,7 @@ const en: PageMessages<typeof zh> = {
   saveTitle: "Save an Image",
   filterImages: "Image files (*.png;*.jpg;*.jpeg;*.bmp)",
   filterAll: "All files (*.*)",
-  /** 宿主截图终态的提示（宿主只回 noticeKey + 参数） */
+  /**宿主截图终态的提示（宿主只回 noticeKey + 参数） */
   startFailed: "Failed to start the screenshot: {msg}",
   captureFailed: "Screenshot failed: {msg}",
   capturedCopied: "Screenshot taken and copied to the clipboard",

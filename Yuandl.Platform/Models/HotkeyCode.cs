@@ -12,14 +12,14 @@ namespace Yuandl.Platform.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <b>【契约】<see cref="ToString"/> 的产出是全局唯一键</b>：它既写进
+/// <b>【契约】<see cref="ToString"/> 的产出是全局唯一键</b>：它既写进
 /// <c>NavigationCard.KeyboardValue</c>（用于「快捷键重复」判定），
 /// 又用于注册全局热键。**任何改动都会破坏既有数据的匹配**，
 /// 格式样例：<c>Code=68 → "Ctrl + D"</c>、<c>Code=101 → "Ctrl + NumPad5"</c>、
 /// <c>Code=99 + Ctrl+Alt → "Ctrl + Alt + NumPad3"</c>。
 /// </para>
 /// <para>
-/// 🔴 <b>【JSON 形态】刻意不加 <c>[JsonPropertyName]</c></b>：保持默认命名
+/// <b>【JSON 形态】刻意不加 <c>[JsonPropertyName]</c></b>：保持默认命名
 /// （= <b>PascalCase</b>），与既有数据行的写法同形；读取则开启大小写不敏感，两种写法都能吃下。
 /// </para>
 /// </remarks>
@@ -129,12 +129,10 @@ public sealed class HotkeyCode
     /// 全局热键要求的**最少按键数**（修饰键 + 主键合计）。
     /// </summary>
     /// <remarks>
-    /// 🔴 需求（用户明确要求，2026-10-30）：「快捷键只有两个组合就直接拦截，
-    /// 不能这样设置，因为会跟系统冲突，比如 Ctrl+F」。
     /// 两个键的组合（1 修饰键 + 1 主键）几乎必然与某个应用/系统快捷键撞车
     /// （Ctrl+F 查找、Ctrl+W 关标签、Alt+F4 关窗…），而
     /// <see cref="GetSystemReservedReason"/> 的静态名单只覆盖 Windows 自身的
-    /// 保留组合，覆盖不了浩如烟海的应用快捷键 —— 干脆把下限抬到 3 个键
+    /// 保留组合，覆盖不了浩如烟海的应用快捷键，因此键数下限为 3 个键
     /// （如 Ctrl+Shift+F / Ctrl+Alt+F）。
     /// </remarks>
     public const int MinHotkeyKeyCount = 3;
@@ -190,7 +188,7 @@ public sealed class HotkeyCode
     /// <param name="json">列文本；<c>null</c>/空串/<c>{}</c> 均视为空快捷键。</param>
     /// <returns>解析结果；文本不是合法 JSON 对象时返回全空的实例（**不抛异常**）。</returns>
     /// <remarks>
-    /// 🔴 不抛异常是有意的：这一列是用户数据，
+    /// 不抛异常是有意的：这一列是用户数据，
     /// 某一行坏掉不该让整个卡片墙打不开。
     /// </remarks>
     public static HotkeyCode Parse(string? json)
@@ -317,12 +315,11 @@ public sealed class HotkeyCode
     /// 且按键总数不少于 <see cref="MinHotkeyKeyCount"/>。
     /// </summary>
     /// <remarks>
-    /// 🔴 需求（用户明确要求）：「快捷键必须以 Windows 键、Ctrl、Alt 或 Shift 开头才有效，
-    ///    而且不能占用电脑快捷键」——系统保留组合由 <see cref="IsSystemReservedShortcut"/> 判定。
-    /// 🔴 需求（用户明确要求，2026-10-30）：「两个键的组合（如 Ctrl+F）直接拦截」
-    ///    —— 见 <see cref="HasTooFewKeys"/>。收进 <see cref="IsValid"/> 是刻意的：
-    ///    描述（对话框实时校验）、保存、热键重建三条路径都只认这一个判定，
-    ///    不会出现「对话框说无效、重建却注册上了」的漂移。
+    /// 快捷键必须以 Windows 键、Ctrl、Alt 或 Shift 开头才有效，且不能占用系统快捷键；
+    /// 系统保留组合由 <see cref="IsSystemReservedShortcut"/> 判定，
+    /// 键数不足（如 Ctrl+F）由 <see cref="HasTooFewKeys"/> 判定。
+    /// 两项收进 <see cref="IsValid"/> 是刻意的：描述（对话框实时校验）、保存、热键重建
+    /// 三条路径都只认这一个判定，不会出现「对话框说无效、重建却注册上了」的漂移。
     /// </remarks>
     /// <returns>可注册为全局热键返回 <c>true</c>。</returns>
     public bool IsValid()
@@ -385,7 +382,7 @@ public sealed class HotkeyCode
     /// 是否占用了 Windows / 系统级保留快捷键。
     /// </summary>
     /// <remarks>
-    /// 🔴 需求（用户明确要求）：「不能占用电脑快捷键」。
+    /// 全局热键不能占用系统快捷键。
     /// 见 <see cref="GetSystemReservedReason"/> 的完整说明。
     /// </remarks>
     /// <returns>命中系统保留组合返回 <c>true</c>。</returns>
@@ -397,24 +394,24 @@ public sealed class HotkeyCode
     /// <returns>一个稳定的英文标识（如 <c>taskManager</c>）—— 前端据此查词条渲染，宿主**不回传成品文案**（与「键名换算只有宿主一份实现」同一原则：可枚举的原因标识放宿主，界面文案放 i18n 词条）。</returns>
     /// <remarks>
     /// <para>
-    /// 🔴 需求（用户明确要求）：「不能占用电脑快捷键」。
+    /// 全局热键不能占用系统快捷键。
     /// 注册全局热键时若目标组合已被系统占用，<c>RegisterHotKey</c> 会返回
     /// <c>ERROR_HOTKEY_ALREADY_REGISTERED (1409)</c>，热键**静默失效** ——
-    /// 用户设了却没反应，且没有任何提示。这里就是那道「设之前先拦一道」的闸。
+    /// 设置后没有反应且没有任何提示。这里就是注册前的拦截闸。
     /// </para>
     /// <para>
-    /// 🔴 这里列的是**Windows 自身的系统级保留组合**（Win 键系列、Ctrl+Shift+Esc、
+    /// 这里列的是**Windows 自身的系统级保留组合**（Win 键系列、Ctrl+Shift+Esc、
     /// Alt+Tab、Ctrl+Alt+Del 等），不是应用内部快捷键 ——
     /// 应用内部重复由「快捷键重复」判定（见 <c>HomeSetShortcut</c>）负责。
     /// </para>
     /// <para>
-    /// ⚠️ 名单是**保守**的：只列「一定会被系统占用」的组合。
+    /// 名单是**保守**的：只列「一定会被系统占用」的组合。
     /// 少列一个的后果是热键注册失败（用户能在保存时看到提示）；
     /// 多列一个的后果是用户设不了某个本来能用的组合（更糟）——
     /// 所以宁可漏，不可多。
     /// </para>
     /// <para>
-    /// 🔴 <b>不是所有「别的程序占用」都能静态判定</b>：某个第三方 App 抢先注册了
+    /// <b>不是所有「别的程序占用」都能静态判定</b>：某个第三方 App 抢先注册了
     /// <c>Ctrl+Alt+K</c>，静态名单无从得知。那一类由**注册期真值探测**兜底
     /// （见 <c>NativeBridge.Home</c> 的试注册逻辑）—— 两层互补，缺一不可。
     /// </para>
@@ -428,7 +425,7 @@ public sealed class HotkeyCode
         }
 
         // 规则一：精确匹配表（修饰键集合 + 主键都必须完全一致）
-        //    🔴 顺序很重要：**先查表再查通则**。
+        //    顺序很重要：**先查表再查通则**。
         //    通则（Win + 单键）会把 Win+Esc / Win+Tab / Win+Space 一并吞掉，
         //    原因就退化成了「Windows 系统功能」—— 表里更精确的说法会变成死条目。
         if (SystemReservedCombos.TryGetValue(Signature(ModifierBits(), Code), out string? reason))
@@ -615,7 +612,7 @@ public sealed class HotkeyCode
     /// 系统级保留组合的精确匹配表：签名 → 原因标识。
     /// </summary>
     /// <remarks>
-    /// 🔴 「修饰键集合必须完全一致」：<c>Ctrl+Shift+Esc</c> 被占用，
+    /// 「修饰键集合必须完全一致」：<c>Ctrl+Shift+Esc</c> 被占用，
     /// 但 <c>Ctrl+Alt+Shift+Esc</c>（多按一个 Alt）系统并不拦 —— 所以不能用
     /// 「包含关系」判定，只能用精确签名。
     /// </remarks>

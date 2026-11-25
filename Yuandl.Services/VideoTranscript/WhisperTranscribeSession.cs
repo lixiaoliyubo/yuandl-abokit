@@ -27,7 +27,7 @@ namespace Yuandl.Services.VideoTranscript;
 /// （<c>status</c> 为 <c>Completed</c> / <c>Canceled</c> / <c>Failed</c>）。
 /// </para>
 /// <para>
-/// ⚠️ <b>会话是窗口级的</b>：同一时刻只允许一个转写任务（模型加载占内存，Whisper 也不可重入）；
+/// <b>会话是窗口级的</b>：同一时刻只允许一个转写任务（模型加载占内存，Whisper 也不可重入）；
 /// 页面卸载调 <see cref="Reset"/> 取消并丢弃。
 /// </para>
 /// </remarks>
@@ -454,7 +454,7 @@ public sealed class WhisperTranscribeSession
 
         await using var wave = File.OpenRead(wavPath);
 
-        // 🔴 Whisper.net 1.9 公开 API 是 Builder 模式（WhisperProcessorOptions 不可访问）；
+        // Whisper.net 1.9 公开 API 是 Builder 模式（WhisperProcessorOptions 不可访问）；
         //    factory/processor 是同步 using（未实现 IAsyncDisposable）
         string lang = string.IsNullOrWhiteSpace(language) ? "zh" : language.Trim();
         using WhisperFactory factory = WhisperFactory.FromPath(WhisperModelCatalog.PathFor(model));
@@ -465,7 +465,7 @@ public sealed class WhisperTranscribeSession
 
         if (lang == "zh")
         {
-            // 🔴 whisper 小模型中文输出常为繁体：注入 initial prompt 引导简体
+            // whisper 小模型中文输出常为繁体：注入 initial prompt 引导简体
             //    （whisper.cpp 社区标准做法，与 OpenAI WebUI 的「以下是普通话的句子。」同源）
             builder.WithPrompt("以下是普通话的句子。");
         }

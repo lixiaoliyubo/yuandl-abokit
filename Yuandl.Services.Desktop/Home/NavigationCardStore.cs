@@ -58,7 +58,7 @@ internal sealed class NavigationCardStore : IDisposable
     /// 解析连接并创建卡片库。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>本方法不抛</b>：建表/连库失败一律折成 <c>Error</c> 返回。卡片墙、收藏、
+    /// <b>本方法不抛</b>：建表/连库失败一律折成 <c>Error</c> 返回。卡片墙、收藏、
     /// 卡片快捷键都是**可降级**功能（前端拿到 Error 会显示"卡片库不可用"），
     /// 而抛出去会穿过没有 try/catch 的 <c>HomeCards</c> 直达界面，
     /// 把 SqlSugar 那句与病因毫不相干的"属性需要 get set"糊到用户脸上
@@ -216,11 +216,11 @@ internal sealed class NavigationCardStore : IDisposable
     /// 取自当前页导航项、<c>ToolType</c> 取该页所属组、<c>Shortcut = new object()</c>（写入后即 <c>{}</c>）。
     /// </para>
     /// <para>
-    /// 🔴 <c>Id</c> 是 <c>IsIdentity</c> —— 插入必须走 <c>ExecuteReturnIdentity</c> 回读真实主键，
+    /// <c>Id</c> 是 <c>IsIdentity</c> —— 插入必须走 <c>ExecuteReturnIdentity</c> 回读真实主键，
     /// 不能拿 CLR 上的 <c>0</c> 当主键用。
     /// </para>
     /// <para>
-    /// 🔴 <c>IsFollow</c> 单列已存在却为 false 的情况（理论上不该有）也一并纠正：
+    /// <c>IsFollow</c> 单列已存在却为 false 的情况（理论上不该有）也一并纠正：
     /// 收藏是"确保它为 true"，而不是"只插新行"。
     /// </para>
     /// </remarks>
@@ -273,7 +273,7 @@ internal sealed class NavigationCardStore : IDisposable
                 ToolType = toolType,
                 isSystem = isSystem,
                 Shortcut = "{}",
-                // 🔴 KeyboardValue 显式置 null —— 新收藏的卡片不该凭空带一个全局热键。
+                // KeyboardValue 显式置 null —— 新收藏的卡片不该凭空带一个全局热键。
                 KeyboardValue = null,
             };
 
@@ -310,7 +310,7 @@ internal sealed class NavigationCardStore : IDisposable
     /// 只更新快捷键三列。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>必须显式列列名</b>，不能用 <c>Updateable(entity)</c> 一把梭：
+    /// <b>必须显式列列名</b>，不能用 <c>Updateable(entity)</c> 一把梭：
     /// 那会把未提交的列以 CLR 默认值落库（README §6.47 已在该坑上栽过）。
     /// 本方法只提交 <see cref="NavigationCard.Shortcut"/> / <see cref="NavigationCard.KeyboardValue"/> /
     /// <c>DateEntityTkey&lt;Tkey&gt;.ModifyTime</c> 三列，其余列原样不动。

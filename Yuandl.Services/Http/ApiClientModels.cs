@@ -421,7 +421,7 @@ internal sealed class ApiHttpResult
     public IReadOnlyList<ApiCookieDto> Cookies { get; init; } = [];
 
     /// <summary>
-    /// <c>Set-Cookie</c> 原始行（属性解析有歧义时以前端展示原文为准）。
+    /// <c>Set-Cookie</c> 原始行（属性解析有歧义时保留原文供展示）。
     /// </summary>
     public IReadOnlyList<string> SetCookieRaw { get; init; } = [];
 

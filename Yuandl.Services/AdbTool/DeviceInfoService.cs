@@ -70,7 +70,7 @@ public class DeviceInfoService : IDeviceInfoService
     /// <param name="device">设备信息</param>
     private async Task ManageDeviceMonitoringTask(DeviceInfo device)
     {
-        // 如果设备已经存在监控任务，取消之前的任务
+        // 如果设备已存在监控任务，取消该任务
         if (_allDeviceToken.ContainsKey(device.Id))
         {
             _allDeviceToken[device.Id].Cancel();

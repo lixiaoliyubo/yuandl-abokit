@@ -48,11 +48,10 @@ public class HotkeyCodeTests
     }
 
     /// <summary>
-    /// 🔴 两个键的组合（Shift+A）键数不足下限，直接判无效。
+    /// 两个键的组合（Shift+A）键数不足下限，直接判无效。
     /// </summary>
     /// <remarks>
-    /// 需求（用户明确要求，2026-10-30）：「两个键的组合（如 Ctrl+F）直接拦截，
-    /// 会跟系统冲突」。键数不足 ≠ 被系统占用，两者提示口径不同。
+    /// 键数不足与被系统占用是两种不同的无效原因，提示口径不同。
     /// </remarks>
     [Fact]
     public void TwoKeyCombo_IsInvalid_TooFewKeys()

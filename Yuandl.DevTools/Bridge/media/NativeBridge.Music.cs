@@ -16,11 +16,11 @@ namespace Yuandl.DevTools.Bridge;
 /// <remarks>
 /// <para>
 /// <b>分工</b>：播放队列 / 播放模式 / 持久化全在 <see cref="MusicPlayerSession"/>（宿主），
-/// 因为桌面歌词窗是原生窗口、灵动岛与页面都只是同一份状态的不同视图，
+/// 因为桌面歌词窗是原生窗口、页面只是同一份状态的一个视图，
 /// 页面卸载后播放不能断。前端只发命令 + 收 <c>music.state</c> 推送。
 /// </para>
 /// <para>
-/// 🔴 <b>线程约定</b>：会话要求 UI 线程调用，桥接方法一律
+/// <b>线程约定</b>：会话要求 UI 线程调用，桥接方法一律
 /// <c>Dispatcher.InvokeAsync</c> 切线程（与 GIF 域同款）。
 /// </para>
 /// </remarks>
@@ -275,7 +275,7 @@ public sealed partial class NativeBridge
     {
         MusicSetLyricOptions? options = BridgeJson.Deserialize<MusicSetLyricOptions>(optionsJson);
 
-        // 🔴 只判 0（未提供 / 无效），**不能判 &lt;= 0**：本地曲库歌曲的 Id 恒为负数
+        // 只判 0（未提供 / 无效），**不能判 &lt;= 0**：本地曲库歌曲的 Id 恒为负数
         // （见 MusicPlayerSession 的合成 Id 约定），把负数挡掉就等于"本地音乐永远加不了歌词"。
         if (options is null || options.SongId == 0)
         {
@@ -418,19 +418,19 @@ public sealed partial class NativeBridge
     /// <returns>桥接 JSON：成功为 <c>{ song, state, fetched, inLibrary, lyricLoaded }</c>，失败为错误码 <c>CloudPlayFailed</c>。</returns>
     /// <remarks>
     /// <para>
-    /// 🔴 <b>用户 2026-10-12 澄清的语义</b>：云歌曲点播**不该**顺带进本地音乐列表 ——
+    /// 云歌曲点播**不**顺带进本地音乐列表 ——
     /// 播放只把音频缓存到 <c>cache/songs</c>，只有显式「下载」
     /// （<see cref="MusicCloudDownload"/>）才写 <c>Music_Info</c>。
     /// 所以本方法**不插库**，返回的 <c>song</c> 是「仅缓存」的瞬态实体（<c>id &lt; 0</c>）。
     /// </para>
     /// <para>
-    /// 🔴 与 NeteaseCloudMusicApi 那类接口不同，**这里的直链与歌词都由搜索结果一次给全**
+    /// 与 NeteaseCloudMusicApi 那类接口不同，**这里的直链与歌词都由搜索结果一次给全**
     /// （<c>mp3Url</c> / <c>lrcText</c>），所以本方法不需要再问接口要一次地址 ——
     /// 前端把直链交过来即可。也因此本方法**不校验云音乐配置**：
     /// 重复点播走的是已缓存的文件，配置被清掉也不该影响它。
     /// </para>
     /// <para>
-    /// 🔴 <b>重复点播不再重新下载</b>：先按「歌名 + 歌手」找已入库且文件仍在的行，
+    /// 重复点播不重新下载：先按「歌名 + 歌手」找已入库且文件仍在的行，
     /// 再找「仅缓存」的台账（同一首歌复用同一份缓存文件）—— 命中都是**零网络**。
     /// 不能按直链去重 —— 抓来的地址常带时效片段，同一首歌两次拿到的不一样。
     /// </para>
@@ -478,10 +478,10 @@ public sealed partial class NativeBridge
     /// <returns>桥接 JSON：成功为 <c>{ song, added, downloaded, lyricLoaded }</c>，失败为错误码 <c>CloudDownloadFailed</c>。</returns>
     /// <remarks>
     /// <para>
-    /// 与 <see cref="MusicCloudPlay"/> 的分工就是用户 2026-10-12 的要求：播放只缓存，这条才入库。
+    /// 与 <see cref="MusicCloudPlay"/> 的分工是：播放只缓存，这条才入库。
     /// </para>
     /// <para>
-    /// 🔴 <b>不重复下载</b>：仅缓存播放过的歌文件已经在 <c>cache/songs</c> 里，直接复用插行；
+    /// <b>不重复下载</b>：仅缓存播放过的歌文件已经在 <c>cache/songs</c> 里，直接复用插行；
     /// 已在歌库的则幂等返回（库里没歌词就顺手补上）。
     /// </para>
     /// </remarks>
@@ -531,7 +531,7 @@ public sealed partial class NativeBridge
     /// —— 「播放全部」不该把整页歌塞进「本地音乐」。
     /// </para>
     /// <para>
-    /// 🔴 <b>整批一次桥接调用</b>，不在前端循环：一页 10 首要下 10 个文件，
+    /// <b>整批一次桥接调用</b>，不在前端循环：一页 10 首要下 10 个文件，
     /// 循环会让"下一次点播"和"上一个还没下完"打架；由宿主串行做完再回一个总结果。
     /// </para>
     /// <para>单条失败不打断整批（无直链记进 <c>skipped</c>、下载失败记进 <c>failed</c>）。</para>
@@ -601,7 +601,7 @@ public sealed partial class NativeBridge
     public Task<string> MusicPageMounted() => InvokeMusic(_session => _session.NotifyPageMounted());
 
     /// <summary>
-    /// 页面卸载：保存播放状态（小窗口已下线，离开页面后的播放控制由灵动岛承载）。
+    /// 页面卸载：保存播放状态（离开页面后播放继续，下次进页面按此恢复）。
     /// </summary>
     /// <returns>桥接 JSON：成功为 <c>{ saved: true }</c>，失败为错误码 <c>MusicUnmountFailed</c>。</returns>
     public async Task<string> MusicPageUnmounted()
@@ -699,42 +699,8 @@ public sealed partial class NativeBridge
     /// 会话状态变化时向页面推送 <c>music.state</c>。
     /// </summary>
     /// <param name="snapshot">变化后的播放快照。</param>
-    private void OnMusicStateChanged(MusicSnapshot snapshot)
-    {
+    private void OnMusicStateChanged(MusicSnapshot snapshot) =>
         _eventHub.Publish(HostMessageNames.MusicState, snapshot);
-
-        // 灵动岛「音乐播放」场景：快照每秒推一次，转发给岛管理器（失败静默）
-        try
-        {
-            Yuandl.Services.Desktop.DynamicIsland.DynamicIslandManager.Current.UpdateMusic(
-                new Yuandl.Services.Desktop.DynamicIsland.IslandMusicInfo(
-                    snapshot.Active,
-                    snapshot.Playing,
-                    snapshot.PositionSeconds,
-                    snapshot.TotalSeconds,
-                    snapshot.SongName,
-                    snapshot.Author,
-                    snapshot.LyricLine,
-                    snapshot.HasLyric,
-                    snapshot.CoverImage));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn($"[灵动岛] 音乐快照转发失败（已忽略）：{ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// 灵动岛等壳层入口拿音乐会话（岛内播放控制按钮）。
-    /// </summary>
-    /// <param name="dispatcher">UI 线程调度器。</param>
-    /// <returns>进程内唯一的音乐会话；桥接尚未创建时返回 <see langword="null"/>（岛按钮此时点了也没东西可控制）。</returns>
-    /// <remarks>
-    /// 🔴 必须复用桥接创建的会话：岛的控制按钮和页面操作落在同一个引擎上；
-    /// 桥接没起来时（理论上用户点不到岛按钮）返回 <see langword="null"/>，由调用方静默忽略。
-    /// </remarks>
-    internal static MusicPlayerSession? GetSharedMusicSession(Dispatcher dispatcher) =>
-        Latest?.GetOrCreateMusicSession() ?? _musicSession;
 
     /// <summary>
     /// 歌库变化时向页面推送 <c>music.library</c>，提示重新拉取整库。
@@ -801,13 +767,13 @@ internal sealed class MusicAddByUrlOptions
     public string? Author { get; set; }
 
     /// <summary>
-    /// 歌词地址（可选；用户 2026-10-11 需求）—— http/https 歌词文件直链（.lrc/.txt），
+    /// 歌词地址（可选）—— http/https 歌词文件直链（.lrc/.txt），
     /// 添加时下载文本存 <c>Lyric</c> 列。
     /// </summary>
     public string? LyricUrl { get; set; }
 
     /// <summary>
-    /// 封面图地址（可选；用户 2026-11-16 需求）—— http/https 图片直链，
+    /// 封面图地址（可选）—— http/https 图片直链，
     /// 添加时下载进 <c>cache/covers</c> 并记进 <c>PicUrl</c> / <c>LocalPicUrl</c>。
     /// </summary>
     public string? CoverUrl { get; set; }

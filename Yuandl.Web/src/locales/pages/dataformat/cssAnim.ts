@@ -1,13 +1,13 @@
 /**
  * CSS 动画生成器页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（预设名 / 参数名 / 提示）在本文件；
  * - `@keyframes` 片段、`cubic-bezier(...)`、时间函数名（ease / linear …）、
- *   fill-mode 取值是**被展示的数据 / 技术值**，不翻译、不入词条。
+ *  fill-mode 取值是**被展示的数据 / 技术值**，不翻译、不入词条。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

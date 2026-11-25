@@ -138,7 +138,7 @@ public sealed partial class NativeBridge
     /// 释放本窗口的全部在飞对话（页面卸载 / 窗口关闭）。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>必须调</b>：不取消的话，离开页面后连接会一直读到结束，
+    /// <b>必须调</b>：不取消的话，离开页面后连接会一直读到结束，
     /// 而且 <c>chat.delta</c> 会推给一个已经不存在的气泡（被前端丢弃，但白耗流量与主线程）。
     /// </remarks>
     /// <returns>含被取消任务数 <c>canceled</c> 的 JSON。</returns>
@@ -210,7 +210,7 @@ public sealed partial class NativeBridge
         }
         finally
         {
-            // 🔴 两种「取消」要分开看：
+            // 两种「取消」要分开看：
             // · 令牌在**读取之间**触发时，`StreamChatAsync` 的 `while (!reader.EndOfStream && !token.IsCancellationRequested)`
             //   条件直接退出 —— **不抛异常**，`catch` 不执行、角色**保持 assistant**，
             //   已流出的部分正文照常落库（`finally` 无条件落库）。实测这是绝大多数情况，

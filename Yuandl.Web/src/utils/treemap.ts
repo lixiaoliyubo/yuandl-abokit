@@ -32,7 +32,7 @@ export interface TreemapItem {
 /**
  * squarified 布局。
  *
- * @param items      待布局项（调用方应已按 value 降序，本函数不再排序）
+ * @param items      待布局项（调用方应已按 value 降序，本函数不排序）
  * @param width      容器宽（像素，逻辑坐标）
  * @param height     容器高
  * @returns          与 items 等长的矩形数组；`value <= 0` 的项宽高为 0

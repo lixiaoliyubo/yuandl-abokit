@@ -13,11 +13,11 @@ namespace Yuandl.DevTools.Bridge;
 /// <remarks>
 /// <para>
 /// <b>解决什么问题</b>：拿到一个来路不明的 dll / exe，想知道它面向哪个框架、引了谁、
-/// 有哪些公开类型 —— 以前要么装 ILSpy 要么写小项目试引。这里只读解析 PE + CLR 元数据
+/// 有哪些公开类型。这里只读解析 PE + CLR 元数据
 /// 即可回答，**不加载、不执行任何代码**，依赖缺失也不影响查看。
 /// </para>
 /// <para>
-/// 🔴 解析放 <see cref="Task.Run(Action)"/>：几十 MB 的程序集读完元数据要几百毫秒，
+/// 解析放 <see cref="Task.Run(Action)"/>：几十 MB 的程序集读完元数据要几百毫秒，
 /// 桥接调用线程是 WebView2 的消息线程，卡住会连带界面一起卡。
 /// </para>
 /// </remarks>
@@ -60,7 +60,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>自检报告（逐行）。</returns>
     /// <remarks>
-    /// 🔴 选宿主自身当标本：它一定是托管程序集、一定有引用和类型；
+    /// 选宿主自身当标本：它一定是托管程序集、一定有引用和类型；
     /// 再拿一个原生 dll（WebView2Loader）验证「非托管文件」的降级路径。
     /// </remarks>
     internal static string SelfTestAssemblyInspect()

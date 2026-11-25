@@ -1,7 +1,7 @@
 using Yuandl.DevTools.Models;
 
 // 临时验证程序：把 HotkeyCode 的「系统保留组合」规则跑一遍期望表。
-// 期望表的每一行都直接对应用户需求 8 的三条约束。
+// 期望表覆盖系统保留组合的三条判定规则。
 
 int passed = 0;
 int failed = 0;

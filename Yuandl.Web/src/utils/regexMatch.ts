@@ -8,7 +8,7 @@
  * - 括号转义判断沿用历史表达式的语义（保持既有行为一致）。
  * - 节点字段用 PascalCase（`Text`/`Kind`/`StartIndex`/`EndIndex`/`IsExpanded`/`Children`），
  *   与 oracle 基准（Newtonsoft 序列化）键名一致，便于深度比对。
- * - 🔴 `Kind` 是**稳定的语义 id**（与语言无关），不是显示文案 ——
+ * - `Kind` 是**稳定的语义 id**（与语言无关），不是显示文案 ——
  *   显示文案由调用方按当前语言翻译（见 `pages.regexMatch.tree.*` 词条）。
  */
 
@@ -32,7 +32,7 @@ export interface RegexTreeNode {
 /**
  * 语法树节点的语义 id 全集。
  *
- * 🔴 页面词条表（`src/locales/pages/regexMatch.ts`）用
+ * 页面词条表（`src/locales/pages/regexMatch.ts`）用
  *    `Record<RegexTreeKind, string>` 声明 `tree` 词条 ——
  *    少写一个 id 就在编译期报错，不会漏译。
  */

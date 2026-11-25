@@ -7,7 +7,7 @@
  *   3. 二进制**总是**左补 `0` 到 4 的整数倍 —— 与是否格式化无关。
  *   4. `char.IsLower` 语义：只有「小写字母」才算，非字母字符一律 false。
  *
- * 🔴 i18n 说明：本文件的**进制名称**存词条 key（`labelKey`），由视图 `t(labelKey)` 取值；
+ * i18n 说明：本文件的**进制名称**存词条 key（`labelKey`），由视图 `t(labelKey)` 取值；
  *    **错误文案**走 `translate()`（非组件翻译入口）—— 错误是抛出那一刻的快照。
  */
 
@@ -28,7 +28,7 @@ export interface NumberBaseFormat {
   /**
    * 进制名称的**词条 key**（如 `pages.numberBase.formats.binary`）。
    *
-   * 🔴 不存中文/英文字面量 —— 基础进制名要跟着语言走；
+   * 不存中文/英文字面量 —— 基础进制名要跟着语言走；
    *    视图用 `t(format.labelKey)` 取值。
    */
   readonly labelKey: string
@@ -431,7 +431,7 @@ function isAllLowerCaseLetters(chars: string): boolean {
  * 由自定义字典字符串构建格式。
  *
  * **基数 = 字典长度**，二者恒等，因此"字典大小不能小于基数"的校验
- * 永远不会命中，这里不再保留该判断 ——
+ * 永远不会命中，这里不保留该判断 ——
  * 否则用户从 16 位字典换成 4 位字典时会被误拒。
  */
 export function buildCustomFormat(source: NumberBaseFormat, dictionary: string): NumberBaseFormat {

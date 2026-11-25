@@ -1,13 +1,13 @@
 /**
  * stringUtilitiesTool 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 转换 / 排序按钮的**中文名**在 `ops` / `sorts` 下；
- *   英文侧直接用该命名规范的标准英文名（camelCase、CONSTANT_CASE 等）——
- *   这些是**技术名词**，不翻译。
+ *  英文侧直接用该命名规范的标准英文名（camelCase、CONSTANT_CASE 等）——
+ *  这些是**技术名词**，不翻译。
  * - 单词分布 / 字符分布的统计结果是**被展示的数据**，不翻译。
  */
 

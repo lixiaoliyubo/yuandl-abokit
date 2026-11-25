@@ -2,9 +2,9 @@ import { HOME_MENU_ITEM, menuGroups, type MenuGroupDef } from "@/navigation/menu
 
 /**
  * 侧边导航数据。
- * 🔴 **唯一数据源是前端常量** [`@/navigation/menu`]。
+ * **唯一数据源是前端常量** [`@/navigation/menu`]。
  *
- * 为什么不再向宿主拉取：菜单属于**界面**，界面语言由前端切换，
+ * 不向宿主拉取的理由：菜单属于**界面**，界面语言由前端切换，
  * 宿主既不该维护一份标题文案，也不该决定菜单里有哪些项。
  * 交给宿主会出现两个后果：
  *   ① 宿主下发中文标题 → 英文模式下侧边栏仍是中文；
@@ -17,7 +17,7 @@ import { HOME_MENU_ITEM, menuGroups, type MenuGroupDef } from "@/navigation/menu
 /**
  * 图标 → Segoe MDL2 Assets 字形字符。
  *
- * 🔴 兼容两种形态（历史数据与常量可能同时出现，必须都认）：
+ * 兼容两种形态（历史数据与常量可能同时出现，必须都认）：
  *   ① **已解码的字形字符** —— 单字符且落在私有区（PUA, U+E000–F8FF）时直接返回；
  *   ② **十六进制码位串**（如 `"E80F"`）—— 菜单常量采用这种形态。
  *
@@ -55,11 +55,11 @@ export const menuGlyphByRoute: ReadonlyMap<string, string> = new Map([
   ),
 ]);
 
-// 页头标签持久化（UX 方案 #3，2026-10-30）
-// 🔴 只存「路径 + 当时标题」的最小结构：标题在恢复时会按当前语言重新解析，
+// 页头标签持久化
+// 只存「路径 + 当时标题」的最小结构：标题在恢复时会按当前语言重新解析，
 //    存储里的文案仅作解析失败时的兜底展示。
-// 🔴 LRU 上限 10 条：超出从最旧裁掉（调用方负责裁剪，这里只兜底截断）。
-// 🔴 评审结论：重启后**恢复记录但停在首页** —— 这里只提供读写，
+// LRU 上限 10 条：超出从最旧裁掉（调用方负责裁剪，这里只兜底截断）。
+// 重启后**恢复记录但停在首页** —— 这里只提供读写，
 //    「不自动激活」由 App.vue 的路由初始状态保证（路由始终从 `/` 起步）。
 
 /** 最近打开标签的持久化上限。 */
@@ -71,7 +71,7 @@ export interface PersistedTab {
   path: string;
   /** 保存时的标题快照；恢复时按当前语言重新解析，仅在解析失败时作兜底展示 */
   title: string;
-  /** 🔴 钉住的 tab 重启后仍紧贴首页（2026-10-30） */
+  /** 钉住的 tab 重启后仍紧贴首页 */
   pinned?: boolean;
 }
 
@@ -96,12 +96,12 @@ export function loadPersistedTabs(): PersistedTab[] {
           item !== null &&
           typeof (item as PersistedTab).path === "string" &&
           typeof (item as PersistedTab).title === "string" &&
-          // 🔴 挂件路由（/widget/**）已下线（2026-11-14 挂件改宿主纯 XAML）：
-          //    旧版本可能把它当普通页签持久化过，残留数据一律滤掉
+          // 挂件路由（/widget/**）由宿主 XAML 渲染，无前端页面：
+          //    残留数据一律滤掉
           !(item as PersistedTab).path.startsWith("/widget/"),
       )
       .map((item) =>
-        // pinned 只认布尔：脏数据（旧版本 / 手改）一律按未钉处理
+        // pinned 只认布尔：脏数据一律按未钉处理
         typeof item.pinned === "boolean" ? item : { path: item.path, title: item.title },
       )
       .slice(-PERSISTED_TABS_LIMIT);

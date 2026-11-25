@@ -93,7 +93,7 @@ export interface ParsedTable {
 /**
  * 解析提示。
  *
- * 🔴 只存**词条 key**与插值参数，不存文案 —— 文案在 `locales/pages/mdTable.ts`
+ * 只存**词条 key**与插值参数，不存文案 —— 文案在 `locales/pages/mdTable.ts`
  *    里成对维护（中/英），页面用 `t(note.key, note.params)` 渲染。
  */
 export interface MdTableNote {

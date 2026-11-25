@@ -77,11 +77,11 @@
     <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
     <!--
       音乐播放（NAudio / TagLibSharp）的依赖已随服务迁到 Yuandl.Services.Desktop，宿主不再直接引用。
-      🔴 摄像头（OpenCvSharp）已整个删除：仅服务二维码页摄像头预览，功能下线（2026-10-31）。
+      本工程不引用 OpenCvSharp：二维码页不使用摄像头预览。
     -->
     <!--
-      日志（方案第 17 条）：全仓日志统一走 NLog —— 文件按天滚动、异常带堆栈。
-      以前散落的 Debug.WriteLine 只在挂调试器时可见，用户机器上等于没有日志。
+      日志：全仓日志统一走 NLog —— 文件按天滚动、异常带堆栈。
+      不使用 Debug.WriteLine：它只在挂调试器时可见，用户机器上等于没有日志。
       NLog.Extensions.Logging 提供 AddNLog()，为后续接入 ILogger<T> 留出口。
     -->
     <PackageReference Include="NLog" Version="5.3.4" />
@@ -146,7 +146,7 @@
     <ProjectReference Include="..\Yuandl.Common\Yuandl.Common.csproj" />
     <ProjectReference Include="..\Yuandl.Entity\Yuandl.Entity.csproj" />
     <!--
-      分层重构（方案 19.12）：原 Yuandl.Extensions 拆成三个程序集
+      分层：三个程序集，职责单一——
         · Yuandl.Platform         —— 操作系统 / WPF 能力（P/Invoke、窗口、热键常量）
         · Yuandl.Services         —— 业务服务（网络/数据库/文件/设备/编解码，无 WPF）
         · Yuandl.Services.Desktop —— 需要窗口参与的桌面服务（录制/截图/音乐/键鼠/主题）
@@ -158,7 +158,7 @@
   </ItemGroup>
 
   <!--
-    桌面日历挂件的农历库（lib/lunar.dll）引用随挂件一起迁到了 Yuandl.Services.Desktop：
+    桌面日历挂件的农历库（lib/lunar.dll）由 Yuandl.Services.Desktop 引用：
     宿主自己不再直接调农历 API（桥接只转发到 CalendarWidgetManager），
     DLL 由桌面服务层引用并复制，宿主输出目录通过项目引用链拿到同一份。
   -->
@@ -167,7 +167,7 @@
 
   <!--
     ============================================================================
-    发布体积裁剪（2026-11-17）：仅作用于 Publish，不影响 Debug/普通 Build。
+    发布体积裁剪：仅作用于 Publish，不影响 Debug/普通 Build。
     ============================================================================
     1) Whisper.net.Runtime 的 build targets 无条件把 win-x64/x86/arm64 三套原生
        DLL 都拷进 runtimes\（只判断目标框架是否 windows，不判断具体架构）。

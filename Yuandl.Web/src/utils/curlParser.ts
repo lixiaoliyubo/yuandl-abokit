@@ -11,7 +11,7 @@ import type { BodyKind } from './apiClient/model'
  *   2. 它的输出结构与本页模型不同，仍要写一层映射，省不掉工作量；
  *   3. 内置实现可保证**不引第三方依赖**（与宿主侧「不用 System.Management」同一原则）。
  *
- * 🔴 本模块**不产出任何界面文案** —— 告警与错误只回稳定码（`CurlWarningCode` /
+ * 本模块**不产出任何界面文案** —— 告警与错误只回稳定码（`CurlWarningCode` /
  *    `CurlErrorCode`），由视图按当前语言查词条。否则切语言时这些提示会留在旧语言里。
  *
  * 支持的写法（覆盖真实粘贴场景）：
@@ -437,7 +437,7 @@ function hasHeader(headers: CurlHeader[], name: string): boolean {
   return headers.some((item) => item.key.toLowerCase() === name.toLowerCase())
 }
 
-/** 追加请求头（同名不再重复追加，先到先得） */
+/** 追加请求头（同名不重复追加，先到先得） */
 function addHeader(headers: CurlHeader[], key: string, value: string): void {
   if (!key.trim()) return
   if (hasHeader(headers, key)) return

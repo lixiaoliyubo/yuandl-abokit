@@ -1,19 +1,19 @@
 /**
  * apiClient 页（主视图）的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 6 个子面板各有自己的命名空间（apiClientTree / apiClientRequest / …），
- *   本文件只放**主视图**的文案；
+ *  本文件只放**主视图**的文案；
  * - 节点类型名（工作区 / 集合 / 文件夹 / 全局 / 节点）放这里 —— 主视图的
- *   「已新建 XX」与树面板的节点徽标都要用，由 `utils/apiClient/model.ts` 的
- *   `nodeTypeLabelKey()` **产出 key**，由调用方 `t()` 取值；
+ *  「已新建 XX」与树面板的节点徽标都要用，由 `utils/apiClient/model.ts` 的
+ *  `nodeTypeLabelKey()` **产出 key**，由调用方 `t()` 取值；
  * - 不用共享层 `describeDataError`（那里面写死了中文）—— 本页走自己的词条，
- *   与 Chat 页同一范式；
+ *  与 Chat 页同一范式；
  * - 宿主回推的界面文案走 `payload.messageKey`（如 `ws.*` 连接状态）；`payload.text`
- *   是数据（消息正文 / 异常原文），按约定不翻译。
+ *  是数据（消息正文 / 异常原文），按约定不翻译。
  */
 
 import type { PageMessages } from "../../catalog-types/types";

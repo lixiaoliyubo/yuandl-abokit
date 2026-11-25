@@ -25,7 +25,7 @@ namespace Yuandl.Platform.Interop;
 ///       <c>RTL_USER_PROCESS_PARAMETERS.CommandLine</c>。</item>
 /// </list>
 /// <para>
-/// ⚠️ <c>NtQueryInformationProcess</c> 属 NT 原生接口（签名长期稳定但非公开文档）。
+/// <c>NtQueryInformationProcess</c> 属 NT 原生接口（签名长期稳定但非公开文档）。
 /// 所有读取路径都做了容错：拿不到就返回空串/空值，绝不让页面因此崩掉。
 /// </para>
 /// </remarks>

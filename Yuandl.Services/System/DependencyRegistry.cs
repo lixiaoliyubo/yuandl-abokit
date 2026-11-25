@@ -63,8 +63,7 @@ public sealed record DependencyProbeResult(IReadOnlyList<DependencyStatus> Items
 /// <remarks>
 /// <para>
 /// <b>为什么不能只查 PATH</b>：从桌面快捷方式 / 任务栏拉起时进程 PATH 可能缺
-/// <c>%APPDATA%\npm</c> 等（pnpm 误判「未安装」的实际案例，2026-10-29 修复过）。
-/// 所以每个 spec 都带兜底目录，且**安装后重新探测**也走同一路径 ——
+/// <c>%APPDATA%\npm</c> 等。所以每个 spec 都带兜底目录，且**安装后重新探测**也走同一路径 ——
 /// 新装的工具不会出现在当前进程的 PATH 里（PATH 是启动时快照），只能靠已知目录兜底。
 /// </para>
 /// <para>
@@ -72,8 +71,7 @@ public sealed record DependencyProbeResult(IReadOnlyList<DependencyStatus> Items
 /// 无超时的等待会让探测卡死。
 /// </para>
 /// <para>
-/// <b>安装不是静默全自动</b>：winget 装包会写注册表 / 改 PATH，必须由用户在前端
-/// 明确点击确认后才发起（桥接层约束）。
+/// <b>安装不是静默全自动</b>：winget 装包会写注册表 / 改 PATH，须经前端明确确认后才发起（桥接层约束）。
 /// </para>
 /// </remarks>
 public static class DependencyRegistry
@@ -188,7 +186,7 @@ public static class DependencyRegistry
     }
 
     /// <summary>
-    /// 用 winget 安装一项依赖（**必须由用户在前端明确确认后才调用**）。
+    /// 用 winget 安装一项依赖（**须经前端明确确认后才调用**）。
     /// </summary>
     /// <param name="id">依赖标识。</param>
     /// <param name="onLog">日志回调（行文本、级别 <c>info</c>/<c>error</c>/<c>done</c>）；后台线程触发，调用方自行封送。</param>

@@ -9,17 +9,17 @@ import type { WeatherCondition } from '@/utils/weather'
 
 const props = withDefaults(
   defineProps<{
-    /** 天气现象（由 WMO 代码归一化而来） */
+    /**天气现象（由 WMO 代码归一化而来） */
     condition: WeatherCondition
-    /** 是否白天；夜间时晴/多云换成月亮 */
+    /**是否白天；夜间时晴/多云换成月亮 */
     isDay?: boolean
-    /** 边长（像素） */
+    /**边长（像素） */
     size?: number
   }>(),
   { isDay: true, size: 24 },
 )
 
-/** 线宽随尺寸微调：小图标太细会糊成一团 */
+/**线宽随尺寸微调：小图标太细会糊成一团 */
 const strokeWidth = computed(() => (props.size >= 40 ? 1.5 : 1.7))
 </script>
 

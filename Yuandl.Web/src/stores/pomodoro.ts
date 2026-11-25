@@ -1,18 +1,9 @@
-import { HostMessageNames, type IslandPomodoroCommandPayload } from '@/api/messages'
-import { onHostEvent } from '@/api/bridge'
-import { pushIslandPomodoro } from '@/api/web/dynamicIsland'
-
 /**
  * 番茄钟全局计时引擎（应用级存活，跨路由）。
  *
- * 🔴 **为什么必须是 store**（2026-11-15 用户反馈"岛上点开始专注没反应"）：
- * 原实现把计时器写在 `PomodoroView` 组件里，灵动岛的「开始专注」经
- * `island.pomodoroCommand` 回流时**只有番茄页挂载着才有人订阅** ——
- * 用户在别的页面点岛按钮就石沉大海。抽到 store（App 启动即实例化）后：
- * 计时与路由无关，岛按钮任何时刻都能驱动，岛卡片状态也恒有真实数据源。
- *
- * 🔴 岛接线（命令订阅 + 状态推送）也归本 store：页面卸载不再推 `active=false`
- * （计时器不再随页面销毁），岛卡片显示的就是全局真实状态。
+ * **为什么必须是 store**：计时器写在 `PomodoroView` 组件里的话，
+ * 离开番茄页计时就随组件销毁。抽到 store（App 启动即实例化）后，
+ * 计时与路由无关，任何页面下都继续走针。
  *
  * 纯前端计时；WebView2 无系统通知 API，用提示音 + 弹层提醒。
  */
@@ -82,7 +73,7 @@ export const usePomodoroStore = defineStore('pomodoro', () => {
   /**
    * 读取闹铃设置。
    *
-   * 🔴 损坏数据一律忽略（保持默认值），不让一条坏记录把整页弄崩。
+   * 损坏数据一律忽略（保持默认值），不让一条坏记录把整页弄崩。
    */
   function loadAlarmSettings(): void {
     try {
@@ -142,8 +133,7 @@ export const usePomodoroStore = defineStore('pomodoro', () => {
   /**
    * 播放闹铃。
    *
-   * 🔴 2026-10-27 按 UI/UX 优化方案参数化：原先固定 3 声、不可配置。
-   *    现在「响铃时长」决定整段闹铃的期望时长，「响铃次数」决定蜂鸣几声；
+   * 「响铃时长」决定整段闹铃的期望时长，「响铃次数」决定蜂鸣几声；
    *    次数不足时以次数为准（不为了凑时长而多响）。
    *    `soundOn` 是总开关，`alarmEnabled` 是「阶段结束闹铃」开关，两者都开才响。
    */
@@ -262,9 +252,9 @@ export const usePomodoroStore = defineStore('pomodoro', () => {
   /**
    * 每 30 秒检查一次「定时提醒」。
    *
-   * 🔴 用 `alarmFiredFor` 记忆已触发的「日期+时:分」，
+   * 用 `alarmFiredFor` 记忆已触发的「日期+时:分」，
    *    否则 30 秒一次的轮询会在同一分钟内重复触发。
-   * 🔴 不存定时器句柄：引擎随应用存活，轮询不需要清理。
+   * 不存定时器句柄：引擎随应用存活，轮询不需要清理。
    */
   function startAlarmClock(): void {
     setInterval(() => {
@@ -291,59 +281,10 @@ export const usePomodoroStore = defineStore('pomodoro', () => {
     }, 30_000)
   }
 
-  /* 灵动岛接线：全局状态推岛卡片；岛上的 开始/暂停/跳过 按钮在这里就地执行
-     🔴 不再依赖番茄页挂载 —— store 随应用存活，任何页面下岛按钮都有效 */
-
-  /** 番茄是否"进行中"：计时中，或暂停但没回到满进度（重置后不算） */
-  const pomodoroActive = computed(() => running.value || remaining.value < total.value)
-
-  /**
-   * 把当前番茄状态推给灵动岛（浏览器直开时能力层静默跳过）。
-   */
-  async function pushIslandState(): Promise<void> {
-    const active = pomodoroActive.value
-    try {
-      await pushIslandPomodoro({
-        active,
-        running: active && running.value,
-        phaseLabel: t(POMODORO_PHASES[phase.value].labelKey),
-        remainingText: display.value,
-        progress: Math.min(Math.max(progress.value, 0), 1),
-        countText: t('pages.pomodoro.islandCount', { count: completedRounds.value + 1 }),
-        nextLabel:
-          phase.value === 'work'
-            ? t('pages.pomodoro.islandNextBreak', {
-                minutes: (completedRounds.value + 1) % roundsBeforeLong.value === 0
-                  ? longMin.value
-                  : shortMin.value,
-              })
-            : t('pages.pomodoro.notifyFocusStartMsg', { minutes: workMin.value }),
-      })
-    } catch {
-      /* 推送失败静默：岛是增强能力，不能影响番茄计时 */
-    }
-  }
-
-  /** 状态变化 → 推岛（running 翻转 / 每秒走针 / 换阶段 / 轮数变化都会触发） */
-  watch([running, remaining, phase, completedRounds], () => void pushIslandState())
-
-  /** 岛上的开始/暂停/跳过按钮：转发到引擎动作（任何页面下都生效） */
-  function onIslandCommand(payload: IslandPomodoroCommandPayload): void {
-    if (payload.action === 'pause') {
-      toggle()
-    } else if (payload.action === 'start') {
-      if (!running.value) {
-        toggle()
-      }
-    } else if (payload.action === 'skip') {
-      nextPhase()
-    }
-  }
-
   /** 是否已初始化（store 随应用存活，init 只允许跑一次，防重复订阅/重复定时器）。 */
   let initialized = false
 
-  /** 状态初始化：读统计与闹铃设置、启动定时提醒、订阅岛命令并推一次初值。 */
+  /** 状态初始化：读统计与闹铃设置、启动定时提醒。 */
   function init(): void {
     if (initialized) {
       return
@@ -353,15 +294,6 @@ export const usePomodoroStore = defineStore('pomodoro', () => {
     loadStats()
     loadAlarmSettings()
     startAlarmClock()
-    // 🔴 不以 isHostAvailable() 为闸（2026-11-15 用户反馈「岛上点开始没反应」）：
-    //    onHostEvent 在浏览器直开时本就优雅降级（listener 不装、handler 空挂）；
-    //    而宿主里即使这一刻 host 对象还没就绪，后续任何一次 onHostEvent 都会补装
-    //    全局监听 —— 到时这里的 handler 照样能收到岛命令，不会因时序被永久卡掉。
-    onHostEvent<IslandPomodoroCommandPayload>(
-      HostMessageNames.IslandPomodoroCommand,
-      onIslandCommand,
-    )
-    void pushIslandState()
   }
 
   return {
@@ -388,7 +320,6 @@ export const usePomodoroStore = defineStore('pomodoro', () => {
     total,
     progress,
     display,
-    pomodoroActive,
     /* 动作 */
     toggle,
     reset,
@@ -397,7 +328,7 @@ export const usePomodoroStore = defineStore('pomodoro', () => {
     init,
   }
 
-  // 🔴 创建即初始化：App.vue 启动时就实例化本 store，岛命令订阅与定时提醒必须
-  //    在「用户从未打开过番茄页」的情况下也生效
+  // 🔴 创建即初始化：App.vue 启动时就实例化本 store，定时提醒必须在
+  //    「用户从未打开过番茄页」的情况下也生效
   init()
 })

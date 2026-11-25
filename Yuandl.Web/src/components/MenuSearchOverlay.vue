@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * 全局菜单搜索弹窗（Ctrl+F，2026-10-30 用户需求）。
+ * 全局菜单搜索弹窗（Ctrl+F）。
  * 在应用任何页面按 Ctrl+F 弹出命令面板式搜索框，按当前语言搜索菜单
  * （标题 / 路径 / 分组名），↑↓ 选择、Enter 打开、Esc 关闭。
  *
- * 🔴 与侧栏顶部搜索框的关系：侧栏搜索「就地过滤菜单树」，这里是「全局唤起、
- *    键盘优先」的快捷入口 —— 两者共用同一份菜单常量与词条，不产生双源。
+ * 与侧栏顶部搜索框的关系：侧栏搜索「就地过滤菜单树」，这里是「全局唤起、
+ *   键盘优先」的快捷入口 —— 两者共用同一份菜单常量与词条，不产生双源。
  *
- * 🔴 为什么拦截 Ctrl+F：WebView2 里默认行为是浏览器查找条（Chromium UI，
- *    与应用风格割裂）；应用内的等价物就是本弹窗。CodeMirror / xterm 内部
- *    有自己的查找键位，命中时直接放行（见 `onGlobalKeydown`）。
+ * 为什么拦截 Ctrl+F：WebView2 里默认行为是浏览器查找条（Chromium UI，
+ *   与应用风格割裂）；应用内的等价物就是本弹窗。CodeMirror / xterm 内部
+ *   有自己的查找键位，命中时直接放行（见 `onGlobalKeydown`）。
  */
 import { useNavStore, glyphFromHex, menuGlyphByRoute } from "@/stores/nav";
 import { HOME_MENU_ITEM } from "@/navigation/menu";
@@ -19,39 +19,39 @@ const route = useRoute();
 const router = useRouter();
 const nav = useNavStore();
 
-/** 弹窗是否可见 */
+/**弹窗是否可见 */
 const visible = ref(false);
-/** 搜索关键词 */
+/**搜索关键词 */
 const keyword = ref("");
-/** 键盘高亮的命中下标 */
+/**键盘高亮的命中下标 */
 const activeIndex = ref(0);
 const inputRef = ref<{ focus: () => void } | null>(null);
 const listRef = ref<HTMLElement | null>(null);
 
-/** 命中项（拍平的菜单叶子） */
+/**命中项（拍平的菜单叶子） */
 interface MenuHit {
-  /** 命中的路由地址（点击后 `router.push` 的目标） */
+  /**命中的路由地址（点击后 `router.push` 的目标） */
   route: string;
-  /** 已翻译的菜单标题，用于列表展示与关键词比对 */
+  /**已翻译的菜单标题，用于列表展示与关键词比对 */
   title: string;
-  /** 所属分组标题；首页这类一级项为空串 */
+  /**所属分组标题；首页这类一级项为空串 */
   group: string;
-  /** 菜单图标字形（由 hex 码点转成的字符），直接渲染 */
+  /**菜单图标字形（由 hex 码点转成的字符），直接渲染 */
   glyph: string;
 }
 
 /**
  * 过滤 + 拍平菜单。
  *
- * 🔴 只过滤不排序（与侧栏搜索同口径）：保持菜单常量原顺序，
- *    输入过程中结果位置稳定，利于肌肉记忆。
+ * 只过滤不排序（与侧栏搜索同口径）：保持菜单常量原顺序，
+ *   输入过程中结果位置稳定，利于肌肉记忆。
  */
 const hits = computed<MenuHit[]>(() => {
   const kw = keyword.value.trim().toLowerCase();
   const result: MenuHit[] = [];
 
-  // 首页是**一级项**（用户 2026-11-01 起不再属于任何分组），单独排在第一位，
-  // 否则命令面板里搜不到「首页」—— 它是应用里最常回的一个落点。
+  //首页是**一级项**（不属于任何分组），单独排在第一位，
+  //否则命令面板里搜不到「首页」—— 它是应用里最常回的一个落点。
   const homeTitle = t("pages.routeTitles." + routeTitleKey(HOME_MENU_ITEM.route));
   if (
     !kw ||
@@ -91,13 +91,13 @@ const hits = computed<MenuHit[]>(() => {
   return result;
 });
 
-/** 路由 → 词条 key（与 App.vue 的 routeTitle 同源，无法直接复用故同法解析）。 */
+/**路由 → 词条 key（与 App.vue 的 routeTitle 同源，无法直接复用故同法解析）。 */
 function routeTitleKey(path: string): string {
   const key = router.resolve(path).meta?.titleKey;
   return typeof key === "string" ? key : "";
 }
 
-/** 当前高亮项是否可打开（无命中时 Enter 无操作） */
+/**当前高亮项是否可打开（无命中时 Enter 无操作） */
 const activeHit = computed<MenuHit | null>(
   () => hits.value[activeIndex.value] ?? null,
 );
@@ -110,12 +110,12 @@ watch(visible, (on) => {
   }
 });
 
-// 关键词变化后把高亮拉回第一条，避免高亮停在已消失的旧命中上
+//关键词变化后把高亮拉回第一条，避免高亮停在已消失的旧命中上
 watch(keyword, () => {
   activeIndex.value = 0;
 });
 
-// 高亮项跟随滚动（键盘 ↑↓ 时保持可见）
+//高亮项跟随滚动（键盘 ↑↓ 时保持可见）
 watch(activeIndex, () => {
   void nextTick(() => {
     listRef.value
@@ -124,17 +124,17 @@ watch(activeIndex, () => {
   });
 });
 
-/** 打开弹窗。 */
+/**打开弹窗。 */
 function open(): void {
   visible.value = true;
 }
 
-/** 关闭弹窗。 */
+/**关闭弹窗。 */
 function close(): void {
   visible.value = false;
 }
 
-/** 打开命中的菜单项并收起弹窗。 */
+/**打开命中的菜单项并收起弹窗。 */
 function runHit(hit: MenuHit): void {
   close();
   if (hit.route !== route.path) {
@@ -145,8 +145,8 @@ function runHit(hit: MenuHit): void {
 /**
  * 全局按键：Ctrl/Cmd+F 唤起（再按一次关闭）。
  *
- * 🔴 capture 阶段监听：抢在浏览器默认查找与页面级快捷键之前。
- * 🔴 CodeMirror / xterm 内部放行 —— 编辑器与终端有自己的查找/透传语义。
+ * capture 阶段监听：先于浏览器默认查找与页面级快捷键拦截。
+ * CodeMirror / xterm 内部放行 —— 编辑器与终端有自己的查找/透传语义。
  */
 function onGlobalKeydown(e: KeyboardEvent): void {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
@@ -170,7 +170,7 @@ function onGlobalKeydown(e: KeyboardEvent): void {
   }
 }
 
-/** 输入框内按键：↑↓ 移动高亮，Enter 打开。 */
+/**输入框内按键：↑↓ 移动高亮，Enter 打开。 */
 function onInputKeydown(e: KeyboardEvent): void {
   if (e.key === "ArrowDown") {
     e.preventDefault();
@@ -252,7 +252,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
-// 命令面板：居中偏上的浮层（VS Code Ctrl+P 同位），背板压暗全屏
+//命令面板：居中偏上的浮层（VS Code Ctrl+P 同位），背板压暗全屏
 .menu-search {
   position: fixed;
   inset: 0;

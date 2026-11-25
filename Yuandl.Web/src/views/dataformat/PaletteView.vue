@@ -452,7 +452,7 @@ function reset(): void {
   color: rgba(255, 255, 255, 0.85);
 }
 
-// 500 主色格：底部一条主色描边线做静态标记（不再固定高亮，选中态交给 hover）
+// 500 主色格：底部一条主色描边线做静态标记（不固定高亮，选中态交给 hover）
 .shade-swatch-main {
   box-shadow: inset 0 -3px 0 0 var(--el-color-primary);
 

@@ -29,7 +29,7 @@ namespace Yuandl.Services.Desktop.Views;
 /// 由 WPF 按每台显示器各自的 DPI 完成换算，直接把这个坑绕开了。
 /// </para>
 /// <para>
-/// 🔴 <b>选区不做 <c>+2 / -4</c> 像素补偿</b>：这类补偿是为了把红框自身的
+/// <b>选区不做 <c>+2 / -4</c> 像素补偿</b>：这类补偿是为了把红框自身的
 /// 2 像素边框从选区里抠掉（<c>StrokeThickness=2</c> 沿边线居中，内外各占 1px）。
 /// 本窗口整体被排除在屏幕捕获之外，边框根本不会进画面，补偿反而会让选区
 /// 向内缩 2px、录出"边缘一圈被裁掉"的结果。
@@ -385,10 +385,8 @@ public partial class GifCaptureWindow : Window
             _dragOrigin = new Rect(_dragStart, _dragStart);
         }
 
-        // 🔴 三种模式都必须抓鼠标捕获。此前只有 Draw/Move 抓了，Resize 分支提前 return ——
-        // 控制条钉在选区右下角、每次 RegionChanged 都会跳到新位置，拖角时它正好追在光标
-        // 底下：松开的 MouseUp 落在控制条窗口上，覆盖层永远收不到"松开"，_dragMode 卡死
-        // 在 Resize → 区域一直跟着鼠标、光标停在调整大小状态（用户反馈：拖角后无法释放）。
+        // 三种模式都必须抓鼠标捕获：控制条会随选区跳到新位置，若不捕获，拖角时松开的
+        // MouseUp 会落在控制条窗口上，覆盖层收不到"松开"，_dragMode 卡死在 Resize。
         // 抓了捕获之后，后续 MouseMove/MouseUp 一律路由到本窗口，与光标落点无关。
         CaptureMouse();
     }
@@ -406,7 +404,7 @@ public partial class GifCaptureWindow : Window
         }
 
         // 点一下不拖（选区尺寸不足以成立）时 ApplySelection 已经把选区清空了，
-        // 这里不需要额外判断 —— 顺带把吸附能力放开，方便用户改回"框住某个窗口"
+        // 这里不需要额外判断 —— 顺带把吸附能力放开，方便框住某个窗口
         if (_selection.IsEmpty)
         {
             _hasSelection = false;
@@ -484,7 +482,7 @@ public partial class GifCaptureWindow : Window
         Root.Cursor = Cursors.Cross;
 
         // 光标停在某个顶层窗口上 → 直接把它的矩形当选区。
-        // ⚠️ 只在"还没手工框过"时做吸附：若任何时候都吸附、没命中就把选区清掉，
+        // 只在"还没手工框过"时做吸附：若任何时候都吸附、没命中就把选区清掉，
         // 手工拖出来的框只要鼠标一移开就会消失。
         if (_snapEnabled && !_selection.Contains(p))
         {

@@ -1,8 +1,8 @@
 /**
  * Windows 事件日志查看器（EventLogView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
- * 🔴 `Application` / `System` / `Security` / `Error` 等是 Windows 固定标识，不翻译。
+ * 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
+ * `Application` / `System` / `Security` / `Error` 等是 Windows 固定标识，不翻译。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

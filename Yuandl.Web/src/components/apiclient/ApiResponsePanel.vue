@@ -19,21 +19,21 @@ import { copyText } from '@/api/web'
 /**
  * 响应面板
  * 四视图：正文 / 预览 / Cookie / 响应头。
- *
+ * 
  * 附加能力：
  * - 「时间线」视图：TTFB / 总耗时 / 重定向链 / 实际发出的请求头
  * - 正文「格式化」开关。
  * - 正文关键词高亮 + 匹配计数。
  * - 二进制正文的图片预览。
- *
- * 🔴 判「文本 / 二进制」的权威在宿主（`ApiHttpEngine` 三层判据），
+ * 
+ * 判「文本 / 二进制」的权威在宿主（`ApiHttpEngine` 三层判据），
  * 前端只消费 `bodyIsBinary` + `bodyBase64`，不自己猜。
- *
- * 🔴 词条在 `pages.apiClientResponse.*`（本面板专属）。
+ * 
+ * 词条在 `pages.apiClientResponse.*`（本面板专属）。
  */
 const { t, te } = useI18n();
 
-/** 渲染宿主失败原因：优先词条键（含参数），缺词条时回落到错误码。 */
+/**渲染宿主失败原因：优先词条键（含参数），缺词条时回落到错误码。 */
 function apiErrorText(res: ApiHttpResponse | null | undefined): string {
   if (!res) return "";
   if (res.errorMessageKey) {
@@ -46,29 +46,29 @@ function apiErrorText(res: ApiHttpResponse | null | undefined): string {
 
 const props = defineProps<{
   response: ApiHttpResponse | null;
-  /** 请求是否在飞（此期间保留上一次结果，只叠加加载态） */
+  /**请求是否在飞（此期间保留上一次结果，只叠加加载态） */
   sending: boolean;
 }>();
 
 type ViewKey = "body" | "preview" | "headers" | "cookies" | "timeline";
 
 const view = ref<ViewKey>("body");
-/** 正文是否格式化（JSON / XML 才有效果） */
+/**正文是否格式化（JSON / XML 才有效果） */
 const pretty = ref(true);
-/** 正文是否自动换行 */
+/**正文是否自动换行 */
 const wrap = ref(true);
-/** 正文搜索词 */
+/**正文搜索词 */
 const search = ref("");
-/** 是否只让搜索高亮而不滚动（无滚动容器时的简化实现） */
+/**是否只让搜索高亮而不滚动（无滚动容器时的简化实现） */
 const clipboardAvailable = isDomainAvailable("native");
 
-// 概览（状态 / 耗时 / 大小 + 若干补充）
+//概览（状态 / 耗时 / 大小 + 若干补充）
 const tone = computed(() => statusTone(props.response));
 /**
  * 状态行文本。
- *
- * 🔴 「未发送 / 已取消」是界面文案 —— 工具层只给语义分类（`statusLineKind`），
- *    这里按分类取对应词条。
+ * 
+ * 「未发送 / 已取消」是界面文案 —— 工具层只给语义分类（`statusLineKind`），
+ *   这里按分类取对应词条。
  */
 const statusText = computed(() => {
   switch (statusLineKind(props.response)) {
@@ -87,8 +87,8 @@ const failed = computed(() => !!props.response && !props.response.ok);
  * 状态语义色。
  * 语义色：成功 `#2E7D32` / 失败 `#D32F2F`，另补 3xx 的告警色。
  * 现已全部 token 化（返回值是 CSS 变量引用，由 :style 绑定消费）。
- *
- * 🔴 注意用**低饱和底色 + 高饱和文字**的两段式，直接拿语义色当背景在暗色主题下
+ * 
+ * 注意用**低饱和底色 + 高饱和文字**的两段式，直接拿语义色当背景在暗色主题下
  * 会糊成一片（对比度不足）。
  */
 const toneColor = computed(() => {
@@ -104,18 +104,18 @@ const toneColor = computed(() => {
   }
 });
 
-/** 正文语言 */
+/**正文语言 */
 const language = computed<BodyLanguage>(() =>
   detectLanguage(props.response?.contentType, props.response?.bodyText ?? ""),
 );
 
-/** 正文原文（二进制时为空串） */
+/**正文原文（二进制时为空串） */
 const rawBody = computed(() => props.response?.bodyText ?? "");
 
-/** 美化结果（失败回原文 + 原因，不抛异常） */
+/**美化结果（失败回原文 + 原因，不抛异常） */
 const prettyResult = computed(() => prettyBody(rawBody.value, language.value));
 
-/** 实际展示的正文 */
+/**实际展示的正文 */
 const displayBody = computed(() =>
   pretty.value ? prettyResult.value.text : rawBody.value,
 );
@@ -135,7 +135,7 @@ const languageLabel = computed(() => {
   }
 });
 
-/** 图片型二进制正文（可预览） */
+/**图片型二进制正文（可预览） */
 const imagePreviewUrl = computed(() => {
   const res = props.response;
   if (!res?.bodyIsBinary || !res.bodyBase64) return "";
@@ -144,15 +144,15 @@ const imagePreviewUrl = computed(() => {
   return `data:${type.split(";")[0]};base64,${res.bodyBase64}`;
 });
 
-/** HTML 预览 */
+/**HTML 预览 */
 const htmlPreview = computed(() => {
   const res = props.response;
   if (!res) return "";
   return res.bodyText ?? "";
 });
 
-// 搜索高亮
-/** HTML 转义（高亮走 v-html，必须先转义正文里的尖括号） */
+//搜索高亮
+/**HTML 转义（高亮走 v-html，必须先转义正文里的尖括号） */
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -161,7 +161,7 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** 正则元字符转义（用户输入当字面量匹配，不当正则） */
+/**正则元字符转义（用户输入当字面量匹配，不当正则） */
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -172,7 +172,7 @@ const matchCount = computed(() => {
   return displayBody.value.split(needle).length - 1;
 });
 
-/** 带高亮的正文 HTML；无搜索词时不走 v-html（避免无谓的转义开销） */
+/**带高亮的正文 HTML；无搜索词时不走 v-html（避免无谓的转义开销） */
 const highlightedBody = computed(() => {
   const needle = search.value.trim();
   if (!needle) return "";
@@ -183,20 +183,20 @@ const highlightedBody = computed(() => {
   );
 });
 
-// 代码视图（Bruno 的正文形态）：行号槽 + JSON 语法着色
+//代码视图（Bruno 的正文形态）：行号槽 + JSON 语法着色
 
-/** 🔴 着色上限：正则逐字符扫描在大正文上是 O(n) 但会造一个同等大小的 HTML 串，
+/** 着色上限：正则逐字符扫描在大正文上是 O(n) 但会造一个同等大小的 HTML 串，
  * 超过这条线就退回纯文本 —— 2MB 的响应不至于把渲染线程卡死。 */
 const HIGHLIGHT_MAX_CHARS = 512 * 1024;
 
 /**
  * JSON 语法着色（浅色主题下的 One Light 色板）。
- *
+ * 
  * 为什么不用 highlight.js：只为 JSON 一种语言引 100+ kB 不值当（本项目对第三方库的
  * 门槛一贯是"先问能不能自己写"），JSON 的词法足够简单 —— 字符串 / 数字 / 字面量 /
  * 标点四类，一条正则就能切开。
- *
- * 🔴 顺序敏感：必须**在原文上做 token 切分**，逐段 `escapeHtml` 后再拼 v-html。
+ * 
+ * 顺序敏感：必须**在原文上做 token 切分**，逐段 `escapeHtml` 后再拼 v-html。
  * 先 escape 再切分是错的 —— 引号已被换成 `&quot;`，字符串词法就再也匹配不上了。
  */
 const jsonHighlighted = computed(() => {
@@ -224,7 +224,7 @@ const jsonHighlighted = computed(() => {
   return parts.join("");
 });
 
-/** 正文行数（状态栏 + 行号槽共用） */
+/**正文行数（状态栏 + 行号槽共用） */
 const bodyLineCount = computed(() => {
   const text = displayBody.value;
   if (!text) return 0;
@@ -235,19 +235,19 @@ const bodyLineCount = computed(() => {
   return count;
 });
 
-/** 行号槽文本（1..n 竖排） */
+/**行号槽文本（1..n 竖排） */
 const gutterText = computed(() => {
   const lines: number[] = [];
   for (let i = 1; i <= bodyLineCount.value; i++) lines.push(i);
   return lines.join("\n");
 });
 
-/** 是否走"代码视图"（行号 + 着色）；纯文本 / 二进制 / 预览都不走 */
+/**是否走"代码视图"（行号 + 着色）；纯文本 / 二进制 / 预览都不走 */
 const showCodeView = computed(
   () => !props.response?.bodyIsBinary && bodyLineCount.value <= 20000,
 );
 
-/** 格式化是否真的生效（没生效时给一行小字提示，不弹错误） */
+/**格式化是否真的生效（没生效时给一行小字提示，不弹错误） */
 const prettyNote = computed(() => {
   if (!pretty.value || language.value === "binary" || !rawBody.value) return "";
   if (prettyResult.value.error) {
@@ -259,15 +259,15 @@ const prettyNote = computed(() => {
   return "";
 });
 
-// 头 / Cookie
-/** 响应头文本（`Key: Value` 逐行拼接） */
+//头 / Cookie
+/**响应头文本（`Key: Value` 逐行拼接） */
 const headerText = computed(() =>
   (props.response?.headers ?? [])
     .map((h: ApiHeaderPair) => `${h.key}: ${h.value}`)
     .join("\n"),
 );
 
-/** 实际发出的请求头（含传输层自动添加的） */
+/**实际发出的请求头（含传输层自动添加的） */
 const requestHeaderText = computed(() =>
   (props.response?.requestHeaders ?? [])
     .map((h: ApiHeaderPair) => `${h.key}: ${h.value}`)
@@ -283,16 +283,16 @@ const requestHeaderText = computed(() =>
 const parsedCookies = computed(() => props.response?.cookies ?? []);
 const setCookieRaw = computed(() => props.response?.setCookieRaw ?? []);
 
-/** `Set-Cookie` 原始串（保持原样，便于对照） */
+/**`Set-Cookie` 原始串（保持原样，便于对照） */
 const legacyCookieString = computed(() => setCookieRaw.value.join("; "));
 
-// 时间线
+//时间线
 const redirects = computed(() => props.response?.redirects ?? []);
 
-// 动作
+//动作
 /**
  * 复制一段文本。
- *
+ * 
  * @param what 被复制对象的**词条 key**（如 `pages.apiClientResponse.targetHeaders`）
  */
 async function copy(text: string, whatKey: string): Promise<void> {
@@ -310,7 +310,7 @@ async function copy(text: string, whatKey: string): Promise<void> {
     }
     ElMessage.success(t("pages.apiClientResponse.copyDone", { what }));
   } catch (cause: unknown) {
-    // 剪贴板是全局独占资源，被别的进程占用时会失败（CLIPBRD_E_CANT_OPEN）
+    //剪贴板是全局独占资源，被别的进程占用时会失败（CLIPBRD_E_CANT_OPEN）
     ElMessage.error(
       t("pages.apiClientResponse.copyFailed", {
         msg: cause instanceof Error ? cause.message : String(cause),
@@ -319,7 +319,7 @@ async function copy(text: string, whatKey: string): Promise<void> {
   }
 }
 
-/** 当前视图的纯文本（供「复制」按钮用） */
+/**当前视图的纯文本（供「复制」按钮用） */
 function currentText(): string {
   switch (view.value) {
     case "body":
@@ -906,7 +906,7 @@ const timelineText = computed(() => {
     flex: 1;
     overflow: hidden;
 
-    // Element Plus 的 Tab 内容默认不滚动，这里要让它撑满剩余高度
+    //Element Plus 的 Tab 内容默认不滚动，这里要让它撑满剩余高度
     :deep(.el-tabs__content) {
       flex: 1;
       min-height: 0;
@@ -974,8 +974,8 @@ const timelineText = computed(() => {
     }
   }
 
-  // 行号 + 正文**共用一个滚动容器**：行号要跟正文一起纵滚，正文横滚时行号
-  // 用 sticky 钉在左边（若各自滚动，第 N 行永远对不上行号）
+  //行号 + 正文**共用一个滚动容器**：行号要跟正文一起纵滚，正文横滚时行号
+  //用 sticky 钉在左边（若各自滚动，第 N 行永远对不上行号）
   &__code {
     display: flex;
     align-items: flex-start;
@@ -1015,7 +1015,7 @@ const timelineText = computed(() => {
       word-break: break-all;
     }
 
-    // 代码高亮 token（三主题各给一组值，见 styles/_themes.scss）
+    //代码高亮 token（三主题各给一组值，见 styles/_themes.scss）
     :deep(.tok-key) {
       color: var(--ydl-code-keyword);
     }
@@ -1072,7 +1072,7 @@ const timelineText = computed(() => {
     max-width: 100%;
     max-height: 420px;
     border-radius: 6px;
-    // 透明像素的棋盘格：用 token 保证三主题下都可辨
+    //透明像素的棋盘格：用 token 保证三主题下都可辨
     background: repeating-conic-gradient(
         var(--ydl-code-bg) 0% 25%,
         transparent 0% 50%
@@ -1094,7 +1094,7 @@ const timelineText = computed(() => {
     min-height: 320px;
     border: 1px solid var(--el-border-color);
     border-radius: 6px;
-    // 预览 iframe 渲染的是被预览页面自身，故三主题都保持白底（有意例外）
+    //预览 iframe 渲染的是被预览页面自身，故三主题都保持白底（有意例外）
     background: var(--ydl-bg-iframe);
   }
 

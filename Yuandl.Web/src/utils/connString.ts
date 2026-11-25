@@ -2,7 +2,7 @@
  * 数据库连接串解析 / 反向拼装 —— 纯函数
  * 支持两类格式：URL 式（scheme://user:pass@host:port/db?params）与键值式（key=value;... / key=value 空格分隔）
  *
- * 🔴 i18n：本文件**不产出面向用户的文案**，只产出**词条 key**。
+ * i18n：本文件**不产出面向用户的文案**，只产出**词条 key**。
  *    - 固定字段名（类型 / 主机 / 端口 …）→ `labelKey`，由视图 `t(labelKey)` 取值；
  *    - 额外参数（`SslMode=Required` 里的参数名）→ `label` 原样透出，是数据不翻译；
  *    - 种类名（达梦 / 未知）→ `kindKey`；产品名（MySQL / Oracle …）不翻译。
@@ -152,7 +152,7 @@ function parseKeyValue(raw: string): ConnInfo | null {
 
 /**
  * 猜数据库种类。
- * 🔴 返回值里除产品名外，`dm` / `unknown` 是**稳定标识**（不是文案）——
+ * 返回值里除产品名外，`dm` / `unknown` 是**稳定标识**（不是文案）——
  *    展示时经 `kindInfo()` 拿到 `kindKey` 再翻译。
  */
 function guessKind(raw: string): string {

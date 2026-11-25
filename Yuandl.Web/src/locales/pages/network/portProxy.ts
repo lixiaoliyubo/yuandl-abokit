@@ -1,8 +1,8 @@
 /**
  * 端口代理页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
@@ -19,7 +19,7 @@ const zh = {
   colActions: "操作",
   statusDisabled: "已禁用",
   statusRunning: "运行中",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskRunning: "端口转发规则",
   statusStopped: "已停止",
   start: "启动",
@@ -88,7 +88,7 @@ const en: PageMessages<typeof zh> = {
   colActions: "Actions",
   statusDisabled: "Disabled",
   statusRunning: "Running",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskRunning: "Port forwarding rules",
   statusStopped: "Stopped",
   start: "Start",

@@ -1,36 +1,36 @@
 /**
  * charCode 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 界面文案（按钮 / 面板标题 / 提示 / 提示消息）在本文件；
  * - `utils/charCode.ts` 里的下拉口径常量（`URL_ENCODE_STYLES` / `ESCAPE_STYLES`）
- *   存的是**词条 key**（`labelKey` / `hintKey`），视图用 `t(item.labelKey)` 取值；
+ *  存的是**词条 key**（`labelKey` / `hintKey`），视图用 `t(item.labelKey)` 取值；
  * - 字符的 Unicode 类别说明也是词条（`categories.*`）——
- *   utils 层存 key（`entry.categoryKey`），视图用 `t(entry.categoryKey)` 取值；
+ *  utils 层存 key（`entry.categoryKey`），视图用 `t(entry.categoryKey)` 取值；
  * - 示例文本 / 字符本身 / ASCII 官方名称是**数据**，不翻译。
  *
- * 🔴 转义提醒：
- *   词条值里的字面花括号要写 `\\{` `\\}`（源码两个反斜杠），
- *   否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
+ * 转义提醒：
+ *  词条值里的字面花括号要写 `\\{` `\\}`（源码两个反斜杠），
+ *  否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
 
-  // 页签
+  //页签
   tabChars: "逐字符对照",
   tabEscape: "整串转换",
   tabAscii: "ASCII 表",
 
-  // 工具条
+  //工具条
   onlyNonAscii: "只显示非 ASCII",
   sample: "示例",
 
-  // 输入区
+  //输入区
   inputTitle: "输入文本",
   inputPlaceholder: "输入或拖入任意文本，下面逐字符列出各种编码",
   stats: {
@@ -46,7 +46,7 @@ const zh = {
     lines: "行数 {count}",
   },
 
-  // 逐字符表
+  //逐字符表
   noChars: "没有可显示的字符",
   colChar: "字符",
   colCodePoint: "码点",
@@ -58,7 +58,7 @@ const zh = {
   copyEscapeTitle: "点击复制 {escape}",
   copyRow: "整行",
 
-  // 整串转换
+  //整串转换
   modeTextToEscape: "文本 → 转义",
   modeEscapeToText: "转义 → 文本",
   labelRawText: "原始文本",
@@ -73,13 +73,13 @@ const zh = {
   escapeInputPlaceholder: "输入要转义的文本，如 Hello 世界",
   unescapeInputPlaceholder: "粘贴 \\u4F60 或 &#20320; 或 %E4%BD%A0 或 UTF-8 十六进制字节串",
 
-  // 码点 → 文本
+  //码点 → 文本
   codePointTitle: "码点 → 文本",
   restore: "还原",
   codePointPlaceholder: "输入码点，如 0x4F60 0x597D 或 U+4F60 U+597D 或 20320 22909",
   codePointHint: "十六进制需带 0x / U+ 前缀或含 a–f 字母；纯数字按十进制解析。",
 
-  // ASCII 表
+  //ASCII 表
   asciiSearchPlaceholder: "搜索：65 / 0x41 / A / Letter / \\n",
   asciiHint: "单击任意一行复制其字符的 \\u 转义。",
   noMatch: "没有匹配项",
@@ -90,13 +90,13 @@ const zh = {
   colName: "名称",
   colShorthand: "简写",
 
-  // 提示消息
+  //提示消息
   gbkWarning: "有 {count} 个字符在 GBK 下无法表示（emoji / 增补平面字符），存成 GBK 会变成 ? 或乱码。",
   codePointParseFailed: "无法解析：请输入十进制数字，或带 0x / U+ 前缀的十六进制码点",
   copyDone: "{label}已复制",
   copyFailed: "复制失败：{msg}",
 
-  // 复制内容的标签
+  //复制内容的标签
   labels: {
     content: "内容",
     escape: "转义",
@@ -105,7 +105,7 @@ const zh = {
     text: "文本",
   },
 
-  // 整行复制的内容（每行的标签）
+  //整行复制的内容（每行的标签）
   rowDump: {
     char: "字符",
     codePoint: "码点",
@@ -118,7 +118,7 @@ const zh = {
     gbkUnmappable: "不可表示",
   },
 
-  // URL 编码口径（utils/charCode.ts 的 URL_ENCODE_STYLES 按 key 取值）
+  //URL 编码口径（utils/charCode.ts 的 URL_ENCODE_STYLES 按 key 取值）
   urlStyles: {
     component: {
       label: "encodeURIComponent",
@@ -134,7 +134,7 @@ const zh = {
     },
   },
 
-  // 整串转义口径（utils/charCode.ts 的 ESCAPE_STYLES 按 key 取值）
+  //整串转义口径（utils/charCode.ts 的 ESCAPE_STYLES 按 key 取值）
   escapeStyles: {
     unicode: {
       label: "Unicode 转义 \\uXXXX",
@@ -166,7 +166,7 @@ const zh = {
     },
   },
 
-  // Unicode 类别说明（utils/charCode.ts 按 category 取 key）
+  //Unicode 类别说明（utils/charCode.ts 按 category 取 key）
   categories: {
     uppercase: "大写字母",
     lowercase: "小写字母",

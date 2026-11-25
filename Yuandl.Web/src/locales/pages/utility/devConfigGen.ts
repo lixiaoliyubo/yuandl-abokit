@@ -1,8 +1,8 @@
 /**
  * `.gitignore` / `.editorconfig` 生成器页词条（中文 / English 成对）。
  *
- * 🔴 `\\|` 是 vue-i18n 的保留字符转义：文件过滤器本来写 `所有文件|*.*`，
- *    裸 `|` 会被当成复数分隔符，后半段被静默吞掉。
+ * `\\|` 是 vue-i18n 的保留字符转义：文件过滤器本来写 `所有文件|*.*`，
+ *   裸 `|` 会被当成复数分隔符，后半段被静默吞掉。
  */
 import type { PageMessages } from '../../catalog-types/types'
 

@@ -45,7 +45,7 @@ internal sealed class ChatDonePayload
     /// 是否发生了**异常** —— 页面据此把消息角色改成 <c>system</c>。
     /// </summary>
     /// <remarks>
-    /// 🔴 与 <see cref="Canceled"/> **不等价**：用户点「停止」大多是"循环条件退出"（不抛异常）
+    /// 与 <see cref="Canceled"/> **不等价**：用户点「停止」大多是"循环条件退出"（不抛异常）
     /// 这一路径，此时 <c>failed</c> 为 <see langword="false"/>、角色保持 <c>assistant</c>
     /// —— 只有流式过程真抛异常（畸形帧、网络中断等）才为 <see langword="true"/>；
     /// 用户主动停止不算异常。

@@ -11,7 +11,7 @@
  * 实现要点：响应头可以有多条同名（`Set-Cookie`），所以内部一律存成
  * `Map<lowercase-name, string[]>`，不用 `Record<string, string>` —— 后者会丢值。
  *
- * 🔴 i18n 说明：本文件的诊断文案走 `translate()`（非组件翻译入口）取词条。
+ * i18n 说明：本文件的诊断文案走 `translate()`（非组件翻译入口）取词条。
  *    `translate()` 内部调 `i18n.global.t()`，而它在响应式上下文（computed）里
  *    会**跟踪 locale** —— 所以诊断结果能随语言切换即时刷新。
  */

@@ -13,12 +13,11 @@ namespace Yuandl.Platform.Interop;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么不用"子类化子窗口窗口过程"的旧方案。</b>
-/// 旧方案（<c>SetWindowLongPtr(GWLP_WNDPROC) + WM_NCHITTEST 返回 HTTRANSPARENT</c>）
+/// <b>为什么不用"子类化子窗口窗口过程"。</b>
+/// 该方案（<c>SetWindowLongPtr(GWLP_WNDPROC) + WM_NCHITTEST 返回 HTTRANSPARENT</c>）
 /// 依赖子窗口与本进程同进程。Evergreen 156 起命中测试由
 /// <c>Chrome_RenderWidgetHostHWND</c> 等**浏览器进程**创建的窗口应答，
-/// 跨进程根本换不了窗口过程（2026-11-01 实测：挂钩只有最外层
-/// <c>Chrome_WidgetWin_0</c> 生效，边缘命中仍被更深层截胡）—— 方案整体失效。
+/// 跨进程无法替换其窗口过程，因此方案不可用。
 /// </para>
 /// <para>
 /// <b>做法。</b>低频轮询光标位置（60Hz，仅读坐标，开销可忽略）：
@@ -27,19 +26,19 @@ namespace Yuandl.Platform.Interop;
 /// <c>ReleaseCapture + WM_NCLBUTTONDOWN(HT*)</c> 让系统进入标准的缩放模态循环。
 /// </para>
 /// <para>
-/// 🔴 不向页面注入任何 DOM / 不拦截页面消息：页面（含右缘滚动条）交互不受影响，
+/// 不向页面注入任何 DOM / 不拦截页面消息：页面（含右缘滚动条）交互不受影响，
 ///    仅窗口最外 6px 被缩放语义接管（与原生应用的边框行为一致）。
 /// </para>
 /// <para>
-/// 🔴 窗口最大化 / 非正常状态不接管（四边贴屏，无需缩放）。
+/// 窗口最大化 / 非正常状态不接管（四边贴屏，无需缩放）。
 /// </para>
 /// <para>
-/// 🔴 <b>必须同时满足「光标在窗口矩形内」+「本窗是活动窗口」两个前提</b>（2026-11-01 修复）。
-/// 本控制器按屏幕坐标全局轮询，原先只看"是否离窗口边 6px"，于是：
-/// ① 点在窗口左右外侧（<c>p.X</c> 为负或大于宽度）也会被当成左/右边缘命；
-/// ② 别的程序在前台时同样会触发 —— 两者叠加的结果是把 <c>WM_NCLBUTTONDOWN</c>
+/// <b>必须同时满足「光标在窗口矩形内」+「本窗是活动窗口」两个前提</b>。
+/// 本控制器按屏幕坐标全局轮询，若只看"是否离窗口边 6px"：
+/// ① 点在窗口左右外侧（<c>p.X</c> 为负或大于宽度）会被当成左/右边缘命；
+/// ② 别的程序在前台时同样会触发 —— 两者叠加会把 <c>WM_NCLBUTTONDOWN</c>
 /// 发给一个不在前台的窗口，系统按"点了非客户区"处理，把本窗激活并提到最前。
-/// 用户侧的表现就是「点别的应用，我的应用反而置顶；再点我的应用就沉到后面」。
+/// 表现为「点别的应用，我的应用反而置顶；再点我的应用就沉到后面」。
 /// </para>
 /// </remarks>
 internal sealed class WindowEdgeResizeController : IDisposable
@@ -154,7 +153,7 @@ internal sealed class WindowEdgeResizeController : IDisposable
     {
         try
         {
-            // 🔴 只有「本窗是活动窗口且可见」时才允许改光标 / 起缩放。
+            // 只有「本窗是活动窗口且可见」时才允许改光标 / 起缩放。
             //    本控制器是按屏幕坐标全局轮询的（16ms 一次），不判断活动态的话，
             //    用户在**别的程序**上点击、只要落点恰好在本窗边缘带内，就会把
             //    WM_NCLBUTTONDOWN 发给本窗 → 系统按"点了非客户区"处理，把本窗
@@ -226,8 +225,8 @@ internal sealed class WindowEdgeResizeController : IDisposable
             return 0;
         }
 
-        // 🔴 必须先判定「光标落在窗口矩形内」：下面的 p.X < b 对**负值**同样成立 ——
-        //    原来只要点在窗口左右外侧（y 又恰好落在窗口竖直范围内），就会被判成
+        // 必须先判定「光标落在窗口矩形内」：下面的 p.X < b 对**负值**同样成立 ——
+        //    若点在窗口左右外侧（y 又恰好落在窗口竖直范围内），就会被判成
         //    HtLeft / HtRight，于是在别的窗口上点击也可能触发本窗缩放。
         if (p.X < 0 || p.Y < 0 || p.X > width || p.Y > height)
         {

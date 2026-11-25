@@ -9,11 +9,11 @@
 /**
  * 文件批量重命名 —— 规则链 → 干跑预览 → 两阶段执行 → 撤销上一次（§2.1）。
  *
- * 🔴 宿主错误码 → 文案在本页映射（invalidChars / reservedName / pathTooLong /
+ * 宿主错误码 → 文案在本页映射（invalidChars / reservedName / pathTooLong /
  *    duplicateTarget / targetExists / regex），宿主只回稳定标识。
- * 🔴 存在 error 条目时执行按钮禁用 —— 冲突检测在预览与执行两侧都有，
+ * 存在 error 条目时执行按钮禁用 —— 冲突检测在预览与执行两侧都有，
  *    但 UI 侧先拦住比让宿主抛错体验好。
- * 🔴 撤销走「最近一次执行」返回的 undoFile；页面不记忆历史清单，
+ * 撤销走「最近一次执行」返回的 undoFile；页面不记忆历史清单，
  *    历史清单文件在 %LOCALAPPDATA%\Yuandl\rename-undo 可人工处理。
  */
 

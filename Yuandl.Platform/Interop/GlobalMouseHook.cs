@@ -93,11 +93,11 @@ internal sealed class GlobalMouseHookEventArgs : EventArgs
 /// <remarks>
 /// <para>
 /// <b>为什么需要</b>：屏幕取色时用户操作的是**别的窗口**，宿主窗口收不到任何鼠标消息。
-/// 全局钩子是在系统把鼠标消息投递到目标窗口之前被调用的，因此既能看到位置/按键/滚轮，
+/// 全局钩子是在系统把鼠标消息投递到目标窗口前被调用的，因此既能看到位置/按键/滚轮，
 /// 又不必去 Hook 别人的进程（<c>WH_MOUSE_LL</c> 是就地回调，不需要注入 DLL）。
 /// </para>
 /// <para>
-/// 🔴 <b>回调在安装钩子的线程上执行，且系统会**等待**它返回</b>。整个系统的鼠标输入
+/// <b>回调在安装钩子的线程上执行，且系统会**等待**它返回</b>。整个系统的鼠标输入
 /// 都被这个回调阻塞，所以它里面**只能做微秒级的事**（读一个结构、取一个像素）。
 /// 布局、绘制、跨进程调用一律丢给 <see cref="System.Windows.Threading.Dispatcher"/> 异步处理，
 /// 回调里只保留最小工作。
@@ -126,7 +126,7 @@ internal sealed class GlobalMouseHook : IDisposable
     private const int WmMouseHWheel = 0x020E;
 
     /// <summary>
-    /// 🔴 委托实例必须由本字段持有：系统只保存函数指针，被 GC 回收后再回调即崩溃。
+    /// 委托实例必须由本字段持有：系统只保存函数指针，被 GC 回收后再回调即崩溃。
     /// </summary>
     private readonly LowLevelMouseProc _proc;
 

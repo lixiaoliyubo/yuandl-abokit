@@ -80,11 +80,11 @@ internal sealed record CalendarWidgetWeatherResult(
 /// 用 <c>System.Text.Json</c> 读几个字段即可，多一个依赖不值得。
 /// </para>
 /// <para>
-/// 🔴 挂件是纯 XAML（无 i18n 体系），天气描述直接用中文常量 —— 与农历术语同一口径：
+/// 挂件是纯 XAML（无 i18n 体系），天气描述直接用中文常量 —— 与农历术语同一口径：
 /// 宁可少一套半吊子翻译，也不让卡片出现中英混排。
 /// </para>
 /// <para>
-/// 🔴 全链路吞异常并折算成 <see cref="CalendarWidgetWeatherResult.Error"/>：
+/// 全链路吞异常并折算成 <see cref="CalendarWidgetWeatherResult.Error"/>：
 /// 断网、接口改结构、超时都不能让挂件崩，最差就是天气条显示"取不到"。
 /// </para>
 /// </remarks>
@@ -99,9 +99,9 @@ internal static class CalendarWidgetWeather
     /// 共享的 HTTP 客户端（挂件与主程序同进程，一个实例足够）。
     /// </summary>
     /// <remarks>
-    /// 🔴 超时 10 秒：Open-Meteo 实测 1 秒内返回，10 秒还没回来说明网络有问题，
+    /// 超时 10 秒：Open-Meteo 实测 1 秒内返回，10 秒还没回来说明网络有问题，
     /// 让挂件一直转不如尽快显示"取不到"。
-    /// 🔴 必须设 <c>PooledConnectionLifetime</c>：宿主常驻运行，网络切换（Wi-Fi ↔ 有线、
+    /// 必须设 <c>PooledConnectionLifetime</c>：宿主常驻运行，网络切换（Wi-Fi ↔ 有线、
     /// 代理开关）后连接池里的旧连接会一直失败，不轮换的话天气会"死"到重启。
     /// </remarks>
     private static readonly HttpClient Http = new(new SocketsHttpHandler
@@ -222,7 +222,7 @@ internal static class CalendarWidgetWeather
 
         try
         {
-            // 🔴 必须走不变文化拼 URL：某些区域的十进制分隔符是逗号，直接插值会把经纬度拼坏
+            // 必须走不变文化拼 URL：某些区域的十进制分隔符是逗号，直接插值会把经纬度拼坏
             string url = FormattableString.Invariant(
                 $"https://api.open-meteo.com/v1/forecast?latitude={lat:F4}&longitude={lon:F4}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1");
 
@@ -273,9 +273,9 @@ internal static class CalendarWidgetWeather
     /// <param name="keyword">城市名（中英文均可，接口按中文优先返回）。</param>
     /// <returns>经纬度；查不到或请求失败返回 <see langword="null"/>。</returns>
     /// <remarks>
-    /// 🔴 不能取第一条：Open-Meteo（GeoNames）里同名村级聚落常常排在地级市前面
-    /// （2026-11-16 实测：中文搜「东莞」第一条是湛江市下辖的小村 20.3,109.99，
-    /// 而真正的东莞市条目根本不带中文记录 —— 只能用英文名「Dongguan」搜到）。
+    /// 不能取第一条：Open-Meteo（GeoNames）里同名村级聚落常常排在地级市前面
+    /// （中文搜「东莞」第一条是湛江市下辖的小村 20.3,109.99，
+    /// 而真正的东莞市条目不带中文记录 —— 只能用英文名「Dongguan」搜到）。
     /// 因此一次取多条，按「人口多的 + 行政级别高的」优选。
     /// </remarks>
     private static async Task<(double Latitude, double Longitude)?> GeocodeAsync(string keyword)

@@ -88,20 +88,20 @@ internal sealed record NavCardPlan(NavCardHotkey Card, GlobalHotkey Hotkey);
 /// 做**数据驱动**的注册：库里有哪些 <c>KeyboardValue</c>，就注册哪些组合键。
 /// </para>
 /// <para>
-/// 🔴 <b>【换机制的收益与代价】</b>：<c>RegisterHotKey</c> 是系统级注册，
+/// <b>【换机制的收益与代价】</b>：<c>RegisterHotKey</c> 是系统级注册，
 /// ① 别的程序按下同组合键会被本程序截获；
 /// ② 组合键被**其他程序**先注册时会失败 —— 此时该卡片热键不可用，**记入诊断而不阻塞**；
 /// ③ 必须在**拥有消息窗口句柄的线程**（UI 线程）上调用，见 <see cref="RefreshOnUi"/>。
 /// </para>
 /// <para>
-/// 🔴 <b>【无落点的页不注册】</b>：卡片 <see cref="Entity.Models.NavigationCard.Name"/>
+/// <b>【无落点的页不注册】</b>：卡片 <see cref="Entity.Models.NavigationCard.Name"/>
 /// 解析不出路由（<see cref="LegacyPageRoutes.TryResolve"/> 返回 <see langword="null"/>）的，
 /// **跳过注册** —— 组合键是系统级资源，注册一个点了没反应的热键只会占住组合键、
 /// 连累别的程序。卡片本身照常渲染。远程库现有 16 行里 <c>TranslatePage</c> /
 /// <c>FrontEnvDevPage</c> 属于这一类（其余 14 行均有落点）。
 /// </para>
 /// <para>
-/// 🔴 <b>【存量数据的不一致要照留】</b>：远程库第 6、9 行 <c>Shortcut</c> 有值
+/// <b>【存量数据的不一致要照留】</b>：远程库第 6、9 行 <c>Shortcut</c> 有值
 /// （<c>Code=70</c>）而 <c>KeyboardValue</c> 为 NULL —— 这两行**本来就不生效**。
 /// 这里同样只认 <see cref="Entity.Models.NavigationCard.KeyboardValue"/>
 /// 非空的行，不「顺手修复」，否则行为就漂移了。
@@ -210,7 +210,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
     /// ① 立即用上次落盘的注册结果恢复（远程库可达前热键就能用）；
     /// ② 后台线程查库解析（<see cref="StoreQueryTimeout"/> 超时静默、沿用缓存）；
     /// ③ 查库成功后 <see cref="Dispatcher.BeginInvoke(DispatcherPriority, Delegate)"/>
-    ///    回 UI 线程应用并刷新缓存 —— 极短时间内热键滞后于库改动，已确认可接受（2026-10-30 评审）。
+    ///    回 UI 线程应用并刷新缓存 —— 极短时间内热键滞后于库改动，可接受。
     /// </remarks>
     /// <param name="dispatcher">用于把「应用」封送回 UI 线程。</param>
     public void RefreshWithCacheInBackground(Dispatcher dispatcher)
@@ -336,7 +336,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
 
             foreach (FavoriteToolInfo card in rows)
             {
-                // 🔴 只认 KeyboardValue 非空的行（Shortcut 有值而它为 NULL 的行本来就不生效）
+                // 只认 KeyboardValue 非空的行（Shortcut 有值而它为 NULL 的行本来就不生效）
                 if (string.IsNullOrWhiteSpace(card.KeyboardValue))
                 {
                     notSet++;
@@ -346,7 +346,7 @@ internal sealed class NavigationCardHotkeys : IDisposable
                 string route = card.Route;
                 HotkeyCode shortcut = HotkeyCode.Parse(card.Shortcut);
 
-                // 标题只保留**词条 key**（按路由推导），事件与日志都不再携带界面文案
+                // 标题只保留**词条 key**（按路由推导），事件与日志都不携带界面文案
                 string titleKey = RouteTitleKey.TryFromRoute(route) ?? string.Empty;
 
                 var snapshot = new NavCardHotkey(card.Id, route, titleKey, route, card.KeyboardValue, card.Shortcut ?? string.Empty);

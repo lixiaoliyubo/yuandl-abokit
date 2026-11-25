@@ -9,7 +9,7 @@
 /**
  * AI 平台（与宿主 `Yuandl.Entity/Enums/AIPlatformType.cs` 逐字对应）。
  *
- * 🔴 顺序 = 枚举的 **int 值升序**（`DeepSeek=0, GiteeAI=1, AliyunAI=2, Siliconflow=3`），
+ * 顺序 = 枚举的 **int 值升序**（`DeepSeek=0, GiteeAI=1, AliyunAI=2, Siliconflow=3`），
  * 与旧 XAML 的 `EnumerationExtension`（按 `(int)e` 排序）产出的下拉顺序一致 ——
  * 不要按字典序重排，否则首项会变。
  *
@@ -49,7 +49,7 @@ export function isNullOrEmptyLegacy(value: string | null | undefined): boolean {
  * return sb.ToString()[1..];
  * ```
  *
- * ⚠️ **只按空格分词**，不是"按大写字母/下划线分词"那种通用蛇形转换：
+ * **只按空格分词**，不是"按大写字母/下划线分词"那种通用蛇形转换：
  * - `"Hello World"` → `"hello_world"`
  * - `"你好，介绍一下你自己"`（无空格）→ 原样返回（只多一次 `toLowerCase`）
  * - `""` → `""`（C# 的 `"".Split(' ')` 得到 `[""]`，拼成 `"_"` 再 `[1..]` 得到空串）
@@ -67,7 +67,7 @@ export function genSnakeString(content: string): string {
  * 角色显示名 —— 旧 `ChatRoleNameConverter`（`Converters/ChatRoleNameConverter.cs:22`）：
  * 先 `ToLower()` 再比对，命中 `user` / `assistant` / `system`，其余一律 `"未知"`。
  *
- * 🔴 这里返回的是**词条 key**（不是文案本身）—— 显示名要走 vue-i18n，
+ * 这里返回的是**词条 key**（不是文案本身）—— 显示名要走 vue-i18n，
  *    视图里用 `t(chatRoleKey(role))` 取值。
  */
 export function chatRoleKey(role: string | null | undefined): string {
@@ -98,7 +98,7 @@ export function isUserRole(role: string | null | undefined): boolean {
  * `FirstOrDefault(a => a.Contains("Coder") && a.Contains("Instruct")) ?? ""`
  * 即**第一个同时含 `Coder` 与 `Instruct` 的模型**，没有则空串（此时发送会被静默拦下）。
  *
- * ⚠️ 是 `Contains` 而非 `StartsWith`/后缀匹配，顺序即宿主返回顺序（不排序）。
+ * 是 `Contains` 而非 `StartsWith`/后缀匹配，顺序即宿主返回顺序（不排序）。
  */
 export function pickPreferredModel(models: readonly string[]): string {
   return models.find((model) => model.includes('Coder') && model.includes('Instruct')) ?? ''

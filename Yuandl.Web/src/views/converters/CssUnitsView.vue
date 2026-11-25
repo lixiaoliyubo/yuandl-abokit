@@ -59,7 +59,7 @@ const valid = computed(
 /** 依据说明：按单位给出当前基准 */
 function formulaOf(row: CssUnitRow): string {
   // el-table 内部求值列插槽时会以空上下文调用一次 —— 必须挡掉，否则
-  // suffix[undefined] 让 t() 去找 'pages.cssUnits.undefined' 触发告警（2026-11-01）。
+  // suffix[undefined] 让 t() 去找 'pages.cssUnits.undefined' 触发告警。
   if (row == null || row.unit == null) return ''
   const suffix: Record<CssUnit, string> = {
     px: 'formulaPx',

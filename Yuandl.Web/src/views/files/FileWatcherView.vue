@@ -36,7 +36,7 @@ const batchMs = ref(800)
 
 /** 是否在监控 */
 const running = ref(false)
-/** 已暂停（暂停 = 前端不再把新事件加进列表，后台仍在收） */
+/** 已暂停（暂停 = 前端不把新事件加进列表，后台仍在收） */
 const paused = ref(false)
 
 /** 事件列表（最新在上，上限 1000） */

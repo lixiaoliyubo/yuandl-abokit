@@ -1,15 +1,15 @@
 /**
  * jsonToCode 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - Tab 1「JSON 转代码」的界面文案在本文件的顶层；
  * - Tab 2「SQL 转实体」由 `components/entity/SqlToEntityPanel.vue` 使用，
- *   词条放在 `sql` 子树下（与 Cron 页「解析/构建两个页签共用一个命名空间」的做法一致）；
+ *  词条放在 `sql` 子树下（与 Cron 页「解析/构建两个页签共用一个命名空间」的做法一致）；
  * - 保存对话框的过滤器显示名在 `filters` 子树里 —— 词条值**不能含竖线**
- *   （vue-i18n 拿 `|` 当复数分隔符），原生过滤器的竖线由视图拼接；
+ *  （vue-i18n 拿 `|` 当复数分隔符），原生过滤器的竖线由视图拼接；
  * - 生成的代码本身是**产物**，不翻译。
  */
 
@@ -26,13 +26,13 @@ const zh = {
   clear: "清空",
   save: "保存",
   inputJson: "输入 JSON",
-  /** 输入框的 placeholder */
+  /**输入框的 placeholder */
   inputPlaceholder: '粘贴 JSON，例如 \\{"id":1,"name":"张三"\\}',
   charCount: "{count} 字符",
   sample: "示例",
   paste: "粘贴",
   openFile: "打开文件",
-  /** {lang} 是目标语言名（C# / Java …，技术名词不翻译） */
+  /**{lang} 是目标语言名（C# / Java …，技术名词不翻译） */
   outputPane: "{lang} 代码",
   copy: "复制",
   outputPlaceholder: "点击「转换」后在此显示生成的代码",
@@ -54,11 +54,11 @@ const zh = {
   saveTitle: "保存生成的代码",
   savedOk: "已保存 {path}",
   saveFailed: "保存失败：{msg}",
-  /** 复制内容是什么（拼进 copyDone） */
+  /**复制内容是什么（拼进 copyDone） */
   labels: {
     code: "代码",
   },
-  /** 原生保存对话框的过滤器显示名（视图拼成「显示名|模式|…」） */
+  /**原生保存对话框的过滤器显示名（视图拼成「显示名|模式|…」） */
   filters: {
     csharp: "C# 文件",
     java: "Java 文件",
@@ -68,7 +68,7 @@ const zh = {
     typescript: "TypeScript 文件",
     xml: "XML 文件",
   },
-  /** Tab 2：SQL 转实体（SqlToEntityPanel.vue） */
+  /**Tab 2：SQL 转实体（SqlToEntityPanel.vue） */
   sql: {
     targetLanguage: "目标语言",
     className: "类名",

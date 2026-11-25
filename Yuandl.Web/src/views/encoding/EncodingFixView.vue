@@ -52,7 +52,7 @@ const error = ref('')
 
 /**
  * 编码下拉的说明文字。
- * 🔴 `ENCODINGS` 常量在 `src/utils/encoding.ts` 里，**被未迁移页共用**
+ * `ENCODINGS` 常量在 `src/utils/encoding.ts` 里，**被未迁移页共用**
  *    （`EncodingDetectView`），故不改共享常量 —— 这里在页面内自建映射。
  */
 const ENCODING_HINT_KEYS: Record<string, string> = {
@@ -220,7 +220,7 @@ const lePending = computed(() => {
   return countConverted(stats, leTarget.value) + needsTrailing
 })
 
-/** 是否已经统一为目标形态（有换行且不再是混排、主导形态就是目标） */
+/** 是否已经统一为目标形态（有换行且非混排、主导形态就是目标） */
 const leDone = computed(
   () =>
     leStats.value.total > 0 &&

@@ -92,7 +92,7 @@ function bestText(result: DetectResult): string {
   return result.candidates[0]?.decoded ?? result.text
 }
 
-/** 把全部结果按「最佳还原」拼回去，分隔符沿用原来的分段方式 */
+/** 把全部结果按「最佳还原」拼回去，分隔符沿用原文本的分段方式 */
 function restoredAll(): string {
   return visibleResults.value.map((item) => bestText(item)).join(separator.value === 'line' ? '\n' : '\n\n')
 }
@@ -144,7 +144,7 @@ async function openFile(): Promise<void> {
 /**
  * 原生「打开文件」对话框的过滤器。
  *
- * 🔴 `|` 是 vue-i18n 的复数分隔符 —— 词条里不能出现裸竖线，
+ * `|` 是 vue-i18n 的复数分隔符 —— 词条里不能出现裸竖线，
  *    所以拆成「描述 / 通配符」四条词条，这里用 `join('|')` 拼回去。
  */
 const pickFilter = computed(() =>

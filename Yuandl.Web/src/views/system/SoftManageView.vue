@@ -71,7 +71,7 @@ function iconSourceOf(app: InstalledApp): string {
 
 /** 刷新数据。 */
 async function refresh(): Promise<void> {
-  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
+  // 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
   if (!nativeBridgeAvailable) {
     markLoaded()
     return
@@ -108,7 +108,7 @@ const filtered = computed(() => {
     )
   }
   const sorted = [...list]
-  // 方向因子：'descending' → -1（原来的硬编码降序就是这一支）
+  // 方向因子：'descending' → -1（硬编码降序走这一支）
   const dir = sortOrder.value === 'ascending' ? 1 : -1
   if (sortBy.value === 'name') {
     sorted.sort((a, b) => dir * compareZhName(a.displayName, b.displayName))
@@ -167,9 +167,9 @@ function onRowAction(command: string, app: InstalledApp): void {
 /**
  * 在资源管理器中定位安装位置（文件则选中，目录则打开）。
  *
- * 🔴 之前调的是 `native.openPath`（语义是「用系统默认程序打开」）：
- *    路径是 exe 时会**直接启动那个程序** —— 这就是「打开位置却打开了程序」的成因。
- *    改用 `revealInExplorer` 后：目录 → 进入该目录；exe → 打开所在目录并选中它。
+ * 必须用 `revealInExplorer` 而非 `openPath`：后者语义是「用系统默认程序打开」，
+ *    路径是 exe 时会**直接启动那个程序**。前者：目录 → 进入该目录；
+ *    exe → 打开所在目录并选中它。
  */
 async function openLocation(app: InstalledApp): Promise<void> {
   if (!app.installLocation) {

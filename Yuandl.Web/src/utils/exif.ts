@@ -4,7 +4,7 @@
  * - 产出「剥离敏感段后的新 JPEG 字节」：删除全部 APPn（除 APP0/JFIF）与 APP1-XMP、COM 注释段
  * 解析失败（非 JPEG / 无 EXIF）安全返回空 Map，绝不抛异常。
  *
- * 🔴 i18n 说明：`name` / `unitKey` 存的是**稳定的 ASCII key**（不是成品文案），
+ * i18n 说明：`name` / `unitKey` 存的是**稳定的 ASCII key**（不是成品文案），
  *    由页面用 `t('pages.exif.tags.' + row.name)` 渲染 —— 这样切语言时
  *    表格能即时刷新，而不需要重新解析文件。
  */
@@ -50,7 +50,7 @@ const TAG_NAMES: Record<number, string> = {
   0x001d: 'gpsDop',
 }
 
-/** 🔴 按 **tag id** 判定敏感（原来按中文名判定 —— 中文名已改为 ASCII key） */
+/** 按 **tag id** 判定敏感（`name` 字段是 ASCII key，按中文名不可靠） */
 const SENSITIVE_TAGS = new Set([
   0x013b, 0x8298, 0xa430, 0x9286, 0x010e, 0xa420, 0x0131,
   0x0002, 0x0004, 0x0006, 0x0007, 0x0001, 0x0003, 0x927c,

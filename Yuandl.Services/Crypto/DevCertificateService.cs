@@ -98,15 +98,15 @@ public sealed record DevCertificateInfo
 /// 还要导出 PFX 分发给同事。这里把「建 CA → 签域名证书 → 装信任 → 导出」串成一条链路。
 /// </para>
 /// <para>
-/// 🔴 <b>私钥不出宿主</b>：所有列表接口只回摘要；只有用户**显式点导出**时才返回证书字节，
+/// <b>私钥不出宿主</b>：所有列表接口只回摘要；只有用户**显式点导出**时才返回证书字节，
 /// 且 PFX 允许（并建议）设密码。私钥从不进日志。
 /// </para>
 /// <para>
-/// 🔴 <b>全部写 CurrentUser 存储</b>：<c>CurrentUser\My</c> 与 <c>CurrentUser\Root</c>
+/// <b>全部写 CurrentUser 存储</b>：<c>CurrentUser\My</c> 与 <c>CurrentUser\Root</c>
 /// 无需管理员权限；写 LocalMachine 要提权，本服务不提供该路径。
 /// </para>
 /// <para>
-/// 🔴 <b>装信任会弹系统确认框</b>：Windows 对「向当前用户的根存储写入」强制弹一次安全警告，
+/// <b>装信任会弹系统确认框</b>：Windows 对「向当前用户的根存储写入」强制弹一次安全警告，
 /// 这是操作系统的既定行为，无法编程跳过。调用方应在后台线程发起并提示用户点「是」。
 /// </para>
 /// </remarks>
@@ -136,7 +136,7 @@ public sealed class DevCertificateService
     /// 允许的最长有效期（年）。
     /// </summary>
     /// <remarks>
-    /// 🔴 卡在 20 年：Apple 与部分 Android 版本拒绝信任有效期超过 825 天（约 2.25 年）的
+    /// 卡在 20 年：Apple 与部分 Android 版本拒绝信任有效期超过 825 天（约 2.25 年）的
     /// 服务器证书，根 CA 虽不受此限，但超过 2038 年的时间戳在 32 位客户端上会溢出。
     /// </remarks>
     private const int MaxYears = 20;
@@ -145,7 +145,7 @@ public sealed class DevCertificateService
     /// 允许的 RSA 位数白名单。
     /// </summary>
     /// <remarks>
-    /// 🔴 不接受任意值：2048 以下现代客户端已判不安全，8192 生成一次要十几秒。
+    /// 不接受任意值：2048 以下现代客户端已判不安全，8192 生成一次要十几秒。
     /// </remarks>
     private static readonly int[] AllowedKeySizes = [2048, 3072, 4096];
 
@@ -163,10 +163,10 @@ public sealed class DevCertificateService
     /// 私钥副本目录（<c>%LOCALAPPDATA%\Yuandl.DevTools\devcerts</c>）。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>为什么要自己存一份</b>：从 <see cref="X509Store"/> 读回的证书实例，
+    /// <b>为什么要自己存一份</b>：从 <see cref="X509Store"/> 读回的证书实例，
     /// 私钥容器不带导出策略，<c>Export(X509ContentType.Pfx)</c> 会抛
-    /// <c>CryptographicException: 不支持请求的操作</c>（自检实测，见
-    /// <c>SelfTestKeyStorageFlags</c> 的对照结果）。因此生成时另存一份 DPAPI 加密的 PFX，
+    /// <c>CryptographicException: 不支持请求的操作</c>（见 <c>SelfTestKeyStorageFlags</c> 的对照结果）。
+    /// 生成时另存一份 DPAPI 加密的 PFX，
     /// 导出与再次签发都从这份副本取私钥；系统存储只负责「让用户能在 certmgr 里看到」。
     /// </remarks>
     private static string KeyCopyDirectory => Path.Combine(
@@ -220,7 +220,7 @@ public sealed class DevCertificateService
     /// <param name="commonName">CA 显示名（写在 CN 里，页面上的「名称」）。</param>
     /// <param name="years">有效期年数，落在 <see cref="MinYears"/>~<see cref="MaxYears"/> 之间。</param>
     /// <param name="keyBits">RSA 位数，必须是 <see cref="AllowedKeySizes"/> 之一。</param>
-    /// <param name="installTrust">是否立即装进当前用户的根存储（会弹系统确认框）。</param>
+    /// <param name="installTrust">是否立即装进当前用户的根存储（会弹出系统安全对话框）。</param>
     /// <returns>新建 CA 的摘要。</returns>
     /// <exception cref="HostMessageException">参数不合法或写入存储失败。</exception>
     public DevCertificateInfo CreateRootAuthority(string commonName, int years, int keyBits, bool installTrust)
@@ -229,7 +229,7 @@ public sealed class DevCertificateService
         int validYears = NormalizeYears(years);
         int bits = NormalizeKeySize(keyBits);
 
-        // 🔴 RSA 不能 Dispose：CreateSelfSigned 返回的证书与它是同一个私钥句柄，
+        // RSA 不能 Dispose：CreateSelfSigned 返回的证书与它是同一个私钥句柄，
         //    提前释放会让随后导出的 PFX 变成「只有公钥」。
         RSA key = RSA.Create(bits);
         X509Certificate2 certificate;
@@ -295,7 +295,7 @@ public sealed class DevCertificateService
 
         using X509Certificate2 issuer = LoadAuthorityWithKey(caThumbprint);
 
-        // 🔴 子证书的到期时间不能超过签发者，否则链验证会报「颁发者证书已过期」——
+        // 子证书的到期时间不能超过签发者，否则链验证会报「颁发者证书已过期」——
         //    这里取两者较小值，并把 NotAfter 再回退一天，避免边界那一秒的时钟偏差。
         DateTimeOffset notBefore = DateTimeOffset.UtcNow.AddMinutes(-5);
         DateTimeOffset requested = notBefore.AddYears(validYears);
@@ -414,7 +414,7 @@ public sealed class DevCertificateService
     /// </summary>
     /// <param name="thumbprint">目标证书指纹。</param>
     /// <param name="format">导出格式：<c>pfx</c>（含私钥，可加密）/ <c>cer</c>（DER 公钥证书）/ <c>pem</c>（PEM 公钥证书）/ <c>key</c>（PEM 的 PKCS#8 私钥）。</param>
-    /// <param name="password">PFX 的导出密码；空串表示不加密（🔴 页面上必须提示风险）。</param>
+    /// <param name="password">PFX 的导出密码；空串表示不加密（页面上必须提示风险）。</param>
     /// <returns>Base64 字符串（无换行）。</returns>
     /// <exception cref="HostMessageException">证书不存在、私钥缺失或格式不支持。</exception>
     public string ExportBase64(string thumbprint, string format, string password)
@@ -455,10 +455,10 @@ public sealed class DevCertificateService
 
             case "key":
             {
-                // 🔴 这条路在 Windows 上走不通，实测（见 selftest 的 cert/diag）：
+                // 这条路在 Windows 上走不通：
                 //    RSA.Create 生成的 CNG 密钥导出策略为 None 或经 CopyWithPrivateKey 组合后
-                //    不再支持参数级导出，ExportPkcs8PrivateKeyPem() 一律抛「不支持请求的操作」。
-                //    而 PFX 导出走的是另一条序列化路径，可用 —— 所以私钥请走 PFX。
+                //    不支持参数级导出，ExportPkcs8PrivateKeyPem() 一律抛「不支持请求的操作」。
+                //    PFX 导出走的是另一条序列化路径，可用 —— 所以私钥请走 PFX。
                 throw new HostMessageException(
                     "pages.host.errors.CertKeyExportUnsupported",
                     new Dictionary<string, string> { ["name"] = DisplayName(certificate) });
@@ -466,8 +466,8 @@ public sealed class DevCertificateService
 
             case "pfx":
             {
-                // 🔴 必须确认有私钥：没有私钥时 Export(Pfx) 会静默产出「只有公钥」的包，
-                //    用户拿去给 IIS 绑定 HTTPS 才发现报错，排查成本极高。
+                // 必须确认有私钥：没有私钥时 Export(Pfx) 会静默产出「只有公钥」的包，
+                //    调用方拿去给 IIS 绑定 HTTPS 时才会报错。
                 if (!certificate.HasPrivateKey)
                 {
                     throw new HostMessageException(
@@ -516,7 +516,7 @@ public sealed class DevCertificateService
     }
 
     /// <summary>
-    /// 把一张 CA 装进当前用户的根存储（会弹系统确认框，调用方应在后台线程执行）。
+    /// 把一张 CA 装进当前用户的根存储（会弹出系统安全对话框，调用方应在后台线程执行）。
     /// </summary>
     /// <param name="thumbprint">CA 指纹。</param>
     /// <exception cref="HostMessageException">证书不存在或写入被拒绝。</exception>
@@ -534,7 +534,7 @@ public sealed class DevCertificateService
     /// <param name="certificate">待写入的证书（必须带私钥）。</param>
     private static void Persist(X509Certificate2 certificate)
     {
-        // 🔴 关键：先导出成 PFX（无密码）再以 PersistKeySet 重新装载。
+        // 关键：先导出成 PFX（无密码）再以 PersistKeySet 重新装载。
         //    直接把内存里的证书 Add 进存储，私钥只在进程内有效 —— 重启后证书变成「无密钥」，
         //    签发能力与 HTTPS 绑定全部失效，而且症状很难看出原因。
         byte[] pfx = certificate.Export(X509ContentType.Pfx);
@@ -602,7 +602,7 @@ public sealed class DevCertificateService
         }
         catch (Exception ex)
         {
-            // 🔴 不能静默返回 null：退回 store 后私钥不可导出，症状会变成
+            // 不能静默返回 null：退回 store 后私钥不可导出，症状会变成
             //    「导出 PFX 报不支持请求的操作」，与真实原因（副本损坏/DPAPI 拒绝）完全无关。
             throw new HostMessageException(
                 "pages.host.errors.CertKeyCopyUnreadable",
@@ -732,13 +732,13 @@ public sealed class DevCertificateService
     /// <returns>证书实例（调用方负责 Dispose）。</returns>
     /// <exception cref="HostMessageException">指纹为空或证书不存在。</exception>
     /// <remarks>
-    /// 🔴 <c>Load</c> 系列踩过两个坑，别改回去：
+    /// <c>Load</c> 系列须按以下约束实现：
     /// <list type="number">
-    /// <item>先 <c>Export(X509ContentType.Cert)</c> 再装载 → 那是只含公钥的 DER，私钥直接丢（导出必报「不含私钥」）。</item>
-    /// <item>直接 <c>Export(X509ContentType.Pfx)</c> → 从 <see cref="X509Store"/> 取出的实例**不带 Exportable 标志**，
+    /// <item>不能先 <c>Export(X509ContentType.Cert)</c> 再装载 —— 那是只含公钥的 DER，私钥直接丢（导出必报「不含私钥」）。</item>
+    /// <item>不能直接 <c>Export(X509ContentType.Pfx)</c> —— 从 <see cref="X509Store"/> 取出的实例**不带 Exportable 标志**，
     ///       即使私钥策略允许导出，也会抛 <c>CryptographicException: 不支持请求的操作</c>。</item>
     /// </list>
-    /// 正确做法：拿私钥句柄 → 与公钥证书 <c>CopyWithPrivateKey</c> 重组。重组出来的对象由 .NET 自己管理标志，导出不再受限。
+    /// 现行做法：拿私钥句柄 → 与公钥证书 <c>CopyWithPrivateKey</c> 重组。重组出来的对象由 .NET 自己管理标志，导出不受限。
     /// </remarks>
     private static X509Certificate2 Load(string thumbprint) => LoadInternal(thumbprint, out _);
 
@@ -798,7 +798,7 @@ public sealed class DevCertificateService
             return new X509Certificate2(publicOnly.RawData);
         }
 
-        // 🔴 不要 Dispose 这个 RSA：CopyWithPrivateKey 只接管密钥引用，
+        // 不要 Dispose 这个 RSA：CopyWithPrivateKey 只接管密钥引用，
         //    提前释放会让返回的证书变成「有证书无密钥」。
         RSA? privateKey = source.GetRSAPrivateKey();
         if (privateKey is null)
@@ -944,9 +944,9 @@ public sealed class DevCertificateService
     /// <param name="certificate">源证书。</param>
     /// <returns>条目列表；没有 SAN 扩展时返回空集合。</returns>
     /// <remarks>
-    /// 🔴 不要解析 <c>X509Extension.Format()</c> 的文本：它的输出形如
-    /// <c>DNS Name=xxx</c> 且换行与分隔符随实现变化，第一版按 <c>'='</c> 切割
-    /// 会把 <c>DNS Name=</c> 前缀残留进结果（自检直接抓到）。
+    /// 不要解析 <c>X509Extension.Format()</c> 的文本：它的输出形如
+    /// <c>DNS Name=xxx</c> 且换行与分隔符随实现变化，按 <c>'='</c> 切割
+    /// 会把 <c>DNS Name=</c> 前缀残留进结果。
     /// 这里改用强类型的 <see cref="X509SubjectAlternativeNameExtension"/> 逐项枚举。
     /// </remarks>
     private static IReadOnlyList<string> ExtractSan(X509Certificate2 certificate)
@@ -993,7 +993,7 @@ public sealed class DevCertificateService
     {
         byte[] serial = RandomNumberGenerator.GetBytes(16);
 
-        // 🔴 最高位清零：RFC 5280 要求序列号为正整数，带符号解析时最高位为 1 会变成负数，
+        // 最高位清零：RFC 5280 要求序列号为正整数，带符号解析时最高位为 1 会变成负数，
         //    部分客户端（含 Windows 的链构建）会直接判为非法证书。
         serial[0] &= 0x7F;
         if (serial[0] == 0)
@@ -1025,7 +1025,7 @@ public sealed class DevCertificateService
                 new Dictionary<string, string> { ["max"] = "64" });
         }
 
-        // 🔴 逗号/等号/换行会改变 DN 的结构（注入出额外的 RDN），必须拒绝而不是转义后照收
+        // 逗号/等号/换行会改变 DN 的结构（注入出额外的 RDN），必须拒绝而不是转义后照收
         if (name.IndexOfAny([',', '=', '\r', '\n', '+', ';']) >= 0)
         {
             throw new HostMessageException("pages.host.errors.CertNameInvalidChars");

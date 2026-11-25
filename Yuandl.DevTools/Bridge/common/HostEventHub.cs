@@ -22,9 +22,9 @@ namespace Yuandl.DevTools.Bridge;
 /// 而业务事件多半在后台线程产生，故 <see cref="Publish(HostMessage)"/> 内部统一做 Dispatcher 切换。
 /// </para>
 /// <para>
-/// 方案 19.11：本类实现 <see cref="IBridgeEventPublisher"/> ——
+/// 本类实现 <see cref="IBridgeEventPublisher"/> ——
 /// 迁到 <c>Yuandl.Services</c> / <c>Yuandl.Services.Desktop</c> 的会话（FFmpeg / 前端环境 / WebSocket / 录制…）
-/// 只依赖那个抽象，不再反向依赖宿主。
+/// 只依赖那个抽象，不反向依赖宿主。
 /// </para>
 /// </remarks>
 internal sealed class HostEventHub : IBridgeEventPublisher

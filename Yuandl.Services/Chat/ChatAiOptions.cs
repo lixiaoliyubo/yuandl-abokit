@@ -1,4 +1,4 @@
-// 【模块】Yuandl.Services/Chat/ChatAiOptions.cs
+﻿// 【模块】Yuandl.Services/Chat/ChatAiOptions.cs
 // 【前端入口】经宿主桥接 NativeBridge.Settings、NativeBridge.Chat 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using Yuandl.Services.Config;
 using Yuandl.Entity.Enums;
@@ -26,11 +26,11 @@ namespace Yuandl.Services.Chat;
 /// </list>
 /// </para>
 /// <para>
-/// ⚠️ <b>基地址为何是常量而不是配置</b>：基地址属"协议事实"而非"部署参数"。
+/// <b>基地址为何是常量而不是配置</b>：基地址属"协议事实"而非"部署参数"。
 /// 只有测试/排障才需要改，那种场景用环境变量更合适，也就不必为它增加配置面。
 /// </para>
 /// <para>
-/// ⚠️ 无 Key 时**不报错**：<see cref="ChatAiTarget.ApiKey"/> 回空串，客户端据此不发
+/// 无 Key 时**不报错**：<see cref="ChatAiTarget.ApiKey"/> 回空串，客户端据此不发
 /// <c>Authorization</c> 头 —— DeepSeek 即此形态（未配置 Key，请求会以 401 返回，属既有现状）。
 /// </para>
 /// </remarks>
@@ -136,7 +136,7 @@ internal static class ChatAiOptions
     /// <param name="platform">平台。</param>
     /// <returns>枚举成员名的全大写形式，不含前缀（如 <c>GITEEAI</c>）。</returns>
     /// <remarks>
-    /// ⚠️ 不要拿它去查 <c>appsettings.json</c>：那是大小写敏感的，键名是枚举成员名原样。
+    /// 不要拿它去查 <c>appsettings.json</c>：那是大小写敏感的，键名是枚举成员名原样。
     /// </remarks>
     private static string EnvSuffix(AIPlatformType platform) => platform.ToString().ToUpperInvariant();
 

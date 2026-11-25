@@ -1,13 +1,13 @@
 /**
  * stressTest 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - HTTP 方法名、状态码、URL 示例属于**数据**，不翻译；
  * - 句中需要加粗的片段拆成 `xxxBefore` / `xxxBold` / `xxxAfter` 三条，
- *   由模板用 `<b>` 包住中间那条（与 ImageConvert 页一致，不往词条里塞 HTML）。
+ *  由模板用 `<b>` 包住中间那条（与 ImageConvert 页一致，不往词条里塞 HTML）。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -69,7 +69,7 @@ const zh = {
   msgStopped: "压测已停止",
   msgCompleted: "压测完成：{total} 请求 · {qps} QPS",
   msgStopping: "正在停止…",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskRunning: "压测进行中",
 } as const
 
@@ -130,7 +130,7 @@ const en: PageMessages<typeof zh> = {
   msgStopped: "The stress test was stopped",
   msgCompleted: "Stress test finished: {total} requests · {qps} QPS",
   msgStopping: "Stopping…",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskRunning: "Stress test in progress",
 }
 

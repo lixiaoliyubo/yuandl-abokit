@@ -342,7 +342,7 @@ export function viteConfigDependencies(options: ViteConfigOptions): string[] {
  * 把前缀转成能直接放进正则字面量的片段。
  *
  * 正则元字符与 `/` 都要加反斜杠；返回的是**源码里看到的文本**（`\/api`），
- * 由调用方拼进 `/^.../` 中，不再二次转义。
+ * 由调用方拼进 `/^.../` 中，不二次转义。
  */
 function escapeRegexInPattern(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, (char) => `\\${char}`)

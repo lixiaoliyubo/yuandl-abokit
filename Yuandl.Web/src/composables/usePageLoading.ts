@@ -18,7 +18,7 @@
  *   });
  *   模板：<div class="xxx-page" v-loading="pageLoading">
  *
- * 🔴 `markLoaded()` 幂等，且必须在 `finally` 里调用：页面里常有
+ * `markLoaded()` 幂等，且必须在 `finally` 里调用：页面里常有
  *    「桥不可用直接 return」的分支，漏掉它会让遮罩一直转。
  */
 export function usePageLoading() {

@@ -30,9 +30,7 @@ public static class AppLog
     /// 兜底日志文件路径：NLog 的 File target 未落盘时由它接管（<see langword="null"/> = NLog 正常）。
     /// </summary>
     /// <remarks>
-    /// 🔴 2026-11-15 排障发现：NLog 在部分机器上一条日志都不写（目录建好了、文件永远为空），
-    /// 导致「录屏崩溃」「番茄钟无反应」这类问题完全无据可查。探针检测失败即切同步写入，
-    /// 宁可牺牲一点性能也要保证排障时有文件可看。
+    /// 探针检测到 NLog 未落盘时切换同步写入，保证日志可查。
     /// </remarks>
     private static string? _fallbackFile;
 
@@ -230,7 +228,7 @@ public static class AppLog
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 进程退出前必须调用 —— NLog 的异步 target 有内存队列，不 flush 的话
+    /// 进程退出前必须调用 —— NLog 的异步 target 有内存队列，不 flush 的话
     /// 退出瞬间队列里未落盘的日志直接丢失（而退出期的日志恰恰是排障最需要的）；
     /// 文件句柄也可能短暂残留，导致下一次启动 / 发布时日志文件被占用。
     /// </para>

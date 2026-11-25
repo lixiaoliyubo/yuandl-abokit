@@ -27,7 +27,7 @@ export interface DropLoadOptions {
   /**
    * 悬停提示文案。
    *
-   * 🔴 **优先用 `hintKey`** —— `hint` 是**求值快照**（调用方写 `hint: t(...)`
+   * **优先用 `hintKey`** —— `hint` 是**求值快照**（调用方写 `hint: t(...)`
    *    时只求值一次），切语言后遮罩会留在旧语言。
    *    `hintKey` 由指令自己按当前语言查词条，并订阅语言变更重写。
    */
@@ -88,7 +88,7 @@ function hideOverlay(state: DropLoadState): void {
 /**
  * 按当前语言取文案。
  *
- * 🔴 指令不是组件，拿不到响应式 locale —— 这里取的是**当前**语言的一次性快照，
+ * 指令不是组件，拿不到响应式 locale —— 这里取的是**当前**语言的一次性快照，
  *    与遮罩提示（`applyHint`）同一套路：语言变更时由 `onLocaleChange` 统一重写。
  */
 function msg(zh: string, en: string): string {
@@ -98,7 +98,7 @@ function msg(zh: string, en: string): string {
 /**
  * 取遮罩提示文案。
  *
- * 🔴 优先用 `hintKey`（按当前语言查词条），
+ * 优先用 `hintKey`（按当前语言查词条），
  *    其次用 `hint`（调用方给的快照文案），最后用默认文案。
  */
 function hintText(options: DropLoadOptions): string {
@@ -128,7 +128,7 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
     overlay.className = 'drop-load-overlay'
     /**
      * 遮罩提示文案。
-     * 🔴 指令不是组件，拿不到响应式 locale —— 所以：
+     * 指令不是组件，拿不到响应式 locale —— 所以：
      *    1. 挂载时按当前语言取一次；
      *    2. 订阅语言变更，切换时重写（遮罩是长驻 DOM，不更新就会留旧语言）。
      */
@@ -247,7 +247,7 @@ export const vDropLoad: Directive<HTMLElement, DropLoadOptions> = {
 
 /** 处理叠加层提示。 */
 function overlayHint(state: DropLoadState, options: DropLoadOptions): void {
-  // 🔴 必须与 `applyHint` 用同一套文案 —— 否则组件每次重渲染（updated 钩子）
+  // 必须与 `applyHint` 用同一套文案 —— 否则组件每次重渲染（updated 钩子）
   //    都会把英文遮罩打回中文。指令不是组件，拿不到响应式 locale，
   //    所以这里按**当前**语言取一次即可（语言变更时 `applyHint` 会重写）。
   const text = hintText(options)

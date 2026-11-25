@@ -29,7 +29,7 @@ defineOptions({ name: "dataformat-http-headers" });
  * 所有规则在 `utils/httpHeaders.ts`；本页只负责输入、筛选与展示。
  * 判定的口径尽量"能落到修法"——不写"建议配置恰当"，只写"改成什么"。
  *
- * 🔴 诊断的标题/详述由 util 用 `translate()` 产出（那里拿不到组件的 `useI18n()`）。
+ * 诊断的标题/详述由 util 用 `translate()` 产出（那里拿不到组件的 `useI18n()`）。
  */
 
 const { t } = useI18n()
@@ -286,7 +286,7 @@ const headerCount = computed(() => result.value.parsed.entries.length)
 <style scoped lang="scss">
 /* 高度链：页面根 → 诊断卡 + 原始表卡（两者按比例吃掉剩余高度，内部各自滚动）。
    输入区 / 摘要卡按内容自然高度。
-   🔴 根容器保留 overflow:auto —— 视口太矮时让页面整体滚动，
+   根容器保留 overflow:auto —— 视口太矮时让页面整体滚动，
       而不是把 flex:1 的卡片挤成 2px（不可见）。 */
 .http-headers {
   display: flex;

@@ -12,13 +12,13 @@ import { copyText } from '@/api/web'
  */
 
 interface Props {
-  /** 转换函数；抛出的错误会被捕获并展示 */
+  /**转换函数；抛出的错误会被捕获并展示 */
   transform: (input: string, mode: CodecMode) => string
-  /** 编码方向按钮文案 */
+  /**编码方向按钮文案 */
   encodeLabel?: string
-  /** 解码方向按钮文案 */
+  /**解码方向按钮文案 */
   decodeLabel?: string
-  /** 输入框占位提示 */
+  /**输入框占位提示 */
   placeholder?: string
 }
 
@@ -28,8 +28,8 @@ const { t } = useI18n()
 
 /**
  * 方向按钮 / 占位提示的取值。
- * 🔴 调用方（三个页面）传自己的措辞（"转义"/"反转义" vs "编码"/"解码"），
- *    没传时回落到组件自带的通用措辞 —— 都从词条表取，随界面语言切换。
+ * 调用方（三个页面）传自己的措辞（"转义"/"反转义" vs "编码"/"解码"），
+ *   没传时回落到组件自带的通用措辞 —— 都从词条表取，随界面语言切换。
  */
 const encodeLabel = computed(() => props.encodeLabel ?? t('pages.codecWorkbench.encode'))
 const decodeLabel = computed(() => props.decodeLabel ?? t('pages.codecWorkbench.decode'))
@@ -44,10 +44,10 @@ const fileBridgeAvailable = computed(() => isDomainAvailable('file'))
 const nativeBridgeAvailable = computed(() => isDomainAvailable('native'))
 const hasOutput = computed(() => output.value.length > 0)
 
-/** 输入或模式变化即重算 */
+/**输入或模式变化即重算 */
 watch([input, mode], runTransform)
 
-/** 运行转换。 */
+/**运行转换。 */
 function runTransform(): void {
   if (!input.value) {
     output.value = ''
@@ -59,13 +59,13 @@ function runTransform(): void {
     output.value = props.transform(input.value, mode.value)
     error.value = ''
   } catch (cause: unknown) {
-    // 错误不能当结果返回 —— 否则用户无从分辨"解码成功但结果恰好是这句话"
+    //错误不能当结果返回 —— 否则用户无从分辨"解码成功但结果恰好是这句话"
     output.value = ''
     error.value = cause instanceof Error ? cause.message : String(cause)
   }
 }
 
-/** 复制输出。 */
+/**复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!hasOutput.value) {
     return
@@ -83,7 +83,7 @@ async function copyOutput(): Promise<void> {
   }
 }
 
-/** 粘贴输入。 */
+/**粘贴输入。 */
 async function pasteInput(): Promise<void> {
   try {
     if (nativeBridgeAvailable.value) {
@@ -97,7 +97,7 @@ async function pasteInput(): Promise<void> {
   }
 }
 
-/** 打开文件。 */
+/**打开文件。 */
 async function openFile(): Promise<void> {
   if (!fileBridgeAvailable.value) {
     ElMessage.warning(t('pages.codecWorkbench.notInHost'))
@@ -122,19 +122,19 @@ async function openFile(): Promise<void> {
   }
 }
 
-/** 把结果回填到输入（连续操作如"解码再编码"时很省事） */
+/**把结果回填到输入（连续操作如"解码再编码"时很省事） */
 function useOutputAsInput(): void {
   input.value = output.value
 }
 
-/** 清空全部。 */
+/**清空全部。 */
 function clearAll(): void {
   input.value = ''
   output.value = ''
   error.value = ''
 }
 
-// 拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
+//拖入文件载入（v-drop-load，全局指令）：见 directives/dropLoad.ts
 const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content } }
 </script>
 
@@ -226,8 +226,8 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { input.value = content
   height: 100%;
 
   /*
-   * 🔴 卡片必须自己撑满，否则 .el-card 是内容自适应高度，
-   *    body 的 height:100% 解析不出，输入框会缩成默认 2 行。
+   * 卡片必须自己撑满，否则 .el-card 是内容自适应高度，
+   *   body 的 height:100% 解析不出，输入框会缩成默认 2 行。
    */
   :deep(> .el-card) {
     height: 100%;

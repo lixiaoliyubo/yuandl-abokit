@@ -15,7 +15,7 @@
  *  - Base62（0-9A-Za-z，常用于短链 ID，无填充）
  *  - Base85 / Ascii85（Git 与 PDF 用的那套，'z' 压缩全零组、'y' 压缩空格可选）
  *
- * 🔴 Unicode 处理：先把字符串 UTF-8 编码成字节再进 Base 族（与 Base64 页同约定），
+ * Unicode 处理：先把字符串 UTF-8 编码成字节再进 Base 族（与 Base64 页同约定），
  *    解码走 TextDecoder 严格模式回原文，直接换挡不会出现半个汉字。
  */
 
@@ -29,7 +29,7 @@ type Fam = 'base32' | 'base58' | 'base62' | 'base85'
 
 /**
  * 各 Base 族的展示信息。
- * 🔴 `alphabetKey` / `hintKey` 存的是**词条 key**，不是文案本身 ——
+ * `alphabetKey` / `hintKey` 存的是**词条 key**，不是文案本身 ——
  *    文案在 `locales/pages/baseFamily.ts` 的 `baseFamily` 命名空间下。
  *    `label`（Base32 / Base58 …）是产品名式技术名词，两种语言一致，不翻译。
  */
@@ -398,7 +398,7 @@ function fillSample() {
   height: 100%;
 }
 .main-card {
-  // 🔴 随窗口自适应：卡片占满页面可用宽高（原 `max-width + margin:0 auto` 会把它钉死），
+  // 随窗口自适应：卡片占满页面可用宽高（避免 `max-width + margin:0 auto` 钉死宽度），
   //    并且整条链路都转成纵向 flex —— 卡片 → 内容区 → 栅格 → 两个 textarea 逐级分高度，
   //    窗口变高时输入/输出框跟着变高，而不是永远 10 行。
   height: 100%;
@@ -409,7 +409,7 @@ function fillSample() {
     display: flex;
     flex: 1;
     flex-direction: column;
-    // 🔴 flex 子项默认 min-height:auto，会被内容撑破导致外层出现滚动条
+    // flex 子项默认 min-height:auto，会被内容撑破导致外层出现滚动条
     min-height: 0;
   }
 }
@@ -472,7 +472,7 @@ function fillSample() {
     min-height: 0;
   }
 
-  // 🔴 EP 会按 `rows` 给 textarea 写死一个内联 min-height，
+  // EP 会按 `rows` 给 textarea 写死一个内联 min-height，
   //    这里必须 !important 才能覆盖内联样式，让高度由 flex 决定。
   :deep(.el-textarea__inner) {
     flex: 1;
@@ -484,7 +484,7 @@ function fillSample() {
 .mid-col {
   display: flex;
   flex-direction: column;
-  // 🔴 必须显式 align-items: center：默认 stretch 会把圆形按钮拉成横条/贴左，
+  // 必须显式 align-items: center：默认 stretch 会把圆形按钮拉成横条/贴左，
   //    这就是「按钮没有左右居中」的根因。
   align-items: center;
   justify-content: center;
@@ -499,7 +499,7 @@ function fillSample() {
     line-height: 1;
   }
 
-  // 🔴 EP 有 `.el-button + .el-button { margin-left: 12px }`（横向排列的默认间距），
+  // EP 有 `.el-button + .el-button { margin-left: 12px }`（横向排列的默认间距），
   //    这里是纵向堆叠，那条左外边距会把第二枚按钮顶偏 6px —— 必须清零。
   :deep(.el-button + .el-button) {
     margin-left: 0;

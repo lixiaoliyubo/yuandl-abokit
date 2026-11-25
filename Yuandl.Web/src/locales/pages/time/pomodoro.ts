@@ -1,9 +1,9 @@
 /**
  * pomodoro 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `phases.*` 是三个阶段的名称（专注 / 短休 / 长休）；
  * - 通知标题里的 emoji 属于**文案的一部分**，跟着语言走；
@@ -46,13 +46,9 @@ const zh = {
   notifyFocusStartMsg: "{minutes} 分钟专注开始",
   notifyAlarm: "定时提醒",
   notifyAlarmMsg: "到设定时间了",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskTimer: "番茄计时进行中",
   documentTitle: "({time}) {phase} · 番茄计时器",
-  /** 灵动岛番茄卡：第 N 个番茄（右上角元信息） */
-  islandCount: "第 {count} 个番茄",
-  /** 灵动岛番茄卡：阶段结束后的提示行 */
-  islandNextBreak: "完成后休息 {minutes} 分钟",
 } as const
 
 const en: PageMessages<typeof zh> = {
@@ -89,13 +85,9 @@ const en: PageMessages<typeof zh> = {
   notifyFocusStartMsg: "A {minutes}-minute focus session starts",
   notifyAlarm: "Scheduled reminder",
   notifyAlarmMsg: "It is the time you scheduled",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskTimer: "Pomodoro timer running",
   documentTitle: "({time}) {phase} · Pomodoro",
-  /** Dynamic Island card: which pomodoro we are on */
-  islandCount: "Pomodoro #{count}",
-  /** Dynamic Island card: what happens after this phase */
-  islandNextBreak: "Break for {minutes} minutes after this",
 }
 
 export default { zh, en }

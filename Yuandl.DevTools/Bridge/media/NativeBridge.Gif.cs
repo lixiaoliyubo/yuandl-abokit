@@ -26,7 +26,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 终态走 <see cref="HostMessageNames.GifDone"/>。
 /// </para>
 /// <para>
-/// ⚠️ <b>会话是应用级的</b>（同一时刻只允许一个覆盖层），与页面生命周期解耦：
+/// <b>会话是应用级的</b>（同一时刻只允许一个覆盖层），与页面生命周期解耦：
 /// 页面卸载后录制照常进行到收尾，覆盖层窗口独立于页面存活。
 /// </para>
 /// </remarks>
@@ -98,7 +98,7 @@ public sealed partial class NativeBridge
 
         try
         {
-            // 🔴 BeginAsync 会 **同步地** 在调用线程上走到第一个 await 之前的那段逻辑，
+            // BeginAsync 会 **同步地** 在调用线程上走到第一个 await 前的那段逻辑，
             // 其中就包括"弹出覆盖层窗口" —— 必须整段切到 UI 线程执行，否则
             // 在 WebView2 的线程池线程上创建 WPF 窗口会直接抛。
             _ = _dispatcher.InvokeAsync(() => _ = AwaitGifSessionAsync(session, options));
@@ -181,7 +181,7 @@ public sealed partial class NativeBridge
     /// 释放本页持有的会话（页面卸载）。
     /// </summary>
     /// <remarks>
-    /// 🔴 与 Socket / 串口那几页不同，这里**不能**无脑把会话掐掉 —— 用户可能正在录。
+    /// 与 Socket / 串口那几页不同，这里**不能**无脑把会话掐掉 —— 用户可能正在录。
     /// 因此：选区内（还没开录）就取消；已经在录就放任它继续，
     /// 收尾结果照样经 <c>gif.done</c> 推给（可能已重新挂载的）页面。
     /// </remarks>

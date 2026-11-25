@@ -43,7 +43,7 @@ export class JsonParseError extends Error {
 const WHITESPACE = new Set([' ', '\t', '\n', '\r'])
 
 class JsonReader {
-  // ⚠️ 刻意不写 `constructor(private readonly text: string)`：
+  // 刻意不写 `constructor(private readonly text: string)`：
   //    TS 的「参数属性」不是可擦除语法，Node 的 `--experimental-strip-types`
   //    会直接拒绝（单测需要直接加载本文件）。同理不能用 enum / namespace。
   private readonly text: string

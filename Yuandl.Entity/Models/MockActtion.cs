@@ -1,4 +1,4 @@
-// 【模块】Yuandl.Entity/Models/MockActtion.cs
+﻿// 【模块】Yuandl.Entity/Models/MockActtion.cs
 // 【性质】数据实体层（数据库/服务共用模型）
 using SqlSugar;
 using Yuandl.Entity.RootTkey;
@@ -18,7 +18,7 @@ namespace Yuandl.Entity.Models;
 /// <see cref="Count"/> 都**必须**显式赋值，漏一个就是插入失败。
 /// </para>
 /// <para>
-/// ⚠️ 表名 <c>Mock_Acttion</c> 是历史拼写错误（Acttion），**刻意照留** ——
+/// 表名 <c>Mock_Acttion</c> 是历史拼写错误（Acttion），**刻意照留** ——
 /// 远程库已有该表，改名会破坏既有数据兼容。
 /// </para>
 /// </remarks>

@@ -104,11 +104,9 @@ public sealed class DatabaseBrowseService
     /// <param name="allowWrite">是否允许写语句（页面「读写模式」开关）；默认只读。INSERT / UPDATE / DELETE / CREATE / ALTER 等由该开关显式打开。</param>
     /// <returns>拒绝原因；语句允许执行时返回 <c>null</c>。</returns>
     /// <remarks>
-    /// 🔴 为什么不再"一刀切只读"：用户明确要求「需要支持 sql 执行（添加删除修改都可以）」。
-    /// 但写权限不能默默放开 —— 只有用户在 UI 上主动切到读写模式（带二次确认）才放行，
-    /// 同时**始终拒绝**这几类真正危险的动作：<c>DROP DATABASE</c> / <c>TRUNCATE</c> /
-    /// <c>GRANT</c> / <c>REVOKE</c> / 多语句。也就是说读写模式放开的是"行级增删改 +
-    /// 表结构微调"，而不是"删库"。
+    /// 写权限由页面「读写模式」开关控制（带二次确认），默认只读；
+    /// 该模式放开的是行级增删改 + 表结构微调，但**始终拒绝**这几类真正危险的动作：
+    /// <c>DROP DATABASE</c> / <c>TRUNCATE</c> / <c>GRANT</c> / <c>REVOKE</c> / 多语句。
     /// </remarks>
     public static SqlReject? CheckReadOnly(string sql, bool allowWrite = false)
     {
@@ -382,7 +380,7 @@ public sealed class DatabaseBrowseService
 
         // DbMaintenance 对多数库返回的 Description 是空的（它只读得到「表自己的注释」，
         // 而 MySQL 的表注释在 information_schema.TABLES 里，SQL Server 在扩展属性里）。
-        // 用户明确要求「所有表和字段注释说明也要显示」，所以这里再用方言查询兜底补齐。
+        // 这里再用方言查询兜底补齐表和字段注释。
         TryFillTableDescriptions(db, list);
 
         list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));

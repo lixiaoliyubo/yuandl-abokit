@@ -12,13 +12,13 @@
  * 定位：连接串粘贴即用（自动识别类型），左侧表/视图列表 +
  * 右侧「表数据预览 / 字段结构 / SQL 控制台」三标签。结果可导出 CSV。
  *
- * 🔴 双层安全边界：
+ * 双层安全边界：
  *   1. 默认**只读**（宿主 DatabaseBrowseService.CheckReadOnly 白名单 + 黑名单 + 多语句拒绝）；
  *   2. 需要增删改时，用户必须主动打开顶部「读写模式」并确认二次弹窗；
  *      即使打开，DROP / TRUNCATE / GRANT / REVOKE / 多语句仍被无条件拒绝。
  *   UI 上的提示只是镜像，真正的闸门在宿主，绕不过去。
- * 🔴 结果行数宿主侧截断（默认 500、硬上限 5000），truncated=true 时前端提示。
- * 🔴 SQL 补全：复用项目自带 CodeEditor（CodeMirror 6 + @codemirror/lang-sql），
+ * 结果行数宿主侧截断（默认 500、硬上限 5000），truncated=true 时前端提示。
+ * SQL 补全：复用项目自带 CodeEditor（CodeMirror 6 + @codemirror/lang-sql），
  *   把已加载的表/字段元数据拼成 `SQLConfig.schema` 注入 —— CodeMirror 的 sql()
  *   原生支持 schema 补全，不需要自己写建议弹层；关键字/表名/字段名一并提示。
  *   schema 用 computed 算出、整体 reconfigure，元数据刷新后补全立刻跟上。
@@ -187,8 +187,8 @@ async function loadColumns(tbl: TableBrief) {
 /**
  * true=只读（默认），false=读写。
  *
- * 🔴 打开读写必须过二次确认：这是唯一可能改到用户真实数据的地方，
- *    一次误点就可能覆盖生产库，弹窗成本远低于事故成本。
+ * 打开读写必须过二次确认：这是唯一可能改到用户真实数据的地方，
+ *    一次误点就可能覆盖生产库，弹窗成本远低于误操作成本。
  */
 const readonlyMode = ref(true);
 
@@ -381,7 +381,7 @@ const KEYWORD_ITEMS = [
 /**
  * 补全扩展。
  *
- * 🔴 为什么不直接用 `sql({ schema })`：schema 属于**语言扩展的构造参数**，
+ * 为什么不直接用 `sql({ schema })`：schema 属于**语言扩展的构造参数**，
  *    只能在 `sql()` 调用时传入；元数据是连库后才异步到手的，那时编辑器已经建好，
  *    想换 schema 就得重建整个语言扩展（会丢撤销栈和光标）。
  *    改成独立的 `autocomplete` 源 —— 与语言解耦，元数据变了只 reconfigure 这一个扩展。
@@ -1321,7 +1321,7 @@ function exportQueryResult(f: ExportFormat) {
   flex-direction: column;
   gap: 8px;
 }
-/* SQL 编辑器：吃掉 query-pane 的剩余高度（不再固定 150px） */
+/* SQL 编辑器：吃掉 query-pane 的剩余高度 */
 .sql-wrap {
   position: relative;
   flex: 1;

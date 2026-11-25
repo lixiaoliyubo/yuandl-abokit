@@ -1,12 +1,12 @@
 /**
  * portManager 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 服务类型下拉里的具体类型（Node.js / Python / MySQL…）是**产品名**，不翻译；
- *   只有「全部」这个 UI 概念走词条（`serviceTypeAll`）。
+ *  只有「全部」这个 UI 概念走词条（`serviceTypeAll`）。
  * - 端口号 / 进程名 / 路径 是**数据**，不翻译。
  */
 

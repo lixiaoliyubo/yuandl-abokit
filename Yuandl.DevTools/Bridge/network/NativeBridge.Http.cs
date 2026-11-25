@@ -152,7 +152,7 @@ public sealed partial class NativeBridge
     /// 释放本窗口全部 API 客户端资源（页面卸载 / 窗口关闭）。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>必须调</b>：在飞请求不取消会一直占着连接，WebSocket 不关会长连接漏到进程退出。
+    /// <b>必须调</b>：在飞请求不取消会一直占着连接，WebSocket 不关会长连接漏到进程退出。
     /// </remarks>
     /// <returns>JSON 文本 <c>{ canceled }</c>，值为被取消的在飞请求数。</returns>
     public async Task<string> ApiClientReset()

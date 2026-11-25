@@ -1,11 +1,11 @@
 /**
  * imageCompress 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
- * 🔴 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
- *    否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
+ * 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
+ *   否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -55,7 +55,7 @@ const zh = {
   posTopLeft: '左上角',
   posCenter: '居中',
   posTile: '平铺',
-  /** 输出格式选项（key 与 utils/imageCompress.ts 的 FORMAT_LABEL_KEYS 对应） */
+  /**输出格式选项（key 与 utils/imageCompress.ts 的 FORMAT_LABEL_KEYS 对应） */
   fmtOriginal: '保持原格式',
   fmtJpeg: 'JPEG（有损，体积小）',
   fmtPng: 'PNG（无损，支持透明）',

@@ -50,7 +50,7 @@ internal sealed class ApiHttpEngine
     public static ApiHttpEngine Shared { get; } = new();
 
     /// <summary>
-    /// 二进制正文超过此长度就不再尝试按文本解码，直接回 Base64。
+    /// 二进制正文超过此长度时直接回 Base64，不尝试按文本解码。
     /// </summary>
     private const int MaxTextBytes = 8 * 1024 * 1024;
 
@@ -613,7 +613,7 @@ internal sealed class ApiHttpEngine
     /// <param name="uri">本跳的目标地址。</param>
     /// <param name="method">本跳使用的 HTTP 方法。</param>
     /// <param name="request">请求包。</param>
-    /// <param name="bodyFactory">请求体工厂；重定向后不再携带请求体时可为 <c>null</c>。</param>
+    /// <param name="bodyFactory">请求体工厂；重定向后不携带请求体时可为 <c>null</c>。</param>
     /// <param name="withBody">是否携带请求体（303/301/302 降级为 GET 时为 <c>false</c>）。</param>
     /// <returns>待发送的请求消息，由调用方负责释放。</returns>
     private static HttpRequestMessage BuildMessage(
@@ -1050,7 +1050,7 @@ internal sealed class ApiHttpEngine
     // 错误归类
 
     /// <summary>
-    /// 失败 + 前端词条键：宿主不再写界面文案，参数里只放受控数据。
+    /// 失败 + 前端词条键：宿主只放受控数据，界面文案由前端词条渲染。
     /// </summary>
     /// <param name="code">错误码（前端按码分类，如 <c>InvalidUrl</c> / <c>Timeout</c>）。</param>
     /// <param name="messageKey">界面文案词条键。</param>

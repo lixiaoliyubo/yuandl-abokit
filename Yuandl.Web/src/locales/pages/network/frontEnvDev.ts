@@ -2,30 +2,30 @@
  * 前端环境部署（FrontEnvDevView）—— 页面文案
  * 命名空间：`frontEnvDev`
  *
- * 🔴 **数据 vs 文案**：宿主只回受控标识符（步骤 Id、目录/变量名等参数）与
- *    日志词条键；步骤名、进度文本、日志模板**全部**由本文件的 `steps.*` / `log.*` 渲染。
- *    只有工具原始输出（cmd.exe 的 stdout）按约定豁免翻译，原样展示。
+ * **数据 vs 文案**：宿主只回受控标识符（步骤 Id、目录/变量名等参数）与
+ *   日志词条键；步骤名、进度文本、日志模板**全部**由本文件的 `steps.*` / `log.*` 渲染。
+ *   只有工具原始输出（cmd.exe 的 stdout）按约定豁免翻译，原样展示。
  *
- * 🔴 **进度状态用独立字段**：进度文案经 `t()` 取值后**不能再与中文字面量比较**，
- *    所以页面用 `progressState`（ready / preparing / running / canceled / failed / done）
- *    驱动文案与进度条状态。
+ * **进度状态用独立字段**：进度文案经 `t()` 取值后**不能再与中文字面量比较**，
+ *   所以页面用 `progressState`（ready / preparing / running / canceled / failed / done）
+ *   驱动文案与进度条状态。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
 
 const zh = {
-  // 顶部工具条
+  //顶部工具条
   rootDirLabel: "部署根目录",
   admin: "管理员权限",
   nonAdmin: "非管理员",
   startDeploy: "开始部署",
 
-  // 非管理员告警
+  //非管理员告警
   notAdminTitle: "未以管理员身份运行",
   notAdminDesc:
     "设置系统环境变量与系统 Path 需要管理员权限。建议关闭程序，右键以管理员身份运行后再部署。",
 
-  // 进度
+  //进度
   progressReady: "准备就绪",
   progressPreparing: "准备中…",
   progressRunning: "部署中…",
@@ -34,7 +34,7 @@ const zh = {
   stepNotStarted: "未开始",
   currentStep: "当前步骤：{step}",
 
-  // 步骤清单
+  //步骤清单
   stepsTitle: "部署步骤（可自由勾选）：",
   stepsSummary: "共 {total} 步，已选 {selected} 步 · 镜像源 {registry}",
   statusRunning: "执行中",
@@ -44,10 +44,10 @@ const zh = {
   warnText:
     "⚠️ 部署会写入系统级环境变量与 Path，属不可撤销操作，请确认后再执行。部署完成后需重新启动命令行窗口才能生效。",
 
-  // 日志
+  //日志
   logEmpty: "部署日志将显示在这里。",
 
-  // 提示消息
+  //提示消息
   noHost: "当前环境没有宿主桥接，环境部署不可用",
   needRootDir: "请选择部署根目录",
   needStep: "请至少勾选一个部署步骤",
@@ -67,10 +67,10 @@ const zh = {
   doneSuccess:
     "环境部署已完成！\n\n注意：环境变量设置需要重新启动命令行窗口才能生效。",
 
-  // 进度（按步骤标识渲染）
+  //进度（按步骤标识渲染）
   progressStep: "正在执行：{step}（{index}/{total}）",
 
-  // 步骤清单（宿主只回 Id，文案全在前端）
+  //步骤清单（宿主只回 Id，文案全在前端）
   steps: {
     createDirs: {
       name: "创建目录结构",
@@ -102,7 +102,7 @@ const zh = {
     },
   },
 
-  // 部署日志（宿主只回 key + 参数）
+  //部署日志（宿主只回 key + 参数）
   log: {
     cancelRequested: "🔴 正在取消部署操作…",
     adminWarn: "⚠️ 警告：程序当前未以管理员权限运行！",
@@ -151,7 +151,7 @@ const zh = {
     commandError: "执行命令错误：{detail}",
   },
 
-  // 宿主失败
+  //宿主失败
   errors: {
     busy: "已有正在进行的部署任务",
   },

@@ -221,7 +221,7 @@ async function runScan(): Promise<void> {
   errorText.value = "";
   progress.value = null;
   try {
-    // 只负责启动，立刻返回 taskId —— 不再有 10s 桥超时问题
+    // 只负责启动，立刻返回 taskId（桥接调用无超时限制）
     const started = await hostApi.native.portScanStart(
       host.value.trim(),
       startPort.value,
@@ -242,7 +242,7 @@ async function runScan(): Promise<void> {
 
 /**
  * 停止扫描。
- * @param silent 关闭标签页时的静默停止（不再弹「已停止扫描」）
+ * @param silent 关闭标签页时的静默停止（不弹「已停止扫描」）
  */
 async function stopScan(silent = false): Promise<void> {
   try {
@@ -376,7 +376,7 @@ function openDetail(hit: PortScanHitDto): void {
 /**
  * 结束占用进程（复用端口管理页的 `portManager.stopProcess`）。
  *
- * 🔴 二次确认必须说清后果：终止的是谁、可能影响什么。
+ * 二次确认必须说清后果：终止的是谁、可能影响什么。
  * 系统关键进程（System/svchost 等）一律禁用 —— Kill 必失败甚至致系统不稳。
  */
 async function killProcess(hit: PortScanHitDto): Promise<void> {
@@ -1017,7 +1017,7 @@ function formatMemory(bytes: number | undefined): string {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 4px;
   overflow: hidden;
-  /* 🔴 结果列表限高自适应：全端口 65535 个命中时不能把页面无限撑大 */
+  /* 结果列表限高自适应：全端口 65535 个命中时不能把页面无限撑大 */
   max-height: 46vh;
   overflow-y: auto;
 }

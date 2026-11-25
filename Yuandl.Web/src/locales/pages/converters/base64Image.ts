@@ -1,8 +1,8 @@
 /**
  * base64Image 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -30,7 +30,7 @@ const zh = {
   metaRatio: "膨胀率",
   outputHint: "提示：超过 30 KB 的图片转 data URL 内联会明显拖慢首屏，建议改用文件形式引用。",
   inputPlaceholder: "粘贴 data:image/png;base64,xxxx 或裸 Base64 字符串",
-  /** 复制成功提示：{label}已复制 */
+  /**复制成功提示：{label}已复制 */
   copied: "{label}已复制",
   copyFailed: "复制失败：{msg}",
   convertFailed: "转换失败：{msg}",

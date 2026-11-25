@@ -14,9 +14,8 @@ namespace Yuandl.Services.Desktop.Home;
 /// 直接把名字当字符渲染只会得到豆腐块。
 /// </para>
 /// <para>
-/// 🔴 <b>路由级索引已移除</b>：此前这里先按路由查宿主 <c>NavItems</c> 的码位，
-/// 以保证"侧边栏与卡片同一个图标"。菜单结构移交前端（<c>src/navigation/menu.ts</c>）后，
-/// 宿主不再持有路由 → 码位的清单，该职责改由**前端**承担：
+/// <b>路由级索引由前端维护</b>：本类只按 Fluent 名换算，不做路由级查询。
+/// 菜单结构在前端（<c>src/navigation/menu.ts</c>），宿主不持有路由 → 码位的清单：
 /// 前端先查菜单常量的码位，未命中再回落到本类给出的 <c>iconGlyph</c>。
 /// 因此本类只保留「Fluent 名 → MDL2」这一级。
 /// </para>
@@ -26,7 +25,7 @@ namespace Yuandl.Services.Desktop.Home;
 /// （不是凭记忆记码位）。
 /// </para>
 /// <para>
-/// 🔴 <b>未命中给兜底字形，绝不原样渲染</b>：DB 里若出现表外的新 Fluent 名，
+/// <b>未命中给兜底字形，绝不原样渲染</b>：DB 里若出现表外的新 Fluent 名，
 /// 渲染那个名字只会是豆腐块；兜底成「卡片」字形并让前端能识别出来。
 /// </para>
 /// </remarks>
@@ -57,10 +56,10 @@ internal static class NavCardIcons
         ["WindowDevTools24"] = 0xE945,   // WinsOptimizerPage  →「系统优化」（LightningBolt）
         ["Database24"] = 0xE895,         // DatabaseSyncPage   →「数据库同步」（Sync）
 
-        // 无侧边导航项的页面（无路由落点 / 本轮新增），新挑码位
+        // 无侧边导航项的页面（无路由落点），新挑码位
         ["Translate24"] = 0xE774,        // TranslatePage：Globe，「语言/世界」
         ["DeveloperBoard20"] = 0xE943,   // FrontEnvDevPage：Braces，「开发/代码」
-        ["ScanCamera24"] = 0xE722,       // ScreenCutPage（本轮迁）：Camera，卡片与新增导航项共用
+        ["ScanCamera24"] = 0xE722,       // ScreenCutPage：Camera，卡片与新增导航项共用
     };
 
     /// <summary>
@@ -81,7 +80,7 @@ internal static class NavCardIcons
     /// <summary>
     /// 完整解析：Fluent 名级 → 兜底。
     /// </summary>
-    /// <param name="route">该页路由。**仅为兼容既有调用签名保留** —— 路由级图标已改由前端菜单常量解析（见本类 remarks），本方法不再使用它。</param>
+    /// <param name="route">该页路由。**仅为兼容既有调用签名保留**，本方法不使用它（路由级图标见本类 remarks）。</param>
     /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>
     /// <returns>MDL2 码位。</returns>
     public static int Resolve(string? route, string? fluentIcon)
@@ -92,7 +91,7 @@ internal static class NavCardIcons
     /// </summary>
     /// <remarks>
     /// 供诊断与 e2e 断言：<c>false</c> 才说明该卡片有专属图标。
-    /// <paramref name="route"/> 仅为兼容既有签名保留，路由级图标已归前端。
+    /// <paramref name="route"/> 仅为兼容既有签名保留，路由级图标由前端解析。
     /// </remarks>
     /// <param name="route">该页路由。仅为兼容既有调用签名保留，本方法不读取。</param>
     /// <param name="fluentIcon">DB 里的 Fluent 图标名。</param>

@@ -3,7 +3,7 @@ import { isHostAvailable } from '@/api/web/fs'
 
 /**
  * 剪贴板能力层（Web-First 方案 §6 第一批）
- * 🔴 **在 WebView2 里一律宿主优先**，这是两次实测的结论，不要再"优化"成前端优先：
+ * **在 WebView2 里一律宿主优先**（浏览器侧剪贴板 API 不可靠）：
  *
  * | 操作 | 实测现象 |
  * | --- | --- |
@@ -19,7 +19,7 @@ import { isHostAvailable } from '@/api/web/fs'
  * File System Access、持久化等同样会走权限策略。
  */
 
-/** 写文本。 */
+/**写文本。 */
 export async function copyText(text: string): Promise<void> {
   if (isHostAvailable()) {
     await hostApi.native.copyText(text)
@@ -28,7 +28,7 @@ export async function copyText(text: string): Promise<void> {
   await navigator.clipboard.writeText(text)
 }
 
-/** 读文本。 */
+/**读文本。 */
 export async function readClipboardText(): Promise<string> {
   if (isHostAvailable()) {
     return (await hostApi.native.readClipboardText()).text
@@ -36,7 +36,7 @@ export async function readClipboardText(): Promise<string> {
   return navigator.clipboard.readText()
 }
 
-/** 读图片：PNG Base64（不含 `data:` 前缀）；无图片时 `null`。 */
+/**读图片：PNG Base64（不含 `data:` 前缀）；无图片时 `null`。 */
 export async function readClipboardImage(): Promise<{ base64: string; mimeType: string } | null> {
   if (isHostAvailable()) {
     const result = await hostApi.native.readClipboardImage()
@@ -53,7 +53,7 @@ export async function readClipboardImage(): Promise<{ base64: string; mimeType: 
   return null
 }
 
-/** 写图片（PNG Base64，与宿主 `writeClipboardImage` 入参口径一致）。 */
+/**写图片（PNG Base64，与宿主 `writeClipboardImage` 入参口径一致）。 */
 export async function writeClipboardImage(base64: string, mimeType = 'image/png'): Promise<void> {
   if (isHostAvailable()) {
     await hostApi.native.writeClipboardImage(base64)
@@ -64,7 +64,7 @@ export async function writeClipboardImage(base64: string, mimeType = 'image/png'
   await navigator.clipboard.write([new ClipboardItem({ [mimeType]: new Blob([bytes], { type: mimeType }) })])
 }
 
-/** ArrayBuffer → Base64（与 `fs.bytesToBase64` 同算法；独立实现避免模块环）。 */
+/**ArrayBuffer → Base64（与 `fs.bytesToBase64` 同算法；独立实现避免模块环）。 */
 function blobToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer)
   let binary = ''

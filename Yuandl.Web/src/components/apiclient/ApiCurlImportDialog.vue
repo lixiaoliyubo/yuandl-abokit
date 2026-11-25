@@ -16,45 +16,45 @@ import { Delete, Document, DocumentCopy, Upload } from '@element-plus/icons-vue'
  * 落成新请求还是覆盖当前请求，由主视图决定（同一份解析结果两种去处，
  * 把落库逻辑留在主视图才不会出现两套保存代码）。
  *
- * 🔴 解析器（`utils/curlParser.ts`）只回稳定码，文案全部在这里 `t()` ——
- *    切语言时提示立即跟着变，不会留旧语言。
+ * 解析器（`utils/curlParser.ts`）只回稳定码，文案全部在这里 `t()` ——
+ *   切语言时提示立即跟着变，不会留旧语言。
  *
- * 🔴 「填入示例」的示例命令是**数据**（要能真的粘贴运行），不做翻译；
- *    与 `regexCodegen` / `codegen` 的既有范式一致。
+ * 「填入示例」的示例命令是**数据**（要能真的粘贴运行），不做翻译；
+ *   与 `regexCodegen` / `codegen` 的既有范式一致。
  */
 const { t } = useI18n();
 
 const props = defineProps<{
-  /** 对话框可见性 */
+  /**对话框可见性 */
   modelValue: boolean;
-  /** 当前是否选中了一个请求（决定「覆盖当前请求」是否可选） */
+  /**当前是否选中了一个请求（决定「覆盖当前请求」是否可选） */
   hasRequest: boolean;
 }>();
 
 const emit = defineEmits<{
   "update:modelValue": [value: boolean];
-  /** 用户确认导入：`overlay` 为真表示覆盖当前请求，否则新建 */
+  /**用户确认导入：`overlay` 为真表示覆盖当前请求，否则新建 */
   apply: [payload: { overlay: boolean; result: CurlParseResult }];
 }>();
 
-/** 示例命令（含 `\` 续行与单引号，覆盖最常见的浏览器「Copy as cURL」形态） */
+/**示例命令（含 `\` 续行与单引号，覆盖最常见的浏览器「Copy as cURL」形态） */
 const SAMPLE = `curl 'https://api.example.com/users?page=1&size=20' \\
   -H 'accept: application/json' \\
   -H 'content-type: application/json' \\
   --data-raw '{"name":"Ada","role":"admin"}'`;
 
-/** 输入的命令文本 */
+/**输入的命令文本 */
 const text = ref("");
-/** 导入目标：true = 覆盖当前请求，false = 新建请求 */
+/**导入目标：true = 覆盖当前请求，false = 新建请求 */
 const overlay = ref(true);
 
-/** 双向绑定可见性 */
+/**双向绑定可见性 */
 const visible = computed<boolean>({
   get: () => props.modelValue,
   set: (value) => emit("update:modelValue", value),
 });
 
-// 每次打开都把目标重置为「有选中请求就覆盖」—— 上一次的选择不该跨会话残留
+//每次打开都把目标重置为「有选中请求就覆盖」—— 上一次的选择不该跨会话残留
 watch(
   () => props.modelValue,
   (open) => {
@@ -62,32 +62,32 @@ watch(
   },
 );
 
-/** 解析结果（输入为空时也是 `ok:false`，但错误不展示） */
+/**解析结果（输入为空时也是 `ok:false`，但错误不展示） */
 const parsed = computed<CurlParseResult>(() => parseCurl(text.value));
 
-/** 是否已有输入 */
+/**是否已有输入 */
 const hasText = computed<boolean>(() => text.value.trim().length > 0);
 
-/** 是否展示解析错误（空输入不算错误，属「还没开始」） */
+/**是否展示解析错误（空输入不算错误，属「还没开始」） */
 const showError = computed<boolean>(() => hasText.value && !parsed.value.ok);
 
-/** 解析错误文案 */
+/**解析错误文案 */
 const errorText = computed<string>(() =>
   parsed.value.error ? t(`pages.apiClientCurl.err.${parsed.value.error}`) : "",
 );
 
-/** 方法徽标配色（未知方法回退到中性色） */
+/**方法徽标配色（未知方法回退到中性色） */
 const methodBadgeColor = computed<string>(() => {
   const code = HttpMethodCode[parsed.value.method as keyof typeof HttpMethodCode];
   return code === undefined ? "var(--el-text-color-regular)" : methodColor(code);
 });
 
-/** 预览里展示的请求头（最多 6 条，其余收成 `+N`） */
+/**预览里展示的请求头（最多 6 条，其余收成 `+N`） */
 const headerPreview = computed(() =>
   parsed.value.headers.slice(0, 6).map((item) => `${item.key}: ${item.value}`),
 );
 
-/** 预览里展示的选项徽标 */
+/**预览里展示的选项徽标 */
 const optionChips = computed<string[]>(() => {
   const chips: string[] = [];
   const options = parsed.value.options;
@@ -113,7 +113,7 @@ const optionChips = computed<string[]>(() => {
   return chips;
 });
 
-/** 请求体摘要（urlencoded / form-data 显示项数） */
+/**请求体摘要（urlencoded / form-data 显示项数） */
 const bodySummary = computed<string>(() => {
   const result = parsed.value;
   if (result.bodyKind === "none") return t("pages.apiClientCurl.noBody");
@@ -130,14 +130,14 @@ const bodySummary = computed<string>(() => {
   return label;
 });
 
-/** 告警文案（键名与解析器的稳定码一一对应） */
+/**告警文案（键名与解析器的稳定码一一对应） */
 function warnText(warning: CurlWarning): string {
   return t(`pages.apiClientCurl.warn.${warning.code}`, {
     detail: warning.detail ?? "",
   });
 }
 
-/** 从系统剪贴板读取（宿主可用走宿主，浏览器里退回标准 API） */
+/**从系统剪贴板读取（宿主可用走宿主，浏览器里退回标准 API） */
 async function pasteFromClipboard(): Promise<void> {
   try {
     if (isDomainAvailable("native")) {
@@ -154,17 +154,17 @@ async function pasteFromClipboard(): Promise<void> {
   }
 }
 
-/** 填入示例 */
+/**填入示例 */
 function fillSample(): void {
   text.value = SAMPLE;
 }
 
-/** 清空输入 */
+/**清空输入 */
 function clearText(): void {
   text.value = "";
 }
 
-/** 确认导入 */
+/**确认导入 */
 function confirm(): void {
   if (!parsed.value.ok) return;
   emit("apply", {
@@ -342,7 +342,7 @@ function confirm(): void {
     gap: 10px;
     margin-bottom: 8px;
 
-    // 按钮组之间不要贴死（link 按钮自带 padding 很窄）
+    //按钮组之间不要贴死（link 按钮自带 padding 很窄）
     :deep(.el-button + .el-button) {
       margin-left: 0;
     }

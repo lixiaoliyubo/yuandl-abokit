@@ -7,9 +7,7 @@ namespace Yuandl.Services.Desktop.ScreenCut;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>Arrow</c> 的拼写已改正（枚举是宿主内部类型，
-/// 不进任何持久化/桥接契约，改名无行为影响）。成员 <c>CutMouse</c> 从未被赋值，
-/// 属死代码，故不再收录。
+/// 枚举是宿主内部类型，不进任何持久化/桥接契约。成员 <c>CutMouse</c> 属死代码，未收录。
 /// </para>
 /// <para>
 /// <see cref="Default"/> 同时承担框选/移动与四个**动作类**按钮

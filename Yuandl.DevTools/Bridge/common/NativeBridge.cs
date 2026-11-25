@@ -58,7 +58,7 @@ internal interface IShellWindowActions
     /// </summary>
     /// <remarks>
     /// 前端标题栏由 WebView2 绘制，无法用 CSS app-region（那样会吞掉页面鼠标事件，
-    /// 且各运行时版本行为不一）—— 改为 mousedown 时请宿主走系统原生拖窗路径。
+    /// 且各运行时版本行为不一）—— mousedown 时由宿主走系统原生拖窗路径。
     /// </remarks>
     void StartDrag();
 
@@ -147,15 +147,7 @@ public sealed partial class NativeBridge
         _eventHub = eventHub;
         _hotkeys = hotkeys;
         _navCardHotkeys = navCardHotkeys;
-
-        // 记录最新实例：壳层（App）需要从桥接外拿会话单例（如灵动岛的音乐控制）
-        Latest = this;
     }
-
-    /// <summary>
-    /// 最近的桥接实例（应用内通常只有一个主窗口桥；多窗口时以最后注册的为准）。
-    /// </summary>
-    internal static NativeBridge? Latest { get; private set; }
 
     /// <summary>
     /// 数据库未配置时的统一失败结果（错误码 <see cref="AppDatabase.NotConfiguredCode"/>）。
@@ -164,7 +156,7 @@ public sealed partial class NativeBridge
     /// <returns>序列化后的失败 JSON。</returns>
     /// <remarks>
     /// 各数据页面共用：配置缺失**不应让应用启动失败**，只在真正用到数据时回 <c>ok:false</c>。
-    /// 🔴 文案归前端（<c>pages.host.errors.DbNotConfigured</c>）；<paramref name="problem"/>
+    /// 文案归前端（<c>pages.host.errors.DbNotConfigured</c>）；<paramref name="problem"/>
     /// 只作为数据放进 <c>message</c> 供排查，不参与界面渲染。
     /// </remarks>
     private static string FailDbNotConfigured(string? problem) =>
@@ -209,7 +201,7 @@ public sealed partial class NativeBridge
     /// <returns>成功返回 <c>{ hasUpdate, currentVersion, latestVersion, releaseUrl, notes, downloadUrl }</c>；网络或解析失败时返回错误码。</returns>
     /// <remarks>
     /// 与启动时的自动检查（见 <c>App.ScheduleUpdateCheck</c>）共用 <c>UpdateChecker</c>，
-    /// 但**不做 24 小时节流** —— 用户点了就必须给一个明确结果（含"已是最新"）。
+    /// 但**不做 24 小时节流** —— 手动触发时必须给出明确结果（含"已是最新"）。
     /// </remarks>
     public async Task<string> UpdateCheckNow()
     {
@@ -295,7 +287,7 @@ public sealed partial class NativeBridge
     /// 按 taskId 索引的在跑 ping 任务，用于 <see cref="PingCancel"/> 杀掉对应的 ping.exe。
     /// </summary>
     /// <remarks>
-    /// 🔴 不用 <see cref="CancelableJobs"/>（域内单例）：持续监控页会「一次一 ping」循环调用，
+    /// 不用 <see cref="CancelableJobs"/>（域内单例）：持续监控页会「一次一 ping」循环调用，
     /// 若按域互斥，新一轮会取消上一轮（虽然上一轮已结束，但单次 Ping 与监控同时跑时会互相误杀）。
     /// 按 taskId 索引才是精确语义 —— 前端手里本来就攥着 taskId。
     /// </remarks>
@@ -392,7 +384,7 @@ public sealed partial class NativeBridge
         try
         {
             proc.Start();
-            // 🔴 必须在 Start 之后注册：进程还没起来时 Kill 拿不到句柄（会抛 InvalidOperationException）。
+            // 必须在 Start 之后注册：进程还没起来时 Kill 拿不到句柄（会抛 InvalidOperationException）。
             //    回调里 Kill 让上面阻塞的 WaitForExit 立即返回；整棵进程树一并结束，避免残留子进程。
             using (cts.Token.Register(() => KillQuietly(proc)))
             {
@@ -412,7 +404,7 @@ public sealed partial class NativeBridge
             _pingTasks.TryRemove(taskId, out _);
         }
 
-        // 🔴 先读再释放：CTS 释放后读状态是未定义行为，读出来的 cancelled 才是本次真实结果
+        // 先读再释放：CTS 释放后读状态是未定义行为，读出来的 cancelled 才是本次真实结果
         bool cancelled = cts.IsCancellationRequested;
         cts.Dispose();
 
@@ -585,7 +577,7 @@ public sealed partial class NativeBridge
     /// <param name="newAllUsers">新范围。</param>
     /// <returns>成功返回 <c>{ modified: true }</c>；参数缺失、目标文件不存在或写注册表失败时返回错误码。</returns>
     /// <remarks>
-    /// 🔴 修改逻辑里的两处要点（避免写坏数据）：
+    /// 修改逻辑里的两处要点（避免写坏数据）：
     /// <list type="number">
     /// <item>命令行必须按「路径 + 参数」两段解析回填、保存时重建 ——
     ///       若把 <c>ModelItem.CmdLine</c>（<b>整条原始命令行</b>）当作"参数"再拼一次路径，
@@ -1012,7 +1004,7 @@ public sealed partial class NativeBridge
     /// <returns>可执行文件路径；解析不出或文件不存在时返回空串。</returns>
     /// <remarks>
     /// 规则（逐条照抄，含怪癖）：先 trim 前导空格；以引号开头则**逐段**用双引号切开依次尝试
-    /// （因为命令行可能形如 <c>"a b.exe" -x "c.exe"</c>）；否则先试 <c>" -"</c> 之前的片段、
+    /// （因为命令行可能形如 <c>"a b.exe" -x "c.exe"</c>）；否则先试 <c>" -"</c> 前的片段、
     /// 再试整串。任何一段都解析不出就返回空串。
     /// </remarks>
     private static string ExtractExecutablePath(string commandLine)
@@ -1139,13 +1131,13 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 为什么不用 <see cref="CancelableJobs"/>：它的 <c>Complete(域)</c> 只按域清标志，
+    /// 为什么不用 <see cref="CancelableJobs"/>：它的 <c>Complete(域)</c> 只按域清标志，
     /// 而本域是「立即返回 taskId、后台线程跑」——「开始新一轮」与「上一轮退出」天然跨线程并发，
     /// 上一轮的 finally 会把新一轮的「运行中」误清成 false，导致停止按钮失灵。
     /// 用 CTS 引用本身做身份判定（<see cref="Interlocked.CompareExchange{T}(ref T, T, T)"/>）才能精确到这一轮。
     /// </para>
     /// <para>
-    /// 🔴 <see cref="Interlocked.Exchange{T}(ref T, T)"/>：换入新 CTS 与取走旧 CTS 之间没有窗口，
+    /// <see cref="Interlocked.Exchange{T}(ref T, T)"/>：换入新 CTS 与取走旧 CTS 之间没有窗口，
     /// 用户连点「开始 / 停止」不会漏掉一个扫描线程。
     /// </para>
     /// </remarks>
@@ -1196,7 +1188,7 @@ public sealed partial class NativeBridge
 
         string taskId = Guid.NewGuid().ToString("N");
         var cts = new CancellationTokenSource();
-        // 🔴 换入新 CTS 并取消上一轮（重复点「开始」不该留下两个线程同时扫全表，那是分钟级 CPU 占用）
+        // 换入新 CTS 并取消上一轮（重复点「开始」不该留下两个线程同时扫全表，那是分钟级 CPU 占用）
         CancellationTokenSource? previous = Interlocked.Exchange(ref _registryScanCts, cts);
         if (previous is not null)
         {
@@ -1280,7 +1272,7 @@ public sealed partial class NativeBridge
         }
         finally
         {
-            // 🔴 只有「自己仍是当前扫描」才清空：否则会把后来那一轮的取消源抹掉，停止按钮从此失灵
+            // 只有「自己仍是当前扫描」才清空：否则会把后来那一轮的取消源抹掉，停止按钮从此失灵
             Interlocked.CompareExchange(ref _registryScanCts, null, cts);
             cancelled = cts.IsCancellationRequested;
             cts.Dispose();
@@ -1401,7 +1393,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>进程数组（按内存降序），元素字段见 <see cref="ProcessInfoDto"/>；枚举整体失败时返回错误码。</returns>
     /// <remarks>
-    /// 🔴 走 <c>Task.Run</c>：本条要做 370+ 次 <c>MainModule</c> 与 PEB 读取
+    /// 走 <c>Task.Run</c>：本条要做 370+ 次 <c>MainModule</c> 与 PEB 读取
     /// （命令行见 <see cref="ProcessCommandLine"/>），实测几百毫秒。COM 宿主对象的方法体
     /// 是在 UI 线程上执行的，同步跑完会把主窗口连同 WebView 一起冻住。
     /// </remarks>
@@ -1414,7 +1406,7 @@ public sealed partial class NativeBridge
                 Process[] all = Process.GetProcesses();
 
                 // 先建 id → 名称 字典：父进程已退出时查不到，此时只显示 PID 不显示名称。
-                // 🔴 必须提前建表 —— 逐项去 GetProcessById 会多几百次句柄打开，实测慢一倍。
+                // 必须提前建表 —— 逐项去 GetProcessById 会多几百次句柄打开，实测慢一倍。
                 var nameById = new Dictionary<int, string>(all.Length);
                 foreach (Process item in all)
                 {
@@ -1499,7 +1491,7 @@ public sealed partial class NativeBridge
     /// <param name="password">登录密码，经 Credential Manager 写入，不经过命令行。</param>
     /// <returns>成功返回 <c>{ connected: true }</c>；主机为空、凭据保存失败或启动 mstsc 失败时返回错误码。</returns>
     /// <remarks>
-    /// 🔴 保留旧签名给既有调用方；内部统一走 <see cref="ConnectRdpEx"/>，
+    /// 保留旧签名给既有调用方；内部统一走 <see cref="ConnectRdpEx"/>，
     /// 避免两处各自维护凭据写入逻辑（DRY）。
     /// </remarks>
     public Task<string> ConnectRdp(string host, string username, string password)
@@ -1711,7 +1703,7 @@ public sealed partial class NativeBridge
         uint capacity = BufferChars;
         try
         {
-            // 🔴 容量按**字符数（含结尾 \0）**传入，属 in/out：不够时返回 ERROR_MORE_DATA 并写回所需容量。
+            // 容量按**字符数（含结尾 \0）**传入，属 in/out：不够时返回 ERROR_MORE_DATA 并写回所需容量。
             // 故先给一个够大的缓冲；失败就当没有图标——列表页不值得为一张图多跑一次 P/Invoke。
             return NativeMethods.MsiGetProductInfoW(productCode, "ProductIcon", buffer, ref capacity) == ErrorSuccess
                 ? buffer.ToString()
@@ -2071,7 +2063,7 @@ public sealed partial class NativeBridge
     /// 一次文件搜索的推送状态：攒批队列 + 命中数 + 节流时间戳。
     /// </summary>
     /// <remarks>
-    /// 🔴 只在搜索线程内读写（<c>SearchFilesCore</c> 的递归调用链），无需加锁；
+    /// 只在搜索线程内读写（<c>SearchFilesCore</c> 的递归调用链），无需加锁；
     /// 别把它做成共享状态 —— 那样就得为节流引入锁，反而把简单问题复杂化。
     /// </remarks>
     private sealed class FileSearchSession
@@ -2228,7 +2220,7 @@ public sealed partial class NativeBridge
             {
             }
         }
-        // 收尾前把攒着的最后一批发出去，保证 done 之前前端已收到全部命中
+        // 收尾前把攒着的最后一批发出去，保证 done 前前端已收到全部命中
         FlushSearchResults(session, force: true);
         _fileSearchTasks.TryRemove(taskId, out _);
         _eventHub.Publish(HostMessageNames.FileSearchDone, new { taskId, count = session.Count });
@@ -2348,7 +2340,7 @@ public sealed partial class NativeBridge
     /// <param name="session">本次搜索的攒批状态。</param>
     /// <param name="force">为 <c>true</c> 时忽略阈值立即发送（收尾用）。</param>
     /// <remarks>
-    /// 🔴 一次 <c>Publish</c> = 一次 JSON 序列化 + 一次 <c>PostWebMessageAsJson</c> +
+    /// 一次 <c>Publish</c> = 一次 JSON 序列化 + 一次 <c>PostWebMessageAsJson</c> +
     /// 前端一次响应式数组更新（el-table 重排）。逐条推送在整盘搜索时会把主线程占死，
     /// 所以按「200 条 / 120ms」两个条件之一触发。
     /// </remarks>
@@ -2436,7 +2428,7 @@ public sealed partial class NativeBridge
         }
 
         // 2) 退化：裸 Win32 + 多次短重试（每次失败 0ms，故 ~400ms 内可试几十次）。
-        //    ⚠️ 对"被外部进程占用"同样无效
+        //    对"被外部进程占用"同样无效
         //    （占用时 Win32 一起失败），它的价值在于覆盖"WPF 自身栈异常而剪贴板空闲"，
         //    以及用极低代价反复命中占用间隙。
         bool fallbackOk = value.Length == 0
@@ -2857,7 +2849,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>统一响应；<c>data</c> 为 <c>{ dragging }</c>，表示已排入拖窗请求。</returns>
     /// <remarks>
-    /// 🔴 <b>必须异步启动，不能在这里同步 SendMessage。</b>
+    /// <b>必须异步启动，不能在这里同步 SendMessage。</b>
     ///    JS→宿主是同步 COM 调用：若在调用栈里直接进入系统的模态拖窗循环，
     ///    这条调用会一直挂到用户松开鼠标 —— 页面线程在等宿主返回、宿主在等用户，
     ///    实测表现为「一拖就卡死」。排到消息队列下一轮再启动，桥接立刻返回。
@@ -2885,7 +2877,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>统一响应；<c>data</c> 为 <c>{ isMaximized }</c>。</returns>
     /// <remarks>
-    /// 🔴 前端标题栏挂载时用它对齐「最大化 / 还原」字形 —— 事件只在变化时推送，
+    /// 前端标题栏挂载时用它对齐「最大化 / 还原」字形 —— 事件只在变化时推送，
     /// 首次挂载（如热重载、页面刷新）没有事件可等，必须主动读一次。
     /// </remarks>
     public Task<string> GetWindowState()
@@ -3152,7 +3144,7 @@ internal sealed class ProcessInfoDto
 
     /// <summary>
     /// 启动时间（Unix 毫秒）；读不到（权限不足）时为 0。
-    /// 🔴 传毫秒时间戳而不是格式化字符串：格式化归前端，宿主不产出本地化文本。
+    /// 传毫秒时间戳而不是格式化字符串：格式化归前端，宿主不产出本地化文本。
     /// </summary>
     public long StartTimeMs { get; init; }
 }

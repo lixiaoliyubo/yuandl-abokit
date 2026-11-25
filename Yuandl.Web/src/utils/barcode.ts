@@ -17,7 +17,7 @@ import type { AuditDto, BarcodeInfoDto } from '@/types/host'
 /* 类型与常量                                                                   */
 
 /**
- * `CodeTypeEnum` 的数值 —— 🔴 **顺序不可改**，库里 `CodeType` 是 `int`，落的就是序号。
+ * `CodeTypeEnum` 的数值 —— **顺序不可改**，库里 `CodeType` 是 `int`，落的就是序号。
  */
 export const BARCODE_CODE_TYPES = {
   None: 0,
@@ -34,7 +34,7 @@ export type BarcodeErrorLevel = 'L' | 'M' | 'Q' | 'H'
 /**
  * 三个页签的「识别类型」文案（旧 XAML 三处固定文案）。
  *
- * 🔴 存的是**词条 key** —— 展示文案由页面 `t()` 解析（`pages.qrCode.tab.*`）。
+ * 存的是**词条 key** —— 展示文案由页面 `t()` 解析（`pages.qrCode.tab.*`）。
  */
 export const BARCODE_TAB_LABEL_KEYS = [
   'pages.qrCode.tab.bar',
@@ -45,7 +45,7 @@ export const BARCODE_TAB_LABEL_KEYS = [
 /**
  * 待识别图片 / Logo 图片的文件对话框过滤器。
  *
- * 🔴 原生 filter 的格式是「描述|通配符」用 `|` 分隔，而 `|` 又是 vue-i18n 的
+ * 原生 filter 的格式是「描述|通配符」用 `|` 分隔，而 `|` 又是 vue-i18n 的
  *    复数分隔符 —— 描述里若带未转义的 `|`，整条 filter 会被静默截断
  *    （用户选不到文件类型，**功能损坏**）。
  *    所以：描述存**词条 key**、通配符是纯数据，页面再 `join('|')` 拼回去。
@@ -67,11 +67,11 @@ export const BARCODE_OPEN_TITLE_KEY = 'pages.qrCode.dialog.openTitle'
 export const BARCODE_SAVE_TITLE_KEY = 'pages.qrCode.dialog.saveTitle'
 
 /**
- * 全部用户可见文案 —— 🔴 这里存的是**词条 key**，不是成品文案。
+ * 全部用户可见文案 —— 这里存的是**词条 key**，不是成品文案。
  *
- * 含笔误的两条务必别"顺手改对"（中文版保留了旧版拼写）：
+ * 含笔误的两条务必别"顺手改对"（照原样保留）：
  * - `noCameraSelected`：原文就是「请选选择…」（多一个"选"）；
- * - `saveSuccess`：旧版是 `seve successful!`（`save` 拼错）。
+ * - `saveSuccess`：原文是 `seve successful!`（`save` 拼错）。
  */
 export const BARCODE_MESSAGE_KEYS = {
   /** `Notification` 的统一标题 */
@@ -86,7 +86,7 @@ export const BARCODE_MESSAGE_KEYS = {
   need7: 'pages.qrCode.msg.need7',
   /** 生成 UPC-A 的长度校验（要求 11 位） */
   need11: 'pages.qrCode.msg.need11',
-  /** 🔴 旧原文**开头有一个空格** */
+  /** 原文**开头有一个空格** */
   upcENeed7: 'pages.qrCode.msg.upcENeed7',
   /** 保存时没有图 */
   emptyImageSource: 'pages.qrCode.msg.emptyImageSource',
@@ -100,7 +100,7 @@ export const BARCODE_MESSAGE_KEYS = {
   decodeNotFound: 'pages.qrCode.msg.decodeNotFound',
   /** 刷新摄像头后一台都没有 */
   noCameraFound: 'pages.qrCode.msg.noCameraFound',
-  /** 点开关时没选设备（🔴 笔误「选选择」照原样保留） */
+  /** 点开关时没选设备（笔误「选选择」照原样保留） */
   noCameraSelected: 'pages.qrCode.msg.noCameraSelected',
   /** 摄像头打不开 */
   cameraOpenFailedTitle: 'pages.qrCode.msg.cameraOpenFailedTitle',
@@ -125,9 +125,9 @@ const ENCODE_LENGTH_RULES: Record<string, { length: number; messageKey: string }
 /**
  * 页面上的条码配置模型（对应旧 `BarCodeModel`）。
  *
- * ⚠️ `foreground` / `background` 一律是 WPF `Color.ToString()` 的 `#AARRGGBB`（**大写**）：
+ * `foreground` / `background` 一律是 WPF `Color.ToString()` 的 `#AARRGGBB`（**大写**）：
  * 它同时是界面上显示的颜色、发给宿主生成用的颜色、以及落库的颜色 —— 三处同一个串，
- * 历史上不做任何二次转换（`BarCodeModelConverter` 两个方向都直接 `ToString()` /
+ * 不做任何二次转换（`BarCodeModelConverter` 两个方向都直接 `ToString()` /
  * `ConvertFromString`），保持这一点能避免"界面上是这个色、库里是那个色"。
  */
 export interface BarcodeModel {
@@ -218,7 +218,7 @@ export function createBarcodeModel(tab: BarcodeTab = 'az'): BarcodeModel {
  * 旧库里的值由 `Color.ToString()` 写入，恒为 8 位十六进制；命名色与 6 位十六进制的容错
  * 是为了兼容手工改过的行（`toInfo` 基准里有这两条用例）。
  *
- * ⚠️ 与 WPF 一样**不接受**不带 `#` 的十六进制串（那个会被当成色名查不到而失败）。
+ * 与 WPF 一样**不接受**不带 `#` 的十六进制串（那个会被当成色名查不到而失败）。
  */
 export function normalizeColorString(text: string | null | undefined): string | null {
   if (!text) return null
@@ -240,7 +240,7 @@ export function normalizeColorString(text: string | null | undefined): string | 
 /**
  * 级别名 → 枚举（转录旧 `BarCodeModelConverter.FromString`）。
  *
- * 🔴 `null` 与认不出的值（如 `"X"`）都返回 `null` 表示"没有级别"，**不报错**。
+ * `null` 与认不出的值（如 `"X"`）都返回 `null` 表示"没有级别"，**不报错**。
  */
 export function fromLevelString(level: string | null | undefined): BarcodeErrorLevel | null {
   if (level === null || level === undefined) return null
@@ -268,7 +268,7 @@ export type BarcodeConvertResult =
 /**
  * `BarCode_Info` 行 → {@link BarcodeModel}（转录 `BarCodeModelConverter.ToBarCodeModel`）。
  *
- * 🔴 解析失败（`FromString(null)`、颜色串非法、格式名非法）统一回 `{ ok: false, errorKey }`，
+ * 解析失败（`FromString(null)`、颜色串非法、格式名非法）统一回 `{ ok: false, errorKey }`，
  * 由页面提示，不静默消失。
  */
 export function toBarcodeModel(row: BarcodeInfoDto): BarcodeConvertResult {
@@ -324,7 +324,7 @@ export type BarcodeInsertPayload = Omit<BarcodeInfoDto, 'id' | keyof AuditDto>
 /**
  * {@link BarcodeModel} → 入库载荷（转录 `BarCodeModelConverter.ToBarCodeInfo`）。
  *
- * ⚠️ `barcodeType` 已补列，这里**如实写入**当前格式。
+ * `barcodeType` 已补列，这里**如实写入**当前格式。
  */
 export function toBarcodeInsertPayload(model: BarcodeModel): BarcodeInsertPayload {
   return {
@@ -351,7 +351,7 @@ export function toBarcodeInsertPayload(model: BarcodeModel): BarcodeInsertPayloa
  *
  * @returns 合法返回 `null`；不合法返回**词条 key**（展示文案由页面翻译）。
  *
- * 🔴 **语义是 .NET 的，不是 JS 的**，两条都得显式对齐，否则会大面积误判：
+ * **语义是 .NET 的，不是 JS 的**，两条都得显式对齐，否则会大面积误判：
  *
  * 1. .NET 的 `\d` 默认是 **Unicode** 数字（`\p{Nd}`），而 JS 的 `\d` 只有 ASCII。
  *    故这里用 `/^\p{Nd}+$/u` —— 与基准一致：`１２３`（全角）、`١٢٣`（阿拉伯-印度）、
@@ -376,7 +376,7 @@ export function numberValidationError(value: string | null | undefined): string 
  * @param content 当前内容。
  * @returns 通过返回 `null`；否则返回**词条 key**（UPC_E 那条含前导空格）。
  *
- * ⚠️ 只校验**长度**、不校验"是不是数字"（`输入只能为数字！` 那条规则
+ * 只校验**长度**、不校验"是不是数字"（`输入只能为数字！` 那条规则
  * 只挂在输入框上，不在这里）。`\ .Length` 在 JS 里同样是 UTF-16 码元数，故 `content.length`
  * 与 `String.Length` 等价。
  */
@@ -398,7 +398,7 @@ export function encodeContentError(
 /**
  * 组装生成请求。
  *
- * 🔴 `errorLevel` 只在**二维码**页签传：条形码页签一律传空。
+ * `errorLevel` 只在**二维码**页签传：条形码页签一律传空。
  * 原因是 AZTEC 格式一旦带上 `ERROR_CORRECTION` Hint
  * 就必抛 `InvalidCastException`（预言机抓到的实测行为）。
  * 条形码页签的格式下拉里含 AZTEC，`qr` 页签的格式固定是 `QR_CODE`，故按页签分流即可。
@@ -442,7 +442,7 @@ function clampByte(value: number): number {
  * - 不带 `show-alpha`：`#RRGGBB`；
  * - 带 `show-alpha` + `color-format="rgb"`：`rgba(R, G, B, A)`，其中 `A` 是 **0~1 小数**。
  *
- * 🔴 8 位十六进制在这里按 **`#RRGGBBAA`** 解释（Element Plus 的顺序），
+ * 8 位十六进制在这里按 **`#RRGGBBAA`** 解释（Element Plus 的顺序），
  * 而 {@link normalizeColorString}（读库用）按 **`#AARRGGBB`** 解释（WPF 的顺序）——
  * 两个函数服务两条不同的数据链路，**不能互相替代**，也不要"顺手统一"。
  */

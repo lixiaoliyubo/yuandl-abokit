@@ -121,7 +121,7 @@ function appendLocal(
 /**
  * 把宿主日志渲染成一行。
  *
- * 🔴 有限模板走 `messageKey + messageParams`（宿主不再拼句子）；
+ * 有限模板走 `messageKey + messageParams`（句子由前端用词条拼）；
  *    参数值若本身是词条键（断开原因等受控标识），一并翻译；
  *    没有词条时原样显示 `message` —— 异常原文 / 报文属数据，不翻译。
  */
@@ -255,7 +255,7 @@ async function releaseSocket(): Promise<void> {
 /**
  * 有服务端在监听或客户端已连接 → 登记为页面任务。
  *
- * 🔴 宿主持有真实 socket（监听端口 / 长连接），关闭标签页必须有确认 + 显式 reset，
+ * 宿主持有真实 socket（监听端口 / 长连接），关闭标签页必须有确认 + 显式 reset，
  *    否则端口一直被占用、下次开启会撞「端口占用」。
  */
 usePageTask({

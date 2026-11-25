@@ -27,7 +27,7 @@ import { decodeBytes, textToBytes } from './encoding'
 /**
  * 单条评分依据。
  *
- * 🔴 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
+ * 只带 **key + 参数**，不带成品文案 —— 成品文案在词条表里，
  *    由页面用 `t(reason.key, reason.params)` 取值。
  */
 export interface DetectReason {
@@ -60,7 +60,7 @@ export interface EncodingScore {
 /**
  * 一句话结论。
  *
- * 🔴 同样只存 **key + 参数**，文案在词条表里。
+ * 同样只存 **key + 参数**，文案在词条表里。
  */
 export interface DetectVerdict {
   /** 结论词条键（如 `pages.encodingDetect.verdict.likelyUtf8`） */

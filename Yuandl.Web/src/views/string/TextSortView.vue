@@ -159,7 +159,7 @@ async function openFile(): Promise<void> {
   try {
     const picked = await pickOpen({
       title: t('pages.textSort.pickOpenTitle'),
-      // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+      // 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
       //    → 词条里拆成不含 `|` 的短句，这里再拼回去。
       filter: [
         t('pages.textSort.filterTextDesc'),
@@ -202,7 +202,7 @@ async function saveOutput(): Promise<void> {
 
 /**
  * 拖放载入参数。
- * 🔴 用 `computed` 而非常量对象 —— 指令不是组件，拿不到响应式 locale，
+ * 用 `computed` 而非常量对象 —— 指令不是组件，拿不到响应式 locale，
  *    但指令的 `updated` 钩子会用 `binding.value.hint` 重写遮罩文案，
  *    所以这里必须让 hint 随语言变化重新求值。
  */

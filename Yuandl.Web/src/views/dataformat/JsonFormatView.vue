@@ -121,7 +121,7 @@ const folded = ref<Record<string, boolean>>({})
 const treeRevision = ref(0)
 
 /**
- * 折叠/展开是一个按钮切换（不再拆成两个按钮）。
+ * 折叠/展开是一个按钮切换。
  * `allCollapsed` 由真实的折叠表反推 —— 只有"根节点已折叠"才算全折叠，
  * 这样用户手动点开某个子节点后，按钮会自动回到"折叠"态，不会说谎。
  */
@@ -159,7 +159,7 @@ watch([input, keepEscape], () => {
 
 /** 渲染视图。 */
 function render(): void {
-  // 🔴 常规渲染会**覆盖**临时提示（与原实现一致：render 直接改写状态条文案）
+  // 常规渲染会**覆盖**临时提示：render 直接改写状态条文案
   flashText.value = null
   const outcome = parseJsonLoose(input.value, keepEscape.value)
 
@@ -203,7 +203,7 @@ function render(): void {
   statusDetail.value = { key: 'pages.jsonFormat.elapsed', params: { ms: Math.round(outcome.elapsedMs) } }
   folded.value = {}
   /*
-   * 🔴 不要在这里无脑 `compact.value = false`。
+   * 不要在这里无脑 `compact.value = false`。
    *    `doMinify()` 写入单行文本后会触发本函数，若在此清零，
    *    按钮就永远停在「压缩」态 —— 切换等于失效。
    *    判据很直接：当前输入**就是**它压出来的单行文本 → 保持压缩态。
@@ -215,7 +215,7 @@ function render(): void {
 /**
  * 把 utils 产出的 `{ key, params }` 渲染成完整错误文案（带行列位置）。
  *
- * 🔴 utils 层**不产出成品文案**（否则英文态下仍是中文），
+ * utils 层**不产出成品文案**（否则英文态下仍是中文），
  *    这里用 `t()` 现场翻译。
  */
 function describeJsonError(error: JsonErrorText, location: JsonErrorLocation | null): string {
@@ -473,7 +473,7 @@ async function doSave(): Promise<void> {
   try {
     const target = await pickSave({
       title: t('pages.jsonFormat.saveTitle'),
-      // 🔴 原生对话框的过滤器用 `|` 分隔，而 `|` 在 vue-i18n 里是复数分隔符
+      // 原生对话框的过滤器用 `|` 分隔，而 `|` 在 vue-i18n 里是复数分隔符
       //    —— 词条里不能带竖线，页面拼回去。
       filter: isPlain
         ? [t('pages.jsonFormat.saveFilterXml'), '*.xml', t('pages.jsonFormat.saveFilterTxt'), '*.txt', t('pages.jsonFormat.saveFilterAll'), '*.*'].join('|')
@@ -546,7 +546,7 @@ onBeforeUnmount(() => {
 /**
  * 示例 JSON。
  *
- * 🔴 **键名**（name / version / author …）是数据结构，不翻译；
+ * **键名**（name / version / author …）是数据结构，不翻译；
  *    **中文取值**走词条 —— 否则英文态下右侧结构树里会残留中文。
  */
 function buildSample(): Record<string, unknown> {
@@ -740,7 +740,7 @@ const dropLoad: DropLoadOptions = { exts: ['.json', '.txt'], onLoad: (content) =
 
 <script lang="ts">
 import { ref as vRef, type PropType } from 'vue'
-// 🔴 渲染函数组件里要用词条，只能自己 `useI18n()` ——
+// 渲染函数组件里要用词条，只能自己 `useI18n()` ——
 //    `<script setup>` 的 `t` 在这个块的作用域里拿不到。
 //    这里用**别名**导入，避免与 `<script setup>` 的同名导入冲突。
 import { useI18n as useI18nInTree } from 'vue-i18n'
@@ -798,7 +798,7 @@ const JsonIcon = defineComponent({
  * 递归树行 —— 用渲染函数实现（模板里自己引用自己有循环类型问题）。
  * 结构对照参考工具 `buildNode`：箭头 + 键 + 大括号 + 项数 + 子节点 + 闭合括号。
  *
- * 🔴 折叠必须靠 **DOM 事件冒泡拦截**，不能靠"子节点 emit → 逐级 re-emit"：
+ * 折叠必须靠 **DOM 事件冒泡拦截**，不能靠"子节点 emit → 逐级 re-emit"：
  *    后者会把子行的点击一路冒泡给所有祖先行，点一个子节点就把整棵树全折叠了。
  *    参考工具同样是在行上 `e.stopPropagation()`（见其 `buildNode`）。
  *
@@ -818,7 +818,7 @@ const TreeNodeRow = defineComponent({
   /** 准备环境。 */
   setup(props, { emit }) {
     /**
-     * 🔴 渲染函数组件里自己取词条 —— `<script setup>` 的 `t` 拿不到。
+     * 渲染函数组件里自己取词条 —— `<script setup>` 的 `t` 拿不到。
      *    `useI18n()` 无本地词条时返回**全局 composer**，切语言会跟着重渲染。
      */
     const { t } = useI18nInTree()
@@ -1010,7 +1010,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
  *   el-card / pane-header / pane-actions / el-tag 统计 / el-button size="small"
  * 颜色一律走 --el-* / --ydl-* token（见 styles/_themes.scss）。
  *
- * ⚠️ 本页在外壳里**不设页面标题**（标题由外壳标题栏承担）；
+ * 本页在外壳里**不设页面标题**（标题由外壳标题栏承担）；
  *    仅保留一条统计行。
  */
 .json-format {
@@ -1090,7 +1090,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
   background: var(--el-fill-color-lighter);
 
   /*
-   * 🔴 工具栏按钮较多（格式化/压缩/转XML/折叠/行号/复制/下载/全屏），
+   * 工具栏按钮较多（格式化/压缩/转XML/折叠/行号/复制/下载/全屏），
    *    右栏一窄就会溢出。**必须换行**，不能用 overflow:hidden ——
    *    否则末尾的「下载」「全屏」会被裁掉，看起来像"按钮被删了"。
    */
@@ -1140,7 +1140,7 @@ export default { components: { TreeNodeRow, JsonIcon } }
 
 /* ===== 编辑区 ===== */
 /* 输入/输出都用 CodeEditor（CodeMirror 6）：语法高亮 + 行号 + 括号匹配都在组件内部，
-   页面只负责让它撑满分栏（行号槽由 :line-numbers 控制，不再自绘 gutter） */
+   页面只负责让它撑满分栏（行号槽由 :line-numbers 控制，不自绘 gutter） */
 .json-format__editor {
   flex: 1;
   min-width: 0;

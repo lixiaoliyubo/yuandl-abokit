@@ -19,13 +19,12 @@
  * ## 三处有意偏离
  *
  * 1. **会校验方言语法**。上游 15.x 对语法是严格的：把 MySQL 的反引号或 T-SQL 的
- *    `[方括号]` 拿到 PostgreSQL 方言下会直接报错。这算改进，但用户会看到以前
- *    "能用"的输入现在报错。
- * 2. **不再"输入即格式化"**，改成按钮触发。避免输入到一半时不停闪错误。
+ *    `[方括号]` 拿到 PostgreSQL 方言下会直接报错，过去"能用"的输入会报错。
+ * 2. **"输入即格式化"改为按钮触发**，避免输入到一半时不停闪错误。
  * 3. 关键词大小写由上游的判定表决定（`name`→`NAME` 这类差异）。
  */
 
-// ⚠️ 按需引入方言配置，而不是用 `format(sql, { language })`：
+// 按需引入方言配置，而不是用 `format(sql, { language })`：
 //    默认入口会把全部 24 种方言都打进包里（实测产物 268 kB），
 //    这里只要 10 种，用 `formatDialect` + 具体配置可让 Vite 摇掉其余部分。
 import {
@@ -53,7 +52,7 @@ export interface SqlDialectInfo {
   /**
    * 显示名的**词条 key**（可选）。
    *
-   * 🔴 方言名绝大多数是产品名（MySQL / PostgreSQL …），不翻译；
+   * 方言名绝大多数是产品名（MySQL / PostgreSQL …），不翻译；
    *    只有「标准 SQL」这种自造名需要按语言切换 —— 视图里用
    *    `item.labelKey ? t(item.labelKey) : item.label` 取值。
    */
@@ -79,7 +78,7 @@ export const SQL_DIALECTS: readonly SqlDialectInfo[] = [
 function findDialect(id: string): SqlDialectInfo {
   const found = SQL_DIALECTS.find((item) => item.id === id)
   if (!found) {
-    // 🔴 这条是「程序员错误」（id 来自选项列表，正常不会走到），用语言中立的技术文案；
+    // 这条是「程序员错误」（id 来自选项列表，正常不会走到），用语言中立的技术文案；
     //    面向用户的提示由页面按当前语言给出。
     throw new Error(`Unsupported SQL dialect: ${id}`)
   }
@@ -89,7 +88,7 @@ function findDialect(id: string): SqlDialectInfo {
 /**
  * SQL 解析失败。
  *
- * 🔴 `detail` 是上游 `sql-formatter` 的原文（语言中立），
+ * `detail` 是上游 `sql-formatter` 的原文（语言中立），
  *    「SQL 解析失败：」这层前缀由**页面**按当前语言加 —— util 里不写死中文。
  */
 export class SqlParseError extends Error {
@@ -104,7 +103,7 @@ export type SqlIndentMode = 'two' | 'four' | 'tab'
 /**
  * 缩进选项。
  *
- * 🔴 `labelKey` 存的是**词条 key**（不是文案本身）—— 中文「2 个空格」与英文
+ * `labelKey` 存的是**词条 key**（不是文案本身）—— 中文「2 个空格」与英文
  *    "2 spaces" 语序不同，不能靠拼字符串凑；视图里用 `t(item.labelKey)` 取值。
  */
 export const SQL_INDENT_OPTIONS: readonly { value: SqlIndentMode; labelKey: string }[] = [
@@ -116,7 +115,7 @@ export const SQL_INDENT_OPTIONS: readonly { value: SqlIndentMode; labelKey: stri
 /**
  * 占位符类型。
  *
- * ⚠️ 必须显式配置 `?` / `:name` / `$1` / `@var` 占位符，
+ * 必须显式配置 `?` / `:name` / `$1` / `@var` 占位符，
  * 否则上游默认只认其中一部分，会直接报 "Parse error: Unexpected '?'"。
  */
 const PARAM_TYPES = {

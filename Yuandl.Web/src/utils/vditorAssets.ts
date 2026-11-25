@@ -14,7 +14,7 @@
  * 所以资源统一由 `tools/sync-vditor-assets.mjs` 从 node_modules 同步到
  * `public/vditor/`，随包分发；所有要用 cdn 的地方都从这里取，**不要写死公网地址**。
  *
- * 🔴 语义是「**资源根**」，不是「dist 目录」。
+ * 语义是「**资源根**」，不是「dist 目录」。
  *    Vditor 内部拼接规则是 `${cdn}/dist/js/i18n/zh_CN.js`、`${cdn}/dist/css/…`，
  *    也就是说 cdn 必须指向 `public/vditor` 的**上一级**（即站点根），
  *    这样最终请求才是 `/vditor/dist/js/…`（public/vditor 下的真实结构是

@@ -4,61 +4,61 @@
  * 宿主可用 → `native.Signature*` / `native.JwtSign`（System.Security.Cryptography）；
  * 否则 → WebCrypto `crypto.subtle`。两条路径行为对齐：
  * - 密钥格式：PKCS#8 / SPKI / JWK 三种全支持；RSA PKCS#1（BEGIN RSA PRIVATE/PUBLIC KEY）
- *   与 EC SEC1（BEGIN EC PRIVATE KEY）在 Web 侧做 DER 包装转成 pkcs8/spki 再导入；
+ *  与 EC SEC1（BEGIN EC PRIVATE KEY）在 Web 侧做 DER 包装转成 pkcs8/spki 再导入；
  * - RSA 签名 SHA-256，PSS salt 长度 = 摘要长度（32）；
  * - ECDSA：签名工具页输出 **DER**（与宿主一致，padding 标 "asn1"）；JWT 页输出 **裸 r||s**
- *   （JWS RFC 7515 要求，WebCrypto 原生即此格式）；
+ *  （JWS RFC 7515 要求，WebCrypto 原生即此格式）；
  * - 验签自动尝试多方案（RSA: PSS → PKCS#1；ECDSA: DER → 裸 r||s），报告命中项。
  */
 import { hostApi } from '@/api/host'
 import type { SignatureKeyPairDto } from '@/types/host'
 import { isHostAvailable } from '@/api/web/fs'
 
-/** 密钥对生成请求 */
+/**密钥对生成请求 */
 export interface GenerateKeyPairRequest {
-  /** "rsa" 或 "ec" */
+  /**"rsa" 或 "ec" */
   algo: 'rsa' | 'ec'
-  /** RSA 位长（2048/3072/4096） */
+  /**RSA 位长（2048/3072/4096） */
   rsaKeySize?: number
-  /** EC 曲线（P-256/P-384/P-521） */
+  /**EC 曲线（P-256/P-384/P-521） */
   ecCurve?: string
 }
 
-/** 签名结果 */
+/**签名结果 */
 export interface SignatureSignOutcome {
-  /** 签名字节的 Base64（ECDSA 为 DER 编码；RSA 为定长原始签名） */
+  /**签名字节的 Base64（ECDSA 为 DER 编码；RSA 为定长原始签名） */
   signatureBase64: string
-  /** 同一份签名的十六进制串，便于指纹式比对 */
+  /**同一份签名的十六进制串，便于指纹式比对 */
   signatureHex: string
-  /** 密钥描述，形如 `RSA-2048` / `ECDSA-256`，供界面展示 */
+  /**密钥描述，形如 `RSA-2048` / `ECDSA-256`，供界面展示 */
   keyInfo: string
-  /** 实际使用的方案：`pss` / `pkcs1` / `asn1`（ECDSA 的 DER） */
+  /**实际使用的方案：`pss` / `pkcs1` / `asn1`（ECDSA 的 DER） */
   padding: string
 }
 
-/** 验签结果 */
+/**验签结果 */
 export interface SignatureVerifyOutcome {
-  /** 是否验签通过 */
+  /**是否验签通过 */
   valid: boolean
-  /** 命中的方案（如 `rsa-pss`、`ecdsa-asn1`）；未通过时为空串 */
+  /**命中的方案（如 `rsa-pss`、`ecdsa-asn1`）；未通过时为空串 */
   matched: string
-  /** 依次尝试过的方案列表，便于排查"为什么没验过" */
+  /**依次尝试过的方案列表，便于排查"为什么没验过" */
   tried: string[]
 }
 
-/** JWT 签名结果（与 `JwtSignResultDto` 同构） */
+/**JWT 签名结果（与 `JwtSignResultDto` 同构） */
 export interface JwtSignOutcome {
-  /** 签名段的 Base64URL（无 `=` 填充），可直接拼进 JWT */
+  /**签名段的 Base64URL（无 `=` 填充），可直接拼进 JWT */
   signature: string
-  /** 实际使用的 JWA 算法名（如 `RS256`、`ES384`），大写 */
+  /**实际使用的 JWA 算法名（如 `RS256`、`ES384`），大写 */
   algorithm: string
-  /** 密钥描述，形如 `RSA-2048` / `ECDSA-P-256` */
+  /**密钥描述，形如 `RSA-2048` / `ECDSA-P-256` */
   keyInfo: string
 }
 
-/* DER 编解码（PKCS#1/SEC1 → PKCS#8/SPKI 包装、ECDSA DER ↔ 裸 r||s）              */
+/*DER 编解码（PKCS#1/SEC1 → PKCS#8/SPKI 包装、ECDSA DER ↔ 裸 r||s）              */
 
-/** 编码 DER 长度段（短 form / 长 form） */
+/**编码 DER 长度段（短 form / 长 form） */
 function derLen(len: number): number[] {
   if (len < 0x80) {
     return [len]
@@ -74,15 +74,15 @@ function derLen(len: number): number[] {
   return [0x80 | bytes.length, ...bytes]
 }
 
-/** DER 片段：数字或嵌套数组（构造时自然嵌套，最终拍平） */
+/**DER 片段：数字或嵌套数组（构造时自然嵌套，最终拍平） */
 type DerInput = number | number[]
 
-/** 递归拍平 */
+/**递归拍平 */
 function flattenDer(items: readonly DerInput[]): number[] {
   return items.flatMap((item) => (Array.isArray(item) ? flattenDer(item) : [item]))
 }
 
-/** TLV：tag + len + 内容 */
+/**TLV：tag + len + 内容 */
 function derTlv(tag: number, content: readonly DerInput[]): number[] {
   const body = flattenDer(content)
   return [tag, ...derLen(body.length), ...body]
@@ -97,14 +97,14 @@ const derNull = (): number[] => [0x05, 0x00]
 const OID_RSA = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01]
 const OID_EC_PUBLIC_KEY = [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01]
 
-/** Uint8Array → BufferSource（TS 5.7 起泛型 ArrayBufferLike 与 DOM BufferSource 不兼容，统一复制一层） */
+/**Uint8Array → BufferSource（TS 5.7 起泛型 ArrayBufferLike 与 DOM BufferSource 不兼容，统一复制一层） */
 function buf(bytes: Uint8Array): ArrayBuffer {
   const out = new ArrayBuffer(bytes.byteLength)
   new Uint8Array(out).set(bytes)
   return out
 }
 
-/** 读一个 TLV，返回内容与下一个偏移 */
+/**读一个 TLV，返回内容与下一个偏移 */
 function readTlv(bytes: Uint8Array, offset: number): { content: Uint8Array; next: number } {
   let len = bytes[offset + 1]!
   let header = 2
@@ -121,23 +121,23 @@ function readTlv(bytes: Uint8Array, offset: number): { content: Uint8Array; next
   return { content: bytes.slice(offset + header, offset + header + len), next: offset + header + len }
 }
 
-/** RSA PKCS#1 私钥 → PKCS#8（外层包 Version + AlgorithmIdentifier + OCTET STRING） */
+/**RSA PKCS#1 私钥 → PKCS#8（外层包 Version + AlgorithmIdentifier + OCTET STRING） */
 function rsaPkcs1ToPkcs8(pkcs1: Uint8Array): Uint8Array {
   return Uint8Array.from(
     derSequence([derInteger([0]), derSequence([derTlv(0x06, OID_RSA), derNull()]), derOctet([...pkcs1])]),
   )
 }
 
-/** RSA PKCS#1 公钥 → SPKI */
+/**RSA PKCS#1 公钥 → SPKI */
 function rsaPkcs1ToSpki(pkcs1: Uint8Array): Uint8Array {
   return Uint8Array.from(
     derSequence([derSequence([derTlv(0x06, OID_RSA), derNull()]), derBitString([0, ...pkcs1])]),
   )
 }
 
-/** EC SEC1 私钥 → PKCS#8（曲线 OID 从 SEC1 的 [0] 上下文标签里取） */
+/**EC SEC1 私钥 → PKCS#8（曲线 OID 从 SEC1 的 [0] 上下文标签里取） */
 function ecSec1ToPkcs8(sec1: Uint8Array): Uint8Array {
-  // SEC1 = SEQUENCE { INTEGER 1, OCTETSTRING d, [0] OID curve, [1] BITSTRING pubkey }
+  //SEC1 = SEQUENCE { INTEGER 1, OCTETSTRING d, [0] OID curve, [1] BITSTRING pubkey }
   const outer = readTlv(sec1, 0)
   const base = outer.content.byteOffset - sec1.byteOffset
   let cursor = 0
@@ -146,7 +146,7 @@ function ecSec1ToPkcs8(sec1: Uint8Array): Uint8Array {
     const tag = sec1[base + cursor]!
     const { content, next } = readTlv(sec1, base + cursor)
     if (tag === 0xa0) {
-      // [0] 内是一个 OID TLV
+      //[0] 内是一个 OID TLV
       curveOid = [...readTlv(content, 0).content]
     }
 
@@ -166,10 +166,10 @@ function ecSec1ToPkcs8(sec1: Uint8Array): Uint8Array {
   )
 }
 
-/** 裸 r||s → ASN.1/DER ECDSA-Sig-Value（签名工具页输出格式，与宿主一致） */
+/**裸 r||s → ASN.1/DER ECDSA-Sig-Value（签名工具页输出格式，与宿主一致） */
 function derFromRaw(raw: Uint8Array): Uint8Array {
   const half = raw.length / 2
-  /** 单分量 → DER INTEGER 内容字节（去前导 0，最高位为 1 时补 0x00） */
+  /**单分量 → DER INTEGER 内容字节（去前导 0，最高位为 1 时补 0x00） */
   const toInteger = (part: Uint8Array): number[] => {
     let start = 0
     while (start < part.length - 1 && part[start] === 0) {
@@ -187,12 +187,12 @@ function derFromRaw(raw: Uint8Array): Uint8Array {
   return Uint8Array.from(derSequence([derInteger(toInteger(raw.slice(0, half))), derInteger(toInteger(raw.slice(half)))]))
 }
 
-/** DER → 裸 r||s（WebCrypto 验签要求裸格式），左填充到坐标长度 */
+/**DER → 裸 r||s（WebCrypto 验签要求裸格式），左填充到坐标长度 */
 function rawFromDer(der: Uint8Array, coordLen: number): Uint8Array {
   const outer = readTlv(der, 0)
   const first = readTlv(outer.content, 0)
   const second = readTlv(outer.content, first.next)
-  /** 左侧补 0 到曲线坐标长度（DER 的 INTEGER 不保留定长） */
+  /**左侧补 0 到曲线坐标长度（DER 的 INTEGER 不保留定长） */
   const pad = (value: Uint8Array): Uint8Array => {
     const out = new Uint8Array(coordLen)
     out.set(value.slice(-coordLen), coordLen - Math.min(value.length, coordLen))
@@ -207,7 +207,7 @@ function rawFromDer(der: Uint8Array, coordLen: number): Uint8Array {
   return raw
 }
 
-/** 是否为合法 DER ECDSA 签名（SEQUENCE 开头且恰好含两个 INTEGER 子元素） */
+/**是否为合法 DER ECDSA 签名（SEQUENCE 开头且恰好含两个 INTEGER 子元素） */
 function looksLikeDer(bytes: Uint8Array): boolean {
   if (bytes[0] !== 0x30) {
     return false
@@ -226,7 +226,7 @@ function looksLikeDer(bytes: Uint8Array): boolean {
   }
 }
 
-/* 密钥导入（JWK / PEM 全格式）                                                 */
+/*密钥导入（JWK / PEM 全格式）                                                 */
 
 const NAMED_CURVES = ['P-256', 'P-384', 'P-521'] as const
 type NamedCurve = (typeof NAMED_CURVES)[number]
@@ -239,7 +239,7 @@ const HASH_BY_BITS: Record<number, 'SHA-256' | 'SHA-384' | 'SHA-512'> = {
   512: 'SHA-512',
 }
 
-/** PEM 解体：armor 之间的 Base64 → 字节 */
+/**PEM 解体：armor 之间的 Base64 → 字节 */
 function pemBody(text: string): Uint8Array {
   const start = text.indexOf('\n', text.indexOf('-----'))
   const end = text.indexOf('-----END')
@@ -254,13 +254,13 @@ function pemBody(text: string): Uint8Array {
 }
 
 interface ParsedPem {
-  /** PEM armor 里的块名，如 `PRIVATE KEY` / `RSA PRIVATE KEY` / `EC PRIVATE KEY` */
+  /**PEM armor 里的块名，如 `PRIVATE KEY` / `RSA PRIVATE KEY` / `EC PRIVATE KEY` */
   label: string
-  /** armor 之间 Base64 解码后的 DER 原始字节 */
+  /**armor 之间 Base64 解码后的 DER 原始字节 */
   bytes: Uint8Array
 }
 
-/** 识别 PEM 块类型 */
+/**识别 PEM 块类型 */
 function parsePem(text: string): ParsedPem {
   if (!text.includes('-----BEGIN')) {
     throw new Error('密钥格式无法识别（支持 JWK / PEM：PKCS#8、SPKI、RSA PKCS#1、EC SEC1）')
@@ -281,7 +281,7 @@ function parsePem(text: string): ParsedPem {
   throw new Error('不支持的 PEM 块类型')
 }
 
-/** JWK JSON → WebCrypto JWK 对象（去掉多余字段） */
+/**JWK JSON → WebCrypto JWK 对象（去掉多余字段） */
 function parseJwk(text: string): JsonWebKey {
   const value: unknown = JSON.parse(text)
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -303,7 +303,7 @@ function parseJwk(text: string): JsonWebKey {
   return jwk
 }
 
-/** RSA JWK 的模长（位） */
+/**RSA JWK 的模长（位） */
 function rsaBits(jwk: JsonWebKey): number {
   const n = jwk.n ?? ''
   const pad = n.length % 4 === 0 ? '' : '='.repeat(4 - (n.length % 4))
@@ -316,7 +316,7 @@ function rsaBits(jwk: JsonWebKey): number {
   return (binary.length - first) * 8
 }
 
-/** RSA 私钥导入（JWK / PKCS#8 / PKCS#1）。alg 决定能做哪类 RSA 运算，换 padding 必须换算法重导。 */
+/**RSA 私钥导入（JWK / PKCS#8 / PKCS#1）。alg 决定能做哪类 RSA 运算，换 padding 必须换算法重导。 */
 async function importRsaPrivateKey(text: string, alg: RsaHashedImportParams, usages: KeyUsage[]): Promise<CryptoKey> {
   const trimmed = text.trimStart()
   if (trimmed.startsWith('{')) {
@@ -340,7 +340,7 @@ async function importRsaPrivateKey(text: string, alg: RsaHashedImportParams, usa
   throw new Error('不是 RSA 私钥')
 }
 
-/** EC 私钥导入（JWK / PKCS#8 / SEC1），曲线未知时逐条试 */
+/**EC 私钥导入（JWK / PKCS#8 / SEC1），曲线未知时逐条试 */
 async function importEcPrivateKey(text: string, usages: KeyUsage[]): Promise<{ key: CryptoKey; curve: NamedCurve }> {
   const trimmed = text.trimStart()
   if (trimmed.startsWith('{')) {
@@ -363,14 +363,14 @@ async function importEcPrivateKey(text: string, usages: KeyUsage[]): Promise<{ k
     try {
       return { key: await crypto.subtle.importKey('pkcs8', buf(bytes), { name: 'ECDSA', namedCurve: curve }, true, usages), curve }
     } catch {
-      // 换下一条曲线
+      //换下一条曲线
     }
   }
 
   throw new Error('私钥无法解析为 EC 密钥')
 }
 
-/** 导入公钥：先 RSA 后 EC。alg 决定能做哪类 RSA 运算。 */
+/**导入公钥：先 RSA 后 EC。alg 决定能做哪类 RSA 运算。 */
 async function importPublicKey(text: string, alg: RsaHashedImportParams, usages: KeyUsage[]): Promise<{ key: CryptoKey; kind: 'rsa' | 'ec'; curve: NamedCurve | null }> {
   const trimmed = text.trimStart()
   if (trimmed.startsWith('{')) {
@@ -396,7 +396,7 @@ async function importPublicKey(text: string, alg: RsaHashedImportParams, usages:
         try {
           return { key: await crypto.subtle.importKey('spki', buf(pem.bytes), { name: 'ECDSA', namedCurve: curve }, true, usages), kind: 'ec', curve }
         } catch {
-          // 换下一条曲线
+          //换下一条曲线
         }
       }
 
@@ -407,16 +407,16 @@ async function importPublicKey(text: string, alg: RsaHashedImportParams, usages:
   throw new Error('公钥不能是私钥 PEM')
 }
 
-/* PEM 输出                                                                     */
+/*PEM 输出                                                                     */
 
-/** DER 字节 → PEM（64 字符折行） */
+/**DER 字节 → PEM（64 字符折行） */
 function toPem(bytes: Uint8Array, label: string): string {
   let base64 = btoa([...bytes].map((byte) => String.fromCharCode(byte)).join(''))
   base64 = base64.replace(/(.{64})/g, '$1\n')
   return `-----BEGIN ${label}-----\n${base64}\n-----END ${label}-----`
 }
 
-/* 对外 API                                                                     */
+/*对外 API                                                                     */
 
 /**
  * 生成密钥对（RSA 2048/3072/4096 或 EC P-256/384/521），输出 PKCS#8/SPKI PEM 与 JWK。
@@ -469,7 +469,7 @@ export async function signatureGenerateKeyPair(request: GenerateKeyPairRequest):
   }
 }
 
-/** RSA JWK 只保留参数字段（对齐宿主输出形状） */
+/**RSA JWK 只保留参数字段（对齐宿主输出形状） */
 function pickRsaJwk(jwk: JsonWebKey): Record<string, string> {
   const out: Record<string, string> = { kty: 'RSA' }
   for (const field of ['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi']) {
@@ -482,7 +482,7 @@ function pickRsaJwk(jwk: JsonWebKey): Record<string, string> {
   return out
 }
 
-/** EC JWK 只保留参数字段 */
+/**EC JWK 只保留参数字段 */
 function pickEcJwk(jwk: JsonWebKey): Record<string, string> {
   const out: Record<string, string> = { kty: 'EC' }
   for (const field of ['crv', 'x', 'y', 'd']) {
@@ -505,7 +505,7 @@ export async function signatureSign(request: { privateKey: string; dataBase64: s
 
   const data = base64ToBytes(request.dataBase64)
   if (request.padding !== 'pkcs1') {
-    // RSA-PSS（默认路径）
+    //RSA-PSS（默认路径）
     try {
       const key = await importRsaPrivateKey(request.privateKey, { name: 'RSA-PSS', hash: 'SHA-256' }, ['sign'])
       const signature = new Uint8Array(await crypto.subtle.sign({ name: 'RSA-PSS', saltLength: 32 }, key, buf(data)))
@@ -516,11 +516,11 @@ export async function signatureSign(request: { privateKey: string; dataBase64: s
         padding: 'pss',
       }
     } catch {
-      // RSA 导入失败 → 落到下面的 EC / pkcs1 分支
+      //RSA 导入失败 → 落到下面的 EC / pkcs1 分支
     }
   }
 
-  // RSA-PKCS1 或 EC：先试 pkcs1（若真是 RSA key），失败按 EC
+  //RSA-PKCS1 或 EC：先试 pkcs1（若真是 RSA key），失败按 EC
   try {
     const key = await importRsaPrivateKey(request.privateKey, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, ['sign'])
     const signature = new Uint8Array(await crypto.subtle.sign({ name: 'RSASSA-PKCS1-v1_5' }, key, buf(data)))
@@ -556,7 +556,7 @@ export async function signatureVerify(request: { publicKey: string; dataBase64: 
   const signature = base64ToBytes(request.signatureBase64)
   const tried: string[] = []
 
-  // RSA：两种 padding 各自导入对应算法（WebCrypto 的 key 不能跨算法复用）
+  //RSA：两种 padding 各自导入对应算法（WebCrypto 的 key 不能跨算法复用）
   for (const name of ['pss', 'pkcs1'] as const) {
     try {
       const { key, kind, curve } = await importPublicKey(
@@ -565,7 +565,7 @@ export async function signatureVerify(request: { publicKey: string; dataBase64: 
         ['verify'],
       )
       if (kind !== 'rsa') {
-        // 公钥不是 RSA：跳出 RSA 循环走 EC 分支
+        //公钥不是 RSA：跳出 RSA 循环走 EC 分支
         tried.length = 0
         const coordLen = Math.ceil(CURVE_BITS[curve ?? (await ecCurveOf(key))] / 8)
         return verifyEcdsa(key, signature, data, coordLen, looksLikeDer(signature))
@@ -578,11 +578,11 @@ export async function signatureVerify(request: { publicKey: string; dataBase64: 
         return { valid: true, matched: `rsa-${name}`, tried }
       }
     } catch {
-      // 该 padding 导入失败（例如公钥是 EC）→ 试下一个
+      //该 padding 导入失败（例如公钥是 EC）→ 试下一个
     }
   }
 
-  // EC：先试 DER（WebCrypto 要裸格式，先转），失败按裸格式再试
+  //EC：先试 DER（WebCrypto 要裸格式，先转），失败按裸格式再试
   try {
     const { key, curve } = await importEcPublicKey(request.publicKey, ['verify'])
     const coordLen = Math.ceil(CURVE_BITS[curve] / 8)
@@ -592,7 +592,7 @@ export async function signatureVerify(request: { publicKey: string; dataBase64: 
   }
 }
 
-/** EC 公钥导入（JWK / SPKI），曲线未知时逐条试 */
+/**EC 公钥导入（JWK / SPKI），曲线未知时逐条试 */
 async function importEcPublicKey(text: string, usages: KeyUsage[]): Promise<{ key: CryptoKey; curve: NamedCurve }> {
   const trimmed = text.trimStart()
   if (trimmed.startsWith('{')) {
@@ -614,14 +614,14 @@ async function importEcPublicKey(text: string, usages: KeyUsage[]): Promise<{ ke
     try {
       return { key: await crypto.subtle.importKey('spki', buf(pem.bytes), { name: 'ECDSA', namedCurve: curve }, true, usages), curve }
     } catch {
-      // 换下一条曲线
+      //换下一条曲线
     }
   }
 
   throw new Error('公钥无法解析为 EC 密钥')
 }
 
-/** ECDSA 验签（DER 输入先转裸 r||s），返回结果并把尝试列表带上 */
+/**ECDSA 验签（DER 输入先转裸 r||s），返回结果并把尝试列表带上 */
 async function verifyEcdsa(key: CryptoKey, signature: Uint8Array, data: Uint8Array, coordLen: number, isDerInput: boolean): Promise<SignatureVerifyOutcome> {
   const tried = [isDerInput ? 'ecdsa-asn1' : 'ecdsa-raw']
   const raw = isDerInput ? rawFromDer(signature, coordLen) : signature
@@ -677,7 +677,7 @@ export async function jwtSign(request: { signingInput: string; algorithm: string
   return { signature: base64Url(signature), algorithm: name, keyInfo: `RSA-${bits0}` }
 }
 
-/** JWT ES：导入 EC 私钥并校验曲线匹配 */
+/**JWT ES：导入 EC 私钥并校验曲线匹配 */
 async function importPrivateKeyForCurve(text: string, curve: NamedCurve): Promise<{ key: CryptoKey }> {
   const imported = await importEcPrivateKey(text, ['sign'])
   if (imported.curve !== curve) {
@@ -687,7 +687,7 @@ async function importPrivateKeyForCurve(text: string, curve: NamedCurve): Promis
   return { key: imported.key }
 }
 
-/* 小工具                                                                       */
+/*小工具                                                                       */
 
 function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64)
@@ -699,7 +699,7 @@ function base64ToBytes(base64: string): Uint8Array {
   return bytes
 }
 
-/** 字节 → Base64（小数据量场景，逐字节拼接即可） */
+/**字节 → Base64（小数据量场景，逐字节拼接即可） */
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
   for (const byte of bytes) {
@@ -709,23 +709,23 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
-/** 字节 → 小写十六进制串（指纹展示用） */
+/**字节 → 小写十六进制串（指纹展示用） */
 function bytesToHex(bytes: Uint8Array): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-/** 字节 → Base64URL（JWT 的 header / payload 编码用，去 padding） */
+/**字节 → Base64URL（JWT 的 header / payload 编码用，去 padding） */
 function base64Url(bytes: Uint8Array): string {
   return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-/** RSA CryptoKey 的模长（经 JWK 中转） */
+/**RSA CryptoKey 的模长（经 JWK 中转） */
 async function rsaKeyBits(key: CryptoKey): Promise<number> {
   const jwk = await crypto.subtle.exportKey('jwk', key)
   return rsaBits(jwk)
 }
 
-/** EC CryptoKey 的曲线（经 JWK 中转） */
+/**EC CryptoKey 的曲线（经 JWK 中转） */
 async function ecCurveOf(key: CryptoKey): Promise<NamedCurve> {
   const jwk = await crypto.subtle.exportKey('jwk', key)
   const crv = String((jwk as Record<string, unknown>).crv ?? 'P-256')

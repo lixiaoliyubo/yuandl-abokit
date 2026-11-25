@@ -24,7 +24,7 @@ import type { BarcodeGenerateInput } from "@/types/host";
 defineOptions({ name: "encoding-qr-batch" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/qrBatch.ts` 的 `qrBatch` 命名空间下。
  */
 const { t } = useI18n();
@@ -349,7 +349,7 @@ async function exportAll(): Promise<void> {
   height: 48px;
   object-fit: contain;
   cursor: zoom-in;
-  // 表格里的码图缩略：直角白块在斑马纹上很扎眼（2026-11-02 圆角排查）
+  // 表格里的码图缩略：直角白块在斑马纹上很扎眼
   border-radius: var(--ydl-radius-md);
 }
 

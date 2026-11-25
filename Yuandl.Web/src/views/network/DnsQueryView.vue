@@ -11,7 +11,7 @@
  * 传输层在 `utils/dohQuery.ts`：国内（DNSPod / 阿里）优先、国外（Cloudflare /
  * Google）兜底，每家都先 fetch 再 JSONP —— 单条链路失败不会让整页报「查询失败」。
  *
- * 🔴 工具层只给**语言中立**的结构（解析器 id / RCODE 语义 id / 结构化失败清单），
+ * 工具层只给**语言中立**的结构（解析器 id / RCODE 语义 id / 结构化失败清单），
  *    界面文案在 `src/locales/pages/dnsQuery.ts` 里按当前语言翻译。
  */
 import { formatHostError } from '@/api/bridge'

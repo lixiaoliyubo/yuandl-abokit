@@ -578,7 +578,7 @@ function onMinimapClick(e: MouseEvent): void {
 /**
  * minimap 的行清单（桶聚合后）。
  *
- * 🔴 为什么要聚合：行高恒为「容器高 / 行数」，行数超过像素后浏览器按设备像素
+ * 为什么要聚合：行高恒为「容器高 / 行数」，行数超过像素后浏览器按设备像素
  * 取整渲染，比例必然失真（点击定位与标注对不上就是这个原因）。
  * 行数超过可用像素时按 ceil(rows/px) 聚桶 —— 桶数 ≤ 像素数，每行 ≥1px，
  * 渲染与换算都精确。桶的颜色：含新增用绿、否则含删除用红、其余灰。
@@ -1697,7 +1697,7 @@ watch(viewMode, () => {
     cursor: pointer;
   }
 
-  // 🔴 行高恒为「行区高 / 行数」（100% = inner 内容区高）—— 渲染与点击换算同比例，
+  // 行高恒为「行区高 / 行数」（100% = inner 内容区高）—— 渲染与点击换算同比例，
   //    配合 minimapRows 的桶聚合（行数 ≤ 700），定位始终精确。
   &__line {
     height: v-bind(minimapLineH);
@@ -1739,7 +1739,7 @@ watch(viewMode, () => {
   min-height: 0;
   padding: 6px 10px 10px;
 
-  // 🔴 flex 高度链：CodeEditor 容器每层都要 min-height:0
+  // flex 高度链：CodeEditor 容器每层都要 min-height:0
   &__editor {
     flex: 1;
     min-height: 0;

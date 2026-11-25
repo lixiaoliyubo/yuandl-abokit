@@ -92,7 +92,7 @@ public sealed partial class NativeBridge
     /// <param name="warningId">稳定标识（见 <see cref="AdbWarnings"/>），**不是文案**。</param>
     /// <returns>失败码为 <c>AdbWarning</c> 的结果 JSON，供前端弹出 warning。</returns>
     /// <remarks>
-    /// 🔴 拼出 <c>pages.adb.warn.&lt;id&gt;</c> 交给前端渲染：
+    /// 拼出 <c>pages.adb.warn.&lt;id&gt;</c> 交给前端渲染：
     /// 宿主只说"发生了什么"，用哪种语言说由前端决定。
     /// <c>message</c> 只带标识本身，作为「前端缺词条」时的兜底与日志线索。
     /// </remarks>

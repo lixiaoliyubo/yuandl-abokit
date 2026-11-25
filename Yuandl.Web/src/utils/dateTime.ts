@@ -1,6 +1,6 @@
 /**
  * 统一时间戳格式化（本地时区）。
- * 🔴 全站展示用时间戳统一 `yyyy-MM-dd HH:mm:ss`：不用 toLocaleString ——
+ * 全站展示用时间戳统一 `yyyy-MM-dd HH:mm:ss`：不用 toLocaleString ——
  *    它受运行环境区域设置影响（zh-CN 出「2026/10/30 09:32:01」斜杠格式、
  *    某些环境带「上午/下午」），且与宿主侧表格（yyyy-MM-dd HH:mm:ss）不一致。
  *    手写补零与 CertificateView 的既有口径相同。

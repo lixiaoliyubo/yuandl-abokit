@@ -8,11 +8,11 @@
 /**
  * TOML / INI 格式化与互转 —— 纯前端：smol-toml + ini（按需动态 import，不进首屏 chunk）。
  *
- * 🔴 转换走「统一中间对象」：源格式 parse → object → 两种目标格式 stringify，
+ * 转换走「统一中间对象」：源格式 parse → object → 两种目标格式 stringify，
  *    注释在三步中都会被丢弃 —— 这是解析器的行为，界面明示为注释保留策略。
- * 🔴 INI 无类型系统：值一律按字符串处理（本版本解析器对 true/false 有字面量透传），
+ * INI 无类型系统：值一律按字符串处理（本版本解析器对 true/false 有字面量透传），
  *    转 TOML/JSON 时不会凭空猜类型。
- * 🔴 TOML 顶层不支持裸数组、数组元素类型必须一致（规范限制），stringify 抛错原样展示。
+ * TOML 顶层不支持裸数组、数组元素类型必须一致（规范限制），stringify 抛错原样展示。
  */
 
 import CodeEditor from '@/components/CodeEditor.vue'
@@ -294,7 +294,7 @@ function outputTitle(format: SourceFormat): string {
   white-space: nowrap;
 }
 
-// 编辑区撑满剩余高度，内部滚动（不再用固定 380 / 240px 撑高整页）
+// 编辑区撑满剩余高度，内部滚动
 .code-wrap {
   flex: 1;
   min-height: 120px;

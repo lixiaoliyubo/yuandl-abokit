@@ -16,12 +16,12 @@ namespace Yuandl.Platform.Interop;
 /// 而覆盖层自己**照常绘制**（<c>WS_EX_TRANSPARENT</c> 只影响命中测试，不影响绘制）。
 /// </para>
 /// <para>
-/// 🔴 <b>为什么不是把窗口隐藏掉</b>：隐藏了就连"正在录哪个区域"的红框都看不见了；
+/// <b>为什么不是把窗口隐藏掉</b>：隐藏了就连"正在录哪个区域"的红框都看不见了；
 /// 而红框本身因为 <see cref="OverlayCaptureExclusion"/> 的存在不会被录进画面 ——
 /// 既可以看见，又不会污染成品。
 /// </para>
 /// <para>
-/// ⚠️ <c>WS_EX_TRANSPARENT</c> 只在**分层窗口**（<c>WS_EX_LAYERED</c>，即 WPF 的
+/// <c>WS_EX_TRANSPARENT</c> 只在**分层窗口**（<c>WS_EX_LAYERED</c>，即 WPF 的
 /// <c>AllowsTransparency="True"</c>）上表现稳定：非分层窗口下它只影响同级重绘顺序，
 /// 鼠标照样会被窗口吃掉。本类会先确认分层位已置位，否则拒绝改动。
 /// </para>

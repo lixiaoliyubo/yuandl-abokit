@@ -30,14 +30,11 @@ internal readonly record struct Rgba32(byte A, byte R, byte G, byte B);
 /// 「BCL + Win32」的依赖红线。
 /// </para>
 /// <para>
-/// 🔴 <b>本类里的"一次读屏"在一台 3440×1440 本地会话上是 16.7ms</b>
-/// （= 一个显示刷新周期；这是显示栈强加的垂直同步等待，见
-/// <c>tools/oracle-gdi-speed</c> 的实测）。它**与用什么图元、读多大区域、
-/// 是否连读都无关** —— <c>GetPixel</c>、<c>BitBlt 1×1</c>、<c>BitBlt 50×50</c>
-/// 全都是 16.667ms，连读 32 次也还是每次 16.667ms。
-/// 因此：**这类调用绝不能出现在全局鼠标钩子的回调里**（那会把整个系统的鼠标输入挂住），
-/// 也不该出现在 UI 线程上（那是 100% 的 UI 线程占用）。
-/// 需要按帧连续读屏的地方请用 <see cref="ScreenSampleSurface"/>
+/// <b>一次读屏的开销</b>：约 16.7ms（一个显示刷新周期，显示栈强加的垂直同步等待；
+/// 见 <c>tools/oracle-gdi-speed</c>），与所用图元、区域大小、是否连读无关 ——
+/// <c>GetPixel</c>、<c>BitBlt 1×1</c>、<c>BitBlt 50×50</c> 耗时相同，连读每次同样开销。
+/// 因此这类调用绝不能出现在全局鼠标钩子的回调里（会挂住整个系统的鼠标输入），
+/// 也不该出现在 UI 线程上。需要按帧连续读屏请用 <see cref="ScreenSampleSurface"/>
 /// + 一条专用采样线程，见 <c>ColorPickerSession</c>。
 /// </para>
 /// <para>
@@ -64,7 +61,7 @@ internal static class DesktopSampler
     /// <param name="y">物理屏幕像素 Y。</param>
     /// <returns>该点的 ARGB 值（A 恒为 255）；越界或取不到时为全 0。</returns>
     /// <remarks>
-    /// ⚠️ <b>调用一次 = 一个显示刷新周期</b>（本机 ~16.7ms），见类注释。
+    /// <b>调用一次 = 一个显示刷新周期</b>（~16.7ms），见类注释。
     /// 只适合"会话开始/结束各一次"这类一次性场合；按帧连续采样请走
     /// <see cref="ScreenSampleSurface"/>。
     /// </remarks>
@@ -105,9 +102,8 @@ internal static class DesktopSampler
 /// <remarks>
 /// <para>
 /// <b>为什么用 DIB 段而不是 <c>CreateCompatibleBitmap</c></b>：DIB 段的像素落在
-/// **本进程内存**里（<see cref="Pixels"/> 直接可读），所以"取光标下那个像素"退化成
-/// 一次内存读，不再需要第二次读屏。这一点在本机尤其关键 —— 第二次读屏同样要
-/// 16.7ms（实测，见类注释）。
+/// **本进程内存**里（<see cref="Pixels"/> 直接可读），"取光标下那个像素"退化成
+/// 一次内存读，无需第二次读屏（第二次读屏同样要 16.7ms，见类注释）。
 /// </para>
 /// <para>
 /// <b>线程</b>：非线程安全。设计上由**一条专用采样线程**独占：
@@ -284,7 +280,7 @@ internal sealed class ScreenSampleSurface : IDisposable
         NativeMethods.BitBlt(_memoryDc, 0, 0, 1, 1, _screenDc, x, y, Srccopy);
 
     /// <summary>
-    /// 读采样面内的某个像素（纯内存读，不再触碰系统边界）。
+    /// 读采样面内的某个像素（纯内存读，不触碰系统边界）。
     /// </summary>
     /// <param name="x">采样面内的列号（0 起，相对采样面左上角）。</param>
     /// <param name="y">采样面内的行号（0 起，相对采样面左上角）。</param>
@@ -312,15 +308,14 @@ internal sealed class ScreenSampleSurface : IDisposable
     /// <returns>已 <c>Freeze()</c> 的 96 DPI <c>Bgr32</c> 位图，内容为采样面上一帧的拷贝。</returns>
     /// <remarks>
     /// <para>
-    /// 用 <see cref="PixelFormats.Bgr32"/> 而不是 <c>Bgra32</c>。实测（<c>tools/oracle-gdi-speed</c>）：
-    /// 本机 <c>BitBlt</c> 填出的第 4 个字节是 <c>0xFF</c>（**不是恒 0**，与直觉相反），
-    /// 所以两种格式在本机都能显示出图像。但那个字节**由显示驱动决定**：
-    /// <c>Bgra32</c> 把"整幅可见"押在它非 0 上，万一某驱动填 0，放大镜会整幅透明且**不报任何错**；
-    /// <c>Bgr32</c> 明确忽略该字节，任何驱动下都是不透明图像。
+    /// 用 <see cref="PixelFormats.Bgr32"/> 而不是 <c>Bgra32</c>：<c>BitBlt</c> 填出的第 4 字节
+    /// 由显示驱动决定，可能是 <c>0xFF</c> 也可能是 0。<c>Bgra32</c> 把"整幅可见"押在它非 0 上，
+    /// 万一某驱动填 0，放大镜会整幅透明且**不报任何错**；
+    /// <c>Bgr32</c> 明确忽略该字节，任何驱动下都是不透明图像（见 <c>tools/oracle-gdi-speed</c>）。
     /// </para>
     /// <para>
-    /// 同一组实测还做了通道顺序的交叉验证：DIB 路径与已端到端验证过的 <c>COLORREF</c> 单点取色
-    /// 在同一像素上给出相同 RGB，且 <c>CopyPixels</c> 拷回与 DIB 内存逐字节相同 —— 顺序无误。
+    /// 通道顺序：DIB 路径与 <c>COLORREF</c> 单点取色在同一像素上给出相同 RGB，
+    /// 且 <c>CopyPixels</c> 拷回与 DIB 内存逐字节相同。
     /// </para>
     /// </remarks>
     public BitmapSource CreateFrame()
@@ -376,22 +371,20 @@ internal sealed class ScreenSampleSurface : IDisposable
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么不直接抓屏</b>：挂件永远置底，屏幕抓取会把"抓屏那一刻盖在挂件上的
-/// 任何窗口"一起烤进玻璃 —— 挂件挪位置后背景可能突然变成某窗口的纯色
-/// （2026-11-16 用户实测：挂件移到右上角后毛玻璃变纯白）。改为对桌面宿主窗口
-/// <c>Progman</c> 调 <c>PrintWindow(PW_RENDERFULLCONTENT)</c>，拿到的永远是
-/// 壁纸 + 桌面图标层，与哪些窗口盖在上面无关（2026-11-16 与壁纸文件逐像素对照验证：
-/// RGB 一致，如天空 (97,153,202) vs 文件 (96,154,202)）。
+/// <b>为什么不直接抓屏</b>：挂件永远置底，屏幕抓取会把抓屏那一刻盖在挂件上的
+/// 任何窗口一起烤进玻璃，导致挂件挪位置后背景变成某窗口的纯色。
+/// 因此对桌面宿主窗口 <c>Progman</c> 调 <c>PrintWindow(PW_RENDERFULLCONTENT)</c>，
+/// 拿到的是壁纸 + 桌面图标层，与哪些窗口盖在上面无关。
 /// </para>
 /// <para>
-/// <b>实现路线</b>（全部经过 Python 原型实测）：<c>PrintWindow</c> 的目标 DC 选
+/// <b>实现路线</b>：<c>PrintWindow</c> 的目标 DC 选
 /// <see cref="NativeMethods.CreateCompatibleBitmap"/>（DDB）—— DIB 段会让
 /// <c>PrintWindow</c> 返回失败；读回用 <see cref="NativeMethods.GetDIBits"/> 的
 /// 32bpp <c>BI_RGB</c>（BGRA，每行 4 字节对齐无补位）。
 /// </para>
 /// <para>
 /// <b>范围</b>：<c>Progman</c> 只覆盖主屏（副屏壁纸在独立的 <c>WorkerW</c> 上），
-/// 挂件在副屏或桌面比请求区域还小时返回失败，由调用方回退到旧抓屏路径；
+/// 挂件在副屏或桌面比请求区域还小时返回失败，由调用方回退到抓屏兜底路径；
 /// 区域只越出边缘（模糊余量伸到屏外）时平移进界照抓。
 /// </para>
 /// </remarks>
@@ -439,8 +432,7 @@ internal static class WallpaperSampler
 
         // 区域（含模糊余量）越出桌面矩形时**平移进界**而不是放弃：挂件贴屏幕上/左/右
         // 边缘时余量会伸出屏外（如右上角挂件 top-padding 为负），壁纸快照少一圈余量
-        // 最多造成模糊边缘轻微错位，不该因此回退到会闪的抓屏路径（2026-11-16 实测：
-        // 直接判失败导致每 30s 走一次 WDA 开关回退，挂件肉眼可见地一闪一闪）
+        // 最多造成模糊边缘轻微错位，因此不回退到会闪的抓屏路径。
         left = Math.Clamp(left, desktop.Left, Math.Max(desktop.Left, desktop.Right - width));
         top = Math.Clamp(top, desktop.Top, Math.Max(desktop.Top, desktop.Bottom - height));
         if (left + width > desktop.Right || top + height > desktop.Bottom)

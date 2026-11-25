@@ -153,7 +153,7 @@ public sealed partial class NativeBridge
     /// <returns>成功为 <c>{ revealed: true, isDirectory }</c>；空路径 <c>InvalidPath</c>、不存在 <c>NotFound</c>、启动失败 <c>LaunchFailed</c>。</returns>
     /// <remarks>
     /// <para>
-    /// 🔴 目录与文件都要支持：软件管理页的「打开位置」拿到的
+    /// 目录与文件都要支持：软件管理页的「打开位置」拿到的
     /// <c>InstallLocation</c> 来自注册表，**多数应用是目录，但部分应用把它写成
     /// exe 路径**（或从 <c>UninstallString</c> 去文件名失败后回落成 exe）。
     /// 只支持文件时，目录会被判成 NotFound；而若改用 <c>openPath</c>「用默认程序打开」，
@@ -194,7 +194,7 @@ public sealed partial class NativeBridge
 
             Process.Start(startInfo)?.Dispose();
 
-            // 🔴 explorer.exe 对已运行的实例会返回非 0 退出码，不能用退出码判断失败
+            // explorer.exe 对已运行的实例会返回非 0 退出码，不能用退出码判断失败
             return BridgeResult.OkJson(new { revealed = true, isDirectory });
         }
         catch (Exception ex)

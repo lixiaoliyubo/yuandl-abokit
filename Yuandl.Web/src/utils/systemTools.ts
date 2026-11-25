@@ -3,7 +3,7 @@
  * 每个按钮对应 `ProcessHelper.ShellRun(exe, args, workingDirectory)`。
  * workingDirectory 为 `@system32` 时由桥接层替换成系统 System32 路径。
  *
- * ⚠️ 标签与分组标题为 i18n 词条 key（`labelKey` / `titleKey`），
+ * 标签与分组标题为 i18n 词条 key（`labelKey` / `titleKey`），
  *    视图里用 `$t(...)` 取值；文案本体在 `src/locales/pages/systemTool.ts`。
  */
 

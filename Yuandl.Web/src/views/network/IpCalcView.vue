@@ -15,7 +15,7 @@ import { Check, Document } from '@element-plus/icons-vue'
 defineOptions({ name: "debugging-ip-calc" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/ipCalc.ts` 的 `ipCalc` 命名空间下。
  */
 const { t } = useI18n()
@@ -65,7 +65,7 @@ const convResult = computed(() => {
 
 /** 应用 Conv。 */
 function applyConv() {
-  // 🔴 切分用的是「整数（0x…）」里的括号，中文是全角「（」，英文是半角「(」——
+  // 切分用的是「整数（0x…）」里的括号，中文是全角「（」，英文是半角「(」——
   //    不能硬编码某一个，只能取第一个出现的括号（半角或全角）来切。
   const raw = convResult.value
   const idx = Math.min(

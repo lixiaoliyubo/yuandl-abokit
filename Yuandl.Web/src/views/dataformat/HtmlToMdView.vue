@@ -8,10 +8,10 @@
 /**
  * HTML → Markdown —— 纯前端：turndown + GFM 插件（按需动态 import，不进首屏 chunk）。
  *
- * 🔴 turndown 的链接风格枚举值是 **`inlined`**（不是 `inline`），引用是 `referenced`。
- * 🔴 GFM 聚合插件 = highlightedCodeBlock + strikethrough + tables + taskListItems，
+ * turndown 的链接风格枚举值是 **`inlined`**（不是 `inline`），引用是 `referenced`。
+ * GFM 聚合插件 = highlightedCodeBlock + strikethrough + tables + taskListItems，
  *    关掉 GFM 时按 turndown 原生行为输出（表格会退化为 HTML 块）。
- * 🔴 「在 Markdown 编辑器中打开」走一次性交接：写入 sessionStorage 固定键后
+ * 「在 Markdown 编辑器中打开」走一次性交接：写入 sessionStorage 固定键后
  *    路由跳转，Markdown 编辑器页在初始化时读取并清除（见 MarkdownEditorView）。
  */
 

@@ -89,7 +89,7 @@ const STATUS_COMPLETED = 2;
 /**
  * 还原对话框的文件过滤器。
  *
- * 🔴 `|` 是 vue-i18n 的复数分隔符 —— 不能写在词条里（会被截断）。
+ * `|` 是 vue-i18n 的复数分隔符 —— 不能写在词条里（会被截断）。
  *    所以拆成「描述 / 匹配式」四条无竖线词条，这里再 `join('|')` 拼回。
  */
 const RESTORE_FILTER = computed(() =>
@@ -283,7 +283,7 @@ function selectTask(task: DatabaseSyncConfigDto): void {
  * 避免「保存 / 删除」后选中项丢失导致右侧整块变空。
  */
 async function loadTasks(preferredId?: number): Promise<void> {
-  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
+  // 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
   if (!nativeBridgeAvailable) {
     markLoaded();
     return;
@@ -860,7 +860,7 @@ onBeforeUnmount(() => {
 /**
  * 同步在跑 → 登记为页面任务：关闭标签页前确认，并先停掉同步再释放连接池。
  *
- * 🔴 顺序不能反：先 reset 再停任务，宿主侧可能已经在拆连接池，停止指令会落空。
+ * 顺序不能反：先 reset 再停任务，宿主侧可能已经在拆连接池，停止指令会落空。
  */
 usePageTask({
   id: "db-sync",
@@ -1304,7 +1304,7 @@ usePageTask({
   min-height: 0;
   background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
-  // 侧栏任务面板：与卡片同档圆角 12px（2026-11-02 圆角排查）
+  // 侧栏任务面板：与卡片同档圆角 12px
   border-radius: var(--ydl-radius-xl);
 }
 

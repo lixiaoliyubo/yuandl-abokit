@@ -5,14 +5,14 @@
  *
  * ## 三处已知差异（**有意**）
  *
- * 1. **`NCOL` / `DECIMAL` / `HEX INT` 三行不再空白。**
+ * 1. **`NCOL` / `DECIMAL` / `HEX INT` 三行输出非空。**
  *    原 `SetupAvailableColorRepresentations` 用 `FormatName.ToUpperInvariant()` 去查
  *    `GetDefaultFormat`，而该方法的 switch case 是驼峰（"NCol"/"Decimal"/"HEX Int"）
  *    → 落 default 返回空串 → 这三行（含导出值）永远是空的。
  *    本模块按**规范名**查（`FORMAT_KEYS`），标签仍是大写（与旧一致）。
  *    证据：`colorformats.reference.json` 的 `shippedEmptyFormatNames`。
  *
- * 2. **`%XX` 引擎不再抛异常。** 旧 `GetStringRepresentation` 在替换后串变短时
+ * 2. **`%XX` 引擎不抛异常。** 旧 `GetStringRepresentation` 在替换后串变短时
  *    `IndexOf('%', pos + 1)` 会越界抛 `ArgumentOutOfRangeException`
  *    （可复现：格式串 `"%ReF"` + R=0，因为 `(0/255).ToString(".##")` 返回**空串**）。
  *    本模块用 JS 的 `indexOf`（越界返回 -1，不抛），结果等价于"就地结束替换"。
@@ -20,7 +20,7 @@
  *
  * 3. **导出里 `Decimal` 的"补空格"特例真正生效了。** 旧 `ToTxt` 判 `key == "Decimal"`，
  *    而实际 key 是 `"DECIMAL"`/`"colorN"` → 条件永假。修正为大小写无关比较后，
- *    "按格式分组" 的 DECIMAL 行不再与 `colorN` 粘连。
+ *    "按格式分组" 的 DECIMAL 行不与 `colorN` 粘连。
  *    注意 `CIEXYZXYZ(...)` 这种"名字重复"**照留**（属"剥前缀"策略本身的缺陷，不在本次修复范围）。
  *
  * ## .NET 数值语义（都已由基准探针取证，不要凭直觉改）
@@ -54,7 +54,7 @@ export interface Rgb {
 /**
  * 把数值 v 按**十进制**舍入到 digits 位小数，使用 `MidpointRounding.ToEven`（银行家舍入）。
  *
- * 🔴 为什么要走字符串：.NET 5+ 的 `Math.Round(double, int)` 是按 v 的**最短往返十进制表示**
+ * 为什么要走字符串：.NET 5+ 的 `Math.Round(double, int)` 是按 v 的**最短往返十进制表示**
  * 做十进制定点舍入，而不是按 v 的精确二进制值。两者在 `2.675` 这类数上结论相反
  * （精确二进制值 2.6749999999999998 → 2.67；最短十进制 "2.675" → 2.68，实测 .NET 给 2.68）。
  * JS 的 `String(v)` 与 .NET 的 `"R"` 同为最短往返表示，故先用 `String(v)` 取十进制数字串，
@@ -144,7 +144,7 @@ function toPlainDecimalString(v: number): string | null {
 
 /**
  * `double.ToString(CultureInfo.InvariantCulture)` 的等价 —— 最短往返表示。
- * 🔴 唯一的坑是**负零**：.NET 输出 `"-0"`，而 JS 的 `String(-0)` 是 `"0"`。
+ * 唯一的坑是**负零**：.NET 输出 `"-0"`，而 JS 的 `String(-0)` 是 `"0"`。
  */
 export function formatDouble(v: number): string {
   if (Object.is(v, -0)) return '-0'
@@ -204,7 +204,7 @@ export function convertToHSB(c: Rgb): [number, number, number] {
 /**
  * `RGBFromHSV` —— 调色板的"相近色"色块与三条渐变滑块都靠它。
  *
- * 🔴 **最后一步是向零截断，不是四舍五入**：`(byte)(v * 255)`。
+ * **最后一步是向零截断，不是四舍五入**：`(byte)(v * 255)`。
  * 基准实测 `s=0, v=0.7` → `0.7 * 255 = 178.5` → **178**（不是 179）。
  * 同理 `v = 0.5` → `127.5` → **127**，这也是 `HueSpectrum(0.5, 0.5)` 首色为 `(127,63,63)`
  * 而不是 `(128,64,64)` 的原因。
@@ -263,7 +263,7 @@ export function rgbFromHSV(h: number, s: number, v: number): [number, number, nu
  * 注意 `-2147483648` 本身在 int32 内（→ 0），而 `-2147483648.5` 已在界外（→ 0），
  * 两者答案恰好相同，但走的是不同分支。
  *
- * ⚠️ 顺序陷阱（基准 `(byte)2147483647.9 = 255` 抓出来的）：
+ * 顺序陷阱（基准 `(byte)2147483647.9 = 255` 抓出来的）：
  * `cvttsd2si` 是**先截断再判越界**，不是先判越界。`2147483647.9` 截断后是
  * `2147483647`（在 int32 内）→ 得 255；若拿原值 `2147483647.9` 去比 `> int32.Max`
  * 就会误判成溢出得 0。实现里必须 `Math.trunc` 在前、范围判断在后。
@@ -425,7 +425,7 @@ export function convertToHWB(c: Rgb): [number, number, number] {
 
 /**
  * `ConvertToCIEXYZColor` —— sRGB → CIE XYZ（D65）。
- * 🔴 矩阵常量是 Bruce Lindbloom 的高精度值，别换成四处流行的 0.4124/0.3576 近似版，
+ * 矩阵常量是 Bruce Lindbloom 的高精度值，别换成四处流行的 0.4124/0.3576 近似版，
  * 那会让 `%Xv/%Yv/%Zv` 的第 4 位小数不一致。
  */
 export function convertToCIEXYZ(c: Rgb): [number, number, number] {
@@ -484,7 +484,7 @@ export function getNaturalHue(hue: number): string {
 
 /**
  * `ConvertToNaturalColor` —— [色相串, whiteness, blackness]。
- * 🔴 返回的"色相"是**字符串**（`R0`），不是角度。
+ * 返回的"色相"是**字符串**（`R0`），不是角度。
  */
 export function convertToNatural(c: Rgb): [string, number, number] {
   return [getNaturalHue(getHue(c.r, c.g, c.b)), min255(c.r, c.g, c.b), 1 - max255(c.r, c.g, c.b)]
@@ -525,7 +525,7 @@ export const DEFAULT_FORMAT_TYPES: Readonly<Record<string, string>> = {
 
 /**
  * `FormatTypeToStringFormatters` —— 合法的"显式格式字符"集合。
- * 🔴 只用于**判断** `%ReX` 里的 `X` 是不是格式字符；`'b'`/`'s'` 的值虽然是别的东西，
+ * 只用于**判断** `%ReX` 里的 `X` 是不是格式字符；`'b'`/`'s'` 的值虽然是别的东西，
  * 但真正的取值在 `colorByteFormatted` 里（`'b'`/`'s'` 走单参 `ToString()`，即十进制）。
  */
 export const FORMAT_KINDS: Readonly<Record<string, string>> = {
@@ -545,12 +545,12 @@ export const FORMAT_KINDS: Readonly<Record<string, string>> = {
 function colorByteFormatted(value: number, paramFormat: string): string {
   switch (paramFormat) {
     case 'b':
-      // 🔴 走**单参** ToString()，即十进制。`FormatTypeToStringFormatters['b'] = "b"` 那行是死的，
+      // 走**单参** ToString()，即十进制。`FormatTypeToStringFormatters['b'] = "b"` 那行是死的，
       //    不要照抄成 `value.toString('b')`（那会得到字面量 "b"）。
       return String(value)
     case 'h':
     case 'H':
-      // 🔴 整除：`(byte / 16)` 在 C# 里是整数除法，不是浮点
+      // 整除：`(byte / 16)` 在 C# 里是整数除法，不是浮点
       return formatHex1(Math.trunc(value / 16), paramFormat === 'H')
     case 'x':
     case 'X':
@@ -680,7 +680,7 @@ export function getStringRepresentation(c: Rgb, formatString: string): string {
       fmt = fmt.slice(0, pos) + formatParam(c, paramFormat, paramType) + fmt.slice(pos + paramCount + 1)
     }
 
-    // 🔴 替换后串变短时若按 `pos + 1` 继续，C# 的语义会越界；
+    // 替换后串变短时若按 `pos + 1` 继续，C# 的语义会越界；
     //    JS 的 indexOf 越界返回 -1，天然等价于"就地结束"，故此处不需要额外夹取。
     pos = fmt.indexOf('%', pos + 1)
   }
@@ -694,7 +694,7 @@ export const COLOR_NAME_PARAMETER = '%Na'
 /**
  * 「颜色名」用哪种语言显示。
  *
- * 🔴 颜色名是**颜色本身的数据**，不是界面文案 —— 所以不进词条表。
+ * 颜色名是**颜色本身的数据**，不是界面文案 —— 所以不进词条表。
  *    中文态显示中文名（珊瑚色），英文态显示英文分桶名（Coral）。
  */
 export type ColorNameLocale = 'zh-CN' | 'en-US'
@@ -702,7 +702,7 @@ export type ColorNameLocale = 'zh-CN' | 'en-US'
 /**
  * 颜色标识符 → 英文分桶名（`TEXT_COLOR_LIGHTGRAY` → "Lightgray"）。
  *
- * 🔴 与 `utils/color.ts` 里 `DataColor.colorName`（注释写明「英文分桶名」）同一套命名法，
+ * 与 `utils/color.ts` 里 `DataColor.colorName`（注释写明「英文分桶名」）同一套命名法，
  *    两处保持一致 —— 英文态下颜色名不会一会儿 "Lightgray" 一会儿 "LightGray"。
  */
 export function getColorNameFromIdentifierEn(identifier: string): string {
@@ -765,7 +765,7 @@ const DEFAULT_FORMATS: Readonly<Record<string, string>> = {
 /**
  * `ColorFormatHelper.GetDefaultFormat` —— 大小写**无关**查表。
  *
- * 🔴 这里是大小写**无关**查表（键先 `toLowerCase`）；未知名返回空串。
+ * 这里是大小写**无关**查表（键先 `toLowerCase`）；未知名返回空串。
  */
 export function getDefaultFormat(formatName: string): string {
   const key = FORMAT_KEYS.find((k) => k.toLowerCase() === (formatName ?? '').toLowerCase())
@@ -800,7 +800,7 @@ export function getAllColorTexts(
 
 /**
  * HEX 输入框的准入正则 —— 旧 `HexCode_TextChanged` 用的就是这一条。
- * 🔴 只放行 3 位或 6 位十六进制（可选前导 `#`）。因此下面几个"看起来像颜色"的串
+ * 只放行 3 位或 6 位十六进制（可选前导 `#`）。因此下面几个"看起来像颜色"的串
  * 根本走不到解析：`#12`(2 位)、`#fffff`(5 位)、`#`、空串、带空格、`ggg`。
  * 它们的实际解析行为已留在基准 `hex` 里，但页面里不可达。
  */
@@ -809,7 +809,7 @@ export const HEX_INPUT_PATTERN = /^#?([0-9A-Fa-f]{3}){1,2}$/
 /**
  * `ThemeUI.Helpers.ColorHelper.FormatHexColorString` —— 补 `#`、3 位展成 6 位。
  *
- * ⚠️ 只覆盖**可达**输入。`HexCode_TextChanged` 先用 `HEX_INPUT_PATTERN` 卡一遍，
+ * 只覆盖**可达**输入。`HexCode_TextChanged` 先用 `HEX_INPUT_PATTERN` 卡一遍，
  * 所以真 DLL 里那些"非十六进制也照样补 `#` 并展开"的分支（实测 `"ggg"` → `"ggg"` 原样返回）
  * 走不到；本实现遇到 `"ggg"` 会给出 `"#gggggg"`。差异清单见 README §6.52。
  */
@@ -825,7 +825,7 @@ export function formatHexColorString(hexColor: string): string {
 /**
  * `System.Drawing.ColorConverter.ConvertFromString`（实为 `ColorTranslator.FromHtml`）的解析。
  *
- * ⚠️ 与 `utils/color.ts` 的 `parseHexColor` **语义不同**，别混用：
+ * 与 `utils/color.ts` 的 `parseHexColor` **语义不同**，别混用：
  * - 这里（`FromHtml`）：6 位 = **RRGGBB（不透明）**，8 位 = **AARRGGBB**；
  * - `utils/color.ts` 的 `parseHexColor` 是 WPF `ColorConverter` 语义：8 位 = AARRGGBB、
  *   6 位 = **FFRRGGBB**，两者在 6 位时结论一致，但 3/4 位展开规则不同。
@@ -875,7 +875,7 @@ function toHex2(v: number): string {
 /**
  * `System.Drawing.Color.Name` —— **取色结果写进剪贴板的就是这个字符串**。
  *
- * 🔴 需求卡与直觉都会说"这里放的是英文色名（Red / Lime）"，**实测不是**：
+ * 直觉上这里放的是英文色名（Red / Lime），**实际不是**：
  * `Bitmap.GetPixel` 回来的是 `Color.FromArgb(argb)` 造出来的**非命名色**，而 `.Name`
  * 对非命名色返回的是 `Convert.ToString(argb, 16)` —— 即
  * **ARGB 32 位值的十六进制小写串，无 `#`、无前导零补齐**：

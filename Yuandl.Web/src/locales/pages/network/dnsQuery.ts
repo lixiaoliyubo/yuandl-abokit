@@ -1,17 +1,17 @@
 /**
  * dnsQuery 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（按钮 / 面板标题 / 提示）在本文件；
  * - 解析器的显示名在 `providers` 子树里 —— `utils/dohQuery.ts` 的
- *   `DOH_PROVIDERS` 只存**词条 key**，视图用 `t()` 取值；
+ *  `DOH_PROVIDERS` 只存**词条 key**，视图用 `t()` 取值；
  * - RCODE 说明在 `status` 子树里 —— 工具层只给语言中立的语义 id
- *   （`statusId()`），视图按 id 拼词条 key；
+ *  （`statusId()`），视图按 id 拼词条 key；
  * - 失败原因在 `reasons` 子树里 —— 工具层抛结构化的 `DohError`，
- *   视图按当前语言拼成一句话。
+ *  视图按当前语言拼成一句话。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -42,14 +42,14 @@ const zh = {
   copied: "已复制",
   copyFailed: "复制失败",
   allProvidersFailed: "所有解析器均不可用（{details}）",
-  /** 解析器显示名（DOH_PROVIDERS 的 labelKey 指向这里） */
+  /**解析器显示名（DOH_PROVIDERS 的 labelKey 指向这里） */
   providers: {
     ali: "阿里 DNS",
     dnspod: "DNSPod (腾讯)",
     cloudflare: "Cloudflare",
     google: "Google",
   },
-  /** RCODE 说明（statusId() 的语义 id 指向这里） */
+  /**RCODE 说明（statusId() 的语义 id 指向这里） */
   status: {
     noerror: "NOERROR（查询成功）",
     formerr: "FORMERR（请求格式错误）",
@@ -58,7 +58,7 @@ const zh = {
     notimp: "NOTIMP（解析器不支持该查询）",
     refused: "REFUSED（解析器拒绝）",
   },
-  /** 单个解析器的失败原因（DohFailure.reason 指向这里） */
+  /**单个解析器的失败原因（DohFailure.reason 指向这里） */
   reasons: {
     timeout: "超时",
     scriptFailed: "脚本加载失败",

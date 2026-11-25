@@ -43,9 +43,8 @@ const dragCur = ref<{ x: number; y: number } | null>(null)
 /**
  * 工具：框选（拉矩形）或画笔（自由涂抹）。
  *
- * 为什么加画笔：用户反馈"画笔没出现" —— 早期版本只做了矩形框选，
- * 想涂抹细节（比如证件上的小字）时只能框一堆小方块。画笔按笔刷直径逐段打码，
- * 拖动即时出效果，配合笔刷粗细调节。
+ * 工具：框选（拉矩形）或画笔（自由涂抹）。画笔按笔刷直径逐段打码，
+ * 便于涂抹细节（比如证件上的小字），拖动即时出效果，配合笔刷粗细调节。
  */
 const tool = ref<'rect' | 'brush'>('rect')
 /** 笔刷直径（原图像素） */
@@ -171,7 +170,7 @@ function paintAt(from: { x: number; y: number }, to: { x: number; y: number }): 
 
 /** 应用区域。 */
 function applyRegion(src: HTMLCanvasElement, r: Rect) {
-  // 🔴 效果必须画进 src（tmp 离屏画布）自己的上下文：
+  // 效果必须画进 src（tmp 离屏画布）自己的上下文：
   //    原实现画到主画布 cv 上，而 render()/outCanvas() 最后又 drawImage(tmp)
   //    把未处理的原图整个盖回去 —— 区域加了、像素操作也跑了，但结果全被覆盖，
   //    表现为"框选/画笔/任何模式都没效果"。
@@ -454,11 +453,11 @@ onBeforeUnmount(() => window.removeEventListener('resize', render))
 .mask-canvas {
   display: block;
   cursor: crosshair;
-  /* 🔴 尺寸**只由内联 :style 决定**（displayW/displayH 按 scale 算好）。
-     以前这里写 `max-width:100%; height:auto !important`：canvas 的 width/height
+  /* 尺寸**只由内联 :style 决定**（displayW/displayH 按 scale 算好）。
+     不能写 `max-width:100%; height:auto`：canvas 的 width/height
      属性是原图像素、显示尺寸又被 CSS 二次缩放，而 toDisplay() 用的是
      getBoundingClientRect()（缩放后的尺寸）—— 两者一旦不等，框选坐标就整体错位，
-     用户看到的就是"框了但没效果 / 效果出现在别处"。
+     表现为"框了但没效果 / 效果出现在别处"。
      user-select + touch-action 防拖拽时选中文字、防触屏滚动抢手势。 */
   user-select: none;
   -webkit-user-select: none;

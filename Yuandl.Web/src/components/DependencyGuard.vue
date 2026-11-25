@@ -4,7 +4,7 @@
  * 状态全部在 `composables/useDependencyGuard.ts`（模块级单例），
  * 本组件只做渲染与按钮派发，不持任何业务状态。
  *
- * 按钮显隐规则（评审结论 2026-10-30）：
+ * 按钮显隐规则：
  * - 「一键安装（winget）」：winget 可用 **且** 未开「只给官网链接」 **且** 全部缺失项都有 winget 包；
  * - 「打开官网下载页」恒在（winget 不可用 / 企业离线环境的兜底）；
  * - 「我稍后自己装」恒在（写 30 天静默）。
@@ -17,7 +17,7 @@ defineOptions({ name: "dependency-guard" });
 const { t } = useI18n();
 const guard = useDependencyGuard();
 
-/** 是否显示「一键安装」按钮。 */
+/**是否显示「一键安装」按钮。 */
 const canWinget = computed(
   () =>
     guard.wingetAvailable.value &&
@@ -25,7 +25,7 @@ const canWinget = computed(
     guard.items.value.every((item) => Boolean(item.wingetId)),
 );
 
-/** 缺失原因文案。 */
+/**缺失原因文案。 */
 function reasonText(
   item: (typeof guard.items.value)[number],
 ): string {
@@ -34,9 +34,9 @@ function reasonText(
     : t("pages.dependencyGuard.reasonMissing");
 }
 
-/** el-dialog 关闭回调：ESC / 点遮罩也要给 ensure 一个裁决（与「稍后」同义）。 */
+/**el-dialog 关闭回调：ESC / 点遮罩也要给 ensure 一个裁决（与「稍后」同义）。 */
 function onClosed(): void {
-  // el-dialog 的 ESC / 点遮罩关闭也要给 ensure 一个裁决
+  //el-dialog 的 ESC / 点遮罩关闭也要给 ensure 一个裁决
   if (guard.visible.value) {
     guard.dismiss();
   }

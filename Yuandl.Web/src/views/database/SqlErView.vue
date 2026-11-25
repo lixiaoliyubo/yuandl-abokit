@@ -115,7 +115,7 @@ let renderToken = 0
 /**
  * 渲染 Mermaid 图。
  *
- * 🔴 mermaid 的 `initialize` 是全局的，主题只在渲染时读取一次；
+ * mermaid 的 `initialize` 是全局的，主题只在渲染时读取一次；
  * 主题切换由下方 `watch(themeStore.resolved)` 触发重渲染，本页不依赖「重新解析」。
  */
 async function renderDiagram(): Promise<void> {
@@ -507,8 +507,8 @@ async function copyMermaid(): Promise<void> {
   display: flex;
   align-items: center;
 
-  /* 🔴 EP 的 .el-radio-group 默认 flex-wrap:wrap，右栏较窄时「ER 图 / 表清单」
-     会被压成上下两行（用户截图实锤）。分段切换控件禁止换行、不许被 flex 压缩。 */
+  /* EP 的 .el-radio-group 默认 flex-wrap:wrap，右栏较窄时「ER 图 / 表清单」
+     会被压成上下两行。分段切换控件禁止换行、不许被 flex 压缩。 */
   :deep(.el-radio-group) {
     flex-shrink: 0;
     flex-wrap: nowrap;

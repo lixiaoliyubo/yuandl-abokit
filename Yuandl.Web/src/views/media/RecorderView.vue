@@ -26,12 +26,12 @@ defineOptions({ name: "mediaing-recorder" });
 
 /**
  * 屏幕录制（录屏）
- * 🔴 **链路分工**：屏幕捕获、多屏置顶覆盖层、选区拖拽、H264/MP4 编码**全部在宿主**
+ * **链路分工**：屏幕捕获、多屏置顶覆盖层、选区拖拽、H264/MP4 编码**全部在宿主**
  * （`Services/Recorder`，引擎是 ScreenRecorderLib → Windows Media Foundation）。
  * 浏览器碰不到屏幕、也做不到"盖在所有程序之上"，产物又是本地 mp4。
  * 本页只做三件事 —— 配置 25 项参数、发起会话、把成品显示出来。
  *
- * 🔴 **本页不画选区**：选区覆盖层是原生窗口（每屏一个，会盖住所有程序），故不归 Vue。
+ * **本页不画选区**：选区覆盖层是原生窗口（每屏一个，会盖住所有程序），故不归 Vue。
  * 这符合"外壳归原生、内容归 Vue"的分界（同 GIF 录制 §6.55 / 截图 §6.61）。
  *
  * 实现要点：
@@ -48,7 +48,7 @@ const { t, te } = useI18n();
 /**
  * 把宿主回的错误转成当前语言。
  *
- * 🔴 宿主对**受控失败**只回标识符（如 `fileExists` / `sessionBusy`），
+ * 宿主对**受控失败**只回标识符（如 `fileExists` / `sessionBusy`），
  *    由这里查 `pages.recorder.errCodes.*` 渲染；系统异常原文属数据，原样显示。
  */
 function recorderErrorText(code: string | null | undefined): string {
@@ -62,7 +62,7 @@ function recorderErrorText(code: string | null | undefined): string {
 /**
  * 表单模型。
  *
- * 🔴 与 `RecorderStartOptions` 的区别：那边字段**全可选**（桥接契约允许多传少传），
+ * 与 `RecorderStartOptions` 的区别：那边字段**全可选**（桥接契约允许多传少传），
  * 这边**必填** —— 页面自己保证每一项都有值，这样模板里的 `v-model` 与数值比较
  * 不用到处写 `?? 0`（也避免 `possibly undefined` 的连锁告警）。
  */
@@ -254,7 +254,7 @@ function fromCssColor(css: string): string {
 /**
  * 把宿主下发的 defaults 灌进表单。
  *
- * 🔴 只覆盖**表单里有对应控件**的项：其余（`logFilePath` 等）由 `RecorderStartOptions`
+ * 只覆盖**表单里有对应控件**的项：其余（`logFilePath` 等）由 `RecorderStartOptions`
  * 的初值兜住，避免宿主某天少回一个键就把表单刷成 undefined。
  */
 function applyDefaults(defaults: RecorderDefaultsPayload): void {
@@ -498,7 +498,7 @@ onMounted(async () => {
 onUnmounted(() => {
   for (const dispose of disposers) dispose();
 
-  // ⚠️ 与 GIF 不同：这里**不**在卸载时取消会话 —— 录屏可能正在进行（用户去别的窗口制造画面），
+  // 与 GIF 不同：这里**不**在卸载时取消会话 —— 录屏可能正在进行（用户去别的窗口制造画面），
   //    取消会白白丢掉已录内容。终态照样经 `recorder.done` 推给（可能已重挂的）页面。
   //    要取消请显式点「取消录制」或在覆盖层上按 Esc。
 });

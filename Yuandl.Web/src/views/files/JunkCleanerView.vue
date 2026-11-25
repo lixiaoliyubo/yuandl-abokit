@@ -87,7 +87,7 @@ interface CategoryResult {
   index: number;
   /** 稳定标识（宿主下发，用于查词条） */
   key?: string;
-  /** 分组标识（宿主下发，直接用于分组，不再靠名称猜） */
+  /** 分组标识（宿主下发，直接用于分组，不靠名称猜） */
   group?: string;
   /** 该类别占用的总字节数 */
   size: number;
@@ -111,7 +111,7 @@ const results = ref<CategoryResult[]>([]);
 const progressValue = ref(0);
 /**
  * 状态栏文案。
- * 🔴 用「词条 key + 参数」而不是直接存字符串 —— 这样切换语言时
+ * 用「词条 key + 参数」而不是直接存字符串 —— 这样切换语言时
  *    状态栏会跟着重算，而不是停留在旧语言。
  */
 const statusKey = ref("pages.junkCleaner.status.ready");
@@ -282,7 +282,7 @@ function commandKey(key: string, field: "name" | "desc"): string {
   return `pages.junkCleaner.commands.${key}.${field}`;
 }
 
-/** 取类别的显示名：词条按 key 渲染，缺词条时回落到 key（宿主已不再下发文案）。 */
+/** 取类别的显示名：词条按 key 渲染，缺词条时回落到 key（宿主不下发文案）。 */
 function commandName(c: { key?: string }): string {
   const key = c.key ? commandKey(c.key, "name") : "";
   return key && hasMessage(key) ? t(key) : (c.key ?? "");
@@ -297,7 +297,7 @@ function commandDesc(c: { key?: string }): string {
 /**
  * 把宿主进度转成一行日志。
  * - 完整路径（`pages.` 开头）直接用；历史裸 key 仍兼容拼 `pages.junkCleaner.log.` 前缀；
- * - 词条缺失时回退 `message`（宿主已不再产生文案，通常为空）。
+ * - 词条缺失时回退 `message`（宿主不产生文案，通常为空）。
  */
 function progressLine(p: JunkCleanerProgressPayload): string {
   const key = !p.messageKey
@@ -426,10 +426,10 @@ function appendLog(message: string): void {
   });
 }
 
-// 宿主交互（与旧版逻辑一致，仅状态机换轨）
+// 宿主交互
 
 async function loadCommands(): Promise<void> {
-  // 🔴 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
+  // 宿主不可用时直接返回 —— 但必须结束首屏骨架，否则页面永远停在骨架屏
   if (!nativeBridgeAvailable) {
     markLoaded();
     return;
@@ -1785,7 +1785,7 @@ usePageTask({
   overflow: auto;
 }
 
-/* 🔴 全局 :where(.el-card__body) 让卡片体是 flex column：
+/* 全局 :where(.el-card__body) 让卡片体是 flex column：
    .res-group 作为 flex 子项默认可收缩，叠加自身 overflow:hidden（最小高度归 0），
    会被压扁到正好塞满容器 —— 表现为"没有滚动条且内容被裁"。必须禁用收缩 */
 .result-tree :deep(.res-group) {

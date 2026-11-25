@@ -25,15 +25,13 @@ internal readonly record struct AppTableLookup(IAppTable? Table, string? Code, s
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <b>白名单是安全边界</b>：桥接方法接收的是前端传来的表名字符串，
+/// <b>白名单是安全边界</b>：桥接方法接收的是前端传来的表名字符串，
 /// 若直接拼进 SqlSugar 就等于把「任意表读写」暴露给页面。这里用一张固定字典
-/// 把表名收敛到 11 张页面领域表，未登记的表名一律 <c>UnknownTable</c> 拒绝。
+/// 把表名收敛到已登记的页面领域表，未登记的表名一律 <c>UnknownTable</c> 拒绝。
 /// </para>
 /// <para>
-/// <b>为什么要它</b>：按 D2 决策（README §6.47），书签 / 剪贴板历史 / 常用颜色 /
-/// 文件搜索过滤目录 / 远程桌面连接这 5 个页面此前把数据放在浏览器 <c>localStorage</c>，
-/// 现改回远程库。若为每张表各写一套 Store + 桥接，就是 9 份几乎相同的 CRUD 复制；
-/// 收拢到「泛型实现 + 白名单注册」后，**新增一张表只需在 <see cref="TableTypes"/> 里加一行**
+/// <b>为什么要它</b>：若为每张表各写一套 Store + 桥接，就是多份几乎相同的 CRUD 复制；
+/// 收拢到「泛型实现 + 白名单注册」后，新增一张表只需在 <see cref="TableTypes"/> 里加一行
 /// （开闭原则），桥接方法一个都不用改。
 /// </para>
 /// <para>
@@ -41,10 +39,10 @@ internal readonly record struct AppTableLookup(IAppTable? Table, string? Code, s
 /// 远程生产库一律**不做建表**。
 /// </para>
 /// <para>
-/// 🔴 <b>例外：允许"最小加列"</b>。§6.50 的 API 客户端两张表（<c>RequestGroup_info</c> /
+/// <b>例外：允许"最小加列"</b>。§6.50 的 API 客户端两张表（<c>RequestGroup_info</c> /
 /// <c>Request_info</c>）的 <c>Raw</c> / <c>Url</c> 只有
 /// <c>varchar(255)</c>，放不下 POST 请求体；不做扩展就只能把整包请求塞进 255 字符。
-/// 因此经确认后只做**加列**（不改类型、不删列、不动既有行），脚本是
+/// 因此只做**加列**（不改类型、不删列、不动既有行），脚本是
 /// <c>tools/migrate-apiclient-ddl.py</c>（幂等 + 默认 dry-run + 执行前备份）。
 /// 除此之外的远程库仍然禁 DDL。
 /// </para>
@@ -78,14 +76,14 @@ internal static class AppTableRegistry
         ["Music_Info"] = typeof(Music_Info),
         ["Music_Config"] = typeof(Music_Config),
         // 鼠标键盘录制（§6.58）：脚本表与页面快捷键表。复用既有表，不做 DDL。
-        // ⚠️ Mock_Acttion 的拼写（Acttion）是既有错误，刻意保留以兼容既有数据。
+        // Mock_Acttion 的拼写（Acttion）是既有错误，刻意保留以兼容既有数据。
         ["Mock_Acttion"] = typeof(MockActtion),
         ["Keyboard_Info"] = typeof(KeyboardInfo),
         // hosts 方案（§3.11 #69）：一套命名的 hosts 快照。
-        // 🔴 远程库需先执行 docs/sql/2026-10-29-hosts-profile.sql（新工程不对生产库做 DDL）。
+        // 远程库需先执行 docs/sql/2026-10-29-hosts-profile.sql（新工程不对生产库做 DDL）。
         ["HostsProfile_Info"] = typeof(HostsProfile_Info),
         // AI 提示词模板（§3.7 #47）：一段可复用的提示词。
-        // 🔴 远程库需先执行 docs/sql/2026-10-29-ai-prompt.sql（新工程不对生产库做 DDL）。
+        // 远程库需先执行 docs/sql/2026-10-29-ai-prompt.sql（新工程不对生产库做 DDL）。
         ["AiPrompt_Info"] = typeof(AiPrompt_Info),
     };
 

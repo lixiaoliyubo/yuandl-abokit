@@ -67,7 +67,7 @@ internal sealed class AiDonePayload
 /// <c>ai.failed</c> 的负载：一次 AI 工具调用的失败收尾。
 /// </summary>
 /// <remarks>
-/// 🔴 <b>宿主只给稳定码 + 词条键，不给界面文案</b>：与 <c>BridgeResult</c> 同一约定，
+/// <b>宿主只给稳定码 + 词条键，不给界面文案</b>：与 <c>BridgeResult</c> 同一约定，
 /// 文案一律由前端按当前语言渲染。<see cref="Detail"/> 是上游原文（属数据，可展示但不当文案）。
 /// </remarks>
 internal sealed class AiFailedPayload

@@ -132,7 +132,7 @@ watch(
       </el-button>
     </div>
 
-    <!-- 终端输出（标题行 + 终端，不再套 card 的 head/body） -->
+    <!-- 终端输出（标题行 + 终端，不套 card 的 head/body） -->
     <div class="terminal-card">
       <div class="terminal-card__head">
         <span class="adb-strip__title">{{ t("pages.adb.shell.output") }}</span>

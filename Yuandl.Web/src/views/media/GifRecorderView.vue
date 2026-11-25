@@ -22,11 +22,11 @@ defineOptions({ name: "mediaing-gif" });
 /**
  * GIF 录制
  *
- * 🔴 **链路分工**：屏幕捕获、全屏选区覆盖层、逐帧 GIF 编码**全部在宿主**
+ * **链路分工**：屏幕捕获、全屏选区覆盖层、逐帧 GIF 编码**全部在宿主**
  * （浏览器碰不到屏幕 DC，产物又是本地文件）；本页只做三件事 ——
  * 配置参数、发起会话、把成品 GIF 显示出来。
  *
- * 🔴 **本页不画选区**：选区覆盖层是原生窗口（要盖在所有程序之上、还要能被排除出
+ * **本页不画选区**：选区覆盖层是原生窗口（要盖在所有程序之上、还要能被排除出
  * 屏幕捕获），故不归 Vue。这也符合"外壳归原生、内容归 Vue"的分界。
  *
  * 行为要点：
@@ -334,7 +334,7 @@ async function onSaveAs(): Promise<void> {
   try {
     const picked = await hostApi.file.pickSave({
       title: t("pages.gifRecorder.saveAsTitle"),
-      // 🔴 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
+      // 原生 filter 用 `|` 分隔「描述|通配符」，而 `|` 又是 vue-i18n 的复数分隔符
       //    → 词条里拆成四条不含 `|` 的短句，这里再拼回去。
       filter: [
         t("pages.gifRecorder.filterGifDesc"),
@@ -388,7 +388,7 @@ onMounted(async () => {
 onUnmounted(() => {
   for (const dispose of disposers) dispose();
 
-  // ⚠️ 只在"还在框选"阶段放弃会话；已经在录就让它跑完（收尾结果照样会推到下次挂载的页面）
+  // 只在"还在框选"阶段放弃会话；已经在录就让它跑完（收尾结果照样会推到下次挂载的页面）
   if (sessionActive.value && nativeBridgeAvailable) {
     void hostApi.gif.reset().catch(() => {});
   }

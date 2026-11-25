@@ -2,8 +2,8 @@
  * 404 页（NotFoundView）—— 页面文案
  * 命名空间：`notFound`
  *
- * 🔴 `en` 段的值必须用**双引号** —— `tools/check-migrated-pages.cjs` 只认双引号
- *    （正则 `:\s*"([^"]*)"`），单引号会被判成「en 段全空」。
+ * `en` 段的值必须用**双引号** —— `tools/check-migrated-pages.cjs` 只认双引号
+ *   （正则 `:\s*"([^"]*)"`），单引号会被判成「en 段全空」。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

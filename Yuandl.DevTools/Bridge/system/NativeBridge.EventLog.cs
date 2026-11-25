@@ -15,7 +15,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 网页侧既拿不到也过不了权限（Security 日志需管理员）。
 /// </para>
 /// <para>
-/// 🔴 <b>不静默降级</b>：Security 日志非管理员打开时返回稳定错误码
+/// <b>不静默降级</b>：Security 日志非管理员打开时返回稳定错误码
 /// <c>accessDenied</c>，前端明确提示需要管理员运行 —— 方案风险项「失败时回明确
 /// messageKey」的落地。
 /// </para>
@@ -77,7 +77,7 @@ public sealed partial class NativeBridge
     /// <param name="queryJson">查询参数 JSON。</param>
     /// <returns>查询结果的桥接 JSON。</returns>
     /// <remarks>
-    /// 🔴 必须在线程池跑：<c>EventLogReader</c> 的 XPath 过滤是逐条扫描，
+    /// 必须在线程池跑：<c>EventLogReader</c> 的 XPath 过滤是逐条扫描，
     /// 几百 MB 的 System 日志能占住 UI 线程好几秒 —— 那正是「切页面卡住」的来源。
     /// </remarks>
     private Task<string> EventLogQueryCore(string queryJson)

@@ -21,7 +21,7 @@ namespace Yuandl.DevTools;
 /// 结果 XAML 与代码各管一半、改版时两边都要改（首版进度条就是因此留下的死引用）。
 /// </para>
 /// <para>
-/// 🔴 文案复用前端推送的原生壳文案快照（<see cref="NativeShellText"/>），不在 XAML 里写死：
+/// 文案复用前端推送的原生壳文案快照（<see cref="NativeShellText"/>），不在 XAML 里写死：
 /// 前端尚未启动时它是一份内置默认值，启动后又会被前端回推覆盖 —— 与本应用
 /// 「界面文案只有前端一个源头」的约定一致。
 /// </para>

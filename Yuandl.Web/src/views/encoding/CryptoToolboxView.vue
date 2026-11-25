@@ -497,7 +497,7 @@ async function doHash() {
      暗色下会被 EP 默认值拖成不带主题色调的纯黑，见 _themes.scss html.dark 段注释） */
   background-color: var(--ydl-surface);
   border: 1px solid var(--el-border-color-lighter);
-  // 页面级卡片面：与 el-card 同档圆角 12px（2026-11-02 圆角排查）
+  // 页面级卡片面：与 el-card 同档圆角 12px
   border-radius: var(--ydl-radius-xl);
   .safe-tip {
     border-radius: 8px;
@@ -505,7 +505,7 @@ async function doHash() {
   }
 }
 
-/* 🔴 el-tabs 内容区默认无内边距，卡片/表单会贴住 tab 下划线。
+/* el-tabs 内容区默认无内边距，卡片/表单会贴住 tab 下划线。
    :deep() 写扁平顶层选择器 —— 嵌套写法会让作用域属性落在中间导致规则失配。 */
 .crypt-page :deep(.el-tabs) {
   display: flex;
@@ -592,7 +592,7 @@ async function doHash() {
   font-size: var(--ydl-font-xs);
 }
 
-/* 输出区：吃掉剩余高度，不再按固定行数排布 */
+/* 输出区：吃掉剩余高度，不按固定行数排布 */
 .out-block {
   display: flex;
   flex-direction: column;

@@ -1,12 +1,12 @@
 /**
  * float 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `special.*` —— 位模式的特殊值判定（NaN / 无穷 / 非规格化 / ±0 / 规格化）。
- *   判定结果本身是**数据**（与语言无关的语义 id），显示文案走词条。
+ *  判定结果本身是**数据**（与语言无关的语义 id），显示文案走词条。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

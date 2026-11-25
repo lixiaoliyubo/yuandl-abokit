@@ -9,8 +9,7 @@ namespace Yuandl.Services.Speech;
 /// Sec-MS-GEC v2 令牌生成器。
 /// </summary>
 /// <remarks>
-/// 🔴 <b>背景</b>：微软自 2026-10 起对 Edge「朗读」服务强制 v2 令牌校验，
-/// 旧的纯 SHA256（v1）令牌在全球范围被 403 拒绝（握手返回 403 Forbidden，空响应体）。<br/>
+/// <b>v2 令牌</b>：v1 令牌会被 403 拒绝（握手返回 403 Forbidden，空响应体）。<br/>
 /// v2 令牌 = <c>"{16 hex CS64}-{64 hex 修改版 SHA256}"</c>，两套哈希的常数都被微软刻意改过
 /// （不能换成标准库实现），本文件逐行对齐 edge-tts 7.3.x 的 <c>drm.py</c>，
 /// 含官方测试向量级别的移植校验（见测试工程 SecMsGecV2Tests 的对拍说明）。<br/>

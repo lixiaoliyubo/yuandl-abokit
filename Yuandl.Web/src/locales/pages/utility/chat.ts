@@ -1,13 +1,13 @@
 /**
  * chat 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（按钮 / 空状态 / 占位符 / 角色名）在本文件；
  * - 远程库失败的话术（`dbNotConfigured` / `unknownTable` / `*Failed`）也在本文件 ——
- *   本页不用共享层 `describeDataError`（那里面写死了中文）。
+ *  本页不用共享层 `describeDataError`（那里面写死了中文）。
  */
 
 import type { PageMessages } from "../../catalog-types/types";

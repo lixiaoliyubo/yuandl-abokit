@@ -40,7 +40,7 @@ public sealed partial class NativeBridge
     /// <param name="privateKeyPath">私钥文件绝对路径（空=不用）</param>
     /// <param name="passphrase">私钥口令（空=无口令）</param>
     /// <param name="trustNewHost">是否信任首次见到的主机指纹</param>
-    /// <param name="forceTrust">是否覆盖已变化的指纹（用户在"仍然连接"里确认过）</param>
+    /// <param name="forceTrust">是否覆盖已变化的指纹（已通过"仍然连接"确认）</param>
     /// <returns>成功时返回会话 ID 与指纹的 JSON；握手或认证失败返回 <c>Ssh&lt;Code&gt;</c> 失败信封。</returns>
     public string SshConnect(
         string host,
@@ -232,7 +232,7 @@ public sealed partial class NativeBridge
     /// <remarks>
     /// 宿主只回**稳定标识**（错误码 `Ssh&lt;Code&gt;` + 词条键 `pages.ssh.errors.&lt;camelCode&gt;`），
     /// 界面文案 100% 由前端词条渲染；<c>detail</c> 是底层异常原文（属数据，原样作参数透出）。
-    /// 指纹相关失败额外带 <c>fingerprint</c>，供前端弹确认框（不再靠消息里埋标记）。
+    /// 指纹相关失败额外带 <c>fingerprint</c>，供前端弹确认框（不靠消息里埋标记）。
     /// </remarks>
     /// <param name="issue">服务层失败描述。</param>
     /// <param name="fingerprint">主机指纹（仅连接握手阶段有值）。</param>

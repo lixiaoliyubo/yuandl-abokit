@@ -1,12 +1,12 @@
 /**
  * apiClient 页「响应面板」（ApiResponsePanel）的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 「复制」类提示的对象名（响应头 / Set-Cookie …）是**参数**，
- *   由 `target*` 词条提供，再拼进 `msgCopied` 等；
+ *  由 `target*` 词条提供，再拼进 `msgCopied` 等；
  * - 时间线视图是纯文本多行输出，标签统一走 `tl*` 词条 + `{v}` 参数。
  */
 

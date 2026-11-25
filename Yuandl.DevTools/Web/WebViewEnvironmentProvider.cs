@@ -49,7 +49,7 @@ internal static class WebViewEnvironmentProvider
     private static string? _debugPort;
 
     /// <summary>
-    /// 解析可选的调试配置。<b>须在 <see cref="Preheat"/> 之前调用</b>。
+    /// 解析可选的调试配置。<b>须在 <see cref="Preheat"/> 前调用</b>。
     /// </summary>
     /// <param name="args">命令行参数，支持 <c>--webview2-debug-port=9222</c>；未给出时回退到环境变量。</param>
     public static void ConfigureFrom(string[] args)

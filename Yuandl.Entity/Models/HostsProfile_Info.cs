@@ -15,7 +15,7 @@ namespace Yuandl.Entity.Models;
 /// （见 <c>NativeBridge.Hosts.Profiles.cs</c>）。
 /// </para>
 /// <para>
-/// 🔴 <b>本表不在 <c>AppTableRegistry</c> 之外的任何地方建</b>：远程库需先执行
+/// <b>本表不在 <c>AppTableRegistry</c> 之外的任何地方建</b>：远程库需先执行
 /// <c>docs/sql/2026-10-29-hosts-profile.sql</c>（新工程不对生产库做 DDL）。
 /// 本地覆盖模式（SQLite）由 <c>InitTablesIfLocal</c> 自动建表。
 /// </para>

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * 词条文件体检：检查 src/locales/pages/*.ts 的
- *   1. `{X}` 未转成 `{p0}`（运行时 vue-i18n 找不到变量 → 渲染出字面量 `{X}`）
- *   2. zh/en 段 key 不一致（`PageMessages<typeof zh>` 编译期会报错，但先自查更友好）
- *   3. 同一 key 在 zh/en 里语义错位（zh 值相同但 en 值不同 → 翻译串味）
- *   4. 重复 key
+ *  1. `{X}` 未转成 `{p0}`（运行时 vue-i18n 找不到变量 → 渲染出字面量 `{X}`）
+ *  2. zh/en 段 key 不一致（`PageMessages<typeof zh>` 编译期会报错，但先自查更友好）
+ *  3. 同一 key 在 zh/en 里语义错位（zh 值相同但 en 值不同 → 翻译串味）
+ *  4. 重复 key
  *
  * 用法：node tools/check-catalog-integrity.mjs
  */
@@ -20,8 +20,8 @@ function parse(src) {
   const enStart = src.indexOf('const en')
   if (zhStart < 0 || enStart < 0) return null
   const enEnd = src.indexOf('export default', enStart)
-  // 🔴 只取**顶层** key（行首恰好 2 个空格）——
-  //    嵌套对象里的 key 缩进更深，不能算进来（否则误报"重复 key"）。
+  // 只取**顶层** key（行首恰好 2 个空格）——
+  //   嵌套对象里的 key 缩进更深，不能算进来（否则误报"重复 key"）。
   const re = /^ {2}([A-Za-z_$][\w$]*)\s*:\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/gm
 
   function pick(from, to) {
@@ -51,14 +51,14 @@ for (const f of fs.readdirSync(PAGES)) {
   if (!parsed) continue
   const { zh, en } = parsed
 
-  // 1. {X} 未转换
+  //1. {X} 未转换
   for (const [key, val] of [...zh.map, ...en.map]) {
     if (/\{X\}/.test(val)) {
       problems.push({ file: f, type: '{X} 未转成 {p0}', key, val })
     }
   }
 
-  // 2. key 不一致
+  //2. key 不一致
   for (const key of zh.map.keys()) {
     if (!en.map.has(key)) problems.push({ file: f, type: 'en 段缺 key', key })
   }
@@ -66,7 +66,7 @@ for (const f of fs.readdirSync(PAGES)) {
     if (!zh.map.has(key)) problems.push({ file: f, type: 'zh 段缺 key', key })
   }
 
-  // 3. 同一 zh 值对应多个 en 值 → 翻译串味
+  //3. 同一 zh 值对应多个 en 值 → 翻译串味
   const zhToEn = new Map()
   for (const [key, zv] of zh.map) {
     const ev = en.map.get(key)
@@ -85,7 +85,7 @@ for (const f of fs.readdirSync(PAGES)) {
     }
   }
 
-  // 4. 重复 key
+  //4. 重复 key
   for (const d of [...new Set(zh.dups), ...new Set(en.dups)]) {
     problems.push({ file: f, type: '重复 key', key: d, val: '' })
   }

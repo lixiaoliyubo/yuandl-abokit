@@ -1,13 +1,13 @@
 /**
  * jsonYaml 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（按钮 / 面板标题 / 提示）在本文件；
  * - 缩进选项的文案（`2 个空格`）在 `utils/jsonYaml.ts` 的 `INDENT_OPTIONS` 里，
- *   那里存的是**词条 key**（`pages.jsonYaml.indent2`），视图用 `t(item.labelKey)` 取值。
+ *  那里存的是**词条 key**（`pages.jsonYaml.indent2`），视图用 `t(item.labelKey)` 取值。
  * - 示例 JSON 的内容是**示例数据**，不翻译。
  */
 
@@ -32,7 +32,7 @@ const zh = {
   copy: "复制",
   inputPlaceholder: "输入内容，自动转换",
   outputPlaceholder: "转换结果显示在这里",
-  /** 转换结果为空时的说明（{lang} 是 JSON / YAML） */
+  /**转换结果为空时的说明（{lang} 是 JSON / YAML） */
   emptyResult: "没有可转换的内容（输入不是有效的 {lang}）",
   copied: "已复制",
   copyFailed: "复制失败：{msg}",

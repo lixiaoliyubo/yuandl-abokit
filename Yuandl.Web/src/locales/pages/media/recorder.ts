@@ -1,9 +1,9 @@
 /**
  * recorder 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 设备名（friendlyName）、文件路径、区域尺寸是**数据**，不翻译；
  * - 会话阶段（等待框选 / 录制中 …）在 `phase.*` 下，随语言刷新；
@@ -97,7 +97,7 @@ const zh = {
   pickDirTitle: "选择录屏保存目录",
   msgPathCopied: "路径已复制到剪贴板",
   errReadDevices: "读取录制设备失败：{msg}",
-  /** 宿主回传的受控失败标识符 → 文案。 */
+  /**宿主回传的受控失败标识符 → 文案。 */
   errCodes: {
     fileExists: "保存文件已存在，请换一个文件名或目录",
     sessionBusy: "已有录制会话在进行中",
@@ -192,7 +192,7 @@ const en: PageMessages<typeof zh> = {
   pickDirTitle: "Pick the folder to save the recording",
   msgPathCopied: "The path was copied to the clipboard",
   errReadDevices: "Failed to read the recording devices: {msg}",
-  /** Controlled failure identifiers returned by the host → display text. */
+  /**Controlled failure identifiers returned by the host → display text. */
   errCodes: {
     fileExists: "The output file already exists; choose another name or folder",
     sessionBusy: "A recording session is already in progress",

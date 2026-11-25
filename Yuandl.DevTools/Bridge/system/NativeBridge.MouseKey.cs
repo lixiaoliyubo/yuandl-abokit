@@ -24,7 +24,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 过程/终态走消息回推：<c>mousekey.progress</c> / <c>mousekey.done</c>。
 /// </para>
 /// <para>
-/// 🔴 <b>线程</b>：钩子必须在 UI 线程安装（低层钩子要求安装线程泵消息）；
+/// <b>线程</b>：钩子必须在 UI 线程安装（低层钩子要求安装线程泵消息）；
 /// 而回放**必须**在后台线程跑 —— 里面的 <c>Thread.Sleep</c> 式节流放 UI 线程会
 /// 把界面连同钩子一起冻结。
 /// </para>
@@ -116,7 +116,7 @@ public sealed partial class NativeBridge
     /// <param name="startSeconds">开始前倒计时秒数（<c>&lt;0</c> 视为 0）。</param>
     /// <returns><c>{ playing = true }</c> 的 JSON；脚本为空 / 已有回放在跑时为失败 JSON。</returns>
     /// <remarks>
-    /// 🔴 回放体整段丢到**后台线程**：<see cref="MouseKeySession.PlayAsync"/> 里是同步节流
+    /// 回放体整段丢到**后台线程**：<see cref="MouseKeySession.PlayAsync"/> 里是同步节流
     /// （每条 200ms + 每次按键 100ms），放 UI 线程会把界面冻住。
     /// 返回后进度与终态经 <c>mousekey.progress</c> / <c>mousekey.done</c> 回推。
     /// </remarks>
@@ -186,7 +186,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns><c>{ recording = false }</c> 的 JSON，恒为成功。</returns>
     /// <remarks>
-    /// 🔴 与 GIF 录制不同，这里**必须**收干净：低层钩子若在用户离开页面后还挂着，
+    /// 与 GIF 录制不同，这里**必须**收干净：低层钩子若在用户离开页面后还挂着，
     /// 会持续记录用户的一切键盘输入（隐私）且窗口留在最小化态（用户找不回界面）。
     /// </remarks>
     public Task<string> MouseKeyReset() =>
@@ -226,7 +226,7 @@ public sealed partial class NativeBridge
     /// 应用退出前的兜底收尾：卸钩子、取消回放、补抬修饰键。
     /// </summary>
     /// <remarks>
-    /// 🔴 回放可能正停在"Ctrl 已按下"——进程退出前不补抬，用户的键盘会一直处于按下态。
+    /// 回放可能正停在"Ctrl 已按下"——进程退出前不补抬，用户的键盘会一直处于按下态。
     /// 依赖 GC/终结器来不及（进程都没了）。
     /// </remarks>
     internal void ShutdownMouseKey()

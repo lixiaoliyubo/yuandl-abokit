@@ -16,13 +16,13 @@ namespace Yuandl.Services.Desktop.Shell;
 /// 本类把各套主题的色值集中一处，供 <see cref="Apply"/> 在运行时替换资源字典里的画笔。
 /// </para>
 /// <para>
-/// 🔴 <b>键名必须与 <c>App.xaml</c> 里定义的 <c>x:Key</c> 完全一致</b>。
+/// <b>键名必须与 <c>App.xaml</c> 里定义的 <c>x:Key</c> 完全一致</b>。
 /// XAML 侧的引用必须用 <c>{DynamicResource ...}</c>（画笔键 + 样式内部均如此）——
 /// <c>StaticResource</c> 会在解析时固化画笔**实例引用**，运行时替换字典项不会传播过去，
-/// 表现为"换了主题但界面没变"。这是本次已实测踩过的坑。
+/// 表现为"换了主题但界面没变"。
 /// </para>
 /// <para>
-/// ⚠️ <b>各套主题的色值必须与前端 <c>_themes.scss</c> 成对维护</b>。
+/// <b>各套主题的色值必须与前端 <c>_themes.scss</c> 成对维护</b>。
 /// 前端改了 <c>--el-bg-color</c> / <c>--el-text-color-primary</c> 等，
 /// 这里要同步改对应项，否则原生与前端之间会出现一条可见的色差缝。
 /// 色值取自：<c>--el-bg-color-page</c>（窗口底）/ <c>--yd-aside-bg</c>（侧栏）/
@@ -30,7 +30,7 @@ namespace Yuandl.Services.Desktop.Shell;
 /// <c>--el-color-primary</c>（强调）/ <c>--el-text-color-primary|regular|secondary</c>（文本三级）。
 /// </para>
 /// <para>
-/// 🔴 新增主题时，除本类外还要同步 <c>MainWindow.ResolveWebViewBackground</c>
+/// 新增主题时，除本类外还要同步 <c>MainWindow.ResolveWebViewBackground</c>
 /// （WebView2 首帧底色）与 <c>MainWindow</c> 的明暗判定（决定 DWM 边框线明暗）。
 /// </para>
 /// </remarks>
@@ -83,7 +83,7 @@ internal static class ShellThemePalette
     /// 浅色（与前端 <c>:root</c> 段一致）。
     /// </summary>
     /// <remarks>
-    /// 🔴 底色要同时贴近前端**页眉**（≈#FAFBFC）与**页面边缘的 Mica 基色**
+    /// 底色要同时贴近前端**页眉**（≈#FAFBFC）与**页面边缘的 Mica 基色**
     ///    （#ECEEF3 起步的渐变，实际边缘约 #F2F3F6）：
     /// 内容区四周留了 4px 的窗口缩放热区（WebView2 是子 HWND，边缘拖拽只能靠 WPF
     /// 这一圈像素应答 WM_NCHITTEST），这圈由本画笔填充 ——
@@ -123,7 +123,7 @@ internal static class ShellThemePalette
     /// </summary>
     /// <remarks>
     /// 取色锚点见前端 <c>_themes.scss</c> 的 Jinqiu 段（源：WorkBuddy 皮肤「激战金秋·龙狮城 v10」）。
-    /// 🔴 这是本项目第一套<b>非默认的浅色</b>配色 ——
+    /// 这是本项目第一套<b>非默认的浅色</b>配色 ——
     /// 明暗判定不能再写"是不是 light"，否则标题栏/骨架屏会走暗色分支（见 <c>MainWindow</c>）。
     /// </remarks>
     private static readonly Palette Jinqiu = new(
@@ -143,7 +143,7 @@ internal static class ShellThemePalette
     /// 当前已套用的主题名（未套用时是 <see cref="ShellThemePreference.DefaultTheme"/>）。
     /// </summary>
     /// <remarks>
-    /// <c>App.OnStartup</c> 会在**窗口创建之前**从 appsettings 恢复并 <see cref="Apply"/>，
+    /// <c>App.OnStartup</c> 会在**窗口创建前**从 appsettings 恢复并 <see cref="Apply"/>，
     /// 因此 MainWindow 构造时读它拿到的就是"用户上次离开时的主题"——
     /// 骨架屏、<c>WebView2.DefaultBackgroundColor</c>、DWM 边框明暗都在第一帧就画对。
     /// </remarks>
@@ -155,7 +155,7 @@ internal static class ShellThemePalette
     /// <param name="theme">主题名：<c>light</c> / <c>dark</c> / <c>custom</c> / <c>jinqiu</c>。</param>
     /// <returns>是否识别了主题名（<see langword="false"/> 表示走了回退分支）。</returns>
     /// <remarks>
-    /// 🔴 必须在 UI 线程调用（改 <see cref="Application.Resources"/> 是 UI 线程占有的）。
+    /// 必须在 UI 线程调用（改 <see cref="Application.Resources"/> 是 UI 线程占有的）。
     /// </remarks>
     public static bool Apply(string? theme)
     {
@@ -204,7 +204,7 @@ internal static class ShellThemePalette
     /// </summary>
     /// <remarks>
     /// 冻结有两个好处：① 跨线程只读安全；② WPF 可跳过变更通知的开销。
-    /// 这些画笔一旦替换就不再改动（换主题是整体换新实例），故冻结是安全的。
+    /// 这些画笔一旦替换便保持不变（换主题是整体换新实例），故冻结是安全的。
     /// </remarks>
     /// <param name="hex">颜色文本，形如 <c>#RRGGBB</c> 或 <c>#AARRGGBB</c>。</param>
     /// <returns>解析 <paramref name="hex"/> 得到并已冻结的纯色画笔。</returns>

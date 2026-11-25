@@ -1,9 +1,9 @@
 /**
  * TOML / INI 格式化与互转（TomlView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
- * 🔴 格式名 TOML / JSON / INI 是固定标识，不翻译。
- * 🔴 不能出现示例色值（色值门禁）。
+ * 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
+ * 格式名 TOML / JSON / INI 是固定标识，不翻译。
+ * 不能出现示例色值（色值门禁）。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

@@ -562,7 +562,7 @@ export function regexGroup(rawText: string, pattern: string, flags = 'g', sample
 
 /**
  * 常用正则预设（放这里而不是 SFC，方便以后其它页复用）。
- * 🔴 `labelKey` 存的是**词条 key** —— 展示文案由页面翻译，正则本身是数据。
+ * `labelKey` 存的是**词条 key** —— 展示文案由页面翻译，正则本身是数据。
  */
 export const REGEX_PRESETS = [
   { labelKey: 'pages.textSort.regexPresets.url', pattern: 'https?://[^\\s"\'<>]+' },

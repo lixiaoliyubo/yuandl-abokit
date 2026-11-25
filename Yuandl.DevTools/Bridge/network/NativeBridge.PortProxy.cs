@@ -270,7 +270,7 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns><c>{ reset = true }</c> 的 JSON，恒为成功。</returns>
     /// <remarks>
-    /// ⚠️ <b>刻意不停转发</b>：转发服务是单例、离开页面后继续在后台跑，
+    /// <b>刻意不停转发</b>：转发服务是单例、离开页面后继续在后台跑，
     /// 这里是"关掉规则库连接"而不是"停服务"。若在这里 <c>StopAll</c>，
     /// 用户配好规则一切走就断流。
     /// </remarks>

@@ -175,11 +175,10 @@ async function onStart(): Promise<void> {
   flex-direction: column;
 }
 
-/* 🔴 :deep 规则必须写成**扁平顶层选择器**，不能嵌套进 .ping-tabs 里。
+/* :deep 规则必须写成**扁平顶层选择器**，不能嵌套进 .ping-tabs 里。
    嵌套写法在**纯 CSS**（样式块不带 lang="scss"）下会被 vue 编译器漏转换：
-   :deep(...) 原样进 CSS、被浏览器丢弃（实机踩过：上一轮修复就是这样失效的）。
-   现在全站样式统一为 SCSS，嵌套会被 sass 拍平成顶层 —— 但仍保持扁平写法：
-   一来与历史结论一致，二来改回纯 CSS 时不会又踩一次。 */
+   :deep(...) 原样进 CSS、被浏览器丢弃。本站样式统一为 SCSS，嵌套会被 sass
+   拍平成顶层 —— 但仍保持扁平写法，兼容纯 CSS 样式块。 */
 .ping-tabs :deep(.el-tabs__content) {
   display: flex;
   flex-direction: column;

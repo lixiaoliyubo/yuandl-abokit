@@ -1,8 +1,8 @@
 /**
  * aiPanel 词条 —— 5 个 AI 工具页共用的外壳文案。
  *
- * 🔴 严重级别（blocker / major / minor / nit / high / medium / low）也放这里：
- *    代码审查用前四个、SQL 与诊断用后三个，两套都从这一份取，避免三个页面各译一遍。
+ * 严重级别（blocker / major / minor / nit / high / medium / low）也放这里：
+ *   代码审查用前四个、SQL 与诊断用后三个，两套都从这一份取，避免三个页面各译一遍。
  */
 import type { PageMessages } from '../../catalog-types/types'
 

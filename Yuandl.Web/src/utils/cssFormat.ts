@@ -79,7 +79,7 @@ export function formatCss(
 /**
  * 压缩（对应 `CssPageHelper.Pack`）。
  *
- * ⚠️ **第一步就无条件删掉所有块注释**，末尾那个 `if (removeComments)`
+ * **第一步就无条件删掉所有块注释**，末尾那个 `if (removeComments)`
  * 因此是死代码 —— 也就是说 `removeComments` 传 false 也照样删注释。
  */
 export function packCss(input: string, toLowerCase: boolean, removeComments: boolean): string {
@@ -95,7 +95,7 @@ export function packCss(input: string, toLowerCase: boolean, removeComments: boo
   css = css.replace(/;\s*;/g, ';')
   css = css.replace(/;\s*}/g, '}')
   css = css.replace(/([^\s])\{([^\s])/g, '$1{$2')
-  // ⚠️ `[^\n]s*` 看着像 `[^\n]*` 的笔误（`s` 少了反斜杠），但它确实影响输出，照搬
+  // `[^\n]s*` 看着像 `[^\n]*` 的笔误（`s` 少了反斜杠），但它确实影响输出，照搬
   css = css.replace(/([^\s])\}([^\n]s*)/g, '$1}\n$2')
   css = css.replace(/\t/g, ' ')
   css = css.replace(/ /g, ' ')

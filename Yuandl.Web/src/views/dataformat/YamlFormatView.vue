@@ -62,7 +62,7 @@ function toMessage(cause: unknown): string {
 
 /**
  * 把 `YamlFormatError` 渲染成品文案。
- * 🔴 错误是**结构化**抛出的（reason + 行号 + 建议的词条 key），
+ * 错误是**结构化**抛出的（reason + 行号 + 建议的词条 key），
  *    这里按当前语言拼成一句话 —— 这样切语言时文案能跟着变。
  */
 function formatErrorText(cause: unknown): string {

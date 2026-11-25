@@ -11,7 +11,7 @@ namespace Yuandl.DevTools.Bridge;
 /// <c>native</c> 域 —— 窗口探测器（#49，Spy++ 简版）。
 /// </summary>
 /// <remarks>
-/// 🔴 <b>句柄一律用字符串传</b>：窗口句柄在 x64 上是 64 位指针，而 JS 的 <c>number</c>
+/// <b>句柄一律用字符串传</b>：窗口句柄在 x64 上是 64 位指针，而 JS 的 <c>number</c>
 /// 只有 53 位有效精度 —— 直接当数字传会在往返中被静默截断，拿到的句柄查不到窗口，
 /// 表现为「点了没反应」。因此前端传 <c>"0x00123456ABCD"</c> 形式的字符串，
 /// 这里 <see cref="long.TryParse(string, NumberStyles, IFormatProvider, out long)"/> 解回。

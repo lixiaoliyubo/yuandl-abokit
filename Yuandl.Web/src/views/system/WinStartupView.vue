@@ -24,9 +24,8 @@ const router = useRouter();
  * 简化：只做注册表启动项，跳过启动文件夹/任务计划/启动耗时评估等高级功能
  * （启动文件夹部分见 README 登记；本条与旧「简化」说明保持一致）。
  *
- * 本轮（#155）补齐旧页缺失的 6 项交互：
+ * 支持的 6 项交互：
  *   浏览选程序、编辑启动项、打开所在注册表、打开所在文件位置、打开文件属性、文件详细信息。
- *   前两项对应旧 `OnBrowseFileButton` / `OnModifyStartupItem`，后四项对应旧右键菜单四连。
  *
  * 图标列/详情图标（24px 列内 + 50px 详情）：图标像素取**启动程序 exe 的图标**，
  * 来源为宿主随列表返回的 `path`，走 `native.GetFileIcons` 批量通道（见 `useFileIcons`）。
@@ -73,7 +72,7 @@ async function loadLogonTasks(force = false): Promise<void> {
   tasksLoading.value = true;
   try {
     const result = await winServices.taskList();
-    // 🔴 触发器是宿主给的稳定标识（逗号分隔，如 `Daily,Logon`），
+    // 触发器是宿主给的稳定标识（逗号分隔，如 `Daily,Logon`），
     //    不解析本地化文本，避免中文系统 / 英文系统两套匹配逻辑。
     logonTasks.value = (result.tasks ?? []).filter((item) =>
       /logon/i.test(item.triggers ?? ""),
@@ -115,7 +114,7 @@ function taskStatusType(status: string): "success" | "warning" | "info" | "dange
 
 /**
  * 触发器稳定标识 → 词条。
- * 🔴 已知标识才翻译（Logon / Boot / Daily…），未知值原样显示 ——
+ * 已知标识才翻译（Logon / Boot / Daily…），未知值原样显示 ——
  *    触发器种类随 Windows 版本增加，穷举不了就别硬翻。
  */
 function triggerLabel(triggers: string): string {
@@ -149,7 +148,7 @@ const dialogTitle = computed(() =>
 /**
  * 原生「打开文件」对话框的过滤器。
  *
- * 🔴 `|` 是 vue-i18n 的**复数分隔符** —— 词条里不能直接写竖线，
+ * `|` 是 vue-i18n 的**复数分隔符** —— 词条里不能直接写竖线，
  *    所以拆成「描述」「通配符」两条，再由页面拼回去（见 `pages.winStartup.pickFilter*`）。
  */
 const pickFilter = computed(() =>

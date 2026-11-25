@@ -119,7 +119,7 @@ function clearLogs(): void {
 /**
  * 把宿主日志渲染成当前语言。
  *
- * 🔴 有限模板走 `messageKey + messageParams`（宿主只回键与参数）；
+ * 有限模板走 `messageKey + messageParams`（宿主只回键与参数）；
  *    参数值若本身是词条键（传输方向等受控标识），一并翻译；
  *    没有词条时原样显示 `message`（异常原文属数据，不翻译）。
  */
@@ -164,7 +164,7 @@ onMounted(async () => {
 /**
  * 停止所有正在运行的转发规则（关闭标签页前调用）。
  *
- * 🔴 逐条停、单条失败继续：一条规则的目标主机不可达不应该让其余规则继续占着本地端口。
+ * 逐条停、单条失败继续：一条规则的目标主机不可达不应该让其余规则继续占着本地端口。
  */
 async function stopAllRunning(): Promise<void> {
   for (const row of state.rules.filter((item) => item.running)) {

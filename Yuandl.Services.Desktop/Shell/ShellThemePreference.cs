@@ -13,7 +13,7 @@ namespace Yuandl.Services.Desktop.Shell;
 /// <remarks>
 /// <para>
 /// <b>为什么宿主也要记一份</b>：主题的权威来源在前端 <c>localStorage</c>，但宿主在
-/// **WebView2 加载完成之前**就要把原生骨架屏、<c>WebView2.DefaultBackgroundColor</c>
+/// **WebView2 加载完成前**就要把原生骨架屏、<c>WebView2.DefaultBackgroundColor</c>
 /// 和 DWM 边框线的明暗画对 —— 那时前端还没跑起来，宿主读不到 localStorage。
 /// 不记这一份，浅色主题用户每次启动都会先看约 400ms 的暗色骨架屏再跳成浅色
 /// （实测 <c>tools/probe-startup-flash.py</c>：窗口出现 → 主题上报之间是一块暗板）。
@@ -48,7 +48,7 @@ internal static class ShellThemePreference
     /// 读取持久化主题；没有记录或值非法时回 <see cref="DefaultTheme"/>。
     /// </summary>
     /// <remarks>
-    /// 启动早期就要用（窗口创建之前），因此直接走 <see cref="AppSettingsStore.ReadTree"/>，
+    /// 启动早期就要用（窗口创建前），因此直接走 <see cref="AppSettingsStore.ReadTree"/>，
     /// 不依赖任何可变状态；文件缺失 / JSON 损坏时静默回默认值，绝不阻断启动。
     /// </remarks>
     /// <returns>持久化的主题名；没有记录或值非法时返回 <see cref="DefaultTheme"/>。</returns>
@@ -63,7 +63,7 @@ internal static class ShellThemePreference
     /// 持久化主题（主题变化时调用）。
     /// </summary>
     /// <remarks>
-    /// 🔴 值未变化时**不落盘**：前端启动时会连发两次 <c>theme.changed</c>（主题初始化 + 挂载确认），
+    /// 值未变化时**不落盘**：前端启动时会连发两次 <c>theme.changed</c>（主题初始化 + 挂载确认），
     /// 不加这道闸就是每次启动写两次盘。任何异常都吞掉 —— 持久化失败只影响下一次启动的首帧配色，
     /// 不值得为它打断本次启动。
     /// </remarks>

@@ -2,7 +2,7 @@
  * fileTime 页的词条（中文 / English 成对）。
  * `PageMessages<typeof zh>` 在编译期保证 en 与 zh 同构。
  *
- * 🔴 本文件里**不能出现裸的 `{` / `}` / `|` / `@`**（vue-i18n 保留字符），
+ * 本文件里**不能出现裸的 `{` / `}` / `|` / `@`**（vue-i18n 保留字符），
  * 需要字面量时写 `\\{`。
  */
 import type { PageMessages } from '../../catalog-types/types'

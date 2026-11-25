@@ -19,7 +19,7 @@ defineOptions({ name: "string-regex" });
  * - 输入文本 → 匹配高亮 + 底部结果表
  * - 查找 / 替换两种模式；生成代码（8 语言）；常用正则（18 条）
  *
- * ⚠️ 这里用 JS RegExp 而非 .NET Regex，两者语法有差异（如 .NET 的 `(?<name>)` 命名组、
+ * 这里用 JS RegExp 而非 .NET Regex，两者语法有差异（如 .NET 的 `(?<name>)` 命名组、
  *    `\d` 的 Unicode 语义等），遇到 JS 不支持的语法会报"正则无效"。
  *    语法树解析与代码生成不受影响（纯字符串转录）。
  */
@@ -58,7 +58,7 @@ const tree = computed<RegexTreeNode[]>(() => {
 /**
  * 语法树 → el-tree 需要的 { label, children }，保留 StartIndex/EndIndex 供点击选中用。
  *
- * 🔴 节点自带的是**语义 id**（`Kind`，与语言无关），显示文案在这里翻译。
+ * 节点自带的是**语义 id**（`Kind`，与语言无关），显示文案在这里翻译。
  */
 function toTreeData(nodes: RegexTreeNode[]): unknown[] {
   return nodes.map((n) => ({
@@ -205,7 +205,7 @@ function onGenerateCode(lang: string): void {
 /**
  * 「常用正则」下拉的标题词条 slug。
  *
- * 🔴 `COMMON_PATTERNS` 与 `RegexVizView` 共用，**不改动它**，
+ * `COMMON_PATTERNS` 与 `RegexVizView` 共用，**不改动它**，
  *    所以这里用「下标 → slug」的映射把它的 label 换成词条 key。
  *    顺序必须与 `COMMON_PATTERNS` 一致（18 条）。
  */

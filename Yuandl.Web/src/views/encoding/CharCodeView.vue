@@ -37,7 +37,7 @@ defineOptions({ name: "encoding-char-code" });
  *
  * 拖入：`.txt` / `.md` / 任意源码，直接落到输入框。
  *
- * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/charCode.ts`）；
+ * 界面文案全部走 vue-i18n（词条在 `src/locales/pages/charCode.ts`）；
  *    示例文本、字符本身、ASCII 官方名称是**数据**，不翻译。
  */
 

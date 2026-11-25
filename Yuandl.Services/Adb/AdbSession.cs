@@ -954,7 +954,7 @@ public class AdbSession
     /// </summary>
     /// <param name="Warning">拦截提示的稳定标识（前端按其取词条）；无拦截为 <c>null</c>。</param>
     /// <param name="Base64">截图的 base64 内容（PNG）；失败时为 <c>null</c>。</param>
-    /// <param name="Failed">是否已失败并写入日志（前端据此提示，不再弹警告）。</param>
+    /// <param name="Failed">是否已失败并写入日志（前端据此提示，本层不弹警告）。</param>
     public sealed record CaptureResult(string? Warning, string? Base64, bool Failed);
 
     /// <summary>

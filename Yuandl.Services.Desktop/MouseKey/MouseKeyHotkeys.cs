@@ -30,14 +30,14 @@ internal sealed record MouseKeyHotkey(string Action, string DisplayText, string 
 /// <c>mousekey:start</c> / <c>mousekey:stop</c>。
 /// </para>
 /// <para>
-/// 🔴 <b>【为什么必须用 RegisterHotKey 而不是继续用键盘钩子】</b>：录制时主窗口会
+/// <b>【为什么必须用 RegisterHotKey 而不是继续用键盘钩子】</b>：录制时主窗口会
 /// 最小化/隐藏，用户操作的是别的窗口。低级键盘钩子能"看见"按键但需要在主窗口消息
 /// 泵上跑；<c>RegisterHotKey</c> 是系统级注册，窗口隐藏、别的程序前台都能触发 ——
 /// 正是"录到一半要停下来"这个刚需场景。代价是组合键被别的程序占用时注册失败
 /// （记入诊断、不阻塞，与导航卡片热键同一条处理路径）。
 /// </para>
 /// <para>
-/// 🔴 <b>【线程】</b>：<c>RegisterHotKey</c> 把 <c>WM_HOTKEY</c> 投递到注册线程的
+/// <b>【线程】</b>：<c>RegisterHotKey</c> 把 <c>WM_HOTKEY</c> 投递到注册线程的
 /// 消息队列，故 <see cref="RefreshOnUi"/> 必须在 UI 线程调用。
 /// </para>
 /// </remarks>
@@ -251,7 +251,7 @@ internal sealed class MouseKeyHotkeys : IDisposable
             List<KeyboardInfo> rows;
             try
             {
-                // 🔴 本方法是**唯一**绕过泛型 CRUD 直读 Keyboard_Info 的地方，
+                // 本方法是**唯一**绕过泛型 CRUD 直读 Keyboard_Info 的地方，
                 // 因此必须自己保证表存在：泛型 CRUD 那条路会经
                 // AppDatabase.InitTablesIfLocal（见 AppTableRegistry.Resolve），
                 // 直读不会。漏了这一步在本地 SQLite 隔离模式（e2e 的

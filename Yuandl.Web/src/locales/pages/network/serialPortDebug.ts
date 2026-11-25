@@ -1,11 +1,11 @@
 /**
  * serialPortDebug 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
- * 🔴 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
- *    否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
+ * 转义提醒：字面花括号写成 `\\{` `\\}`（源码两个反斜杠），
+ *   否则 vue-i18n 会当占位符解析并**静默吞掉**后半段。
  */
 
 import type { PageMessages } from "../../catalog-types/types";
@@ -49,10 +49,10 @@ const zh = {
   errPortClosed: "错误提示：端口未打开",
   errBadPeriod: "错误提示：发送周期必须大于 0",
   opened: "已打开 {p0}",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskOpen: "串口已打开",
   savedTo: "已保存到 {p0}",
-  /** 宿主串口失败码对应的提示（宿主只回 messageKey + 参数） */
+  /**宿主串口失败码对应的提示（宿主只回 messageKey + 参数） */
   errors: {
     noPort: "请先选择串口",
     openFailed: "打开串口失败：{msg}",
@@ -106,10 +106,10 @@ const en: PageMessages<typeof zh> = {
   errPortClosed: "Error hint: the port is not open",
   errBadPeriod: "Error hint: the send period must be greater than 0",
   opened: "{p0} opened",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskOpen: "Serial port open",
   savedTo: "Saved to {p0}",
-  /** 宿主串口失败码对应的提示（宿主只回 messageKey + 参数） */
+  /**宿主串口失败码对应的提示（宿主只回 messageKey + 参数） */
   errors: {
     noPort: "Please select a serial port first",
     openFailed: "Failed to open the serial port: {msg}",

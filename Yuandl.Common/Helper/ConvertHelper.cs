@@ -24,10 +24,9 @@ namespace Yuandl.Common.Helper;
 /// 故 <c>" null "</c> 同样算空。
 /// </para>
 /// <para>
-/// 🔴 两个 <c>ToJson</c> 重载<b>刻意</b>仍走 <c>Newtonsoft.Json</c> 的
-/// <c>IsoDateTimeConverter</c>（默认格式 <c>yyyy-MM-dd HH:mm:ss</c>），
-/// 而不是 <c>System.Text.Json</c>：数据库同步把连接配置 JSON 加密后落库，
-/// 换成 STJ 会改变时间字段字面量，导致与落库数据不再互通。
+/// 两个 <c>ToJson</c> 重载使用 <c>Newtonsoft.Json</c> 的 <c>IsoDateTimeConverter</c>
+/// （默认格式 <c>yyyy-MM-dd HH:mm:ss</c>），不使用 <c>System.Text.Json</c>：
+/// 数据库同步把连接配置 JSON 加密后落库，时间字段字面量须与既有落库数据保持互通。
 /// </para>
 /// </remarks>
 public static class ConvertHelper

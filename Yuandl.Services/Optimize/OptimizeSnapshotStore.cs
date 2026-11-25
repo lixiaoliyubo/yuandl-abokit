@@ -13,12 +13,6 @@ namespace Yuandl.Services.Optimize;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <b>为什么需要它</b>（用户 2026-10-12 实际事故的直接教训）：
-/// 用户勾选「隐藏快捷方式小箭头」后桌面与文件夹图标全部消失。当时**没有任何事前留底**，
-/// 只能靠人工分析注册表才知道写的是什么、原值是什么。若当时有一份"写入前快照"，
-/// 一键撤销即可恢复，不必排查系统文件。
-/// </para>
-/// <para>
 /// 设计要点：
 /// <list type="bullet">
 /// <item>快照存 <b>JSON</b>（人类可读，便于用户自行检查/手工恢复，不引入二进制格式）；</item>
@@ -27,8 +21,7 @@ namespace Yuandl.Services.Optimize;
 /// <item>**只记"本次写入会改动的那一个值"**，不整键导出（避免把别人的数据写进我们的文件）；</item>
 /// <item>记录"值原本不存在"这一状态（<see cref="SnapshotValue.Existed"/> = false），
 ///       撤销时按"删除该值"处理，而不是写回一个假的值；</item>
-/// <item>同一 (hive, path, name) 只保留**最早**的一条 —— 撤销要回到"用户动手之前"，
-///       而不是回到"上一次点击之前"。</item>
+/// <item>同一 (hive, path, name) 只保留**最早**的一条，撤销回到首次修改前的状态。</item>
 /// </list>
 /// </para>
 /// </remarks>
@@ -120,7 +113,7 @@ internal static class OptimizeSnapshotStore
     /// <param name="name">值名（空串为默认值）。</param>
     /// <returns>记录成功返回 <see langword="true"/>。</returns>
     /// <remarks>
-    /// 🔴 <b>失败不能阻断主流程</b>：快照是"附加保障"，写不进快照文件不应该导致用户改设置失败。
+    /// <b>失败不能阻断主流程</b>：快照是"附加保障"，写不进快照文件不应该导致用户改设置失败。
     /// 但失败要在 <see cref="Debug"/> 留痕，便于排查。
     /// </remarks>
     public static bool Capture(IRegistryKey root, string path, string name)
@@ -197,7 +190,7 @@ internal static class OptimizeSnapshotStore
     /// </summary>
     /// <returns>结构化结果（成功 / 失败条数、是否无记录、异常原文）；摘要文案由前端渲染。</returns>
     /// <remarks>
-    /// 🔴 <b>逐条独立还原</b>：一条失败（例如该键已被系统策略接管、无写权限）不影响其余条目。
+    /// <b>逐条独立还原</b>：一条失败（例如该键已被系统策略接管、无写权限）不影响其余条目。
     /// 结果里同时给出成功与失败数，让用户知道"还原了几项、还有几项没还原"。
     /// </remarks>
     public static SnapshotRestoreResult Restore()
@@ -243,7 +236,7 @@ internal static class OptimizeSnapshotStore
     }
 
     /// <summary>
-    /// 快照还原结果（🔴 只给结构化数据，文案归前端）。
+    /// 快照还原结果（只给结构化数据，文案归前端）。
     /// </summary>
     /// <param name="Restored">成功还原的条目数。</param>
     /// <param name="Failed">还原失败的条目数。</param>

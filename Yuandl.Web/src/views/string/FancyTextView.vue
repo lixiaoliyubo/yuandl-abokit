@@ -13,7 +13,7 @@ import { copyText as copyToClipboard } from '@/api/web'
 defineOptions({ name: "string-fancy-text" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/fancyText.ts` 的 `fancyText` 命名空间下。
  */
 const { t } = useI18n()
@@ -21,7 +21,7 @@ const { t } = useI18n()
 /**
  * 文本 → 花样字 / Unicode 变体
  * 输入即转换：18 种变体一次列出，单击整行复制。逻辑在 utils/fancyText.ts。
- * ⚠️ 部分变体字形在个别设备字体下显示为方框是字体缺字形，非工具问题。
+ * 部分变体字形在个别设备字体下显示为方框是字体缺字形，非工具问题。
  */
 
 const input = ref(t('pages.fancyText.sampleText'))
@@ -67,7 +67,7 @@ async function copyText(text: string): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  /* 🔴 min-height 而不是 height：本页内容（18 行变体）是**固定高度且可能超过视口**的。
+  /* min-height 而不是 height：本页内容（18 行变体）是**固定高度且可能超过视口**的。
      height:100% 会把页面钉死在视口高度，多出来的行被卡片裁掉且没有任何滚动条；
      min-height:100% 则「内容少时铺满、内容多时随内容增高」，由 el-main 整页滚动。 */
   min-height: 100%;

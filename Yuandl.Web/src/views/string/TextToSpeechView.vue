@@ -29,7 +29,7 @@ defineOptions({ name: "string-texttospeech" });
  * - 以 locale='zh-CN' 初始化联动，首屏即有音色可选。
  * - 「播放」「停止」与「开始执行」「停止执行」按钮状态机由 `tts.state` 推送驱动。
  * - 「打开文件」对话框过滤器含 `|*.txt` 模式段。
- * - 🔴 在线握手失败时**显式报错**（根因是微软按 User-Agent 的浏览器大版本校验来源，
+ * - 在线握手失败时**显式报错**（根因是微软按 User-Agent 的浏览器大版本校验来源，
  *   宿主侧补发握手身份后可正常工作）；
  *   万一仍不可用，**试听**自动降级到本机语音（`useLocalSpeech`，Windows 系统语音，
  *   离线可发声），并弹提示说明；「下载 / 批量」不降级（本机语音无法产出文件）。
@@ -152,7 +152,7 @@ const saveAudioFilter = computed(() =>
   ].join("|"),
 );
 
-/** 🔴 标签列宽随语言变（英文标签更长） */
+/** 标签列宽随语言变（英文标签更长） */
 const labelWidth = computed(() => (locale.value === "en-US" ? "96px" : "70px"));
 
 /* 命令 */
@@ -178,7 +178,7 @@ async function onPlay(): Promise<void> {
       savePath: savePath.value.trim() || undefined,
     });
   } catch (err) {
-    // 在线合成不可用 → 本机语音兜底；兜底也接不下就原样报错（不再「点了没反应」）
+    // 在线合成不可用 → 本机语音兜底；兜底也接不下就原样报错（避免「点了没反应」）
     if (!(await tryLocalFallback(err))) ElMessage.error(describeError(err));
   }
 }
@@ -186,7 +186,7 @@ async function onPlay(): Promise<void> {
 /**
  * 在线合成不可用时的本机语音兜底 —— **只接管「试听」**。
  * 下载与批量必须产出音频文件，而本机语音拿不到字节流，故那两条路照旧报错。
- * @returns 是否已接管本次朗读（true 时调用方不再重复报错）
+ * @returns 是否已接管本次朗读（true 时调用方不重复报错）
  */
 async function tryLocalFallback(err: unknown): Promise<boolean> {
   // 只有「服务不可用」这一类才降级；参数非法、磁盘写失败等应让用户看到真实原因

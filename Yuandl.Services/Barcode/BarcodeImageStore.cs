@@ -1,4 +1,4 @@
-// 【模块】Yuandl.Services/Barcode/BarcodeImageStore.cs
+﻿// 【模块】Yuandl.Services/Barcode/BarcodeImageStore.cs
 // 【前端入口】经宿主桥接 NativeBridge.Barcode 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Drawing;
 using System.IO;
@@ -73,9 +73,9 @@ internal static class BarcodeImageStore
     /// 名称取自**归一化后的 PNG 字节**（而不是传入的原始 Base64 字符串）：
     /// 这样"同一张图带了 / 没带 Data URI 前缀"会落到同一个文件，去重才真正生效。
     /// <para>
-    /// ⚠️ 返回值自带 <see cref="RelativePrefix"/> 前缀，因此它相对的是
+    /// 返回值自带 <see cref="RelativePrefix"/> 前缀，因此它相对的是
     /// <see cref="BaseDir"/> 而不是 <see cref="Root"/> —— 传回 <see cref="TryResolve"/>
-    /// 时必须按同一基准解析（这里是早期踩过的坑，见 <see cref="BaseDir"/> 的备注）。
+    /// 时必须按同一基准解析（见 <see cref="BaseDir"/> 的备注）。
     /// </para>
     /// </remarks>
     public static string Save(string imageBase64)

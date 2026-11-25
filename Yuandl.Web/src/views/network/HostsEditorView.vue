@@ -49,7 +49,7 @@ function parseHosts(text: string): void {
   entries.value = []
   comments.value = []
   for (const line of text.split(/\r?\n/)) {
-    // 🔴 变量名别叫 `t` —— 会遮蔽 useI18n() 的 `t`，导致翻译失效
+    // 变量名别叫 `t` —— 会遮蔽 useI18n() 的 `t`，导致翻译失效
     const trimmed = line.trim()
     if (!trimmed) {
       comments.value.push('')
@@ -153,7 +153,7 @@ const selectedProfile = computed<HostsProfileDto | null>(
 /**
  * 方案保存时间的显示格式（`YYYY-MM-DD HH:mm`）。
  *
- * 🔴 手写补零而不用 `toLocaleString()`：后者受运行环境区域设置影响，
+ * 手写补零而不用 `toLocaleString()`：后者受运行环境区域设置影响，
  * 同一份时间在中文 / 英文系统上格式不同，截图巡检会「看起来像两个功能」。
  */
 function formatSavedAt(ms: number): string {
@@ -182,7 +182,7 @@ async function loadProfiles(): Promise<void> {
       profileId.value = null
     }
   } catch (e) {
-    // 🔴 表未建是「环境未就绪」，不是操作失败：不弹 toast，改成卡片内提示 + 建表脚本路径
+    // 表未建是「环境未就绪」，不是操作失败：不弹 toast，改成卡片内提示 + 建表脚本路径
     if (e instanceof HostCallError && (e.code === 'UnknownTable' || e.code === 'DbNotConfigured')) {
       profileTableMissing.value = true
       profiles.value = []
@@ -205,7 +205,7 @@ async function saveProfile(): Promise<void> {
       {
         confirmButtonText: t('pages.hostsEditor.confirmOk'),
         cancelButtonText: t('pages.hostsEditor.confirmCancel'),
-        // 🔴 始终预填新的时间戳名，**不预填选中方案名**：
+        // 始终预填新的时间戳名，**不预填选中方案名**：
         //    预填选中名 → 用户点「存为方案」顺手回车就把原快照冲掉了，且不可撤销。
         //    要覆盖就在名称里手动敲成一样（弹窗正文已说明「同名会覆盖」）。
         inputValue: defaultProfileName(),
@@ -520,8 +520,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .hosts-page {
   /*
-   * 🔴 自适应铺满：原来只有 flex-direction:column，三个卡片按内容自然高度排，
-   *    下面留一大截空白。改成纵向 flex 链：
+   * 自适应铺满：纵向 flex 链 ——
    *    工具条卡固定高，条目表格卡 flex:1 撑满剩余，原文卡固定高。
    */
   display: flex;

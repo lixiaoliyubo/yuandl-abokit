@@ -33,7 +33,7 @@ export interface UsePageTaskOptions {
 /**
  * 把一个页面状态接入任务注册中心。
  *
- * 🔴 必须在 setup 期调用一次（内部依赖 onScopeDispose 做卸载清理）。
+ * 必须在 setup 期调用一次（内部依赖 onScopeDispose 做卸载清理）。
  * @param options 任务定义
  */
 export function usePageTask(options: UsePageTaskOptions): void {

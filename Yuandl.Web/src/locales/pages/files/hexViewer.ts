@@ -1,8 +1,8 @@
 /**
  * 十六进制查看器（HexViewerView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
- * 🔴 十六进制偏移 / `??` 通配等是领域标识，不翻译。
+ * 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
+ * 十六进制偏移 / `??` 通配等是领域标识，不翻译。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

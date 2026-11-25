@@ -18,7 +18,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 不能让 <c>await</c> 挂 20 分钟）。
 /// </para>
 /// <para>
-/// <b>安装必须由用户在前端明确确认</b>（弹窗按钮）才会走到 <see cref="DependencyInstall"/>；
+/// <b>安装必须由前端明确确认</b>（弹窗按钮）才会走到 <see cref="DependencyInstall"/>；
 /// 宿主不提供任何静默装包入口。
 /// </para>
 /// </remarks>

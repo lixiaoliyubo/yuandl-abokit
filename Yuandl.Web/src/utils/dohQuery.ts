@@ -2,13 +2,13 @@
  * DNS over HTTPS 查询（纯前端，多源回退）
  * 直连公共解析器，不经本机 DNS，因此能绕开本地 hosts / DNS 劫持 / 缓存污染。
  *
- * 🔴 为什么必须多源回退：早期版本只写了 Cloudflare `cloudflare-dns.com` +
- *    Google `dns.google` 两家。这两个域名在国内网络下**经常不可达**（或被
- *    运营商干扰），前端 `fetch` 只能拿到一个笼统的 `Failed to fetch`，
- *    用户看到的就是「查询失败」。而 `doh.pub`（腾讯）/ `dns.alidns.com`（阿里）
- *    国内直连稳定、同样开放 CORS —— 所以按「国内优先，国外兜底」的顺序串行尝试。
+ * 为什么必须多源回退：Cloudflare `cloudflare-dns.com` + Google `dns.google`
+ *    在国内网络下**经常不可达**（或被运营商干扰），前端 `fetch` 只能拿到一个
+ *    笼统的 `Failed to fetch`，用户看到的就是「查询失败」。而 `doh.pub`（腾讯）/
+ *    `dns.alidns.com`（阿里）国内直连稳定、同样开放 CORS ——
+ *    所以按「国内优先，国外兜底」的顺序串行尝试。
  *
- * 🔴 为什么保留 JSONP：`doh.pub` 与阿里 DoH 都实现了 Google 的 `?callback=`
+ * 为什么保留 JSONP：`doh.pub` 与阿里 DoH 都实现了 Google 的 `?callback=`
  *    约定（application/dns-json 协议家族）。当页面被 CSP 或 CORS 策略挡住
  *    `fetch` 时，`<script>` 标签不受同源限制，是一条真正独立的通道 ——
  *    这不是"老古董兜底"，而是让功能在受限环境下仍然可用。
@@ -43,7 +43,7 @@ export interface DohProvider {
   /**
    * 显示名的**词条 key**（不是文案本身）。
    *
-   * 🔴 工具层不写死语言 —— 显示名按当前语言翻译，
+   * 工具层不写死语言 —— 显示名按当前语言翻译，
    *    见 `src/locales/pages/dnsQuery.ts` 的 `providers` 子树。
    */
   labelKey: string
@@ -117,7 +117,7 @@ export const QUICK_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV', 'SOA
 /**
  * DNS RCODE → 稳定的语义 id。
  *
- * 🔴 语言中立 —— 显示文案（`NOERROR（查询成功）` 这种）由视图按词条翻译，
+ * 语言中立 —— 显示文案（`NOERROR（查询成功）` 这种）由视图按词条翻译，
  *    见 `src/locales/pages/dnsQuery.ts` 的 `status` 子树。
  */
 export type DohStatusId = 'noerror' | 'formerr' | 'servfail' | 'nxdomain' | 'notimp' | 'refused'
@@ -139,7 +139,7 @@ export function statusId(status: number): DohStatusId | null {
 /**
  * 单个解析器的失败原因（语言中立的稳定 id）。
  *
- * 🔴 工具层不写死语言 —— 显示文案由视图按词条翻译，
+ * 工具层不写死语言 —— 显示文案由视图按词条翻译，
  *    见 `src/locales/pages/dnsQuery.ts` 的 `reasons` 子树。
  */
 export type DohFailureReason = 'timeout' | 'scriptFailed' | 'http' | 'network'
@@ -168,7 +168,7 @@ class DohTransportError extends Error {
 /**
  * 所有解析器都失败时抛出的异常。
  *
- * 🔴 带**结构化**失败清单 —— 界面按当前语言把它拼成一句话，
+ * 带**结构化**失败清单 —— 界面按当前语言把它拼成一句话，
  *    工具层不写死语言。
  */
 export class DohError extends Error {
@@ -325,7 +325,7 @@ async function tryProvider(provider: DohProvider, name: string, type: string, ti
  * 全部失败时抛出的 {@link DohError} 带上**每一家**的失败原因 —— 只报最后一家的
  * `Failed to fetch` 会让用户误以为「只有 Google 挂了」，实际是整条链路的问题。
  *
- * 🔴 失败清单是**结构化**的（语言中立），界面按当前语言拼成一句话。
+ * 失败清单是**结构化**的（语言中立），界面按当前语言拼成一句话。
  */
 export async function queryDns(name: string, type: string, timeoutMs = 6000): Promise<DohResult> {
   const failures: DohFailure[] = []

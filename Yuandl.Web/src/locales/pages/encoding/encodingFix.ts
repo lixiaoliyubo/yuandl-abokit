@@ -1,15 +1,15 @@
 /**
  * encodingFix 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - `reasons.*` 是修复候选的评分依据，由 `src/utils/encoding.ts` 以
- *   `{ key, params }` 形式产出，页面用 `t('pages.encodingFix.reasons.' + key)` 取值；
+ *  `{ key, params }` 形式产出，页面用 `t('pages.encodingFix.reasons.' + key)` 取值；
  * - `encodingHints.*` 是编码下拉里每个编码的说明文字。
- *   `ENCODINGS` 常量在 `src/utils/encoding.ts` 里，**被未迁移页共用**，
- *   所以这里在页面内自建映射，不改共享常量；
+ *  `ENCODINGS` 常量在 `src/utils/encoding.ts` 里，**被未迁移页共用**，
+ *  所以这里在页面内自建映射，不改共享常量；
  * - 乱码样本 / 十六进制内容是**数据**，不翻译。
  */
 

@@ -72,7 +72,7 @@ public class AopConfig
         db.Aop.OnDiffLogEvent = it =>
         {
             //操作前记录  包含： 字段描述 列名 值 表名 表描述
-            var editBeforeData = it.BeforeData;//插入Before为null，之前还没进库
+            var editBeforeData = it.BeforeData;//插入 Before 为 null，数据此时尚未入库
                                                //操作后记录   包含： 字段描述 列名 值  表名 表描述
             var editAfterData = it.AfterData;
             var sql = it.Sql;

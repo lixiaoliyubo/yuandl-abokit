@@ -149,7 +149,7 @@ const pathValue = ref('M 200 0 L 400 150 L 200 300 L 0 150 Z')
 
 /**
  * 阴影参数（filter: drop-shadow）。
- * 🔴 不能输出 box-shadow：clip-path 会把它一起裁掉，阴影只能由**外层元素**的
+ * 不能输出 box-shadow：clip-path 会把它一起裁掉，阴影只能由**外层元素**的
  *    filter 生成 —— 与 TitleBar 的做法一致（见 components/TitleBar.vue）。
  *    drop-shadow 没有扩展半径（spread），所以只有偏移 / 模糊 / 颜色三项。
  */
@@ -372,7 +372,7 @@ function applyPreset(key: string): void {
   })
 }
 
-/** 切换形状类型：多边形之外不再显示顶点手柄，重置预设选中态 */
+/** 切换形状类型：多边形之外不显示顶点手柄，重置预设选中态 */
 function onShapeChange(): void {
   presetKey.value = ''
   dragIndex.value = -1
@@ -928,7 +928,7 @@ async function copyOutput(): Promise<void> {
 }
 
 // 形状用 SVG 矢量绘制：斜边有抗锯齿。
-// 🔴 不要退回「div + CSS clip-path」：多层裁剪容器会把裁剪降级成位图 mask，斜边出现明显锯齿。
+// 不要退回「div + CSS clip-path」：多层裁剪容器会把裁剪降级成位图 mask，斜边出现明显锯齿。
 .stage-render {
   position: absolute;
   inset: 0;
@@ -954,7 +954,7 @@ async function copyOutput(): Promise<void> {
 }
 
 // 手柄层不参与命中测试，只有顶点圆点放行 —— 空白处仍能双击加点。
-// 🔴 overflow 必须放行 visible：SVG 根默认 overflow:hidden，顶点贴 viewBox 边缘时
+// overflow 必须放行 visible：SVG 根默认 overflow:hidden，顶点贴 viewBox 边缘时
 // 锚点圆（r=7）超出视口的部分会被切掉一半；playfield 外还有 9px 画框安全边距，溢出绘制刚好用上。
 .stage-handles {
   position: absolute;

@@ -1,8 +1,8 @@
 /**
  * Kubernetes YAML 生成器（K8sYamlView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 生成的 YAML 是**数据**，不进词条；

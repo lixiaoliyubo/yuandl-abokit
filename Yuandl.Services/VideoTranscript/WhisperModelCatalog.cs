@@ -19,7 +19,7 @@ namespace Yuandl.Services.VideoTranscript;
 /// 模型文件是 whisper.cpp 官方仓库的 ggml 单文件，不做任何二次分发。
 /// </para>
 /// <para>
-/// 🔴 <b>断点续传</b>：先写 <c>*.part</c>，存在则带 <c>Range: bytes=n-</c> 续传；
+/// <b>断点续传</b>：先写 <c>*.part</c>，存在则带 <c>Range: bytes=n-</c> 续传；
 /// 服务端不支持 Range（416/206 之外的整 200）就从头重下。完成后原子改名为正式文件名。
 /// </para>
 /// </remarks>

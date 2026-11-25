@@ -19,16 +19,16 @@ import { copyText } from '@/api/web'
  * 这三个覆盖了「贴到终端复现」「贴进前端代码」「贴进脚本」的绝大多数场景，
  * 且生成逻辑是纯文本模板（`codegen.ts`），加新语言只需加一个函数（开闭原则）。
  *
- * 🔴 词条在 `pages.apiClientCodegen.*`（本面板专属）。
- *    生成出来的代码（含其中的注释）属「数据」，不翻译 —— 与
- *    `utils/regexCodegen.ts` 的既有范式一致。
+ * 词条在 `pages.apiClientCodegen.*`（本面板专属）。
+ *   生成出来的代码（含其中的注释）属「数据」，不翻译 —— 与
+ *   `utils/regexCodegen.ts` 的既有范式一致。
  */
 const { t } = useI18n()
 
 const props = defineProps<{
-  /** 已完成变量插值的有效请求；无选中请求时为 null */
+  /**已完成变量插值的有效请求；无选中请求时为 null */
   request: EffectiveRequest | null
-  /** 生成不出来的原因（如 gRPC 需要 .proto，curl 表达不了）*/
+  /**生成不出来的原因（如 gRPC 需要 .proto，curl 表达不了）*/
   hint?: string
 }>()
 
@@ -40,14 +40,14 @@ const code = computed(() => {
   try {
     return generateCode(language.value, props.request)
   } catch (cause: unknown) {
-    // 生成失败不该把面板打成异常态 —— 给一行可见的说明即可
+    //生成失败不该把面板打成异常态 —— 给一行可见的说明即可
     return t('pages.apiClientCodegen.errGenerate', {
       msg: cause instanceof Error ? cause.message : String(cause),
     })
   }
 })
 
-/** 复制内容。 */
+/**复制内容。 */
 async function copy(): Promise<void> {
   if (!code.value) return
   try {

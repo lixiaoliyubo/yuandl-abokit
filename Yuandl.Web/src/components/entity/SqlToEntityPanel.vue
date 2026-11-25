@@ -16,9 +16,9 @@ import { CopyDocument, Document, Switch } from '@element-plus/icons-vue'
  * SQL 表结构 → 实体类面板（实体类生成页 Tab 2）
  * 粘贴 CREATE TABLE（四种方言自动识别）→ 生成 C#(SqlSugar) / Java / TypeScript / Go / Python。
  *
- * 🔴 界面文案走 vue-i18n，词条在 `src/locales/pages/jsonToCode.ts` 的
- *    `sql` 子树下（与本页共用一个命名空间，参考 Cron 页的做法）。
- *    生成的实体类代码是**产物**，不翻译。
+ * 界面文案走 vue-i18n，词条在 `src/locales/pages/jsonToCode.ts` 的
+ *   `sql` 子树下（与本页共用一个命名空间，参考 Cron 页的做法）。
+ *   生成的实体类代码是**产物**，不翻译。
  */
 
 const { t } = useI18n()
@@ -48,7 +48,7 @@ const OUTPUT_LANGUAGE: Record<EntityLanguage, CodeLanguage> = {
   python: 'java', // CodeEditor 无 python 高亮时借用类 C 语法（如无 python 语言项）
 }
 
-/** 执行转换。 */
+/**执行转换。 */
 function doConvert(): void {
   if (!input.value.trim()) {
     ElMessage.warning(t('pages.jsonToCode.sql.emptyInput'))
@@ -58,7 +58,7 @@ function doConvert(): void {
     output.value = convertSqlToEntity(input.value, language.value, className.value)
   } catch (cause: unknown) {
     output.value = ''
-    // 工具层只给语言中立的错误码，界面话术在这里按当前语言翻译
+    //工具层只给语言中立的错误码，界面话术在这里按当前语言翻译
     ElMessage.error(
       cause instanceof SqlEntityError
         ? t(`pages.jsonToCode.sql.errors.${cause.code}`)
@@ -69,13 +69,13 @@ function doConvert(): void {
   }
 }
 
-/** 加载示例。 */
+/**加载示例。 */
 function loadDemo(): void {
   input.value = DEMO_SQL
   output.value = ''
 }
 
-/** 复制输出。 */
+/**复制输出。 */
 async function copyOutput(): Promise<void> {
   if (!output.value) return
   try {
@@ -90,7 +90,7 @@ async function copyOutput(): Promise<void> {
 
 const detectedDialect = ref('')
 
-/** 响应输入改变事件。 */
+/**响应输入改变事件。 */
 function onInputChange(): void {
   if (!input.value.trim()) {
     detectedDialect.value = ''

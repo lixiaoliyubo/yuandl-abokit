@@ -11,7 +11,7 @@
  * PDF 工具箱 —— 纯前端 pdf-lib：合并 / 拆分 / 删页 / 旋转 / 重排（提取所选页为新文件）
  * 全程本地处理不上传；输出走浏览器下载与宿主另存
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/pdfToolbox.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/pdfToolbox.ts`
  *    的 `pdfToolbox` 命名空间下。
  */
 
@@ -177,7 +177,7 @@ async function saveToHost(bytes: Uint8Array, name: string): Promise<void> {
   const pick = await hostApi.file.pickSave({
     title: t('pages.pdfToolbox.saveTitle'),
     fileName: name,
-    // 🔴 过滤器串用 `|` 分隔「描述|模式」；vue-i18n 会把消息里的 `|` 当复数分隔符，
+    // 过滤器串用 `|` 分隔「描述|模式」；vue-i18n 会把消息里的 `|` 当复数分隔符，
     //    所以描述文字拆成独立词条、在这里用 `|` 拼回去。
     filter: [
       `${t('pages.pdfToolbox.pickFilterPdf')}|*.pdf`,

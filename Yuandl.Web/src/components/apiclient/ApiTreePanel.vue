@@ -20,20 +20,20 @@ import { Check, Delete, FolderOpened, MagicStick, Plus, Refresh } from '@element
  * 数据来源：`RequestGroup_info`（节点，自引用树）+ `Request_info`（请求），
  * 两者在 `mapper.buildTree` 里装配 —— 本组件只负责渲染与交互，不碰持久化。
  *
- * 🔴 词条在 `pages.apiClientTree.*`（本面板专属）；节点类型名在
- *    `pages.apiClient.*`（主视图的「已新建 XX」也要用同一组）。
+ * 词条在 `pages.apiClientTree.*`（本面板专属）；节点类型名在
+ *   `pages.apiClient.*`（主视图的「已新建 XX」也要用同一组）。
  */
 
 const { t } = useI18n()
 
 const props = defineProps<{
-  /** 整棵树（工作区 / 集合 / 文件夹 + 请求），已由上层转成前端模型 */
+  /**整棵树（工作区 / 集合 / 文件夹 + 请求），已由上层转成前端模型 */
   tree: TreeModel
-  /** 当前选中的请求 Id（0 表示新建未保存的草稿） */
+  /**当前选中的请求 Id（0 表示新建未保存的草稿） */
   selectedRequestId: number | null
-  /** 当前选中的节点 Id */
+  /**当前选中的节点 Id */
   selectedNodeId: number | null
-  /** 数据加载中（显示骨架/遮罩，禁用交互） */
+  /**数据加载中（显示骨架/遮罩，禁用交互） */
   loading: boolean
 }>()
 
@@ -49,41 +49,41 @@ const emit = defineEmits<{
   (e: 'clone-request', request: ApiRequestModel): void
   (e: 'batch-delete', payload: { nodes: ApiNodeModel[]; requests: ApiRequestModel[] }): void
   (e: 'move', payload: {
-    /** 被拖动行的类型：目录节点或请求 */
+    /**被拖动行的类型：目录节点或请求 */
     kind: 'node' | 'request'
-    /** 被拖动行的 Id */
+    /**被拖动行的 Id */
     id: number
-    /** 被拖动行原来的父节点 Id（跨层移动时用于从旧列表移除） */
+    /**被拖动行原父节点 Id（跨层移动时用于从旧列表移除） */
     parentId: number
-    /** 目标行的类型 */
+    /**目标行的类型 */
     targetKind: 'node' | 'request'
-    /** 目标行的 Id */
+    /**目标行的 Id */
     targetId: number
-    /** 落点位置：目标之前 / 目标之后 / 放进目标内部（仅目标为目录时） */
+    /**落点位置：目标前 / 目标后 / 放进目标内部（仅目标为目录时） */
     dropType: 'before' | 'after' | 'inner'
   }): void
   (e: 'refresh'): void
 }>()
 
-/** el-tree 的行模型（目录节点与请求共用一套，见文件头注释） */
+/**el-tree 的行模型（目录节点与请求共用一套，见文件头注释） */
 interface TreeRow {
-  /** el-tree 的行键：目录为 `n:<节点Id>`，请求为 `r:<请求Id>:<名称>` */
+  /**el-tree 的行键：目录为 `n:<节点Id>`，请求为 `r:<请求Id>:<名称>` */
   key: string
-  /** 行类型：目录/文件夹节点或具体请求，决定点击后的行为 */
+  /**行类型：目录/文件夹节点或具体请求，决定点击后的行为 */
   kind: 'node' | 'request'
-  /** 显示文案；名称为空时用「未命名」词条兜底 */
+  /**显示文案；名称为空时用「未命名」词条兜底 */
   label: string
-  /** 节点类型码（与 C# `ApiNodeTypeEnum` 一致：0 Folder / 1 Collection / 2 Workspace / 3 Global）；请求行为 -1 */
+  /**节点类型码（与 C# `ApiNodeTypeEnum` 一致：0 Folder / 1 Collection / 2 Workspace / 3 Global）；请求行为 -1 */
   nodeType: number
-  /** HTTP 方法序号（与 C# `HttpMethodEnum` 一致）；目录行为 -1 */
+  /**HTTP 方法序号（与 C# `HttpMethodEnum` 一致）；目录行为 -1 */
   method: number
-  /** 协议序号（GraphQL/SOAP/WebSocket/gRPC 等）；目录行为 -1 */
+  /**协议序号（GraphQL/SOAP/WebSocket/gRPC 等）；目录行为 -1 */
   protocol: number
-  /** 子行（目录展开用，请求行没有） */
+  /**子行（目录展开用，请求行没有） */
   children?: TreeRow[]
-  /** 目录行对应的原始节点 DTO（请求行为 undefined） */
+  /**目录行对应的原始节点 DTO（请求行为 undefined） */
   node?: ApiNodeModel
-  /** 请求行对应的原始请求 DTO（目录行为 undefined） */
+  /**请求行对应的原始请求 DTO（目录行为 undefined） */
   request?: ApiRequestModel
 }
 
@@ -92,7 +92,7 @@ const filterText = ref('')
 const multiSelect = ref(false)
 const checkedKeys = ref<string[]>([])
 
-/** 右键/省略号菜单状态 */
+/**右键/省略号菜单状态 */
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
@@ -101,7 +101,7 @@ const renameValue = ref('')
 const renameVisible = ref(false)
 const renameTarget = ref<ApiNodeModel | null>(null)
 
-/** 转换为行。 */
+/**转换为行。 */
 function toRows(nodes: ApiNodeModel[]): TreeRow[] {
   return nodes.map((node) => ({
     key: `n:${node.id}`,
@@ -128,7 +128,7 @@ function toRows(nodes: ApiNodeModel[]): TreeRow[] {
 
 const rows = computed(() => toRows(props.tree.roots))
 
-/** 全局配置行单独展示（不参与树）；只数启用的变量（未启用的不参与插值，数进去会误导） */
+/**全局配置行单独展示（不参与树）；只数启用的变量（未启用的不参与插值，数进去会误导） */
 const globalVarCount = computed(
   () => (props.tree.globalNode?.vars ?? []).filter((item) => item.enabled && item.name).length,
 )
@@ -138,13 +138,13 @@ const treeProps = {
   children: 'children',
 }
 
-/** 过滤节点。 */
+/**过滤节点。 */
 function filterNode(value: string, data: TreeRow): boolean {
   if (!value) return true
   return data.label.toLowerCase().includes(value.toLowerCase())
 }
 
-/** 请求节点的类型色点（协议） */
+/**请求节点的类型色点（协议） */
 function requestKindLabel(row: TreeRow): string {
   const protocol = protocolOfCode(row.protocol)
   if (protocol === 'websocket') return 'WS'
@@ -154,7 +154,7 @@ function requestKindLabel(row: TreeRow): string {
   return methodName(row.method)
 }
 
-/** 请求种类颜色。 */
+/**请求种类颜色。 */
 function requestKindColor(row: TreeRow): string {
   const protocol = protocolOfCode(row.protocol)
   if (protocol === 'websocket') return 'var(--ydl-proto-websocket)'
@@ -164,17 +164,17 @@ function requestKindColor(row: TreeRow): string {
   return methodColor(row.method)
 }
 
-/** 判断是否请求选中的。 */
+/**判断是否请求选中的。 */
 function isRequestSelected(row: TreeRow): boolean {
   return row.kind === 'request' && row.request?.id === props.selectedRequestId
 }
 
-/** 判断是否节点选中的。 */
+/**判断是否节点选中的。 */
 function isNodeSelected(row: TreeRow): boolean {
   return row.kind === 'node' && row.node?.id === props.selectedNodeId
 }
 
-/** 处理处理器行 Click。 */
+/**处理处理器行 Click。 */
 function handleRowClick(row: TreeRow): void {
   if (row.kind === 'request' && row.request) {
     emit('select-request', row.request)
@@ -183,7 +183,7 @@ function handleRowClick(row: TreeRow): void {
   }
 }
 
-/** 打开操作菜单（省略号按钮与右键共用） */
+/**打开操作菜单（省略号按钮与右键共用） */
 function openMenu(event: MouseEvent, row: TreeRow): void {
   event.stopPropagation()
   menuTarget.value = row
@@ -192,24 +192,24 @@ function openMenu(event: MouseEvent, row: TreeRow): void {
   menuVisible.value = true
 }
 
-/** 关闭菜单。 */
+/**关闭菜单。 */
 function closeMenu(): void {
   menuVisible.value = false
   menuTarget.value = null
 }
 
-// 菜单动作
+//菜单动作
 
 function menuAddRequest(): void {
   const target = menuTarget.value
   closeMenu()
   if (!target) return
-  // 请求只能挂在目录节点下；挂到请求上时向上找它所属的节点
+  //请求只能挂在目录节点下；挂到请求上时向上找它所属的节点
   const owner = target.kind === 'node' ? target.node : ownerNodeOfRequest(target.request!)
   if (owner) emit('add-request', owner)
 }
 
-/** 返回菜单 Add 示例请求。 */
+/**返回菜单 Add 示例请求。 */
 function menuAddSampleRequest(): void {
   const target = menuTarget.value
   closeMenu()
@@ -218,12 +218,12 @@ function menuAddSampleRequest(): void {
   if (owner) emit('add-sample-request', owner)
 }
 
-/** 返回属主节点请求。 */
+/**返回属主节点请求。 */
 function ownerNodeOfRequest(request: ApiRequestModel): ApiNodeModel | null {
   return props.tree.all.find((node) => node.id === request.groupId) ?? null
 }
 
-/** 处理菜单 Add Child。 */
+/**处理菜单 Add Child。 */
 function menuAddChild(nodeType: number): void {
   const target = menuTarget.value
   closeMenu()
@@ -252,7 +252,7 @@ function toolbarAddWorkspace(): void {
   })
 }
 
-/** 返回菜单 Rename。 */
+/**返回菜单 Rename。 */
 function menuRename(): void {
   const target = menuTarget.value
   closeMenu()
@@ -262,7 +262,7 @@ function menuRename(): void {
   renameVisible.value = true
 }
 
-/** 确认重命名。 */
+/**确认重命名。 */
 async function confirmRename(): Promise<void> {
   const node = renameTarget.value
   const name = renameValue.value.trim()
@@ -271,7 +271,7 @@ async function confirmRename(): Promise<void> {
   emit('rename-node', { node, name })
 }
 
-/** 处理菜单重复项。 */
+/**处理菜单重复项。 */
 function menuDuplicate(): void {
   const target = menuTarget.value
   closeMenu()
@@ -280,14 +280,14 @@ function menuDuplicate(): void {
   }
 }
 
-/** 返回菜单 Delete。 */
+/**返回菜单 Delete。 */
 async function menuDelete(): Promise<void> {
   const target = menuTarget.value
   closeMenu()
   if (!target) return
 
   if (target.kind === 'request' && target.request) {
-    // 删除请求的确认文案
+    //删除请求的确认文案
     try {
       await ElMessageBox.confirm(
         t('pages.apiClientTree.confirmDeleteNode'),
@@ -328,7 +328,7 @@ async function menuDelete(): Promise<void> {
   }
 }
 
-// 多选批量
+//多选批量
 
 function toggleMultiSelect(): void {
   multiSelect.value = !multiSelect.value
@@ -340,7 +340,7 @@ function toggleMultiSelect(): void {
   })
 }
 
-/** 响应检查事件。 */
+/**响应检查事件。 */
 function onCheck(): void {
   const checked: TreeRow[] = treeRef.value?.getCheckedNodes(false) ?? []
   checkedKeys.value = checked.map((row) => row.key)
@@ -353,7 +353,7 @@ const checkedSummary = computed(() => {
   return { nodes, requests, total: nodes + requests }
 })
 
-/** 收集勾选。 */
+/**收集勾选。 */
 function collectChecked(): TreeRow[] {
   const checked: TreeRow[] = treeRef.value?.getCheckedNodes(false) ?? []
   return checked
@@ -362,7 +362,7 @@ function collectChecked(): TreeRow[] {
 /**
  * 批量删除。
  *
- * 🔴 这里**不弹确认框**：真正的删除量要算上每个节点下的子孙节点与请求（可能远多于
+ * 这里**不弹确认框**：真正的删除量要算上每个节点下的子孙节点与请求（可能远多于
  * 勾选数），只有持有树模型的页面算得出来。确认放在 `ApiClientView.onBatchDelete` 里，
  * 文案才能给出准确的总数 —— 两处都弹会变成连续两个对话框。
  */
@@ -380,7 +380,7 @@ function batchDelete(): void {
   treeRef.value?.setCheckedKeys([])
 }
 
-// 拖拽排序
+//拖拽排序
 
 /**
  * 判断一次投放是否允许。
@@ -402,23 +402,23 @@ function allowDrop(
   const dragged = draggingNode.data
   const target = dropNode.data
 
-  // 全局配置行是单例，不接受投放
+  //全局配置行是单例，不接受投放
   if (target.kind === 'node' && target.node?.nodeType === NodeTypeCode.Global) return false
 
   if (type === 'inner') return target.kind === 'node'
 
-  // 前后排序：请求只与请求排，节点只与节点排（跨类型排序会让同级列表语义混乱）
+  //前后排序：请求只与请求排，节点只与节点排（跨类型排序会让同级列表语义混乱）
   return dragged.kind === target.kind
 }
 
-/** 返回允许拖拽。 */
+/**返回允许拖拽。 */
 function allowDrag(draggingNode: { data: TreeRow }): boolean {
-  // 多选模式下禁用拖拽，避免"勾选 + 拖动"两套语义冲突
+  //多选模式下禁用拖拽，避免"勾选 + 拖动"两套语义冲突
   if (multiSelect.value) return false
   return draggingNode.data.kind === 'request' || !!draggingNode.data.node
 }
 
-/** 响应丢弃事件。 */
+/**响应丢弃事件。 */
 function onDrop(
   draggingNode: { data: TreeRow },
   dropNode: { data: TreeRow },
@@ -434,9 +434,9 @@ function onDrop(
   const targetId = target.kind === 'node' ? (target.node?.id ?? 0) : (target.request?.id ?? 0)
   if (id <= 0 || targetId <= 0) return
 
-  // 🔴 这里**不算序号**：算出最终顺序需要知道移动后完整的同级列表，
-  // 而 `rows` 是从 props 派生的 computed，el-tree 的内部移动不会反映到它上面
-  // （想靠它算必然算错）。所以只上报「拖了谁、放到谁的哪一侧」，由持有树的页面算顺序。
+  // 这里**不算序号**：算出最终顺序需要知道移动后完整的同级列表，
+  //而 `rows` 是从 props 派生的 computed，el-tree 的内部移动不会反映到它上面
+  //（想靠它算必然算错）。所以只上报「拖了谁、放到谁的哪一侧」，由持有树的页面算顺序。
   emit('move', {
     kind: dragged.kind,
     id,
@@ -576,7 +576,7 @@ function onDrop(
       </el-empty>
     </div>
 
-    <!-- 🔴 Teleport 到 body：.shell__main 上有 contain: layout paint，会为内部
+    <!-- Teleport 到 body：.shell__main 上有 contain: layout paint，会为内部
          position:fixed 元素建立包含块，导致用 clientX/clientY（视口坐标）定位的
          菜单整体偏移（跑到右下方）。挂到 body 后 fixed 重新相对视口定位。
          scoped 样式靠 Vue 注入的 data-v 属性仍然生效。 -->

@@ -1,6 +1,6 @@
 /**
  * 宿主错误的通用词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
  * 命名空间：`pages.host.*`
  *
@@ -8,312 +8,312 @@
  * - `errors.<Code>` —— **按宿主错误码**兜底的一句话，键名必须与 C# 的 `BridgeResult.Code` 完全一致；
  * - `unknown` —— 码不在词表里时的最后兜底（带上码，便于定位）。
  *
- * 🔴 为什么按“码”而不是按“句子”：宿主只负责报事实（码 + 参数），
- *    说法归前端。这样英文模式下永远不会把宿主的中文原样打出去。
- *    🔴 新增码时同时补 zh / en —— `PageMessages<typeof zh>` 会在编译期校验。
+ * 为什么按“码”而不是按“句子”：宿主只负责报事实（码 + 参数），
+ *   说法归前端。这样英文模式下永远不会把宿主的中文原样打出去。
+ *    新增码时同时补 zh / en —— `PageMessages<typeof zh>` 会在编译期校验。
  */
 
 import type { PageMessages } from "../catalog-types/types";
 
 const zh = {
-  /** 码不在词表里时的兜底：{code} */
+  /**码不在词表里时的兜底：{code} */
   unknown: "操作失败（{code}）",
 
   errors: {
-    /** 参数不合法（宿主的通用入参校验码） */
+    /**参数不合法（宿主的通用入参校验码） */
     InvalidParams: "参数无效",
-    /** 生成根证书失败 */
+    /**生成根证书失败 */
     CertCreateFailed: "生成根证书失败，请确认系统加密服务可用",
-    /** 签发服务器证书失败 */
+    /**签发服务器证书失败 */
     CertIssueFailed: "签发证书失败，请检查参数后重试",
-    /** 签发者即将过期，无法覆盖申请的年限 */
+    /**签发者即将过期，无法覆盖申请的年限 */
     CertIssuerExpiring: "根证书「{ca}」即将到期，无法签发更长有效期的证书",
-    /** 证书不带私钥 */
+    /**证书不带私钥 */
     CertNoPrivateKey: "证书「{name}」不含私钥，无法签发或导出 PFX",
-    /** 证书不存在 */
+    /**证书不存在 */
     CertNotFound: "未找到该证书（指纹 {thumbprint}），可能已被删除",
-    /** 目标证书不是 CA */
+    /**目标证书不是 CA */
     CertNotAuthority: "证书「{name}」不是 CA 证书，不能用于签发",
-    /** 证书名称为空 */
+    /**证书名称为空 */
     CertNameRequired: "请填写证书名称",
-    /** 证书名称过长 */
+    /**证书名称过长 */
     CertNameTooLong: "证书名称不能超过 {max} 个字符",
-    /** 证书名称含非法字符 */
+    /**证书名称含非法字符 */
     CertNameInvalidChars: "证书名称不能包含逗号、等号、加号、分号或换行",
-    /** 有效期越界 */
+    /**有效期越界 */
     CertYearsOutOfRange: "有效期需在 {min} 到 {max} 年之间",
-    /** 密钥长度不受支持 */
+    /**密钥长度不受支持 */
     CertKeySizeUnsupported: "不支持 {value} 位的密钥，请选择 2048 / 3072 / 4096",
-    /** 域名格式非法 */
+    /**域名格式非法 */
     CertSanInvalid: "「{value}」不是合法的域名或 IP 地址",
-    /** 没有填域名 */
+    /**没有填域名 */
     CertSanRequired: "请至少填写一个域名或 IP",
-    /** 域名过多 */
+    /**域名过多 */
     CertSanTooMany: "一次最多签发 {max} 个域名",
-    /** 指纹为空 */
+    /**指纹为空 */
     CertThumbprintRequired: "缺少证书指纹",
-    /** 导出格式不支持 */
+    /**导出格式不支持 */
     CertFormatUnsupported: "不支持的导出格式：{format}",
-    /** 单独导出私钥不受支持（Windows CNG 限制） */
+    /**单独导出私钥不受支持（Windows CNG 限制） */
     CertKeyExportUnsupported: "「{name}」无法单独导出私钥（Windows 系统限制），请改导 PFX（内含私钥）",
-    /** 程序集路径为空 */
+    /**程序集路径为空 */
     AsmPathEmpty: "请先选择要查看的 dll / exe 文件",
-    /** 程序集文件不存在 */
+    /**程序集文件不存在 */
     AsmNotFound: "文件不存在：{path}",
-    /** 不是托管程序集 */
+    /**不是托管程序集 */
     AsmNotManaged: "「{name}」不是 .NET 托管程序集（或不是 PE 文件），无法解析类型与引用",
-    /** 程序集读取失败 */
+    /**程序集读取失败 */
     AsmReadFailed: "解析「{name}」失败：{reason}",
-    /** 防火墙策略 COM 不可用 */
+    /**防火墙策略 COM 不可用 */
     FirewallUnavailable: "本系统没有防火墙策略 COM（HNetCfg.FwPolicy2），无法管理防火墙",
-    /** 防火墙需要管理员 */
+    /**防火墙需要管理员 */
     FirewallAdminRequired: "防火墙写操作需要管理员权限，请以管理员身份运行本应用",
-    /** 防火墙读策略失败 */
+    /**防火墙读策略失败 */
     FirewallPolicyOpenFailed: "打开防火墙策略失败：{detail}",
-    /** 防火墙规则已不存在 */
+    /**防火墙规则已不存在 */
     FirewallRuleGone: "这条规则已被删除或已变更，请刷新列表",
-    /** 规则名为空 */
+    /**规则名为空 */
     FirewallRuleNameRequired: "请填写规则名称",
-    /** 规则名已存在 */
+    /**规则名已存在 */
     FirewallRuleNameExists: "已存在同名规则「{name}」，请换一个名字",
-    /** 协议不支持 */
+    /**协议不支持 */
     FirewallProtocolUnsupported: "不支持的协议：{protocol}（仅支持 tcp / udp）",
-    /** 端口为空 */
+    /**端口为空 */
     FirewallPortRequired: "请填写本地端口（支持逗号分隔与范围，如 8000-8100）",
-    /** 方向不支持 */
+    /**方向不支持 */
     FirewallDirectionUnsupported: "不支持的方向：{direction}（仅支持 in / out）",
-    /** 动作不支持 */
+    /**动作不支持 */
     FirewallActionUnsupported: "不支持的动作：{action}（仅支持 allow / block）",
-    /** IIS 未安装 */
+    /**IIS 未安装 */
     IisNotInstalled: "本机未安装 IIS，无法管理站点与应用池",
-    /** IIS 需要管理员 */
+    /**IIS 需要管理员 */
     IisAdminRequired: "IIS 管理需要管理员权限，请以管理员身份运行本应用",
-    /** IIS 打开失败 */
+    /**IIS 打开失败 */
     IisOpenFailed: "打开 IIS 配置失败：{detail}",
-    /** 站点不存在 */
+    /**站点不存在 */
     IisSiteNotFound: "站点不存在或已被删除：{name}",
-    /** 应用池不存在 */
+    /**应用池不存在 */
     IisPoolNotFound: "应用池不存在或已被删除：{name}",
-    /** 应用池操作不支持 */
+    /**应用池操作不支持 */
     IisPoolActionUnsupported: "不支持的应用池操作：{action}（仅支持 start / stop / recycle）",
-    /** 目标不存在 */
+    /**目标不存在 */
     NotFound: "未找到目标",
-    /** 有任务正在进行 */
+    /**有任务正在进行 */
     Busy: "操作正在进行中，请稍候",
-    /** 路径不合法 */
+    /**路径不合法 */
     InvalidPath: "路径不合法",
-    /** 没选中任何可处理项 */
+    /**没选中任何可处理项 */
     NothingSelected: "请先选择要处理的内容",
-    /** 尚未扫描就执行清理 */
+    /**尚未扫描就执行清理 */
     NotScanned: "请先扫描后再执行",
-    /** 打开 / 定位位置失败 */
+    /**打开 / 定位位置失败 */
     OpenFailed: "打开位置失败",
-    /** 权限不足 */
+    /**权限不足 */
     Denied: "没有权限执行该操作",
-    /** 未选择设备 */
+    /**未选择设备 */
     NoDeviceSelected: "请先选择设备",
-    /** 选项不合法 */
+    /**选项不合法 */
     InvalidOptions: "选项不合法",
-    /** 内容为空 */
+    /**内容为空 */
     EmptyContent: "内容为空",
-    /** 无法识别的格式 */
+    /**无法识别的格式 */
     UnknownFormat: "无法识别的格式",
-    /** 主机地址不合法 / 为空 */
+    /**主机地址不合法 / 为空 */
     InvalidHost: "请输入主机地址",
-    /** 文件名不能为空 */
+    /**文件名不能为空 */
     InvalidFile: "文件名不能为空",
-    /** 文件不存在或路径无效 */
+    /**文件不存在或路径无效 */
     FileNotFound: "文件不存在或路径无效",
-    /** 没有可定位的注册表路径 */
+    /**没有可定位的注册表路径 */
     NoRegistryPath: "没有可定位的注册表路径",
-    /** 未输入搜索关键字 */
+    /**未输入搜索关键字 */
     InvalidKeyword: "请输入要搜索的关键字",
-    /** 未选中任何根键 */
+    /**未选中任何根键 */
     NoRoot: "至少选中一个根键",
-    /** 进程 ID 无效 */
+    /**进程 ID 无效 */
     InvalidPid: "进程 ID 无效",
-    /** 未输入搜索关键字 */
+    /**未输入搜索关键字 */
     InvalidPattern: "请输入搜索关键字",
-    /** 未选择搜索位置 */
+    /**未选择搜索位置 */
     NoPath: "请选择至少一个搜索位置",
-    /** 缺少必要信息 */
+    /**缺少必要信息 */
     MissingFields: "请填写必要信息",
-    /** 服务尚未就绪 */
+    /**服务尚未就绪 */
     Unavailable: "窗口管理器尚未就绪",
-    /** 地址不是合法的 URL */
+    /**地址不是合法的 URL */
     InvalidUrl: "地址不是合法的 URL",
-    /** 仅支持 http/https 协议 */
+    /**仅支持 http/https 协议 */
     UnsupportedScheme: "仅支持 http/https 协议",
-    /** 启动项文件不存在 */
+    /**启动项文件不存在 */
     StartupFileNotFound: "启动项文件不存在",
-    /** 地址无法解析 */
+    /**地址无法解析 */
     InvalidAddress: "地址无法解析",
-    /** 通用宿主操作失败 */
+    /**通用宿主操作失败 */
     ShellFailed: "操作失败",
-    /** 凭据保存失败 */
+    /**凭据保存失败 */
     CredentialFailed: "凭据保存失败",
-    /** 无法识别的时区 */
+    /**无法识别的时区 */
     InvalidTimeZone: "无法识别的时区",
-    /** 剪贴板操作失败 */
+    /**剪贴板操作失败 */
     ClipboardFailed: "剪贴板操作失败",
-    /** 未知的操作 */
+    /**未知的操作 */
     UnknownAction: "未知的操作",
-    /** 读取失败 */
+    /**读取失败 */
     ReadFailed: "读取失败",
-    /** 操作撤销失败 */
+    /**操作撤销失败 */
     UndoFailed: "操作撤销失败",
-    /** 应用设置失败（无细分 messageKey 时的兜底） */
+    /**应用设置失败（无细分 messageKey 时的兜底） */
     ApplyFailed: "应用设置失败",
-    /** 重启失败 */
+    /**重启失败 */
     RestartFailed: "重启失败",
-    /** 共享操作失败 */
+    /**共享操作失败 */
     ShareFailed: "共享操作失败",
-    /** 网络操作失败 */
+    /**网络操作失败 */
     NetworkFailed: "网络操作失败",
-    /** 视频直链解析失败（{message} 为宿主原文，如「抖音分享页没有返回作品数据…」） */
+    /**视频直链解析失败（{message} 为宿主原文，如「抖音分享页没有返回作品数据…」） */
     VideoParseFailed: "视频直链解析失败：{message}",
-    /** 尚未配置 API Key */
+    /**尚未配置 API Key */
     NoApiKey: "尚未配置 API Key",
-    /** 内置供应商不可修改 */
+    /**内置供应商不可修改 */
     BuiltInProvider: "内置供应商不可修改",
-    /** 配置写入被拒绝 */
+    /**配置写入被拒绝 */
     SettingsWriteRejected: "配置写入被拒绝",
-    /** 未找到该供应商 */
+    /**未找到该供应商 */
     ProviderNotFound: "未找到该供应商",
-    /** Base64 内容无法解析 */
+    /**Base64 内容无法解析 */
     InvalidBase64: "Base64 内容无法解析",
-    /** 未知的特殊目录 */
+    /**未知的特殊目录 */
     UnknownFolder: "未知的特殊目录",
-    /** 文件数量超过上限 */
+    /**文件数量超过上限 */
     TooManyFiles: "文件数量超过上限，请缩小范围或关闭递归",
-    /** 枚举目录失败 */
+    /**枚举目录失败 */
     ScanFailed: "枚举目录失败",
-    /** 枚举列表失败 */
+    /**枚举列表失败 */
     ListFailed: "枚举列表失败",
-    /** 获取状态失败 */
+    /**获取状态失败 */
     StatFailed: "获取状态失败",
-    /** 用户名不能为空 */
+    /**用户名不能为空 */
     EmptyUserName: "用户名不可为空",
-    /** 密码不能为空 */
+    /**密码不能为空 */
     EmptyPassword: "密码不可为空",
-    /** 客户端尚未启动 */
+    /**客户端尚未启动 */
     NotStarted: "请先启动客户端",
-    /** 订阅/退订主题不能为空 */
+    /**订阅/退订主题不能为空 */
     EmptyTopic: "主题不能为空",
-    /** 发送信息不能为空 */
+    /**发送信息不能为空 */
     EmptyMessage: "发送信息不可为空",
-    /** 尚未指定主题 */
+    /**尚未指定主题 */
     NoTopic: "请先指定主题",
-    /** 颜色值无法解析 */
+    /**颜色值无法解析 */
     InvalidColor: "颜色值无法解析",
-    /** 图片数据为空 */
+    /**图片数据为空 */
     EmptyImage: "图片数据不能为空",
-    /** 无法读取图片（损坏或格式不对） */
+    /**无法读取图片（损坏或格式不对） */
     ImageLoadFailed: "无法读取该图片",
-    /** 条码处理出现意外错误 */
+    /**条码处理出现意外错误 */
     BarcodeError: "条码处理失败",
-    /** 卡片 ID 不合法 */
+    /**卡片 ID 不合法 */
     InvalidId: "卡片 ID 不合法",
-    /** 键鼠录制中，全局钩子按键不参与快捷键设置 */
+    /**键鼠录制中，全局钩子按键不参与快捷键设置 */
     GlobalHookActive: "键鼠录制进行中，全局钩子捕获的按键不参与快捷键设置",
-    /** 快捷键被系统保留占用 */
+    /**快捷键被系统保留占用 */
     SystemReservedShortcut: "该快捷键被系统占用",
-    /** 🔴 键数不足下限（两个键的组合，如 Ctrl+F）—— 用户明确要求拦截 */
+    /** 键数不足下限（两个键的组合，如 Ctrl+F）一律拦截 */
     HotkeyTooFewKeys:
       "全局快捷键至少需要三个键（如 Ctrl+Shift+F）：两个键的组合容易与系统或软件快捷键冲突",
-    /** 快捷键组合无效 */
+    /**快捷键组合无效 */
     InvalidShortcut:
       "快捷键无效，请使用 Ctrl / Alt / Shift / Win 中的至少两个修饰键加主键",
-    /** 快捷键与已有设置重复 */
+    /**快捷键与已有设置重复 */
     HotkeyDuplicate: "快捷键设置重复",
-    /** 快捷键已被其他程序占用 */
+    /**快捷键已被其他程序占用 */
     HotkeyOccupied: "该快捷键已被其他程序占用",
-    /** 系统页面不支持收藏 */
+    /**系统页面不支持收藏 */
     SystemPage: "系统页面不支持收藏",
-    /** 尚未选择保存路径 */
+    /**尚未选择保存路径 */
     NoSavePath: "请先选择保存文件路径",
-    /** 帧率超出合法范围 */
+    /**帧率超出合法范围 */
     InvalidFramerate: "帧率需在 1–240 之间",
-    /** 比特率超出合法范围 */
+    /**比特率超出合法范围 */
     InvalidBitrate: "比特率需在 100–200000 kbps 之间",
-    /** 没有进行中的录制会话 */
+    /**没有进行中的录制会话 */
     NoSession: "当前没有进行中的录制会话",
-    /** 新增数据入库失败 */
+    /**新增数据入库失败 */
     InsertFailed: "新增失败",
-    /** 数据库未配置 */
+    /**数据库未配置 */
     DbNotConfigured: "数据库尚未配置，请先在配置文件中填写连接信息",
-    /** 数据库连接配置不合法 */
+    /**数据库连接配置不合法 */
     InvalidConfig: "数据库配置不合法",
-    /** 源数据库不可达 */
+    /**源数据库不可达 */
     SourceUnreachable: "源数据库连接失败",
-    /** 目标数据库不可达 */
+    /**目标数据库不可达 */
     TargetUnreachable: "目标数据库连接失败",
-    /** 云音乐接口未配置 */
+    /**云音乐接口未配置 */
     CloudNotConfigured: "尚未配置云音乐接口地址，请先到设置中填写",
-    /** 语音角色不存在 / 未选择 */
+    /**语音角色不存在 / 未选择 */
     VoiceNotFound: "请先选择语言、人物",
-    /** 还没有可保存的合成结果 */
+    /**还没有可保存的合成结果 */
     NothingToDownload: "请先试听，或选择保存地址后直接播放以保存",
-    /** 端口号不合法 */
+    /**端口号不合法 */
     InvalidPort: "端口号不合法",
-    /** 服务当前不可停止 */
+    /**服务当前不可停止 */
     NotStoppable: "该服务当前不可停止",
-    /** 载荷格式不符 */
+    /**载荷格式不符 */
     InvalidPayload: "数据格式不符合预期",
-    /** 数据表未登记 */
+    /**数据表未登记 */
     UnknownTable: "数据表未登记",
-    /** 无法安装全局键鼠钩子 */
+    /**无法安装全局键鼠钩子 */
     MouseKeyHookUnavailable: "无法安装全局键鼠钩子，录制不可用",
-    /** 没有可执行的脚本 */
+    /**没有可执行的脚本 */
     EmptyScript: "没有可执行的脚本",
-    /** 全局热键服务未就绪 */
+    /**全局热键服务未就绪 */
     HotkeysUnavailable: "全局热键服务未初始化，录制快捷键未注册",
-    /** 前端部署根目录为空 */
+    /**前端部署根目录为空 */
     FrontEnvDevInvalid: "根目录不能为空",
-    /** 未勾选任何部署步骤 */
+    /**未勾选任何部署步骤 */
     FrontEnvDevNoSteps: "请至少勾选一个部署步骤",
-    /** 已有部署任务在进行 */
+    /**已有部署任务在进行 */
     FrontEnvDevBusy: "已有正在进行的部署任务",
-    /** 提权进程启动 / UAC 复制失败 */
+    /**提权进程启动 / UAC 复制失败 */
     ElevationFailed: "管理员权限操作失败，可能未授予授权",
-    /** 服务/监听已在运行 */
+    /**服务/监听已在运行 */
     AlreadyRunning: "服务已在运行中",
-    /** 尚未开启监听 */
+    /**尚未开启监听 */
     NotRunning: "请先开启监听",
-    /** 无法确定 Whois 服务器 */
+    /**无法确定 Whois 服务器 */
     NoServer: "无法确定该域名的 Whois 服务器",
-    /** Whois 查询失败 */
+    /**Whois 查询失败 */
     WhoisFailed: "Whois 查询失败，可能被网络或防火墙拦截",
-    /** 截图失败 */
+    /**截图失败 */
     CaptureFailed: "截图失败",
-    /** 未知的 AI 平台 */
+    /**未知的 AI 平台 */
     ChatUnknownPlatform: "未知的 AI 平台",
-    /** AI 请求解析失败 */
+    /**AI 请求解析失败 */
     ChatInvalidPayload: "请求参数解析失败",
-    /** 未检测到 ffmpeg */
+    /**未检测到 ffmpeg */
     FFConverterNoFfmpeg: "未检测到 ffmpeg.exe",
-    /** 转换任务进行中 */
+    /**转换任务进行中 */
     FFConverterBusy: "已有正在进行的转换任务",
-    /** 无法获取光标位置 */
+    /**无法获取光标位置 */
     CursorUnavailable: "无法获取光标位置",
-    /** 无法创建屏幕采样面 */
+    /**无法创建屏幕采样面 */
     ScreenUnavailable: "无法创建屏幕采样面",
-    /** 端口被占用 */
+    /**端口被占用 */
     PortInUse: "端口绑定失败，可能已被占用",
-    /** MAC 地址不合法 */
+    /**MAC 地址不合法 */
     InvalidMac: "MAC 地址不合法",
-    /** 发送魔术包失败 */
+    /**发送魔术包失败 */
     WakeFailed: "唤醒失败，发送魔术包出错",
-    /** 无法安装取色钩子 */
+    /**无法安装取色钩子 */
     ColorPickerUnavailable: "无法安装全局鼠标钩子，屏幕取色不可用",
-    /** 扫描被取消 */
+    /**扫描被取消 */
     ScanCancelled: "扫描已取消",
-    /** 没有可处理的内容 */
+    /**没有可处理的内容 */
     NothingToDo: "没有可处理的内容",
   },
-  /** 带参数的细分失败文案（宿主只回 messageKey + 参数，参数里只放数据） */
+  /**带参数的细分失败文案（宿主只回 messageKey + 参数，参数里只放数据） */
   detail: {
-    /** 通用失败原因：异常原文/服务输出等数据 */
+    /**通用失败原因：异常原文/服务输出等数据 */
     failed: "操作失败：{detail}",
     urlNotAbsolute: "地址不是合法的绝对 URL：{url}",
     schemeNotSupported: "仅支持 http/https 协议，收到：{scheme}",
@@ -534,9 +534,9 @@ const en: PageMessages<typeof zh> = {
     ScanCancelled: "The scan was cancelled",
     NothingToDo: "There is nothing to process",
   },
-  /** 带参数的细分失败文案（宿主只回 messageKey + 参数，参数里只放数据） */
+  /**带参数的细分失败文案（宿主只回 messageKey + 参数，参数里只放数据） */
   detail: {
-    /** 通用失败原因：异常原文/服务输出等数据 */
+    /**通用失败原因：异常原文/服务输出等数据 */
     failed: "Operation failed: {detail}",
     urlNotAbsolute: "The address is not an absolute URL: {url}",
     schemeNotSupported: "Only http/https schemes are supported, got: {scheme}",

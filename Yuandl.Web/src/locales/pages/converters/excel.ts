@@ -1,9 +1,9 @@
 /**
  * Excel ↔ JSON / CSV（ExcelView）词条（中文 / English 成对）。
  *
- * 🔴 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
- * 🔴 Sheet 名是数据，不进词条；xlsx / XLSX / CSV 等格式名不翻译。
- * 🔴 示例文案不放具体色值（色值门禁）。
+ * 两种语言在同一文件里对照，`PageMessages<typeof zh>` 编译期保证同构。
+ * Sheet 名是数据，不进词条；xlsx / XLSX / CSV 等格式名不翻译。
+ * 示例文案不放具体色值（色值门禁）。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

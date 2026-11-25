@@ -59,7 +59,7 @@ export interface ParsedUrl {
 /**
  * 解析提示。
  *
- * 🔴 只存**词条 key**与插值参数，不存文案 —— 文案在 `locales/pages/urlParser.ts`
+ * 只存**词条 key**与插值参数，不存文案 —— 文案在 `locales/pages/urlParser.ts`
  *    里成对维护（中/英），页面用 `t(note.key, note.params)` 渲染。
  */
 export interface UrlNote {
@@ -87,7 +87,7 @@ const SCHEME_RE = /^([a-zA-Z][a-zA-Z0-9+.-]*):/
 /**
  * 常见协议的中文说明，用于结果面板。
  *
- * 🔴 只存**词条 key** —— 文案在 `locales/pages/urlParser.ts` 里成对维护（中/英），
+ * 只存**词条 key** —— 文案在 `locales/pages/urlParser.ts` 里成对维护（中/英），
  *    页面用 `t(SCHEME_HINT_KEYS[scheme])` 取本地化说明。
  */
 export const SCHEME_HINT_KEYS: Record<string, string> = {
@@ -426,7 +426,7 @@ export function duplicateKeys(pairs: QueryPair[]): string[] {
 /**
  * 示例 URL。
  *
- * 🔴 `label` 存**词条 key** —— 示例名称是界面文案，要跟着语言走；
+ * `label` 存**词条 key** —— 示例名称是界面文案，要跟着语言走；
  *    `value`（URL 本身）是**数据**（工具要处理的内容），保持原样不翻译。
  */
 export const DEMO_URLS = [

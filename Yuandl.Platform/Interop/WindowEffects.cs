@@ -24,12 +24,12 @@ namespace Yuandl.Platform.Interop;
 /// （配上 <c>DWMWA_USE_IMMERSIVE_DARK_MODE</c> 后它与窗体底色同调，肉眼即系统边框线）。
 /// </para>
 /// <para>
-/// 🔴 <b>圆角与投影双轨</b>：Windows 11（build ≥ 22000）用
+/// <b>圆角与投影双轨</b>：Windows 11（build ≥ 22000）用
 /// <c>DWMWA_WINDOW_CORNER_PREFERENCE</c>（DWM 画的抗锯齿圆角，与投影共存）；
-/// Windows 10 没有该属性 → 圆角降级为 <c>SetWindowRgn</c> 区域裁剪。已实测（本机 Win11
-/// 强制区域路径对照）：区域裁剪不杀 DWM 投影，但 Win10 的 DWM 本来就不给无框架窗口画
-/// 投影 —— 所以 Win10 的投影由主窗口垫在下面的透明影子窗口自绘
-/// （<c>WindowShadow</c>，Electron 同款思路），本类在 Win10 上不再做框架扩展，
+/// Windows 10 没有该属性 → 圆角降级为 <c>SetWindowRgn</c> 区域裁剪。
+/// 区域裁剪不杀 DWM 投影，但 Win10 的 DWM 不给无框架窗口画投影 ——
+/// 所以 Win10 的投影由主窗口垫在下面的透明影子窗口自绘
+/// （<c>WindowShadow</c>，Electron 同款思路），本类在 Win10 上不做框架扩展，
 /// <see cref="ApplyShadow"/> 只在 DWM 轨道（Win11）调用。
 /// 区域按**当时的物理尺寸**算死，尺寸 / DPI 变化后由 MainWindow 的
 /// <c>SizeChanged</c> / <c>DpiChanged</c> 重算，最大化 / 还原走 <see cref="Apply"/>。
@@ -63,12 +63,12 @@ internal static class WindowEffects
     private const int Windows11Build = 22000;
 
     /// <summary>
-    /// 本机是否支持 DWM 圆角（Windows 11 及以上）。
+    /// 当前系统是否支持 DWM 圆角（Windows 11 及以上）。
     /// </summary>
     /// <remarks>
     /// 用 <see cref="Environment.OSVersion"/> 而非 <c>GetVersionEx</c>：
     /// .NET Core 起它走 <c>RtlGetVersion</c>，不受应用清单里 <c>supportedOS</c>
-    /// 的兼容性垫片影响（后者会把版本谎报成 6.2）。已实测本机返回 10.0.26100。
+    /// 的兼容性垫片影响（后者会把版本谎报成 6.2）。
     /// </remarks>
     public static bool SupportsRoundedCorners =>
         Environment.OSVersion.Version.Build >= Windows11Build;
@@ -79,9 +79,8 @@ internal static class WindowEffects
     /// <remarks>
     /// <para>
     /// Windows 11 上正常走 DWM 圆角属性。设环境变量
-    /// <c>YUANDL_FORCE_REGION_CORNERS=1</c> 可强制在 Windows 11 上也走区域裁剪 ——
-    /// 这是为了在没有 Windows 10 实机的环境下复现/验证 Windows 10 的表现
-    /// （区域裁剪与 DWM 投影的关系无法凭文档判断，必须看图）。
+    /// <c>YUANDL_FORCE_REGION_CORNERS=1</c> 可强制在 Windows 11 上也走区域裁剪，
+    /// 用于复现/验证 Windows 10 的圆角表现。
     /// </para>
     /// <para>
     /// 诊断开关每次读环境变量即可：<see cref="Apply"/> 的调用频率是「窗口尺寸变化」级别，
@@ -104,16 +103,15 @@ internal static class WindowEffects
         IntPtr handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero)
         {
-            // 🔴 WindowInteropHelper.Handle **不会**替窗口创建句柄；未创建时是 Zero。
+            // WindowInteropHelper.Handle **不会**替窗口创建句柄；未创建时是 Zero。
             //    调用方应在 SourceInitialized 之后再调（见 MainWindow）。
             return false;
         }
 
         ApplyDarkMode(handle, dark);
 
-        // 投影双轨：Win11 走 DWM 框架扩展；Win10 的 DWM 不给无框架窗口画投影
-        // （本机实测强制区域路径时投影仍在 = region 不杀投影，是 Win10 DWM 不画），
-        // 改由 MainWindow 的影子窗口（WindowShadow）自绘 —— 这里必须跳过框架扩展，
+        // 投影双轨：Win11 走 DWM 框架扩展；Win10 的 DWM 不给无框架窗口画投影，
+        // 由 MainWindow 的影子窗口（WindowShadow）自绘 —— 这里必须跳过框架扩展，
         // 否则 Win10 上万一 DWM 也画了一笔，两层影子叠加。
         if (!UsesRoundedRegion)
         {
@@ -142,7 +140,7 @@ internal static class WindowEffects
     /// <param name="window">目标窗口。</param>
     /// <param name="round">为 <see langword="true"/> 设圆角，为 <see langword="false"/> 设直角。</param>
     /// <remarks>
-    /// 🔴 刻意不走 <see cref="Apply"/>：它的投影路径会把 DWM 框架扩展压成 1px，
+    /// 刻意不走 <see cref="Apply"/>：它的投影路径会把 DWM 框架扩展压成 1px，
     /// 会覆盖玻璃背景窗口的整窗玻璃（亚克力只画在玻璃面积里）。
     /// </remarks>
     public static void ApplyCornersOnly(Window window, bool round)
@@ -166,28 +164,27 @@ internal static class WindowEffects
     /// <b>双轨实现。</b>Windows 11 22H2（build 22621）起走官方
     /// <c>DWMWA_SYSTEMBACKDROP_TYPE = DWMSBT_TRANSIENTWINDOW</c>（系统亚克力）；
     /// 更早的系统回退到 <c>SetWindowCompositionAttribute</c> 的
-    /// ACRYLICBLURBEHIND。🔴 24H2（build 26100，本机）上 blur behind 这条老路
-    /// **已经失效** —— 表现为无论 tint/玻璃框架怎么调窗口都不透
-    /// （2026-11-14 用户实测两轮抓出），必须走 backdrop 轨道。
+    /// ACRYLICBLURBEHIND。24H2（build 26100）及更高版本上 blur behind 这条路径
+    /// 已失效 —— 表现为无论 tint/玻璃框架怎么调窗口都不透，必须走 backdrop 轨道。
     /// </para>
     /// <para>
-    /// 🔴 <b>backdrop 需要玻璃框架面积</b>：与老路一样只画在 DWM 玻璃覆盖的
+    /// <b>backdrop 需要玻璃框架面积</b>：与 blur behind 一样只画在 DWM 玻璃覆盖的
     /// 区域里，本方法开头做整窗玻璃扩展（margins 全 -1，sheet of glass）。
     /// 配套要求：WPF 窗口 <c>Background="Transparent"</c>、
     /// WindowChrome <c>GlassFrameThickness</c> 不得为 0（见挂件 XAML）。
     /// </para>
     /// <para>
-    /// 🔴 backdrop 的明暗跟随 <c>DWMWA_USE_IMMERSIVE_DARK_MODE</c>：
-    /// 挂件"不跟主题"（用户 2026-11-14 要求），固定按浅色系统外观呈现。
+    /// backdrop 的明暗跟随 <c>DWMWA_USE_IMMERSIVE_DARK_MODE</c>：
+    /// 挂件固定按浅色系统外观呈现，不跟随主题。
     /// </para>
     /// <para>
-    /// 🔴 <b>只对前台窗口有效，别用在常驻非激活窗口上</b>：系统亚克力在窗口失去激活后
+    /// <b>只对前台窗口有效，别用在常驻非激活窗口上</b>：系统亚克力在窗口失去激活后
     /// 会回退成纯色（Windows 11 的设计）。桌面挂件这类"永远置底、从不激活"的窗口
-    /// 用它只会得到一张灰卡（2026-11-14 实测：启动瞬间能糊，点一下别处就变灰）。
+    /// 用它只会得到一张灰卡。
     /// 那种场景请改用"抓桌面像素 + WPF BlurEffect 自绘"（见 CalendarWidgetWindow）。
     /// </para>
     /// <para>
-    /// 🔴 <b>三层前提，少一层都不出效果</b>（2026-11-14 定位到"调了没反应"的真正原因）：
+    /// <b>三层前提，少一层都不出效果</b>：
     /// ① WPF 窗口不得是分层窗口（<c>AllowsTransparency=True</c> 的窗口走软件合成，
     /// DWM 的模糊层被整体绕过）；
     /// ② 调用方必须把 <c>HwndSource.CompositionTarget.BackgroundColor</c> 设成全透明，
@@ -239,7 +236,7 @@ internal static class WindowEffects
         }
 
         // 回退：老系统的 blur behind（着色用 AABBGGRR，白色、alpha 0x08 ——
-        // 🔴 alpha 不能为 0，部分版本 alpha=0 会整个丢掉模糊层）
+        // alpha 不能为 0，部分版本 alpha=0 会整个丢掉模糊层）
         const uint tint = 0x08FFFFFF;
 
         ACCENT_POLICY policy = new()
@@ -283,13 +280,13 @@ internal static class WindowEffects
     /// <remarks>
     /// <para>
     /// <b>为什么不用 CSS 的 app-region。</b>WebView2 虽支持 <c>-webkit-app-region: drag</c>，
-    /// 但一旦使用，该区域的鼠标事件就不再派发给页面（前端拿不到 mousedown），
-    /// 而且不同运行时版本的行为并不一致。改为前端在 mousedown 时调一次桥接，
+    /// 但一旦使用，该区域的鼠标事件就不派发给页面（前端拿不到 mousedown），
+    /// 而且不同运行时版本的行为并不一致。前端在 mousedown 时调一次桥接，
     /// 由宿主走标准的 <c>ReleaseCapture + WM_NCLBUTTONDOWN(HTCAPTION)</c>：
     /// 这是系统原生的拖窗路径，贴边分屏、高 DPI、多显示器全部由系统处理。
     /// </para>
     /// <para>
-    /// 🔴 <c>SendMessage</c> 会进入系统的<b>模态拖窗循环</b>，直到用户松开鼠标才返回 ——
+    /// <c>SendMessage</c> 会进入系统的<b>模态拖窗循环</b>，直到用户松开鼠标才返回 ——
     /// 调用方（桥接方法）在整个拖动过程中是阻塞的，这是预期行为。
     /// </para>
     /// </remarks>
@@ -390,11 +387,11 @@ internal static class WindowEffects
     /// <param name="round">为 <c>true</c> 裁圆角；为 <c>false</c>（最大化）恢复矩形。</param>
     /// <remarks>
     /// <para>
-    /// 🔴 尺寸用 <see cref="NativeMethods.GetWindowRect"/> 的**物理像素**（DWM/区域坐标系），
+    /// 尺寸用 <see cref="NativeMethods.GetWindowRect"/> 的**物理像素**（DWM/区域坐标系），
     /// 半径按 <see cref="NativeMethods.GetDpiForWindow"/> 从 DIP 换算，高 DPI 不走样。
     /// </para>
     /// <para>
-    /// 🔴 右下边界 +1：区域坐标「右 / 下不含」，不减 1 的话会露出 1px 直角边。
+    /// 右下边界 +1：区域坐标「右 / 下不含」，不减 1 的话会露出 1px 直角边。
     /// <c>SetWindowRgn</c> 成功后区域归系统所有，句柄不得 <c>DeleteObject</c>；
     /// 失败时系统不接管，必须自行删除，否则泄漏 GDI 对象。
     /// </para>

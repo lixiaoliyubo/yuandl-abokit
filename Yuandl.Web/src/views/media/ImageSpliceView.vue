@@ -11,7 +11,7 @@
  * 图片拼接（长图合成）—— 纯前端 Canvas：
  * 纵向/横向/九宫格三种布局，统一宽度/间距/背景/圆角/边距可调，实时预览 + 导出 PNG
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/imageSplice.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/imageSplice.ts`
  *    的 `imageSplice` 命名空间下。
  */
 
@@ -280,7 +280,7 @@ async function exportToHost(): Promise<void> {
   const pick = await hostApi.file.pickSave({
     title: t('pages.imageSplice.saveTitle'),
     fileName: `spliced-${w}x${h}.png`,
-    // 🔴 filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
+    // filter 串里的 `|` 必须在这里拼 —— 词条值里直接写 `|` 会被
     //    vue-i18n 当成复数分隔符，整条消息被截断成第一段。
     filter: [t('pages.imageSplice.pickFilterPng'), '*.png', t('pages.imageSplice.pickFilterAll'), '*.*'].join('|'),
   })
@@ -475,7 +475,7 @@ async function exportToHost(): Promise<void> {
     img {
       max-width: 100%;
       display: block;
-      // 带阴影的拼接结果图：方角会让阴影在四角断开（2026-11-02 圆角排查）
+      // 带阴影的拼接结果图：方角会让阴影在四角断开
       border-radius: var(--ydl-radius-sm);
       box-shadow: 0 2px 12px color-mix(in srgb, var(--el-text-color-primary) 12%, transparent);
     }

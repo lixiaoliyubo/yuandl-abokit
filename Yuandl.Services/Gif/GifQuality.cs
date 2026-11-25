@@ -13,8 +13,8 @@ namespace Yuandl.Services.Gif;
 /// 命名空间归属 <c>Services.Gif</c> 与编码器保持一致。
 /// </para>
 /// <para>
-/// ⚠️ <b>取值顺序即语义</b>（<c>Default=0, Bit8=1, Bit4=2, Grayscale=3</c>），
-/// 与旧枚举逐项对应；前端若传整数，必须按这个顺序。
+/// <b>取值顺序即语义</b>（<c>Default=0, Bit8=1, Bit4=2, Grayscale=3</c>），
+/// 前端若传整数，必须按这个顺序。
 /// </para>
 /// </remarks>
 public enum GifQuality

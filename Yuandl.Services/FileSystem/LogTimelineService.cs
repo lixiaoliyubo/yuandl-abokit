@@ -21,14 +21,14 @@ namespace Yuandl.Services.FileSystem;
 /// </para>
 /// <list type="number">
 /// <item><b>多格式解析</b>：ISO / log4j 逗号毫秒 / nginx CLF / syslog / epoch / IIS，
-/// 一眼看到 <c>2026-10-29 14:03:12,345</c> 就知道是 log4j 风格。</item>
+/// <c>yyyy-MM-dd HH:mm:ss,fff</c> 即 log4j 风格。</item>
 /// <item><b>统一成 UTC</b> 再排序 —— 这是唯一能跨时区比大小的办法。</item>
 /// <item><b>算每份文件相对最早文件的偏移</b>：如果偏移恰好是整小时（±8h / ±1h），
 /// 基本上就是时区没统一，而不是机器时钟真的差 8 小时。这一点靠肉眼很难发现，
-/// 但报出来用户立刻能确认。</item>
+/// 但报出来能快速确认。</item>
 /// </list>
 /// <para>
-/// 🔴 <b>流式读取</b>：日志动辄几百 MB，绝不 <c>ReadAllLines</c>；
+/// <b>流式读取</b>：日志动辄几百 MB，绝不 <c>ReadAllLines</c>；
 /// 逐行读、边读边解析，命中上限就停（并标记 truncated，不假装扫完了）。
 /// </para>
 /// </remarks>
@@ -418,9 +418,8 @@ public static class LogTimelineService
         {
             string text = iso.Groups["date"].Value + " " + iso.Groups["time"].Value;
 
-            // 🔴 必须按「墙上时间 + 自己的偏移」构造，不能先 AssumeLocal 再 ToOffset：
-            // `2026-10-29T05:00:00-08:00` 先被当成本机时间（+08:00）解析 = 21:00Z，
-            // 再转到 -08:00 就变成 `10-28T13:00-08:00`——整整差 16 小时。
+            // 必须按「墙上时间 + 自己的偏移」构造，不能先 AssumeLocal 再 ToOffset：
+            // 带 -08:00 偏移的时间戳若先当成本机时间（+08:00）解析，会整整差 16 小时。
             if (!DateTime.TryParseExact(
                     text,
                     "yyyy-MM-dd HH:mm:ss",

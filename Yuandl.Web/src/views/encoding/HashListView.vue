@@ -10,7 +10,7 @@
  * 文件校验批量生成 —— 选/拖目录 → 宿主流式哈希（MD5/SHA1/SHA256/SHA512）→ 清单表格 + CSV 导出
  * 发布安装包核对用；单文件超限跳过不中断
  *
- * 🔴 界面文案全部走 vue-i18n（词条在 `src/locales/pages/hashList.ts`）；
+ * 界面文案全部走 vue-i18n（词条在 `src/locales/pages/hashList.ts`）；
  *    哈希值 / 文件路径 / 算法名是数据，不翻译。
  */
 

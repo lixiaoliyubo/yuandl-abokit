@@ -1,11 +1,11 @@
 /**
  * cssGradient 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 说明：预设渐变的**名字**是界面文案（要翻译）；
- *      预设里的颜色 / 角度 / 色标位置是数据（不翻译）。
+ *     预设里的颜色 / 角度 / 色标位置是数据（不翻译）。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

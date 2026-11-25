@@ -1002,8 +1002,8 @@ public static class ViteScaffoldTemplates
     /// Vue + Vite 依赖链上固定带脚本的两个包，必须放行。
     /// </para>
     /// <para>
-    /// 🔴 配置只从项目根的 <c>pnpm-workspace.yaml</c> 读：v11 起 <c>package.json</c> 里的
-    /// <c>pnpm.onlyBuiltDependencies</c> 已废弃且**不再生效**，写在那里等于没写。
+    /// 配置只从项目根的 <c>pnpm-workspace.yaml</c> 读；<c>package.json</c> 里的
+    /// <c>pnpm.onlyBuiltDependencies</c> 不生效。
     /// </para>
     /// <para>
     /// 另加 <c>strictDepBuilds: false</c>：以后升级依赖若引入新的带脚本包只告警，不会把安装卡死

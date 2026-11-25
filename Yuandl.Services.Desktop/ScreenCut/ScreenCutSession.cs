@@ -22,7 +22,7 @@ namespace Yuandl.Services.Desktop.ScreenCut;
 /// 桥接层负责从 WebView2 的调用线程切过来。
 /// </para>
 /// <para>
-/// 🔴 <b>快照在 Show 之前抓</b>：先抓后显，时序上不可能拍到覆盖层自己
+/// <b>快照在 Show 前抓</b>：先抓后显，时序上不可能拍到覆盖层自己
 /// （若在窗口已上屏后才抓，窗口自身、以及首帧延迟都可能混进快照）。
 /// </para>
 /// </remarks>
@@ -115,7 +115,7 @@ internal sealed class ScreenCutSession
         overlay.Canceled += OnOverlayCanceled;
         overlay.Closed += OnOverlayClosed;
 
-        // 快照必须在 Show 之前抓（见类注释）
+        // 快照必须在 Show 前抓（见类注释）
         overlay.SetSnapshot(ScreenCutCapture.Snapshot(physical));
         overlay.RefreshWindowRects();
 
@@ -123,10 +123,6 @@ internal sealed class ScreenCutSession
         overlay.Show();
 
         BringToFront(overlay);
-
-        // 🔴 选区期间抑制灵动岛（2026-11-15 用户反馈）：岛悬浮在屏幕顶部中央，
-        //    会盖住选区下方的操作工具条 —— 会话收尾（Finish）还原。
-        DynamicIsland.DynamicIslandManager.Current.SetCaptureSuppressed(true);
 
         AppLog.Info($"[截图] 覆盖层已弹出（物理 {physical.Width:0}×{physical.Height:0}）");
     }
@@ -236,7 +232,7 @@ internal sealed class ScreenCutSession
 
     /// <summary>
     /// 钉图（微信语义）：把成品做成置顶悬浮窗钉在屏幕原位，然后正常收尾。
-    /// 🔴 悬浮窗的生命周期**独立于会话**（会话结束它必须继续活着，直到用户双击 / 按 Esc 关闭）。
+    /// 悬浮窗的生命周期**独立于会话**（会话结束它必须继续活着，直到用户双击 / 按 Esc 关闭）。
     /// </summary>
     /// <param name="bitmap">选区成品位图（只在本次同步回调内有效，必须先转成 WPF 位图再收尾）。</param>
     private void OnOverlayPinned(System.Drawing.Bitmap bitmap)
@@ -311,9 +307,6 @@ internal sealed class ScreenCutSession
         // 宿主窗口还原（旧 OnScreenCutButton 的取消分支也做了这一步）
         _setHostWindowMinimized?.Invoke(false);
         _setHostWindowMinimized = null;
-
-        // 解除灵动岛抑制（ShowOverlay 时设上的）
-        DynamicIsland.DynamicIslandManager.Current.SetCaptureSuppressed(false);
 
         AppLog.Info(result.Canceled
             ? "[截图] 会话取消"

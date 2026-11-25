@@ -27,7 +27,7 @@ import { DocumentChecked, FolderOpened, Switch } from '@element-plus/icons-vue'
 defineOptions({ name: "converters-ico" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/icoConverter.ts` 的 `icoConverter` 命名空间下。
  */
 const { t } = useI18n()
@@ -193,7 +193,7 @@ async function onDrop(event: DragEvent): Promise<void> {
 /**
  * 异常转可读文本。
  *
- * 🔴 `utils/ico.ts` 抛出的错误用**词条 key** 作 message（如
+ * `utils/ico.ts` 抛出的错误用**词条 key** 作 message（如
  *    `pages.icoConverter.errPngEncodeFailed`）—— 这里按 key 翻译，
  *    其余异常（宿主返回的原始原因）原样透出给用户排查。
  */

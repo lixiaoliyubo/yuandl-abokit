@@ -11,11 +11,11 @@ namespace Yuandl.Platform.Interop;
 /// <remarks>
 /// <para>
 /// <b>为什么需要</b>：MouseKeyPage 录制期间用户操作的是**别的窗口**（主窗口已隐藏），
-/// 宿主收不到任何键盘消息。全局钩子在系统把按键投递给目标窗口之前被调用，
+/// 宿主收不到任何键盘消息。全局钩子在系统把按键投递给目标窗口前被调用，
 /// 因此既能"看见"按键，又不用注入别的进程（<c>WH_KEYBOARD_LL</c> 是就地回调）。
 /// </para>
 /// <para>
-/// 🔴 <b>回调在安装钩子的线程上执行，且系统会等待它返回</b>：整个系统的键盘输入
+/// <b>回调在安装钩子的线程上执行，且系统会等待它返回</b>：整个系统的键盘输入
 /// 都被这个回调阻塞，所以它里面**只能做微秒级的事**（读一个结构、比一下值）。
 /// 写库、拼字符串、跨进程调用一律丢给调用方异步处理（见 <see cref="KeyEvent"/> 的消费端）。
 /// </para>
@@ -24,7 +24,7 @@ namespace Yuandl.Platform.Interop;
 /// （UI 线程本就在泵消息，满足低层钩子的前提）。
 /// </para>
 /// <para>
-/// ⚠️ <b>不吞事件</b>：录制期间按键仍会照常传到目标窗口 ——
+/// <b>不吞事件</b>：录制期间按键仍会照常传到目标窗口 ——
 /// 回调从不置 <c>Handled</c>，永远 <c>CallNextHookEx</c> 放行。
 /// </para>
 /// </remarks>
@@ -36,7 +36,7 @@ internal sealed class GlobalKeyboardHook : IDisposable
     private const int WmSyskeyup = 0x0105;
 
     /// <summary>
-    /// 🔴 委托实例必须由本字段持有：系统只保存函数指针，被 GC 回收后再回调即崩溃。
+    /// 委托实例必须由本字段持有：系统只保存函数指针，被 GC 回收后再回调即崩溃。
     /// </summary>
     private readonly LowLevelKeyboardProc _proc;
 

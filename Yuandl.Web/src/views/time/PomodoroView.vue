@@ -1,8 +1,7 @@
 <!--
   工具：番茄计时器（菜单：时间与日程）
   路由：/utility/pomodoro
-  前后端链路：计时引擎在 stores/pomodoro.ts（全局存活）；
-             灵动岛卡片经 island.pomodoroCommand 驱动引擎、引擎推 native.DynamicIslandSetPomodoro
+  前后端链路：计时引擎在 stores/pomodoro.ts（全局存活，跨路由）
 -->
 
 <script setup lang="ts">
@@ -11,8 +10,8 @@
  * 番茄计时器 —— 工作/短休/长休循环，WebAudio 提示音 + 页面标题倒计时 + 每日统计
  *
  * 🔴 计时引擎在 `stores/pomodoro.ts`（全局存活，跨路由）：
- *    本组件只做 UI 绑定 —— 灵动岛的「开始专注」等按钮要在任意页面下都能驱动计时，
- *    组件里的 ref 随路由销毁会丢，引擎绝不能写在这里（2026-11-15 用户反馈后抽出）。
+ *    本组件只做 UI 绑定 —— 组件里的 ref 随路由销毁会丢，
+ *    计时器不能写在这里（否则离开番茄页计时就断）。
  */
 
 import { VideoPlay, VideoPause, RefreshRight, Trophy } from '@element-plus/icons-vue'

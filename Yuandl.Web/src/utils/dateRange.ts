@@ -85,7 +85,7 @@ const MS_PER_DAY = 86_400_000
 /**
  * 星期名的**词条 key**（索引 1–7，对应周一…周日）。
  *
- * 🔴 存 key 而不是字面量 —— 星期名要跟着语言走，页面用 `t(key)` 取值。
+ * 存 key 而不是字面量 —— 星期名要跟着语言走，页面用 `t(key)` 取值。
  */
 export const WEEKDAY_LABEL_KEYS = [
   '',
@@ -129,7 +129,7 @@ export function formatDate(value: PlainDate): string {
 /**
  * 当地语言的日期长格式（如「2024 年 1 月 1 日」/「January 1, 2024」）。
  *
- * 🔴 传 `locale` 参数（由组件传**响应式**的 `locale.value`）——
+ * 传 `locale` 参数（由组件传**响应式**的 `locale.value`）——
  *    模块级放 locale 变量会导致切语言不刷新。
  */
 export function formatDateLocalized(value: PlainDate, locale: string): string {

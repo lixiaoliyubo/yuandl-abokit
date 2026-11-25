@@ -180,7 +180,7 @@ const loading = ref(false)
 
 /**
  * 原生文件对话框的 filter。
- * 🔴 `|` 是 vue-i18n 的复数分隔符 —— 词条里不能出现裸竖线，
+ * `|` 是 vue-i18n 的复数分隔符 —— 词条里不能出现裸竖线，
  *    所以拆成「描述 / 通配符」两条无竖线词条，这里用 `join('|')` 拼回。
  */
 const openFilter = computed(() =>

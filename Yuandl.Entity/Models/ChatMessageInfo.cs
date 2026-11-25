@@ -1,4 +1,4 @@
-// 【模块】Yuandl.Entity/Models/ChatMessageInfo.cs
+﻿// 【模块】Yuandl.Entity/Models/ChatMessageInfo.cs
 // 【性质】数据实体层（数据库/服务共用模型）
 using SqlSugar;
 using Yuandl.Entity.RootTkey;
@@ -17,11 +17,11 @@ namespace Yuandl.Entity.Models;
 /// <c>Role varchar(20) NOT NULL</c>、<c>Content varchar(4000) NOT NULL</c>、<c>Sort int NOT NULL</c>。
 /// </para>
 /// <para>
-/// ⚠️ <c>Content</c> 上限 4000 **字符**（不是字节）。本工程同样受此限制且未做截断，
+/// <c>Content</c> 上限 4000 **字符**（不是字节）。本工程同样受此限制且未做截断，
 /// 超长回复会被远程拒收（1406）；仅在 README §6.53 登记风险。
 /// </para>
 /// <para>
-/// ⚠️ <b><see cref="Sort"/> 在一问一答之间会取到同一个值</b>：AI 占位模型先取
+/// <b><see cref="Sort"/> 在一问一答之间会取到同一个值</b>：AI 占位模型先取
 /// <c>Sort = Messages.Count</c>，随后用户消息也取 <c>Messages.Count</c>（此时占位模型尚未入列），
 /// 故两条记录 Sort 相同。读取端只按 <c>Sort</c> 排序、靠自增主键兜底顺序，
 /// **等价保留**（见 README §6.53 保留怪癖表）。
@@ -44,7 +44,7 @@ public class ChatMessageInfo : DateEntityTkey<int>
     /// 流式过程抛异常时把消息角色改成 <c>system</c>，
     /// 已流出的部分正文照旧落库。
     /// <para>
-    /// ⚠️ <b>用户点「停止」通常不会落到 <c>system</c></b>：`ChatStreamAsync` 的
+    /// <b>用户点「停止」通常不会落到 <c>system</c></b>：`ChatStreamAsync` 的
     /// <c>while (!reader.EndOfStream &amp;&amp; !token.IsCancellationRequested)</c> 在两次读取
     /// **之间**看到令牌已取消就直接退出（不抛异常），于是 <c>catch</c> 不执行、角色保持
     /// <c>assistant</c>。读线程几乎总是阻塞在不感知令牌的 <c>EndOfStream</c> 上，所以这是取消的常态

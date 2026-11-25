@@ -115,7 +115,7 @@ export function valueKind(value: unknown): string {
  * 常用表达式速查（面板里点一下就填进输入框）。
  * 全部是 `jsonpath-plus` 支持的语法，不做"仅部分实现"的假承诺。
  *
- * 🔴 `labelKey` / `hintKey` 存的是**词条 key**（不是文案本身）——
+ * `labelKey` / `hintKey` 存的是**词条 key**（不是文案本身）——
  *    显示文案由调用方按当前语言翻译，见 `src/locales/pages/jsonPath.ts`。
  */
 export interface JsonPathSample {

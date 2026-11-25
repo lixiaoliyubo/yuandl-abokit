@@ -1,7 +1,7 @@
 /**
  * MIME 类型字典（扩展名 → MIME 类型 + 中文/英文描述，约 623 条）。
  *
- * 🔴 每条记录带 `desc`（中文）与 `descEn`（英文）两份描述，视图按当前语言二选一。
+ * 每条记录带 `desc`（中文）与 `descEn`（英文）两份描述，视图按当前语言二选一。
  */
 
 export interface MimeTypeItem {
@@ -644,7 +644,7 @@ export const MIME_TYPES: MimeTypeItem[] = [
 /**
  * 按扩展名推断 MIME 类型（API 客户端发请求时使用）。
  *
- * 🔴 与 `MIME_TYPES` 字典取值口径不同（`.js` / `.yaml` / `.csv` 等多处不一致），
+ * 与 `MIME_TYPES` 字典取值口径不同（`.js` / `.yaml` / `.csv` 等多处不一致），
  * 两者各自独立使用，不可混用。
  *
  * @param ext 扩展名，**带前导点**（如 `.png`），大小写不敏感

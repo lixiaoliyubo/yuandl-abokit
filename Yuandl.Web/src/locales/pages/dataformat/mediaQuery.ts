@@ -1,9 +1,9 @@
 /**
  * mediaQuery 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
  * 说明：断点方案名（Tailwind / Bootstrap）、尺寸数值、生成的 CSS 是数据（不翻译）；
- *      标签、说明、模式名要翻译。
+ *     标签、说明、模式名要翻译。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

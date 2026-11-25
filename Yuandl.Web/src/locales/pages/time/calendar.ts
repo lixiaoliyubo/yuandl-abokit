@@ -1,14 +1,14 @@
 /**
  * calendar 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 界面文案（按钮 / 表头 / 明细行的标题）在本文件；
  * - **农历术语**（宜 / 忌 / 干支 / 纳音 / 值神 / 节气 / 彭祖 / 农历月日 /
- *   生肖 / 星座 / 节日 / 假期 / 星期）在 `calendarLunar.ts` ——
- *   那份是 `lunar-typescript` 库输出术语的穷尽清单。
+ *  生肖 / 星座 / 节日 / 假期 / 星期）在 `calendarLunar.ts` ——
+ *  那份是 `lunar-typescript` 库输出术语的穷尽清单。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

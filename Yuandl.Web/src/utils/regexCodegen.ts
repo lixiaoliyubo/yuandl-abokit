@@ -1,7 +1,7 @@
 /**
  * 正则跨语言代码生成
  * 同一个正则，在 JS / C# / Python / Java / Go / PHP / Rust 里的**写法不一样**，
- * 差异集中在三处，每处都踩过坑：
+ * 差异集中在三处：
  *
  * 1. **反斜杠层级**：正则写在字符串字面量里，字符串本身要先转义一层。
  *    `\d` 在 JS / C# / Java / Go / Rust / PHP 的普通字符串里必须写成 `\\d`，
@@ -42,7 +42,7 @@ export interface CodegenResult {
 /**
  * 一条能力限制提示。
  *
- * 🔴 存的是**词条 key** 而不是现成的文案 —— 工具层不碰语言，
+ * 存的是**词条 key** 而不是现成的文案 —— 工具层不碰语言，
  *    由视图 `t(messageKey, params)` 翻译（切换语言立即生效）。
  */
 export interface CodegenWarning {
@@ -71,7 +71,7 @@ export interface CodegenOptions {
 /**
  * 标准 flags 及各语言的支持情况。
  *
- * 🔴 存的是**词条 key**（`labelKey` / `noteKey`）—— 工具层不碰语言，
+ * 存的是**词条 key**（`labelKey` / `noteKey`）—— 工具层不碰语言，
  *    由视图 `t(labelKey)` 翻译。
  */
 export const FLAG_INFO: Array<{ flag: string; labelKey: string; noteKey: string }> = [

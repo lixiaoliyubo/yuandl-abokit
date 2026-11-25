@@ -1,12 +1,12 @@
 /**
  * fFConverter 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
- *
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 
  * 结构说明：
  * - 命名空间用 `fFConverter` —— `tools/check-migrated-pages.cjs` 的推导规则是
- *   「视图文件名去 `View` 后缀 + 首字母小写」，`FFConverterView` → `fFConverter`；
+ *  「视图文件名去 `View` 后缀 + 首字母小写」，`FFConverterView` → `fFConverter`；
  * - 格式名（MP4 / MP3 …）、字节单位、宿主错误信息属于**数据**，不翻译；
  * - 状态文案放在 `status.*` 下，用 `computed` 随语言刷新。
  */
@@ -76,7 +76,7 @@ const zh = {
     fileFailed: "❌ 转换失败：{file}（退出码 {code}）",
     fileError: "❌ 转换异常：{file} — {reason}",
   },
-  /** 宿主入参校验失败（宿主只回 messageKey + 参数） */
+  /**宿主入参校验失败（宿主只回 messageKey + 参数） */
   errors: {
     invalidParams: "参数解析失败",
     formatUnsupported: "不支持的输出格式：{format}",

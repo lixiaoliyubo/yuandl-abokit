@@ -29,8 +29,8 @@ defineOptions({ name: "management-wins-optimizer" });
  * 2. 「选择文件夹」用 `file.PickFolder` 桥接；
  * 3. 设置项写入后不回读注册表（界面值就地更新），写入失败则整体重读以回滚显示。
  *
- * 本次调整（用户反馈）：
- * A. 「系统信息」与「网络」改为**点击按钮弹出 el-dialog 弹层**展示：
+ * 交互设计：
+ * A. 「系统信息」与「网络」用**点击按钮弹出 el-dialog 弹层**展示：
  *    数据仍在进页面时就自动预读（打开弹层零等待），
  *    展示入口在「系统管理」卡片的按钮行里（「系统信息」/「网络」两个按钮）。
  */
@@ -42,7 +42,7 @@ const { t, te } = useI18n();
 /** 分组显示顺序与标题 */
 const GROUP_ORDER = ["switch", "behavior", "win11"] as const;
 
-/** 🔴 标题与选项要随语言切换刷新 —— 所以是 `computed` 而非常量 */
+/** 标题与选项要随语言切换刷新 —— 所以是 `computed` 而非常量 */
 const GROUP_TITLES = computed<Record<string, string>>(() => ({
   switch: t("pages.winsOptimizer.groupSwitch"),
   behavior: t("pages.winsOptimizer.groupBehavior"),
@@ -86,7 +86,7 @@ const dnsServer = ref("");
 const systemInfo = ref<SystemInfo | null>(null);
 /** 系统信息是否正在读取（首屏自动加载 + 手动刷新共用） */
 const isSystemInfoLoading = ref(false);
-/** 系统信息读取失败的原因（弹层内展示，不再只弹一次 toast） */
+/** 系统信息读取失败的原因（弹层内展示，非一次性 toast） */
 const systemInfoError = ref("");
 /** 「系统信息」弹层是否可见（数据仍进页面就自动预读，打开弹层即所见即所得） */
 const systemInfoVisible = ref(false);
@@ -481,7 +481,7 @@ async function loadSystemInfo(silent = false): Promise<void> {
 /**
  * 处理器摘要文本。
  *
- * 🔴 宿主只回数量 / 架构 / 型号三段数据，「处理器数量: …, 架构: …」的句子在这里拼，
+ * 宿主只回数量 / 架构 / 型号三段数据，「处理器数量: …, 架构: …」的句子在这里拼，
  * 词条随语言切换刷新。
  */
 const processorText = computed(() => {
@@ -607,9 +607,8 @@ interface AdapterRow {
 /**
  * 全部网卡的地址信息总览。
  *
- * 🔴 之所以要有这张表：用户反馈"网卡信息也要点按钮才弹窗"。
- * 只做一个下拉框时，默认只显示**选中那一张**网卡的信息，其余网卡等于"看不到"；
- * 总览表让"进页面就能看到所有网卡的信息"成为默认视图。
+ * 用总览表而不是单个下拉框：只做一个下拉框时，默认只显示**选中那一张**网卡的信息，
+ * 其余网卡等于"看不到"；总览表让"进页面就能看到所有网卡的信息"成为默认视图。
  */
 const adapterRows = computed<AdapterRow[]>(() =>
   adapters.value.map((a) => ({

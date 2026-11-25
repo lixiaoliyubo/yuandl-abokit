@@ -1,7 +1,7 @@
 /**
  * lintConfig 页的词条（中文 / English 成对）。
- * 🔴 配置键名（semi / singleQuote / printWidth…）、文件名、依赖包名是技术标识，不翻译；
- *    只有界面标签与生成文件里的注释需要翻译。
+ * 配置键名（semi / singleQuote / printWidth…）、文件名、依赖包名是技术标识，不翻译；
+ *   只有界面标签与生成文件里的注释需要翻译。
  */
 
 import type { PageMessages } from '../../catalog-types/types'

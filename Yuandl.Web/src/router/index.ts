@@ -4,7 +4,7 @@ import type { RouteRecordRaw } from 'vue-router'
 
 /**
  * 路由表 —— 取代原 WPF 端的 `[GalleryPage]` 反射发现机制（方案 §6.2）。
- * 页面发现从此由前端负责，后端不再参与。
+ * 页面发现由前端负责，后端不参与。
  *
  * 采用 hash 模式：宿主用 WebView2 的虚拟主机映射承载静态目录，没有服务端 SPA 回退，
  * hash 模式可避免深层链接 404。
@@ -935,7 +935,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     // 建目录 / 装 pnpm / 配源 / 写机器级环境变量与系统 Path 全在宿主（Services/FrontEnvDev）；
-    // 需管理员权限，页面在发起前弹确认（宿主不再弹 WPF 对话框）
+    // 需管理员权限，页面在发起前弹确认（弹窗由页面承担）
     path: '/debugging/front-env',
     name: 'debugging-front-env',
     component: () => import('@/views/network/FrontEnvDevView.vue'),
@@ -1120,7 +1120,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     // 全屏覆盖层 / 冻结快照 / 按选区抓屏 / 剪贴板全在宿主（Services/ScreenCut）；
-    // OCR（PaddleOCRSharp）整段裁掉（用户明确授权），故没有「OCR 识别」按钮
+    // 未包含 OCR（PaddleOCRSharp），故没有「OCR 识别」按钮
     path: '/mediaing/screencut',
     name: 'mediaing-screencut',
     component: () => import('@/views/media/ScreenCutView.vue'),
@@ -1511,13 +1511,12 @@ const routes: RouteRecordRaw[] = [
   },
 ]
 
-// 🔴 UX 方案 #3 评审结论（2026-10-30）：**冷启动**停在首页；2026-10-31 用户补充：
-//    应用内刷新（F5 / 右键「重新加载」）必须**留在当前页**，不能跳回首页。
+// **冷启动**停在首页；应用内刷新（F5 / 右键「重新加载」）必须**留在当前页**，
 //    两种场景用 sessionStorage 哨兵区分：会话里已有哨兵 = 本次是页面刷新 →
 //    保留 hash（初始导航直接落在原页）；没有哨兵 = 冷启动（WebView2 重启）→
 //    清掉 hash 落首页（tab 列表已持久化，用户点 tab 即回原页）。
 //    sessionStorage 恰好「页面重载存活、进程退出清空」，就是这个分界线。
-//    ⚠️ 必须放在 `createRouter` **之前**：CDP 实测工厂调用会立刻把当前
+//    必须放在 `createRouter` **之前**：工厂调用会立刻把当前
 //    URL 写进 history.state，放在其后只清 URL 时 state 里已快照旧路由，
 //    初始导航仍按 state 跳回旧页 —— 补丁等于白打。
 //    replaceState 不产生历史记录、不触发导航。
@@ -1547,7 +1546,7 @@ export const router = createRouter({
  * 下载空窗 —— 表现为「空白 → 内容突然出现」。App.vue 消费这个 ref 显示
  * 骨架屏，把这段空窗填上。
  *
- * 🔴 必须是**这一个** ref（从本模块导出），不要在别处再声明一份 ——
+ * 必须是**这一个** ref（从本模块导出），不要在别处再声明一份 ——
  *    两份不同步会导致骨架屏永远不消失或永不出现。
  */
 export const routeLoading = ref(false)
@@ -1558,9 +1557,8 @@ const ROUTE_LOADING_MIN_MS = 120
 /**
  * 骨架屏显示延迟：beforeEach 先挂延迟定时器，若导航在延迟内完成
  * （keep-alive 缓存页切换是毫秒级、无 chunk 下载），afterEach 直接取消 ——
- * 🔴 缓存页切换完全不显示骨架层（曾经的写法每次导航必置 routeLoading=true
- *    且「最短展示 120ms」反而保证必闪 120ms —— 用户反馈的「切 tab 闪一下」
- *    就是它）。首次打开页 chunk 下载超过延迟才真正出现。
+ * 缓存页切换完全不显示骨架层（若每次导航必置 routeLoading=true 且设
+ *    「最短展示 120ms」，切 tab 会必闪 120ms）。首次打开页 chunk 下载超过延迟才真正出现。
  */
 const ROUTE_LOADING_SHOW_DELAY_MS = 60
 
@@ -1587,7 +1585,7 @@ router.beforeEach(() => {
  * 唯一可靠的恢复方式是整页刷新（宿主侧还会清缓存）。
  *
  * 用 sessionStorage 记一次标记：若刷新后立刻又失败（说明不是缓存问题而是真的
- * 代码错误），就不再刷新，避免陷入无限刷新循环。
+ * 代码错误），就停止刷新，避免陷入无限刷新循环。
  */
 const CHUNK_RELOAD_KEY = 'yd-chunk-reloaded'
 
@@ -1614,7 +1612,7 @@ router.onError((error, to) => {
   window.location.reload()
 })
 
-// 🔴 模块加载失败时必须关掉骨架屏 —— 否则整页永远停在骨架状态
+// 模块加载失败时必须关掉骨架屏 —— 否则整页永远停在骨架状态
 router.onError(() => {
   window.clearTimeout(routeLoadingShowTimer)
   routeLoading.value = false
@@ -1628,9 +1626,9 @@ router.afterEach(() => {
   window.clearTimeout(routeLoadingShowTimer)
   if (!routeLoading.value) return
 
-  // 🔴 骨架屏必须盖到新页面**挂载完成之后**再收：导航确认后 Vue 才同步渲染
+  // 骨架屏必须盖到新页面**挂载完成之后**再收：导航确认后 Vue 才同步渲染
   //    新组件，重页面的首次挂载（CodeMirror / Vditor / mermaid 初始化）会阻塞
-  //    主线程几十到几百毫秒 —— 旧逻辑在 afterEach 就安排收骨架，挂载卡顿期
+  //    主线程几十到几百毫秒 —— 若在 afterEach 就安排收骨架，挂载卡顿期
   //    没有任何加载反馈，用户感知为「切页卡住」。nextTick 等渲染 flush（含
   //    挂载）走完，双 rAF 再等新页真正上屏一帧，最后补足最短展示时长。
   const elapsed = Date.now() - routeLoadingStartedAt

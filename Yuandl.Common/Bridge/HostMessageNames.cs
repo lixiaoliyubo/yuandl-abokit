@@ -6,7 +6,7 @@ namespace Yuandl.Common.Bridge;
 /// 桥接消息名常量（宿主 ↔ 前端）。
 /// </summary>
 /// <remarks>
-/// ⚠️ 前端有一份对应常量（<c>Yuandl.Web/src/api/messages.ts</c>），改这里必须同步改那边。
+/// 前端有一份对应常量（<c>Yuandl.Web/src/api/messages.ts</c>），改这里必须同步改那边。
 /// 消息名是**字符串契约**，拼错不会编译报错，只会静默收不到 —— 这是本方案里最容易踩的暗坑。
 /// </remarks>
 public static class HostMessageNames
@@ -38,7 +38,7 @@ public static class HostMessageNames
     /// payload: <c>{ isMaximized, state }</c>。
     /// </summary>
     /// <remarks>
-    /// 🔴 标题栏由前端绘制后，最大化状态必须由宿主推送：用户还能通过
+    /// 标题栏由前端绘制后，最大化状态必须由宿主推送：用户还能通过
     /// <c>Win+↑</c>、双击标题栏、系统菜单改变窗口状态，前端无从感知。
     /// </remarks>
     public const string WindowState = "window.state";
@@ -53,7 +53,7 @@ public static class HostMessageNames
     /// 宿主清 HTTP 缓存后 <c>CoreWebView2.Reload()</c>，等价于硬刷新。
     /// </summary>
     /// <remarks>
-    /// 🔴 为什么不让前端 <c>location.reload()</c>：WebView2 有独立 HTTP 缓存，
+    /// 为什么不让前端 <c>location.reload()</c>：WebView2 有独立 HTTP 缓存，
     /// 模块图失效（控制台报 <c>Failed to fetch dynamically imported module</c>）时
     /// 普通 reload 只会把同一批过期模块再拉一遍，问题原样复现。
     /// </remarks>
@@ -69,23 +69,10 @@ public static class HostMessageNames
     /// payload: <c>{ path }</c>
     /// </summary>
     /// <remarks>
-    /// 🔴 宿主不能直接改前端路由，只能"请"前端跳：路由表、页签状态都在前端，
+    /// 宿主不能直接改前端路由，只能"请"前端跳：路由表、页签状态都在前端，
     /// 宿主侧的窗口管理器只会把窗口带到前面，落点页由前端收到本消息后自己 push。
     /// </remarks>
     public const string WidgetOpenRoute = "widget.openRoute";
-
-    /// <summary>
-    /// 宿主回推：灵动岛快速搜索请求打开某工具。payload: <c>{ path }</c>
-    /// </summary>
-    public const string IslandOpenTool = "island.openTool";
-
-    /// <summary>
-    /// 宿主回推：灵动岛番茄钟卡片上的控制按钮（暂停/跳过）。payload: <c>{ action }</c>
-    /// </summary>
-    /// <remarks>
-    /// 番茄计时状态在前端番茄页里，宿主只能"请"前端执行：页面收到后自己处理。
-    /// </remarks>
-    public const string IslandPomodoroCommand = "island.pomodoroCommand";
 
     /// <summary>
     /// 宿主回推：批量替换进度。payload: <c>{ taskId, progress, currentPath }</c>
@@ -121,10 +108,9 @@ public static class HostMessageNames
     /// 宿主回推：文件搜索的**一批**命中。payload: <c>{ taskId, items: [{ isDirectory, fileName, filePath, fileSize, lastModified }] }</c>
     /// </summary>
     /// <remarks>
-    /// 🔴 批量而非逐条：整盘搜索命中上万条时，逐条推送 = 上万次
-    /// <c>PostWebMessageAsJson</c> + 前端上万次响应式数组 push（每次都触发 el-table 重排），
-    /// 主线程会被彻底占死（用户反馈「搜索时切页面卡到无响应」）。宿主侧攒批，
-    /// 满 200 条或距上次推送 ≥120ms 才发一次。
+    /// 批量而非逐条推送：整盘搜索命中上万条时，逐条推送会产生上万次
+    /// <c>PostWebMessageAsJson</c> 调用与前端响应式数组 push（每次都触发 el-table 重排），占死主线程。
+    /// 宿主侧攒批，满 200 条或距上次推送 ≥120ms 才发一次。
     /// </remarks>
     public const string FileSearchResults = "filesearch.results";
 
@@ -329,7 +315,7 @@ public static class HostMessageNames
     /// 与 <see cref="GifState"/> 的区别：这条是**终态并且只发一次**，页面以它为准决定要不要去读成品图。
     /// </para>
     /// <para>
-    /// 🔴 <c>canceled == true</c> 时 <c>filePath</c> 恒为空串 —— 半成品文件已被宿主删除，
+    /// <c>canceled == true</c> 时 <c>filePath</c> 恒为空串 —— 半成品文件已被宿主删除，
     /// 页面不要拿旧路径去读（会得到一个"文件不存在"的报错，而不是干净的空状态）。
     /// </para>
     /// </remarks>
@@ -588,7 +574,7 @@ public static class HostMessageNames
     /// <c>paused</c> / <c>stopping</c> / <c>stopped</c>（<c>RecorderPhase</c> 的 camelCase）。
     /// </para>
     /// <para>
-    /// 🔴 <b>状态同步契约</b>：录制中界面在**原生覆盖层**上（工具条），覆盖层在宿主
+    /// <b>状态同步契约</b>：录制中界面在**原生覆盖层**上（工具条），覆盖层在宿主
     /// （选区必须原生做），但**状态同步回页面**，
     /// 用户即使切走页面再回来也能看到"正在录制"。
     /// </para>
@@ -600,7 +586,7 @@ public static class HostMessageNames
     /// payload: <c>{ canceled, savedPath, error, region, displayIndex }</c>。
     /// </summary>
     /// <remarks>
-    /// 🔴 <c>canceled == true</c> 时 <c>savedPath</c> 恒为空串 —— 宿主已删除半成品文件，
+    /// <c>canceled == true</c> 时 <c>savedPath</c> 恒为空串 —— 宿主已删除半成品文件，
     /// 页面不要拿旧路径去读。
     /// </remarks>
     public const string RecorderDone = "recorder.done";
@@ -619,7 +605,7 @@ public static class HostMessageNames
     /// 宿主回推：键鼠回放结束。payload: <c>{ ok, message }</c>。
     /// </summary>
     /// <remarks>
-    /// 🔴 **只发一次**，且**用户主动取消时不发**（取消按常态路径处理、
+    /// **只发一次**，且**用户主动取消时不发**（取消按常态路径处理、
     /// 不视为失败）—— 页面自己收掉"执行中"状态。
     /// </remarks>
     public const string MouseKeyDone = "mousekey.done";
@@ -685,7 +671,7 @@ public static class HostMessageNames
     /// <c>content</c> 是宿主累积的**完整正文**，页面以它为准（而不是自己拼增量）做解析与渲染。
     /// </para>
     /// <para>
-    /// 🔴 取消也走这条（<c>canceled=true</c>），不算失败 —— 与 <c>chat.done</c> 同一约定。
+    /// 取消也走这条（<c>canceled=true</c>），不算失败 —— 与 <c>chat.done</c> 同一约定。
     /// </para>
     /// </remarks>
     public const string AiDone = "ai.done";

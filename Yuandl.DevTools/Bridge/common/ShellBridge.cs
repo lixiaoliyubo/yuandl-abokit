@@ -59,8 +59,8 @@ public sealed class ShellBridge
     /// </summary>
     /// <param name="message">任意文本，原样回显。</param>
     /// <remarks>
-    /// 阶段 1 起统一走 <see cref="BridgeResult"/> 信封（此前返回裸字符串，是唯一的例外）。
-    /// 统一后前端只需一套解析逻辑，不必为 <c>Ping</c> 保留特例分支。
+    /// 统一走 <see cref="BridgeResult"/> 信封（<c>Ping</c> 也返回信封，无特例）。
+    /// 前端只需一套解析逻辑，不必为 <c>Ping</c> 保留特例分支。
     /// </remarks>
     /// <returns>含 <c>echo</c>、<c>reply</c> 与 ISO 8601 服务器时间的 JSON。</returns>
     public Task<string> Ping(string message)
@@ -90,7 +90,7 @@ public sealed class ShellBridge
     /// <param name="json">camelCase 键的 JSON 对象，见 <see cref="NativeShellText"/>。</param>
     /// <remarks>
     /// <para>
-    /// 🔴 为什么要由前端推：界面语言由前端切换，而 WPF 控件画不出 vue-i18n 词条。
+    /// 为什么要由前端推：界面语言由前端切换，而 WPF 控件画不出 vue-i18n 词条。
     /// 让宿主自己维护一套中英文案会立刻产生第二份词条，两边迟早漂移 ——
     /// 所以改成「前端出文案、宿主只照用」。
     /// </para>
@@ -116,7 +116,7 @@ public sealed class ShellBridge
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 调用时机由前端 <c>main.ts</c> 掌握：路由首屏渲染完成后的下一帧
+    /// 调用时机由前端 <c>main.ts</c> 掌握：路由首屏渲染完成后的下一帧
     ///    （<c>router.isReady()</c> + 双层 rAF）。刻意**不等**业务数据 ——
     ///    「页面画出来了」就该显示主窗口；连接宿主、读取设置等都是揭幕后继续进行的事。
     /// </para>

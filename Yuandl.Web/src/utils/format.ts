@@ -117,7 +117,7 @@ function previewOf(value: unknown, kind: JsonNodeKind): string {
 // JSON 解析（宽松模式 + 友好错误 + 节点计数）
 
 /**
- * 🔴 i18n 说明：错误文案**不直接写死中文**，而是产出
+ * i18n 说明：错误文案**不直接写死中文**，而是产出
  *    `{ key, params }` 结构，由页面用
  *    `t('pages.jsonFormat.errors.' + key, params)` 渲染。
  */
@@ -205,7 +205,7 @@ export function locateJsonError(raw: string, text: string): JsonErrorLocation | 
 /**
  * 把 V8 的英文 JSON 报错映射成**词条 key + 参数**（未命中则退回 `unknown`）。
  *
- * 🔴 这里**不产出成品文案** —— 成品文案要交给页面的 `t()` 渲染，
+ * 这里**不产出成品文案** —— 成品文案要交给页面的 `t()` 渲染，
  *    否则英文态下错误提示仍是中文。
  */
 export function friendlyJsonError(raw: string): JsonErrorText {

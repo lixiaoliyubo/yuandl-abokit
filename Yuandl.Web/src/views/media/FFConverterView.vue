@@ -24,11 +24,11 @@ defineOptions({ name: "converters-ffmpeg" });
 /**
  * 音视频格式转换
  *
- * 🔴 **链路分工**：转码（起 ffmpeg.exe 子进程 / 解析进度流 / 写本地文件 / 进程级并行）
+ * **链路分工**：转码（起 ffmpeg.exe 子进程 / 解析进度流 / 写本地文件 / 进程级并行）
  * **全部在宿主**（Services/FFConverter）；本页只负责 —— 选文件夹、选格式、建表格、
  * 展示逐行进度与日志。
  *
- * 🔴 **刻意的行为设定**：
+ * **刻意的行为设定**：
  *   · 不截断前 30 秒；
  *   · 按目标格式类别分流参数（视频/音频），避免"MP3 目标却带视频轨"；
  *   · 并发度可配；
@@ -684,7 +684,7 @@ onUnmounted(() => {
   min-height: 0;
 }
 
-/* 工具条：卡片表面一档（--ydl-surface），不再是"空白填充" */
+/* 工具条：卡片表面一档（--ydl-surface） */
 .toolbar {
   flex: 0 0 auto;
   display: flex;
@@ -775,7 +775,7 @@ onUnmounted(() => {
   overflow: auto;
   padding: 8px var(--ydl-pad);
   background: var(--ydl-surface-sunken);
-  // 日志井：与输入井同档圆角（2026-11-02 圆角排查）
+  // 日志井：与输入井同档圆角
   border-radius: var(--ydl-radius-md);
   font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
   font-size: var(--ydl-font-xs);

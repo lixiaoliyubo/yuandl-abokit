@@ -1,8 +1,8 @@
 /**
  * mockServer 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
- *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
@@ -24,7 +24,7 @@ const zh = {
   colDelay: "延迟(ms)",
   colBody: "响应体",
   colHeaders: "响应头（Key: Value 每行）",
-  /** 示例里的 JSON 花括号是**字面量** —— 必须转义，否则 vue-i18n 当成占位符解析直接报错 */
+  /**示例里的 JSON 花括号是**字面量** —— 必须转义，否则 vue-i18n 当成占位符解析直接报错 */
   emptyDescription: "新增规则开始 Mock，如 GET /api/user → 200 \\{\"id\":1\\}",
   logHeader: "访问日志（2s 轮询，最近 200 条）",
   logEmpty: "暂无请求；curl http://127.0.0.1:{port}/your-path 试一下",
@@ -33,7 +33,7 @@ const zh = {
   startFailed: "启动失败：{msg}",
   stopped: "已停止",
   stopFailed: "停止失败：{msg}",
-  /** 任务注册名：关闭标签页前的确认框里展示 */
+  /**任务注册名：关闭标签页前的确认框里展示 */
   taskRunning: "Mock 服务监听",
   baseUrlCopied: "已复制 BaseURL",
   copyFailed: "复制失败",
@@ -67,7 +67,7 @@ const en: PageMessages<typeof zh> = {
   startFailed: "Failed to start: {msg}",
   stopped: "Stopped",
   stopFailed: "Failed to stop: {msg}",
-  /** Task label shown in the close-confirmation dialog */
+  /**Task label shown in the close-confirmation dialog */
   taskRunning: "Mock server listener",
   baseUrlCopied: "BaseURL copied",
   copyFailed: "Copy failed",

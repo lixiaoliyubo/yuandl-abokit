@@ -10,7 +10,7 @@ export type UuidVersion = 1 | 4 | 7
 
 /**
  * UUID 版本选项。
- * 🔴 label 用**词条 key** 而非中文原文 —— 这是数据常量，视图层用 `$t()` 取值，
+ * label 用**词条 key** 而非中文原文 —— 这是数据常量，视图层用 `$t()` 取值，
  *    才能随界面语言切换（否则 en-US 下下拉里仍是中文）。
  */
 export const UUID_VERSIONS: { labelKey: string; value: UuidVersion }[] = [

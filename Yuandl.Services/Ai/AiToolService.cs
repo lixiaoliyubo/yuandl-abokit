@@ -77,8 +77,8 @@ public sealed class AiToolInput
 /// 一次已通过校验、可直接发车的 AI 请求。
 /// </summary>
 /// <remarks>
-/// 把「校验 + 拼消息」与「发请求」分开，是为了让未配置 / 超长这类问题在**发出请求之前**
-/// 就以稳定错误码结束（页面不必等十几秒再看到一个 401）。
+/// 把「校验 + 拼消息」与「发请求」分开，是为了让未配置 / 超长这类问题在发出请求前
+/// 以稳定错误码结束（页面不必等十几秒再看到一个 401）。
 /// </remarks>
 public sealed class AiToolPrepared
 {
@@ -185,7 +185,7 @@ public sealed class AiToolService
         }
 
         // Key 为空时不发请求：各家会回 401，但"没配 Key"与"Key 错了"是两件事，
-        // 前者用户自己能修，值得一条明确提示。
+        // 前者可自行修复，值得一条明确提示。
         if (string.IsNullOrWhiteSpace(ChatAiOptions.Resolve(platform).ApiKey))
         {
             return Fail("ai.notConfigured", $"api key is empty for {platform}");

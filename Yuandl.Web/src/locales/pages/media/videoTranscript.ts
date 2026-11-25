@@ -1,12 +1,12 @@
 /**
  * videoTranscript 页的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - 命名空间用 `videoTranscript` —— `tools/check-migrated-pages.cjs` 的推导规则是
- *   「视图文件名去 `View` 后缀 + 首字母小写」，`VideoTranscriptView` → `videoTranscript`；
+ *  「视图文件名去 `View` 后缀 + 首字母小写」，`VideoTranscriptView` → `videoTranscript`；
  * - 模型名（base / small / medium）、错误 detail 属**数据**，不翻译；
  * - 状态文案放 `status.*` / `phase.*` 下，用 `computed` 随语言刷新。
  */

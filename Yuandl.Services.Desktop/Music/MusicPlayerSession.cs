@@ -50,7 +50,7 @@ public sealed record MusicSnapshot(
 /// <see cref="MusicPlayerSession.PlayCloudCachedAsync"/> 的结果。
 /// </summary>
 /// <remarks>
-/// 🔴 必须是 <c>public</c>：宿主它的 <c>PlayCloudCachedAsync</c> 是 public（WPF partial 约束，
+/// 必须是 <c>public</c>：宿主它的 <c>PlayCloudCachedAsync</c> 是 public（WPF partial 约束，
 /// 见类注释），public 方法不能返回 internal 类型（CS0050）—— 与 <see cref="MusicSnapshot"/> 同理。
 /// </remarks>
 /// <param name="Song">实际用于播放/入队的歌曲 —— 库内行，或「仅缓存」的瞬态实体（<c>Id &lt; 0</c>）。</param>
@@ -104,19 +104,19 @@ public sealed record CloudPlayAllOutcome(
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>为什么队列逻辑放宿主而不是前端</b>：桌面歌词窗 / 灵动岛 / WebView2 页面
+/// <b>为什么队列逻辑放宿主而不是前端</b>：桌面歌词窗 / WebView2 页面
 /// 共享同一份播放状态，页面关掉后播放照常继续；
 /// 若把队列放 Vue，页面一卸载播放就成了无源之水。本类承载全部播放编排
 /// （<see cref="NextSongPlayAsync"/> / 播放模式循环 /
 /// 播完自动下一首 / 双击切换），前端只发命令 + 收状态。
 /// </para>
 /// <para>
-/// 🔴 <b>线程约定</b>：所有公开方法只在 UI 线程调用（桥接层负责切）。
+/// <b>线程约定</b>：所有公开方法只在 UI 线程调用（桥接层负责切）。
 /// <see cref="MusicPlayerEngine.PlaybackEnded"/> 来自音频线程，已在
 /// <see cref="OnEngineEnded"/> 里切回。
 /// </para>
 /// <para>
-/// 🔴 <b>类是 public 但成员全是 internal</b>：WPF 生成的窗口 partial 构造器是
+/// <b>类是 public 但成员全是 internal</b>：WPF 生成的窗口 partial 构造器是
 /// public 的，参数类型必须可从外部访问（与 GIF 批次 <c>GifRecorderPhase</c> 同款约束）。
 /// </para>
 /// </remarks>
@@ -152,7 +152,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 「仅缓存」云歌曲的合成 Id 分配器（递减的负数）。
     /// </summary>
     /// <remarks>
-    /// 🔴 这类歌曲**没有库内主键**（按用户 2026-10-12 的要求：播放只缓存、不入库），
+    /// 这类歌曲**没有库内主键**（播放只缓存、不入库），
     /// 但队列定位（<c>FindIndex(Id)</c>）、「当前歌是哪首」、前端区分本地行都需要一个 Id。
     /// 库内主键恒为正（1..10 / 30001 / 12xxxx / 随机 8 位），故用负数作合成 Id，
     /// 永不可能与库内行撞号。会话恢复时会把分配器压到已持久化负 Id 之下
@@ -172,7 +172,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 同名歌词文件的读取缓存：歌词文件路径 → (最后写入时刻, 文本)。
     /// </summary>
     /// <remarks>
-    /// 🔴 整库查询每次都会核对一遍「磁盘歌词」，不缓存就等于每次刷新把几百个 <c>.lrc</c> 全读一遍；
+    /// 整库查询每次都会核对一遍「磁盘歌词」，不缓存就等于每次刷新把几百个 <c>.lrc</c> 全读一遍；
     /// 按写入时刻比对后，只有用户真的改过歌词的那几首才重新读盘。
     /// </remarks>
     private readonly Dictionary<string, (DateTime WriteTime, string Text)> _lyricFileCache =
@@ -211,7 +211,7 @@ public sealed class MusicPlayerSession : IDisposable
     // 查询
 
     /// <summary>
-    /// 取当前播放状态快照（页面、桌面歌词窗、灵动岛共用同一份）。
+    /// 取当前播放状态快照（页面与桌面歌词窗共用同一份）。
     /// </summary>
     /// <returns>状态快照；无当前歌时 <c>Active=false</c>、时长与进度回落到 0，歌词行为空串。</returns>
     public MusicSnapshot Snapshot()
@@ -245,7 +245,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 整库查询（页面挂载 / <see cref="LibraryChanged"/> 后调用 / 页面「刷新」按钮）。
     /// </summary>
     /// <remarks>
-    /// 🔴 顺手做一次「歌词以磁盘为准」的同步：本地歌与云端歌只要音频旁边有同名 <c>.lrc</c>，
+    /// 顺手做一次「歌词以磁盘为准」的同步：本地歌与云端歌只要音频旁边有同名 <c>.lrc</c>，
     /// 就以它为准回写清单/数据库 —— 用户在外部编辑器改了歌词、或先下歌后放歌词，
     /// 点一次刷新（或重进页面）就能生效，不必先播一遍。
     /// </remarks>
@@ -503,7 +503,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <summary>
     /// 把一个**已知实体**加入待播 —— 允许传「仅缓存」的云歌曲（未入库）。
     /// </summary>
-    /// <param name="song">目标歌曲实体；按 <c>Id</c> 去重，已在队列中则不再追加。</param>
+    /// <param name="song">目标歌曲实体；按 <c>Id</c> 去重，已在队列中则不追加。</param>
     /// <returns>入队后的状态快照。</returns>
     private async Task<MusicSnapshot> EnqueueEntityAsync(Music_Info song)
     {
@@ -616,7 +616,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// <param name="songIds">要删除的歌曲 Id 集合：本地歌（≤ -1e9）只摘 JSON 清单，其余按批次删库行；空集合直接返回当前快照。</param>
     /// <returns>删除后的状态快照（删到当前歌时会顺带停止播放）。</returns>
     /// <remarks>
-    /// 🔴 与 <see cref="DeleteSongAsync"/> 的差别只有「一次落账」：本地 JSON 只保存一次、
+    /// 与 <see cref="DeleteSongAsync"/> 的差别只有「一次落账」：本地 JSON 只保存一次、
     /// 库行用一条 <c>IN</c> 删除（逐条删在几十首时会有几十次 IO），
     /// 队列/当前歌/事件广播的收尾语义与单曲删除完全一致。
     /// </remarks>
@@ -714,7 +714,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// </summary>
     /// <remarks>
     /// 若保存的是当前播放歌，立即重新解析并推送 —— 桌面歌词当场生效。
-    /// 🔴 除入库/入清单外，还会把歌词**回写到音频同目录同名的 <c>.lrc</c>**（用户 2026-11-15 需求），
+    /// 除入库/入清单外，还会把歌词**回写到音频同目录同名的 <c>.lrc</c>**，
     /// 这样第三方播放器也能读到，清空 JSON 清单也不丢；写文件失败不影响歌词本身已保存。
     /// </remarks>
     /// <param name="songId">歌曲 Id（本地歌写 JSON，云端歌写库）。</param>
@@ -782,11 +782,11 @@ public sealed class MusicPlayerSession : IDisposable
     /// 都为空 = 移除封面（连缓存图一起清掉）。
     /// </para>
     /// <para>
-    /// 🔴 本地歌只写清单的 <c>CoverPath</c>（本地曲目没有"远程地址"语义）；
+    /// 本地歌只写清单的 <c>CoverPath</c>（本地曲目没有"远程地址"语义）；
     /// 云端歌写 <c>LocalPicUrl</c> + <c>PicUrl</c> 两列 —— 前者离线可看，后者换机后还能重拉。
     /// </para>
     /// <para>
-    /// 🔴 换封面必须先 <see cref="MusicCoverStore.Remove"/> 旧图：同一键可能残留别的扩展名，
+    /// 换封面必须先 <see cref="MusicCoverStore.Remove"/> 旧图：同一键可能残留别的扩展名，
     /// 不清理的话“换了却没变”（<c>FindExisting</c> 会先命中旧文件）。
     /// </para>
     /// </remarks>
@@ -882,10 +882,10 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 把歌词写回音频同目录同名的 <c>.lrc</c>（用户 2026-11-15 需求：保存时落到歌曲旁边、名字一致）。
+    /// 把歌词写回音频同目录同名的 <c>.lrc</c>（保存时落到歌曲旁边、名字一致）。
     /// </summary>
     /// <remarks>
-    /// 🔴 尽力而为：歌词此时已入库/入清单，写文件失败只记日志、不打断保存 ——
+    /// 尽力而为：歌词此时已入库/入清单，写文件失败只记日志、不打断保存 ——
     /// 典型失败场景是音频在只读盘、UAC 保护目录或文件被别的程序独占。
     /// </remarks>
     /// <param name="audioPath">音频文件绝对路径（本地歌取清单里的 <c>Path</c>，云端歌取 <c>LocalSongUrl</c>）。</param>
@@ -907,7 +907,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 读音频旁边同名 <c>.lrc</c> / <c>.txt</c> 的歌词，按文件写入时刻缓存读盘结果。
     /// </summary>
     /// <remarks>
-    /// 🔴 这是「本地有就用本地」的唯一入口：磁盘同名文件是用户/第三方播放器都能改的共享数据，
+    /// 这是「本地有就用本地」的唯一入口：磁盘同名文件是用户/第三方播放器都能改的共享数据，
     /// 比数据库里那份更容易是最新的。
     /// </remarks>
     /// <param name="audioPath">音频文件绝对路径（可空）。</param>
@@ -995,19 +995,19 @@ public sealed class MusicPlayerSession : IDisposable
     }
 
     /// <summary>
-    /// 添加一个音频地址到歌库 —— 用户澄清后的"云音乐"语义（贴个 <c>http://host/song.mp3</c> 就能进菜单播放）：
+    /// 添加一个音频地址到歌库 —— "云音乐"语义（贴个 <c>http://host/song.mp3</c> 就能进菜单播放）：
     /// 下载到 <c>cache/songs</c> → <c>AudioFileReader</c> 探时长（顺带校验是音频）→ 插入 <c>Music_Info</c>。
     /// </summary>
     /// <remarks>
     /// 原地址记进 <c>SongUrl</c>，因此会出现在"下载列表"菜单。
-    /// 🔴 <c>Music_Info.Id</c> 是 <c>IsIdentity</c>（显式主键不入库、远程库自增赋值），插入后按地址回读真实行返回，
-    /// 否则返回给前端的 Id 与库里不一致（探针实测：内存 22300281 / 库里 120001）。
+    /// <c>Music_Info.Id</c> 是 <c>IsIdentity</c>（显式主键不入库、远程库自增赋值），插入后按地址回读真实行返回，
+    /// 否则返回给前端的 Id 与库里不一致（如内存 22300281 / 库里 120001）。
     /// </remarks>
     /// <param name="url">http/https 音频直链。</param>
     /// <param name="name">歌名（可空，缺省取地址里的文件名）。</param>
     /// <param name="author">歌手（可空）。</param>
     /// <param name="lyricUrl">歌词地址（可空，添加时下载入库）。</param>
-    /// <param name="coverUrl">封面地址（可空；用户 2026-11-16 需求 —— 添加表单里可直接填封面图地址）。</param>
+    /// <param name="coverUrl">封面地址（可空；添加表单里可直接填封面图地址）。</param>
     /// <returns>入库行与（可空的）歌词拉取警告。</returns>
     public async Task<(Music_Info Song, MusicWarning? LyricWarning)> AddByUrlAsync(
         string url, string? name, string? author, string? lyricUrl = null, string? coverUrl = null)
@@ -1083,7 +1083,7 @@ public sealed class MusicPlayerSession : IDisposable
             saved = await Db().Queryable<Music_Info>().FirstAsync(a => a.SongUrl == url && a.LocalSongUrl == local) ?? info;
         }
 
-        // 用户 2026-10-11 需求：对话框可显式填「歌词地址」——添加时把歌词文件下载下来存库。
+        // 对话框可显式填「歌词地址」——添加时把歌词文件下载下来存库。
         // 用户显式给的 URL 失败要如实回报（lyricWarning 随结果回显），但不打断"添加歌曲"本身。
         MusicWarning? lyricWarning = null;
         if (!string.IsNullOrWhiteSpace(lyricUrl))
@@ -1099,7 +1099,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 按「歌名 + 歌手」找一首**已入库且本地文件仍在**的歌 —— 云音乐重复播放的去重入口。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>为什么不能按地址去重</b>：云音乐直链由平台下发，很多 CDN 的地址里带时效片段
+    /// <b>为什么不能按地址去重</b>：云音乐直链由平台下发，很多 CDN 的地址里带时效片段
     /// （同一首歌两次拿到 <c>SongUrl</c> 可能不同）。若照 <see cref="AddByUrlAsync"/> 的
     /// "同地址才算同一首"去判，每次点播都会**新插一行**、歌库越用越脏。
     /// 用户可见的身份就是"歌名 + 歌手"，按它去重既稳定又符合预期。
@@ -1185,7 +1185,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 用户 2026-10-12 澄清的语义：云歌曲**点播不该顺带进「本地音乐」列表**，
+    /// 云歌曲**点播不进「本地音乐」列表**，
     /// 只有显式点「下载」（<see cref="AddCloudToLibraryAsync"/>）才入库。
     /// 所以这里下到 <c>cache/songs</c> 后直接用瞬态实体开播，**不插 <c>Music_Info</c>**。
     /// </para>
@@ -1255,7 +1255,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 追加的话连点两次「播放全部」会把同一页塞两遍。
     /// </para>
     /// <para>
-    /// 🔴 未入库的歌走「仅缓存」（与 <see cref="PlayCloudCachedAsync"/> 同一语义）：
+    /// 未入库的歌走「仅缓存」（与 <see cref="PlayCloudCachedAsync"/> 同一语义）：
     /// 下到 <c>cache/songs</c> 后直接进队列，**不写 <c>Music_Info</c>**；
     /// 已在库的歌直接引用库内那行，零网络。
     /// </para>
@@ -1307,10 +1307,10 @@ public sealed class MusicPlayerSession : IDisposable
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 与 <see cref="PlayCloudCachedAsync"/> 的分工正是用户 2026-10-12 的要求：播放只缓存，这条才入库。
+    /// 与 <see cref="PlayCloudCachedAsync"/> 的分工：播放只缓存，这条才入库。
     /// </para>
     /// <para>
-    /// 🔴 <b>已缓存的文件直接复用、不重新下载</b>：仅缓存播放过的歌早就落在 <c>cache/songs</c> 了
+    /// <b>已缓存的文件直接复用、不重新下载</b>：仅缓存播放过的歌早就落在 <c>cache/songs</c> 了
     /// （文件名键按「歌名 + 歌手」稳定散列，见 <see cref="CacheKeyFor"/>），再下一次纯属浪费。
     /// </para>
     /// <para>
@@ -1400,7 +1400,7 @@ public sealed class MusicPlayerSession : IDisposable
         else
         {
             await Db().Insertable(info).ExecuteCommandAsync();
-            // 🔴 Id 是 IsIdentity：插完按缓存路径回读真实主键行（内存那个 Id 是 0）
+            // Id 是 IsIdentity：插完按缓存路径回读真实主键行（内存那个 Id 是 0）
             saved = await Db().Queryable<Music_Info>().FirstAsync(a => a.LocalSongUrl == local) ?? info;
         }
 
@@ -1499,7 +1499,7 @@ public sealed class MusicPlayerSession : IDisposable
         }
     }
 
-    // 🔴 负数 Id 分两段：「仅缓存」云歌曲用 -1 起的递减段；本地曲库恒 ≤ -1e9（LocalIdFloor）。
+    // 负数 Id 分两段：「仅缓存」云歌曲用 -1 起的递减段；本地曲库恒 ≤ -1e9（LocalIdFloor）。
     //    两段隔离后，本地歌不会误入云歌曲台账，缓存 Id 分配器也永远不会撞上本地段。
     /// <summary>
     /// 库内主键恒为正；负数 = 「仅缓存」的云歌曲（见 <see cref="_nextTransientId"/>）。
@@ -1526,7 +1526,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 「仅缓存」云歌曲的缓存文件名键：由身份键稳定散列到 6 亿段。
     /// </summary>
     /// <remarks>
-    /// 🔴 必须**稳定**（同一首歌反复点播要复用同一个文件，不能越用越多）且**不与库内主键撞号**：
+    /// 必须**稳定**（同一首歌反复点播要复用同一个文件，不能越用越多）且**不与库内主键撞号**：
     /// <see cref="AddByUrlAsync"/> 直接拿库内主键当缓存文件名，实际取值是 1..10 / 30001 / 12xxxx /
     /// 随机 8 位（11111111~55555555），6 亿段与它们都不重叠。
     /// 用 FNV-1a 而不是 <c>string.GetHashCode()</c> —— 后者按进程随机化，重启后算出来的文件名会变。
@@ -1598,7 +1598,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 播放时补封面：本地歌抽内嵌图（抽到就回写清单），云歌按本地缓存 / 远程地址补下载。
     /// </summary>
     /// <remarks>
-    /// 🔴 纯增强且**安静失败**：任何异常都不该让一首歌播不出来。放在 <c>_engine.Play()</c> 之后调用，
+    /// 纯增强且**安静失败**：任何异常都不该让一首歌播不出来。放在 <c>_engine.Play()</c> 之后调用，
     /// 下载封面的网络等待发生在开播之后，不会拖慢「点歌到出声」。
     /// </remarks>
     /// <param name="music">当前歌曲实体（<c>LocalPicUrl</c> 会被就地补齐）。</param>
@@ -1691,7 +1691,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 决定快照里给界面的封面版本戳（前端拼成 <c>?v=…</c> 破 WebView2 的图片缓存）。
     /// </summary>
     /// <remarks>
-    /// 🔴 封面文件名按稳定键生成（换封面仍是同一个文件名），不带版本戳浏览器就会一直显示旧图 ——
+    /// 封面文件名按稳定键生成（换封面仍是同一个文件名），不带版本戳浏览器就会一直显示旧图 ——
     /// 「加了封面却没变」正是这个缓存造成的。
     /// </remarks>
     /// <param name="song">当前歌曲实体，可为 <see langword="null"/>。</param>
@@ -1856,7 +1856,7 @@ public sealed class MusicPlayerSession : IDisposable
     /// 播放引擎的「自然播完」回调：切到 UI 线程后自动播下一首。
     /// </summary>
     /// <remarks>
-    /// 🔴 两道闸都要有：
+    /// 两道闸都要有：
     /// ① 引擎侧只认当前输出设备的回调（排掉换歌时旧设备迟到的 <c>PlaybackStopped</c>）；
     /// ② 这里再比对一次「播完的是哪首」—— 音频线程回调与 UI 线程执行之间还夹着一次
     /// <c>Dispatcher</c> 排队，期间用户可能已经点了别的歌，那这次"播完"就该作废，
@@ -1874,7 +1874,7 @@ public sealed class MusicPlayerSession : IDisposable
         // 音频线程 → UI 线程；播完自动下一首
         _ = _dispatcher.InvokeAsync(async () =>
         {
-            // 🔴 没有"当前歌"、或期间用户已换歌 → 这次"播完"作废。
+            // 没有"当前歌"、或期间用户已换歌 → 这次"播完"作废。
             // 前者来自 `StopPlay` 前后迟到的 PlaybackStopped；照常往下走会算出 endedSongId = 0，
             // 然后 `NextSongPlayAsync(0)` 把队列第一首播起来 —— 用户刚点的「停止」被撤销（有非空待播队列时必现）。
             Music_Info? ended = _current;
@@ -1913,7 +1913,7 @@ public sealed class MusicPlayerSession : IDisposable
 
         int index = _queue.FindIndex(t => t.Id.Equals(songId));
 
-        // 🔴 当前歌不在待播列表里是**正常态**：「仅缓存」的云歌曲直接点播就不进队列。
+        // 当前歌不在待播列表里是**正常态**：「仅缓存」的云歌曲直接点播就不进队列。
         // 不特判的话下面的 SimpleLoop 会算成 _queue[-1] 直接抛 IndexOutOfRange；按"从头开始"处理。
         if (index < 0)
         {
@@ -1990,7 +1990,7 @@ public sealed class MusicPlayerSession : IDisposable
 
         // 歌词以磁盘同名 .lrc 为准（用户/第三方播放器改了歌词、或先下歌后放歌词都能跟上）；
         // 没有同名文件就用已有的那份（本地歌在 JSON 清单、云歌在数据库）。
-        // 🔴 负数合成 Id 的「仅缓存」云歌曲不在库内 —— 写库会 UPDATE 到不存在的行，只留内存。
+        // 负数合成 Id 的「仅缓存」云歌曲不在库内 —— 写库会 UPDATE 到不存在的行，只留内存。
         string? diskLyric = TryReadSiblingLyric(music.LocalSongUrl);
         if (!string.IsNullOrWhiteSpace(diskLyric) && diskLyric != music.Lyric)
         {
@@ -2119,7 +2119,7 @@ public sealed class MusicPlayerSession : IDisposable
         };
 
     /// <summary>
-    /// 加载本地曲库并做一次性迁移：把历史上写进 <c>Music_Info</c> 的本地行
+    /// 加载本地曲库并做一次性迁移：把写进 <c>Music_Info</c> 的本地行
     /// （<c>LocalSongUrl</c> 非空）搬进 JSON 存储后从库里删除。
     /// </summary>
     /// <remarks>
@@ -2199,7 +2199,7 @@ public sealed class MusicPlayerSession : IDisposable
                 _current = last;
             }
 
-            // 🔴 「仅缓存」的云歌曲（负数合成 Id）会随队列/当前歌一起被持久化进
+            // 「仅缓存」的云歌曲（负数合成 Id）会随队列/当前歌一起被持久化进
             // Music_Config 的两个 JSON 列。这里必须把分配器压到已有最小负 Id 之下，
             // 否则新歌会复用到上一会话残留的编号，队列按 Id 判重就会误判「已在待播里」。
             // 顺手把台账按队列重建 —— 不然"重新播放同一首歌"会另建一份缓存与编号。

@@ -1187,7 +1187,7 @@ public class AvdInstallService : IAvdInstallService, IDisposable
                 EnsureDirectoryExists(directory);
             }
 
-            // 使用HttpCompletionOption.ResponseHeadersRead以便在读取响应内容之前获取内容长度
+            // 使用 HttpCompletionOption.ResponseHeadersRead，在读取响应内容前先取得内容长度
             using var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             response.EnsureSuccessStatusCode();
 

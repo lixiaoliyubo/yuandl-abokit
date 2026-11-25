@@ -1,15 +1,15 @@
 /**
  * apiClient 页「变量 / 环境 / Cookie 面板」（ApiVariablePanel）的词条（中文 / English 成对）。
- * 🔴 两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- *    `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
+ *   `PageMessages<typeof zh>` 在编译期保证 `en` 与 `zh` 同构。
  *
  * 结构说明：
  * - **作用域来源标签**（全局变量 / 环境 / 节点变量 / 请求变量）由
- *   `utils/apiClient/variables.ts` 的 `collectScopes()` **产出词条 key**，
- *   由本面板 `t()` 取值；
+ *  `utils/apiClient/variables.ts` 的 `collectScopes()` **产出词条 key**，
+ *  由本面板 `t()` 取值；
  * - 「启用 / 名称 / 值 / 类型」这组列名两个面板（请求级变量表与本面板的变量表）
- *   都要用，故统一放在**本命名空间**，请求面板也引用 `pages.apiClientVariable.*`；
+ *  都要用，故统一放在**本命名空间**，请求面板也引用 `pages.apiClientVariable.*`；
  * - 环境名（`环境 1`）是 UI 生成的**数据**，但由本 UI 生成，故也走词条。
  */
 

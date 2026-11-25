@@ -27,9 +27,7 @@ import { useFontStore } from "@/stores/font";
 import { useDensityStore } from "@/stores/density";
 import { usePomodoroStore } from "@/stores/pomodoro";
 import { getWebView, onHostEvent, postToHost } from "@/api/bridge";
-import { HostMessageNames, type HomeHotkeyPayload, type IslandOpenToolPayload, type UpdateAvailablePayload } from "@/api/messages";
-import { pushIslandTools as pushIslandToolsToHost } from "@/api/web/dynamicIsland";
-import type { DynamicIslandToolEntry } from "@/types/host";
+import { HostMessageNames, type HomeHotkeyPayload, type UpdateAvailablePayload } from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { isHostAvailable } from "@/api/web";
 import { HostCallError } from "@/api/bridge";
@@ -59,7 +57,7 @@ const app = useAppStore();
 /**
  * 是否跑在 WebView2 壳里（浏览器直开为 false）。
  *
- * 🔴 与 `isHostAvailable()` 不是一回事：后者问「桥接通不通」，这里问「有没有壳」。
+ * 与 `isHostAvailable()` 不是一回事：后者问「桥接通不通」，这里问「有没有壳」。
  *    浏览器里桥接当然不通，但那不是故障 —— 「未连接宿主 / 重试连接」这类提示
  *    对浏览器用户毫无意义，只会让人以为坏了。
  */
@@ -77,23 +75,23 @@ const font = useFontStore();
 const density = useDensityStore();
 /** 页面任务注册表：关闭 / 刷新标签页前查询、停止页面上正在跑的任务 */
 const pageTasks = usePageTasksStore();
-// 番茄钟引擎：启动即实例化**并初始化**（计时全局存活，灵动岛「开始专注」要在任意页面下都能驱动）
-// 🔴 只 new 不 init 等于没接线（2026-11-15 二次踩坑）：岛命令订阅、状态推送、闹铃轮询都在 init 里，
-//    少这一行就要等用户打开番茄页才生效 —— 表现正是「岛上点开始没反应」。
+// 番茄钟引擎：启动即实例化**并初始化**（计时全局存活，离开番茄页后仍继续走）
+// 只 new 不 init 等于没接线：闹铃轮询、统计恢复都在 init 里，
+//    少这一行就要等用户打开番茄页才生效。
 usePomodoroStore().init();
 
 // 页头多标签页（已打开页面，类浏览器标签）
-// 🔴 以路由为唯一标识：`name` 直接用 path，激活态由 route.path 驱动，
+// 以路由为唯一标识：`name` 直接用 path，激活态由 route.path 驱动，
 //    不单独维护 active 状态 —— 避免「路由已变但标签未跟随」的竞态。
-// 🔴 关闭当前标签后跳相邻标签；全部关完回首页。
-// 🔴 2026-10-30（UX 方案 #3）：标签列表持久化到 localStorage（LRU 10 条），
+// 关闭当前标签后跳相邻标签；全部关完回首页。
+// 标签列表持久化到 localStorage（LRU 10 条），
 //    重启后**恢复记录但停在首页** —— 记录只供用户点回，不自动激活任何旧 tab。
 interface PageTab {
   /** 路由路径，同时也是标签的唯一标识与激活态依据 */
   path: string;
   /** 标签显示文案（按当前语言从路由名解析，切语言后重算） */
   title: string;
-  /** 🔴 钉住的 tab 常驻首页之后，不参与 LRU 裁剪、不可关闭（2026-10-30 用户需求） */
+  /** 钉住的 tab 常驻首页之后，不参与 LRU 裁剪、不可关闭 */
   pinned?: boolean;
 }
 const restoredTabs = loadPersistedTabs()
@@ -102,9 +100,7 @@ const restoredTabs = loadPersistedTabs()
   // 标题按当前语言重新解析（上次会话存的是当时语言的文案）
   .map((t) => ({ path: t.path, title: tabTitle(t.path), pinned: t.pinned }));
 const openedTabs = ref<PageTab[]>([
-  // 🔴 首页 tab 常驻且必须在最前：持久化恢复的旧 tab 依次排在后面。
-  //    曾经只在 route watch（immediate）里 push 当前页 —— 启动时首页被
-  //    append 到恢复列表末尾，视觉上「首页跑到选卡最后一个」。
+  // 首页 tab 常驻且必须在最前：持久化恢复的旧 tab 依次排在后面。
   { path: "/", title: tabTitle("/") },
   // 钉住的 tab 恢复后仍紧贴首页（稳定分区：钉住区保持原相对顺序）
   ...restoredTabs.filter((t) => t.pinned),
@@ -114,9 +110,9 @@ const openedTabs = ref<PageTab[]>([
 /**
  * 标签数超过上限时从最旧开始裁（首页 tab、钉住 tab 与当前激活 tab 永不裁）。
  *
- * 🔴 有任务在跑的 tab 也不裁：LRU 裁剪是**无提示**的自动行为，静默掐掉一个
+ * 有任务在跑的 tab 也不裁：LRU 裁剪是**无提示**的自动行为，静默掐掉一个
  *    正在扫描 / 正在监听的页面会让人以为工具坏了。宁可暂时超出上限。
- * 🔴 仍然显式停一次任务：万一后续改成强制裁剪，也不会留下宿主侧连接。
+ * 仍然显式停一次任务：万一后续改成强制裁剪，也不会留下宿主侧连接。
  */
 function trimTabs(activePath: string): void {
   while (openedTabs.value.length > PERSISTED_TABS_LIMIT) {
@@ -147,7 +143,7 @@ watch(
 /**
  * 路由标题 → 当前语言的文案。
  *
- * 🔴 路由表存的是 `meta.titleKey`（**词条 key**，不是文案本身）——
+ * 路由表存的是 `meta.titleKey`（**词条 key**，不是文案本身）——
  *    真正的文案在 `pages.routeTitles.<titleKey>`，由 `t()` 按当前语言解析。
  *    这样切到英文后标签页标题 / 收藏卡片标题才会跟着变。
  */
@@ -167,10 +163,10 @@ function tabTitle(path: string): string {
 /**
  * 当前页面的说明文案（页面标题区副标题）。
  *
- * 🔴 复用首页卡片墙的描述词条 `pages.homeCardDesc.<titleKey>` ——
+ * 复用首页卡片墙的描述词条 `pages.homeCardDesc.<titleKey>` ——
  *    它与 `pages.routeTitles.<titleKey>` 键完全同构（同一路由名派生），
  *    标题、菜单、卡片描述三处指向同一页面时键必须一致，否则必然漂移。
- * 🔴 只覆盖已登记描述的页面（约 62 个）；其余页面返回空串，标题区只显示标题。
+ * 只覆盖已登记描述的页面（约 62 个）；其余页面返回空串，标题区只显示标题。
  *    这里用 `te()` 探测而不是维护白名单：新增描述词条后自动生效。
  */
 const pageDescription = computed<string>(() => {
@@ -183,8 +179,8 @@ const pageDescription = computed<string>(() => {
 });
 
 /**
- * 侧栏菜单项 hover 的 Tooltip 文案（用户 2026-10-30 全站约定）：
- * 页面里不再渲染「菜单标题 + 描述」，描述只出现在这里。
+ * 侧栏菜单项 hover 的 Tooltip 文案（全站约定）：
+ * 页面里不渲染「菜单标题 + 描述」，描述只出现在这里。
  * 与 pageDescription 同源（pages.homeCardDesc.<titleKey>），未登记的页面返回空串
  * —— 模板据此决定是否包 el-tooltip。
  */
@@ -198,8 +194,8 @@ function menuDescription(path: string): string {
 /**
  * 页面主体的滚动容器。
  *
- * 🔴 滚动容器从 el-main 下移到了 `.shell__page`（标题区需要常驻不滚），
- *    于是「切页回到顶部」不能再依赖浏览器默认行为，必须在这里手动复位。
+ * 滚动容器是 `.shell__page`（标题区需要常驻不滚），
+ *    「切页回到顶部」因此不依赖浏览器默认行为，必须在这里手动复位。
  */
 const pageScrollRef = ref<HTMLElement | null>(null);
 
@@ -212,7 +208,7 @@ watch(
       // 高亮滑块跟着激活页签走（等 is-active 类落到新页签上再量位置）
       syncTabGlider();
     });
-    // 🔴 404 / 无法解析的路由既不能进 tab，也不能进「最近使用」
+    // 404 / 无法解析的路由既不能进 tab，也不能进「最近使用」
     //    —— 否则首页会列出点不开的死链。
     //    catch-all（name === 'not-found'）**有** matched 记录，
     //    matched.length 判断拦不住它，必须按名字过滤。
@@ -239,7 +235,7 @@ watch(
 /**
  * 语言切换后刷新已打开标签页的标题。
  *
- * 🔴 为什么必须单独 watch：`tabTitle()` 把词条**解析成字符串**存进
+ * 为什么必须单独 watch：`tabTitle()` 把词条**解析成字符串**存进
  *    `openedTabs`，而 `watch(() => route.path)` 只在路由变化时触发 ——
  *    切语言不会换路由，那些字符串就还是旧语言的文案。
  *    这里按新语言重新解析一遍，标题才跟着切。
@@ -258,14 +254,14 @@ function onTabClick(name: string | number): void {
 
 /**
  * 页签高亮滑块（平移指示器）
- * 用户 2026-11-01：激活态不要「瞬间换底色」，要像按钮组滑块那样**从上一个
+ * 激活态不是「瞬间换底色」，而是像按钮组滑块那样**从上一个
  * 页签平移到新页签**（A、B、C 三个页签，B 激活时点 A，高亮块从 B 滑到 A）。
  *
  * 做法：在 `.el-tabs__nav` 里塞一个绝对定位的 `.shell__tab-glider`，
  * 由 JS 按当前 `.el-tabs__item.is-active` 的 offsetLeft / offsetWidth 定位，
- * `is-active` 自身只留文字色与字重（不再画底色）。
+ * `is-active` 自身只留文字色与字重（不画底色）。
  *
- * 🔴 为什么手动 append 到 `.el-tabs__nav` 而不是写在模板里：
+ * 为什么手动 append 到 `.el-tabs__nav` 而不是写在模板里：
  *    `.el-tabs__nav` 是 el-tabs 的内部结构，模板插槽碰不到；而滑块必须是
  *    nav 的**直接子元素**，才能在「页签多到放不下」时跟着 nav 的 translateX
  *    一起滚动（useTabsWheelScroll 驱动的也是这套滚动）。
@@ -297,7 +293,7 @@ function syncTabGlider(silent = false): void {
     nav.appendChild(glider);
   }
 
-  // 🔴 先量后写：offsetLeft/offsetWidth 会强制一次布局，和写样式交替会多回流一轮
+  // 先量后写：offsetLeft/offsetWidth 会强制一次布局，和写样式交替会多回流一轮
   const left = active.offsetLeft;
   const width = active.offsetWidth;
 
@@ -313,7 +309,7 @@ function syncTabGlider(silent = false): void {
 
 /**
  * 开始盯住页签栏宽度（幂等，只在首次调用时生效）。
- * 🔴 只观察 `.el-tabs__nav`：滑块是 absolute 定位，不会反过来改 nav 尺寸，
+ * 只观察 `.el-tabs__nav`：滑块是 absolute 定位，不会反过来改 nav 尺寸，
  *    所以不会出现「观察 → 回调改样式 → 又触发观察」的循环。
  */
 function watchTabGliderResize(): void {
@@ -329,8 +325,8 @@ function watchTabGliderResize(): void {
 /**
  * 关闭 / 刷新前确认：把待关闭标签页里的活跃任务逐条列出。
  *
- * 🔴 只在**确实有任务在跑**时弹窗 —— 平常关 tab 不应该多一次点击。
- * 🔴 用 VNode 而不是拼 HTML 字符串：任务名来自词条，走 text 节点更安全，
+ * 只在**确实有任务在跑**时弹窗 —— 平常关 tab 不应该多一次点击。
+ * 用 VNode 而不是拼 HTML 字符串：任务名来自词条，走 text 节点更安全，
  *    也不需要 `dangerouslyUseHTMLString`。
  * @param paths 本次要关闭 / 刷新的页面路由
  * @returns 用户是否确认继续（无任务时恒为 true）
@@ -341,7 +337,7 @@ async function confirmStopTasks(paths: readonly string[]): Promise<boolean> {
     .filter((entry) => entry.tasks.length > 0);
   if (entries.length === 0) return true;
 
-  // 🔴 样式走内联：ElMessageBox 的内容挂在 body 上，App.vue 的 scoped 样式够不到
+  // 样式走内联：ElMessageBox 的内容挂在 body 上，App.vue 的 scoped 样式够不到
   const content = h("div", { style: "max-width: 420px;" }, [
     h("p", { style: "margin: 0 0 6px;" }, t("shell.tabs.busyLead")),
     h(
@@ -405,12 +401,12 @@ async function closeTab(name: string | number): Promise<void> {
 }
 
 /**
- * 钉住 / 取消钉住标签页（tab 上的图钉图标 + 右键菜单，2026-10-30 用户需求）。
+ * 钉住 / 取消钉住标签页（tab 上的图钉图标 + 右键菜单）。
  *
  * 排位规则：
- * - 钉住 → 移到「首页 + 已钉区」之后（即第一个未钉 tab 之前）；
+ * - 钉住 → 移到「首页 + 已钉区」之后（第一个未钉 tab 的前一位）；
  * - 取消 → 追加到未钉区末尾。
- * 🔴 刻意不记录「钉住前的原始下标」再恢复：重启 / 关 tab / LRU 裁剪都会让
+ * 刻意不记录「钉住前的原始下标」再恢复：重启 / 关 tab / LRU 裁剪都会让
  *    原下标失效，按原下标恢复反而会插出意外的空档；追加到未钉区末尾
  *    （等同「最新使用」位置）最可预期。
  */
@@ -437,10 +433,10 @@ function togglePinTab(path: string): void {
 
 /**
  * keep-alive 的 include 列表 = 已打开 tab 的路由名。
- * 🔴 视图组件用 defineOptions({ name }) 显式命名（批量脚本生成），
+ * 视图组件用 defineOptions({ name }) 显式命名（批量脚本生成），
  *    include 按组件名匹配；关闭 tab 时路由名随之移出列表，缓存自动释放。
- * 🔴 tab 打开的页面切换不再重新挂载 —— 重型页面（Vditor/音频/数据库等）
- *    反复 mount/unmount 的长销毁链正是"点着点着卡死"的主要来源。
+ * tab 打开的页面切换不重新挂载 —— 避免重型页面（Vditor/音频/数据库等）
+ *    反复 mount/unmount 的长销毁链拖慢切换。
  */
 const tabCacheNames = computed(() =>
   openedTabs.value
@@ -460,9 +456,9 @@ const refreshing = ref(false);
 /**
  * 刷新某个 tab 对应的页面。
  *
- * 🔴 仅 v-if 重挂不够：keep-alive 会把旧实例缓存原样取回，必须先把路由名
+ * 仅 v-if 重挂不够：keep-alive 会把旧实例缓存原样取回，必须先把路由名
  *    移出 include，重挂完成后（nextTick）再还回去 —— 缓存即被重建。
- * 🔴 刷新 = 销毁重建，正在跑的任务会随实例一起消失，因此走和关闭相同的确认链路。
+ * 刷新 = 销毁重建，正在跑的任务会随实例一起消失，因此走和关闭相同的确认链路。
  */
 async function refreshTab(path: string): Promise<void> {
   const name = String(router.resolve(path).name ?? "");
@@ -497,7 +493,7 @@ function onTabsContextmenu(e: MouseEvent): void {
     ".shell__page-tabs .el-tabs__item",
   ) as HTMLElement | null;
   if (!item) return;
-  // 🔴 EP 给每个 tab 项写入 id="tab-<paneName>"；paneName 就是我们的路由 path
+  // EP 给每个 tab 项写入 id="tab-<paneName>"；paneName 就是我们的路由 path
   const path = item.id.replace(/^tab-/, "");
   if (!openedTabs.value.some((t) => t.path === path)) return;
   e.preventDefault();
@@ -558,7 +554,7 @@ function withMenu(fn: () => void | Promise<void>): () => void {
 /**
  * 批量关闭的统一前置：确认 + 停止任务。
  *
- * 🔴 多个页面各有任务时**合并成一次确认**，逐页弹窗会点到手软。
+ * 多个页面各有任务时**合并成一次确认**，逐页弹窗会点到手软。
  * @param paths 本次要关闭的页面路由
  * @returns 是否继续执行关闭
  */
@@ -628,7 +624,7 @@ const tabMenuFlags = computed(() => {
   const idx = openedTabs.value.findIndex((t) => t.path === path);
   return {
     closable: path !== "/" && idx !== -1 && !openedTabs.value[idx]?.pinned,
-    hasLeft: idx > 1, // 首页（0）之后、目标之前还有非首页 tab
+    hasLeft: idx > 1, // 首页（0）与目标之间还有非首页 tab
     hasRight: idx !== -1 && idx < openedTabs.value.length - 1,
     pinned: openedTabs.value[idx]?.pinned === true,
   };
@@ -646,7 +642,7 @@ const routeError = ref("");
  *   1. `main.ts` 的 `app.config.errorHandler` → `yd:route-error` 自定义事件；
  *   2. 本组件的 `onErrorCaptured`（能捕获子组件 setup / 渲染异常的场景）。
  *
- * 🔴 为什么不能只靠 `onErrorCaptured`：页面组件是懒加载的异步组件，
+ * 为什么不能只靠 `onErrorCaptured`：页面组件是懒加载的异步组件，
  *    `router-view` 内部 resolve 失败发生在渲染调度之外，根组件的
  *    errorCaptured 钩子接不到，必须叠加 app 级 errorHandler 才兜得住。
  */
@@ -706,19 +702,18 @@ watch(
 // 结构来自前端常量 `@/navigation/menu`（route + icon + groupKey，**不含文案**）。
 // 标题按当前语言现解析：分组取 `pages.routeTitles.group.<groupKey>`，
 // 菜单项取路由 `meta.titleKey` 对应的 `pages.routeTitles.*` —— 切语言即时生效。
-// 宿主不再下发菜单，也不再画原生 TreeView（这也让三套主题天然覆盖菜单，
-// 原生 TreeView 的画笔在 App.xaml 里，改主题它不会跟随）。
+// 菜单由前端渲染、宿主不下发（这也让三套主题天然覆盖菜单）。
 
 /**
  * 当前展开的分组标识（`groupKey`，不是标题文案）。
  *
- * 🔴 手风琴（accordion）语义：**至多一个分组展开**，点开 A 时 B 自动收起。
+ * 手风琴（accordion）语义：**至多一个分组展开**，点开 A 时 B 自动收起。
  *    互斥本身交给 `el-menu` 的 `:unique-opened`（EP 内部 `openMenu` 会把不在
  *    同一路径上的分组过滤掉），本 ref 只负责另外两件事：
  *      ① 「重建后应该展开哪一组」—— 见 `menuKey`；
  *      ② 记住用户的选择，供「侧栏折叠 → 展开」往返后恢复。
  *
- * 🔴 为什么必须同时维护：EP 的 `default-openeds` **只在实例创建时读一次**
+ * 为什么必须同时维护：EP 的 `default-openeds` **只在实例创建时读一次**
  *    （`menu.mjs` 里 `openedMenus` 初始化后再没有任何对它的 watch），
  *    组件不重建时改这个数组毫无效果。所以「程序化改展开集合」必须靠重建。
  */
@@ -742,7 +737,7 @@ function onGroupClose(index: string): void {
 // 也得跟着变小，用户很难再点开。悬浮在**侧栏与内容区的交界线**上则始终可见、
 // 位置恒定（这是所有 IDE 的通行做法，如 VS Code / WebStorm）。
 //
-// 🔴 折叠态宽度独立于 `--ydl-aside-width`（那个 token 是 220px 展开宽度），
+// 折叠态宽度独立于 `--ydl-aside-width`（那个 token 是 220px 展开宽度），
 //    故新增 `--ydl-aside-collapsed-width: 64px`（见 _themes.scss）。
 //    → 折叠宽度必须 ≥ 图标 16px + 左右 padding，且能容纳缩进后的子项。
 const ASIDE_COLLAPSED_KEY = "yd-aside-collapsed";
@@ -783,9 +778,9 @@ const asideToggleLabel = computed(() =>
 /**
  * 侧栏菜单是否正在滚动（滚动态临时关掉玻璃模糊）。
  *
- * 🔴 为什么要这么个开关：侧栏的 `backdrop-filter: blur()` 会随**背景变化**每帧重算，
+ * 为什么要这么个开关：侧栏的 `backdrop-filter: blur()` 会随**背景变化**每帧重算，
  * 而背景是持续动画的星空视差 —— 滚动时侧栏内容自身也在动，模糊重算叠加滚动重绘，
- * 在集显 / Win10 上表现为「滚轮一顿一顿，不丝滑」（用户 2026-11-05 反馈）。
+ * 在集显 / Win10 上表现为「滚轮一顿一顿，不丝滑」。
  * 滚动期间撤掉模糊，滚停 180ms 后恢复，视觉代价只有滚动那零点几秒的玻璃变淡。
  */
 const navScrolling = ref(false);
@@ -807,7 +802,7 @@ function onNavScroll(): void {
   }, 180);
 }
 
-// 菜单显示模式：平铺（不分分类） / 按名称 A-Z 排序（2026-10-30 用户需求）
+// 菜单显示模式：平铺（不分分类） / 按名称 A-Z 排序
 // 两个独立开关，均持久化到 localStorage（与侧栏折叠态同一套读写口径：
 // 初值在 setup 阶段同步读，避免首屏跳动；写失败只影响下次启动的记忆）。
 const MENU_FLAT_KEY = "yd-menu-flat";
@@ -863,14 +858,14 @@ const sortToggleLabel = computed(() =>
 // 菜单搜索（侧栏顶部）
 // 放在侧栏顶部而非标题栏：菜单有 9 组 57 项，滚动查找成本高；
 // 搜索框紧邻被过滤对象，符合「输入 → 结果在正下方」的空间一致性。
-// 🔴 搜索**只过滤不排序**：保持宿主下发的原顺序（分组内顺序即使用频率），
+// 搜索**只过滤不排序**：保持宿主下发的原顺序（分组内顺序即使用频率），
 //    重新按相关度排序会让用户每次输入的菜单位置都变，反而更难形成肌肉记忆。
 const searchKeyword = ref("");
 
 /**
  * 分组标题 → 当前语言的文案。
  *
- * 🔴 菜单常量里只有 `groupKey`（**受控标识**），真正的文案在
+ * 菜单常量里只有 `groupKey`（**受控标识**），真正的文案在
  *    `pages.routeTitles.group.<groupKey>`，由 `t()` 按当前语言解析。
  */
 function groupTitle(groupKey: string): string {
@@ -888,7 +883,7 @@ function groupMatches(group: MenuGroupDef, keyword: string): boolean {
  * 两条命中路径：① 分组名命中 → 整组保留；② 仅子项命中 → 只保留命中的子项。
  * 另：子项标题或路由命中都算 —— 路由命中让「记得路径但记不住名称」也能找到。
  *
- * 🔴 标题匹配必须用**当前语言**的文案（`routeTitle`），否则英文模式下
+ * 标题匹配必须用**当前语言**的文案（`routeTitle`），否则英文模式下
  *    只有中文关键词能命中、英文关键词搜不到。
  */
 const filteredGroups = computed<readonly MenuGroupDef[]>(() => {
@@ -916,7 +911,7 @@ const filteredGroups = computed<readonly MenuGroupDef[]>(() => {
 /**
  * 按当前语言标题排序（`menuSorted` 开启时启用）。
  *
- * 🔴 `localeCompare` 带当前 locale：中文走拼音序、英文走字母序 ——
+ * `localeCompare` 带当前 locale：中文走拼音序、英文走字母序 ——
  *    「A-Z」在两种语言下都符合直觉。始终返回新数组，不改菜单常量。
  */
 function sortByTitle(items: readonly MenuItemDef[]): MenuItemDef[] {
@@ -929,7 +924,7 @@ function sortByTitle(items: readonly MenuItemDef[]): MenuItemDef[] {
 /**
  * 是否浏览器直开（无宿主）。
  *
- * 🔴 只影响**菜单结构**，不碰业务：宿主可用时菜单与改造前逐字一致。
+ * 只影响**菜单结构**，不碰业务。
  */
 const webMode = computed(() => !isHostAvailable());
 
@@ -973,49 +968,6 @@ const displayGroups = computed<MenuGroupDef[]>(() =>
   })),
 );
 
-/* 灵动岛接线
-   岛是宿主侧纯 XAML 窗口，前端是它的两个数据源：
-   ① 工具索引（快速搜索数据源，切语言时重推）；
-   ② openTool 消息（岛内回车命中后请前端跳路由）。                              */
-
-/** `island.openTool` 的退订函数（onBeforeUnmount 里清理） */
-let unsubscribeIslandOpenTool: (() => void) | null = null;
-
-/**
- * 汇总当前语言的工具索引（与侧栏菜单完全同源 —— 菜单增删时岛内搜索自动跟着变）。
- *
- * 🔴 用 `webGroups`（宿主模式下不含桌面专属分组）+ 首页一级项。
- */
-function islandToolSnapshot(): DynamicIslandToolEntry[] {
-  const tools: DynamicIslandToolEntry[] = [
-    {
-      name: routeTitle(HOME_MENU_ITEM.route),
-      group: t("shell.tabs.home"),
-      route: HOME_MENU_ITEM.route,
-    },
-  ];
-  for (const group of webGroups.value) {
-    const groupName = groupTitle(group.groupKey);
-    for (const item of group.items) {
-      tools.push({
-        name: routeTitle(item.route),
-        group: groupName,
-        route: item.route,
-      });
-    }
-  }
-
-  return tools;
-}
-
-/** 语言切换后重推工具索引（工具名/分组名跟着语言变） */
-watch(locale, () => pushIslandToolsToHost(islandToolSnapshot()));
-
-/** 岛内快速搜索回车：跳到对应工具 */
-function onIslandOpenTool(payload: IslandOpenToolPayload): void {
-  void router.push(payload.path);
-}
-
 /** 平铺模式的展示列表：跨组全量工具，按需做**全局** A-Z（平铺语义下用户要的是全集排序） */
 const flatItems = computed<MenuItemDef[]>(() =>
   sortByTitle(webGroups.value.flatMap((group) => group.items)),
@@ -1024,7 +976,7 @@ const flatItems = computed<MenuItemDef[]>(() =>
 /**
  * 「首页」一级项是否可见。
  *
- * 🔴 用户 2026-11-01：「首页」不再是「常用」分组里的子项，而是**置顶的一级菜单项**。
+ * 「首页」是**置顶的一级菜单项**，不属于「常用」分组。
  *    它不属于任何分组，所以不参与 `filteredGroups`，搜索匹配要单独算。
  */
 const homeNavVisible = computed(() => {
@@ -1086,7 +1038,7 @@ const effectiveOpenedGroups = computed(() =>
 /**
  * 是否启用「同时只允许一个分组展开」。
  *
- * 🔴 搜索期间必须关掉：结果可能横跨 8 个分组，此时点开某一组的标题会（按互斥语义）
+ * 搜索期间必须关掉：结果可能横跨 8 个分组，此时点开某一组的标题会（按互斥语义）
  *    把其余命中组一并收起 —— 用户会误以为「刚才还搜到的东西没了」。
  *    所以只在非搜索态互斥；搜索态允许并存，退出搜索后由重建统一收回单选。
  */
@@ -1112,7 +1064,7 @@ const activeGroupKey = computed(() => {
 /**
  * `el-menu` 的重建键。
  *
- * 🔴 为什么需要它：`default-openeds` 在 EP 里**没有 watch**，只在实例创建时读一次
+ * 为什么需要它：`default-openeds` 在 EP 里**没有 watch**，只在实例创建时读一次
  *    （`element-plus/es/components/menu/src/menu.mjs` 的 `openedMenus` 初始化之后，
  *    再没有任何地方读过它）。因此有三处「程序化改变展开集合」的需求时，
  *    唯一可靠的手段就是换 key 让组件重建：
@@ -1120,7 +1072,7 @@ const activeGroupKey = computed(() => {
  *      ② 进入 / 退出搜索（搜索态强制全展开）；
  *      ③ 当前路由换到了另一个分组（热键跳转、首页卡片跳转等非菜单入口）。
  *
- * 🔴 刻意**不包含** `openedGroups` 本身：用户点标题展开/收起是由 EP 内部状态驱动的，
+ * 刻意**不包含** `openedGroups` 本身：用户点标题展开/收起是由 EP 内部状态驱动的，
  *    若把它算进 key，每次点击都会立刻重建菜单 —— 收起动画被砍掉、滚动位置重置，
  *    还可能与 `unique-opened` 的互斥过程打架（视觉上是"闪一下"）。
  *    用户的点击只更新 `openedGroups` 这份镜像，不进 key。
@@ -1191,8 +1143,7 @@ function onMenuSelect(path: string): void {
 }
 
 // 首次拿到菜单后，只展开「当前路由所在的分组」。
-// 🔴 手风琴语义下不可能全展开 —— 这一点与旧原生 TreeView（IsExpanded=True 全展开）
-//    的行为不同，是用户明确要求的变更。菜单没命中任何路由时退回第一组，
+// 手风琴语义下不可能全展开。菜单没命中任何路由时退回第一组，
 //    保证首屏总有一组是开的（否则侧栏看起来像"没有内容"）。
 watch(
   () => nav.groups,
@@ -1207,7 +1158,7 @@ watch(
 );
 
 // 路由变化时把「当前分组」设为唯一展开项（覆盖热键、首页卡片等非菜单入口）。
-// 🔴 用 replace 而不是 append：append 会越积越多，直接破坏手风琴的"至多一组"不变量。
+// 用 replace 而不是 append：append 会越积越多，直接破坏手风琴的"至多一组"不变量。
 //    只在 `openedGroups[0]` 与目标组不同时才改 —— 若用户手动词收起当前组后原地停留，
 //    本 watcher 不会自动把它弹开（`activeGroupKey` 没变就不会触发）。
 watch(
@@ -1220,7 +1171,7 @@ watch(
 );
 
 // 主题切换
-// 🔴 主题 / 字号开关已迁到窗口页眉（`components/TitleBar.vue`）——
+// 主题 / 字号开关位于窗口页眉（`components/TitleBar.vue`）——
 //    它们是「全局外观」开关，位置应固定在最外层，不随页面级页头变化。
 //    本组件只保留主题的**宿主同步**职责（挂载后补报一次，见 syncToHost）。
 
@@ -1242,8 +1193,8 @@ function reportRoute(path: string): void {
 const LAST_ROUTE_KEY = "yd-last-route";
 
 /**
- * 🔴 必须在 setup 阶段快照：onMounted 里 reportRoute('/') 会先把键覆盖成本次启动页，
- * 等到恢复逻辑再读就只剩 '/' 了（实机踩过）。
+ * 必须在 setup 阶段快照：onMounted 里 reportRoute('/') 会先把键覆盖成本次启动页，
+ * 等到恢复逻辑再读就只剩 '/' 了。
  */
 const previousLastRoute = (() => {
   try {
@@ -1258,7 +1209,7 @@ const previousLastRoute = (() => {
  *
  * 只在「落在默认首页」时生效：宿主带初始路由启动（托盘菜单/热键直达某页）、
  * 或用户手动输 URL 时 route.path 不是默认值，尊重那个目标不抢跳。
- * 🔴 默认**关**（UX 方案 #3 评审结论 2026-10-30：重启后停在首页，
+ * 默认**关**：重启后停在首页，
  *    tab 只恢复记录不自动激活）；设置页「启动时恢复上次页面」显式打开后
  *    才恢复旧行为 —— 开关读宿主 appsettings 的 App:RestoreLastRoute，
  *    宿主不可用（纯浏览器调试）时同样按关处理。
@@ -1285,7 +1236,7 @@ async function restoreLastRoute(): Promise<void> {
   if (!last || last === HOME_PATH) {
     return;
   }
-  // 🔴 挂件路由已下线（2026-11-14 挂件改宿主纯 XAML 渲染）：历史脏数据一律跳过
+  // 挂件路由（/widget/**）由宿主 XAML 渲染，无前端页面：历史脏数据一律跳过
   if (last.startsWith("/widget/")) {
     return;
   }
@@ -1316,7 +1267,7 @@ let unsubscribeUpdateAvailable: (() => void) | null = null;
 /**
  * 宿主自动检查更新命中（update.available，24h 节流）：弹通知，点按钮跳 Release 页。
  *
- * 🔴 挂在 App.vue 而不是设置页：更新提醒是**应用级**的，用户停在哪个页面都要能看到。
+ * 挂在 App.vue 而不是设置页：更新提醒是**应用级**的，用户停在哪个页面都要能看到。
  */
 function onUpdateAvailable(payload: UpdateAvailablePayload): void {
   const button = h(
@@ -1332,7 +1283,7 @@ function onUpdateAvailable(payload: UpdateAvailablePayload): void {
     },
     () => t("shell.update.action"),
   );
-  // 🔴 样式走内联：ElNotification 挂在 body 上，App.vue 的 scoped 样式够不到
+  // 样式走内联：ElNotification 挂在 body 上，App.vue 的 scoped 样式够不到
   const body = h("div", { style: "max-width: 320px;" }, [
     payload.notes
       ? h(
@@ -1383,12 +1334,6 @@ onMounted(() => {
     HostMessageNames.UpdateAvailable,
     onUpdateAvailable,
   );
-  // 灵动岛：推送工具索引 + 订阅「打开工具」消息
-  void pushIslandToolsToHost(islandToolSnapshot());
-  unsubscribeIslandOpenTool = onHostEvent<IslandOpenToolPayload>(
-    HostMessageNames.IslandOpenTool,
-    onIslandOpenTool,
-  );
   void restoreLastRoute();
 });
 
@@ -1399,14 +1344,12 @@ onBeforeUnmount(() => {
   unsubscribeHomeHotkey = null;
   unsubscribeUpdateAvailable?.();
   unsubscribeUpdateAvailable = null;
-  unsubscribeIslandOpenTool?.();
-  unsubscribeIslandOpenTool = null;
 });
 
 /**
  * 取带**宿主占位符**的原生壳词条。
  *
- * 🔴 这些词条里的 `{time}` / `{seconds}` / `{status}` / `{kind}` / `{reason}`
+ * 这些词条里的 `{time}` / `{seconds}` / `{status}` / `{kind}` / `{reason}`
  *    是给**宿主**替换的，前端不做插值。但直接把带占位符的串交给 vue-i18n 会
  *    报「缺少参数」，所以这里把占位符原样填回去（值仍是 `{name}`）。
  */
@@ -1426,7 +1369,7 @@ function nativeText(key: string, placeholders: readonly string[] = []): string {
 /**
  * 把**原生壳文案**推给宿主（WPF 标题栏按钮 tooltip / 托盘菜单 / 状态栏 / 兜底错误面板）。
  *
- * 🔴 宿主不维护自己的 i18n 资源：文案的唯一来源是 `shell.native.*` 词条，
+ * 宿主不维护自己的 i18n 资源：文案的唯一来源是 `shell.native.*` 词条，
  *    切语言后重推一次，宿主只做快照替换。
  */
 function syncNativeShellText(): void {
@@ -1514,7 +1457,7 @@ function syncNativeShellText(): void {
       musicLyricToggle: nativeText("shell.native.musicLyricToggle"),
     })
     .catch(() => {
-      // 宿主未实现该方法（旧版）或桥接不可用：静默降级为宿主内置文案
+      // 宿主未实现该方法或桥接不可用：静默降级为宿主内置文案
     });
 }
 
@@ -1550,9 +1493,9 @@ const favoriteBusy = ref(false);
 /**
  * 「常用」子菜单的路由集合 —— 这些页不提供页头收藏。
  *
- * 🔴 用户 2026-11-01 删除「常用」分组后，这里改为**显式清单**：
- *    常驻页（首页 / 设置 / 两个仅调试直达的页）本来就不该出现在收藏里，
- *    原先靠「在 common 组里」隐式排除，分组没了必须写死，否则设置页会冒出星标。
+ * 这里是**显式清单**：
+ *    常驻页（首页 / 设置 / 两个仅调试直达的页）不出现在收藏里，
+ *    必须显式写死，否则设置页会冒出星标。
  */
 const commonGroupRoutes = computed(() => {
   return new Set<string>(["/", "/settings", "/bridge", "/utility/css-vars"]);
@@ -1570,7 +1513,7 @@ const showFavorite = computed(
 /** 星标是否点亮 */
 const isFavorited = computed(() => pageState.value?.favorited === true);
 
-/** 悬停提示：按状态补全语义（去掉即不再能点开） */
+/** 悬停提示：按状态补全语义（去掉即无法点开） */
 const favoriteLabel = computed(() => {
   if (pageState.value?.dbAvailable === false) {
     return t("shell.favorite.dbUnavailable");
@@ -2068,13 +2011,13 @@ async function onToggleFavorite(): Promise<void> {
   background: transparent;
 
   // 当前侧栏实际宽度 —— 供折叠按钮的绝对定位消费。
-  // 🔴 为什么不在按钮上直接写三元表达式：CSS 里拿不到 Vue 的布尔状态，
+  // 为什么不在按钮上直接写三元表达式：CSS 里拿不到 Vue 的布尔状态，
   //    用一个「状态 → 宽度」的中间变量，按钮样式与侧栏宽度就只有一个真相源。
   --ydl-aside-width-current: var(--ydl-aside-width);
 }
 
 // 工作区：标题栏之下的「侧栏 + 内容」，吃掉剩余高度
-// 🔴 参考图里侧栏与内容区是**两张各自独立的玻璃卡**，两者之间留一条缝，
+// 参考图里侧栏与内容区是**两张各自独立的玻璃卡**，两者之间留一条缝，
 //    缝里透出 Mica 底纹 —— 不做「外层一张大卡把两者包住」的写法。
 .shell__workspace {
   position: relative;
@@ -2088,7 +2031,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 折叠时把中间变量换成折叠宽度 —— 按钮与侧栏同步收缩，无需 JS 参与。
-// 🔴 变量挂在 .shell 上、按钮用绝对定位消费：变量是继承的，两侧单点定义即可；
+// 变量挂在 .shell 上、按钮用绝对定位消费：变量是继承的，两侧单点定义即可；
 //    按钮的定位基准是 .shell__workspace（它的 position: relative 见上）。
 .shell:has(.shell__aside.is-collapsed) {
   --ydl-aside-width-current: var(--ydl-aside-collapsed-width);
@@ -2105,7 +2048,7 @@ async function onToggleFavorite(): Promise<void> {
   border-radius: 15px;
   box-shadow: var(--ydl-glass-panel-shadow);
   // 侧栏自身也做一层磨砂，与外层玻璃叠出「玻璃叠玻璃」的层次
-  // 🔴 半径 18px（原 26px）：模糊成本随半径上升很明显，而背景是柔和星点，
+  // 半径 18px：模糊成本随半径上升很明显，而背景是柔和星点，
   //    18px 的观感与 26px 几乎不可分辨，却能把持续动画背景下的每帧重算成本降一档
   backdrop-filter: blur(18px) saturate(1.5);
   -webkit-backdrop-filter: blur(18px) saturate(1.5);
@@ -2119,7 +2062,7 @@ async function onToggleFavorite(): Promise<void> {
   transition: width var(--ydl-dur-base) var(--ydl-ease-standard);
 
   // 折叠态：交给 el-menu 的 :collapse（子项变悬浮弹出面板）。
-  // 🔴 EP 的折叠 CSS 会把 `.el-sub-menu__title > span` **全部**隐藏
+  // EP 的折叠 CSS 会把 `.el-sub-menu__title > span` **全部**隐藏
   //    （visibility:hidden;width:0）—— 它默认图标用 <i class="el-icon">，
   //    而我们的字形是 <span class="yd-glyph">，会被误伤 → 折叠条全空白。
   //    这里精准豁免字形 span、隐藏文本 span、并让标题图标居中。
@@ -2149,7 +2092,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 侧栏顶部搜索区。
-// 🔴 高度与 header 对齐（--ydl-header-height），让侧栏顶边与内容区标题栏底边
+// 高度与 header 对齐（--ydl-header-height），让侧栏顶边与内容区标题栏底边
 //    落在同一条水平线上 —— 这是「原生壳 + WebView」拼接后最容易露馅的地方。
 .shell__search {
   display: flex;
@@ -2188,8 +2131,7 @@ async function onToggleFavorite(): Promise<void> {
 .shell__nav-tools {
   display: flex;
   gap: var(--ydl-space-1);
-  /* 🔴 底部状态栏版式（2026-10-30 从搜索框下移到这里）：右对齐，
-     与状态文字之间留白；去掉原来的顶部 padding（那是旧位置的）。 */
+  /* 底部状态栏版式：右对齐，与状态文字之间留白。 */
   margin-left: auto;
   align-items: center;
 }
@@ -2235,16 +2177,16 @@ async function onToggleFavorite(): Promise<void> {
   min-height: 0;
   padding: var(--ydl-space-2) 0;
 
-  // 🔴 contain: paint —— 滚动内容自成一个绘制边界：滚动时只重绘这块，
+  // contain: paint —— 滚动内容自成一个绘制边界：滚动时只重绘这块，
   //    不会连累整块侧栏（及其 backdrop-filter）重新合成。多标签时 DOM 更大，收益更明显。
   contain: paint;
   // 滚到边界时不把滚动链传给外层（避免侧栏滚到底后带动整页/背景闪动）
   overscroll-behavior: contain;
 
   // 侧栏隐藏滚动条但保留滚动能力。
-  // 🔴 隐藏的是 el-scrollbar 自绘的滑块轨道（.el-scrollbar__bar），
+  // 隐藏的是 el-scrollbar 自绘的滑块轨道（.el-scrollbar__bar），
   //    不是浏览器原生滚动条 —— 滚轮滚动与触控板滑动都由 el-scrollbar 的
-  //    wrap 元素负责，去掉滑块不影响滚动，只是不再有可视指示。
+  //    wrap 元素负责，去掉滑块不影响滚动，只是没有可视指示。
   //    不用 overflow: hidden 之类的做法：那会连滚动一起禁掉。
   :deep(.el-scrollbar__bar) {
     display: none;
@@ -2269,15 +2211,15 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 菜单两层配色：分组标题行（深）→ 子项（浅）
-// 🔴 目的：57 个子项平铺在 9 个分组下时，若两层同色，视觉上是一条无结构的
-//    长列表（用户反馈原话：「主菜单和子菜单背景颜色可以有点差异」）。
+// 目的：57 个子项平铺在 9 个分组下时，若两层同色，视觉上是一条无结构的
+//    长列表，分组与子项需要有底色差异。
 //    给分组行一档底色后，分组成为"容器"，子项成为"内容"，层级一眼可辨。
 //
-// 🔴 分组行必须用**实色**（--ydl-menu-group-bg）而非半透明叠加：
+// 分组行必须用**实色**（--ydl-menu-group-bg）而非半透明叠加：
 //    hover 态本身是半透明底，半透明叠半透明会出现亮度相乘的脏边。
 //    子项保持 transparent —— 让它们直接落在侧栏底上，形成"深浅深浅"的节奏。
 //
-// 🔴 Fluent 化（WinUI NavigationView 观感）：菜单项左右内缩 8px + 6px 圆角，
+// Fluent 化（WinUI NavigationView 观感）：菜单项左右内缩 8px + 6px 圆角，
 //    hover/选中呈现「圆角药丸」而非「贴边色条」；分组行同样收进 pill 内，
 //    层级靠底色差维持，不靠通栏色块。
 :deep(.el-sub-menu__title),
@@ -2308,7 +2250,7 @@ async function onToggleFavorite(): Promise<void> {
 
 // 首页是一级项（与分组标题平级），分组模式下与分组标题左对齐；
 // 平铺模式下所有项都是同级，退回子项缩进，避免它独自凸出一档。
-// 🔴 特异性 (0,3,0) > 上面那条 (0,2,0)，且同为 !important，靠特异性取胜。
+// 特异性 (0,3,0) > 上面那条 (0,2,0)，且同为 !important，靠特异性取胜。
 :deep(.shell__menu > .el-menu-item.shell__menu-home) {
   padding-left: var(--ydl-space-5) !important;
   // 与下方分组留一点呼吸：一眼能看出它是独立项，不是某个分组的成员
@@ -2396,7 +2338,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 侧栏折叠/展开悬浮按钮
-// 🔴 三个关键点：
+// 三个关键点：
 //    ① 定位：绝对定位钉在「侧栏右边缘」中线上（top:50%），left 由
 //       --ydl-aside-width-current 决定 → 侧栏变宽变窄它也自动跟随，无需 JS。
 //    ② 层级：z-index 高于侧栏与内容区（侧栏是普通流，内容区有背景），
@@ -2458,7 +2400,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 主区
-// 🔴 Fluent 内容卡：参考图里的「白色亚克力圆角卡片容器」。
+// Fluent 内容卡：参考图里的「白色亚克力圆角卡片容器」。
 //    与侧栏卡同高同圆角，两者并排浮在 Mica 底纹上，中间留 8px 缝隙。
 .shell__body {
   flex: 1;
@@ -2480,7 +2422,7 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 页头多标签：吃掉 header 左侧剩余空间，内部单行滚动
-// 🔴 Fluent/SaaS 胶囊化：去掉 el-tabs 的下划线与底部灰线，
+// Fluent/SaaS 胶囊化：去掉 el-tabs 的下划线与底部灰线，
 //    页签改为圆角胶囊 —— 选中项「白底 pill + 轻阴影」浮在页面底上，
 //    与侧栏选中药丸同一语言（复用 --ydl-menu-active-* token）。
 .shell__page-tabs {
@@ -2505,7 +2447,7 @@ async function onToggleFavorite(): Promise<void> {
     margin: 0 2px;
     font-size: var(--ydl-font-sm);
     border-radius: var(--ydl-radius-md);
-    // 🔴 页签要压在滑块之上（滑块是 absolute，非定位元素会被它盖住文字）
+    // 页签要压在滑块之上（滑块是 absolute，非定位元素会被它盖住文字）
     z-index: 1;
     transition:
       background-color var(--ydl-dur-fast) var(--ydl-ease-standard),
@@ -2513,12 +2455,12 @@ async function onToggleFavorite(): Promise<void> {
   }
 
   // hover 底色只给**未选中**页签：选中项自己再画一层会盖住下面的滑块，
-  // 看起来像「滑块被按灭了」（用户 2026-11-01 的滑块方案）。
+  // 看起来像「滑块被按灭了」。
   :deep(.el-tabs__item:not(.is-active):hover) {
     background: var(--el-fill-color);
   }
 
-  // 🔴 EP 的页签是按「下划线模式」调的：首项去左内边距、末项去右内边距（为了贴边）。
+  // EP 的页签是按「下划线模式」调的：首项去左内边距、末项去右内边距（为了贴边）。
   //    胶囊化之后这条规则会让末项（尤其选中态）右侧明显缺一块，
   //    首项同理不对称 —— 这里把两边补回默认的 20px。
   :deep(.el-tabs__item.is-top:nth-last-child(2)) {
@@ -2533,7 +2475,7 @@ async function onToggleFavorite(): Promise<void> {
 
   // 选中态：只留文字色与字重。**底色交给 .shell__tab-glider**（平移滑块）——
   // 页签自己画底色的话，切换时只能「旧的淡出 + 新的淡入」，看不到高亮块从
-  // 上一个页签滑过来的过程（用户 2026-11-01 要求平移动画）。
+  // 上一个页签滑过来的平移动画过程。
   :deep(.el-tabs__item.is-active) {
     color: var(--el-color-primary);
     font-weight: var(--ydl-weight-semibold);
@@ -2587,9 +2529,9 @@ async function onToggleFavorite(): Promise<void> {
 }
 
 // 图钉：未钉时悬停 tab 才显形（常态不打扰），钉住后常显主色
-// 🔴 E718 字形默认是横向图钉（针尖朝左）——正好当「未钉住」形态；
+// E718 字形默认是横向图钉（针尖朝左）——正好当「未钉住」形态；
 //    钉住后旋转 90° 变竖直（针尖朝下 = 钉在页签上），两态方向可辨。
-// 🔴 点击即钉/取（模板里 @click.stop），与浏览器钉住标签语义一致
+// 点击即钉/取（模板里 @click.stop），与浏览器钉住标签语义一致
 .shell__tab-pin {
   font-size: var(--ydl-font-xs);
   color: var(--el-text-color-secondary);
@@ -2625,22 +2567,22 @@ async function onToggleFavorite(): Promise<void> {
 
 // 收藏按钮已上移到窗口页眉（TitleBar.vue 的 .titlebar__btn--favorite），样式随之迁移
 
-// 主题 / 字号 / 语言已全部迁到页眉（TitleBar.vue），页头不再需要按钮样式
+// 主题 / 字号 / 语言开关位于页眉（TitleBar.vue），页头无需按钮样式
 
 // 内容区：单一滚动容器（页面标题与说明已上移到窗口标题栏）
 .shell__main {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  // 🔴 UX 方案 #2：加载覆盖层的定位基准 —— 覆盖层作为 el-main 的直接子级
+  // 加载覆盖层的定位基准 —— 覆盖层作为 el-main 的直接子级
   //    absolute inset:0，不随 .shell__page 滚动。
   position: relative;
-  // 🔴 内边距下放给滚动区：若留在 el-main 上，滚动条会画在内边距里侧，
+  // 内边距下放给滚动区：若留在 el-main 上，滚动条会画在内边距里侧，
   //    与内容右边缘留出一道空隙（视觉上像"内容没占满"）。
   padding: 0;
   overflow: hidden;
   // 内容卡的底色由 .shell__body 提供，主区保持透明 ——
-  // 玻璃卡的通透感就来自「不再叠一层不透明页面底」。
+  // 玻璃卡的通透感就来自「不叠一层不透明页面底」。
   background: transparent;
   /* 过渡期避免透出宿主窗口底色（闪屏的另一半原因）；
      contain 减少整页重绘 —— 页面切换时只重绘内容区 */
@@ -2683,7 +2625,7 @@ async function onToggleFavorite(): Promise<void> {
 
 // 响应式：<=768px 侧栏收起为抽屉，改由汉堡按钮唤出
 @media (max-width: 768px) {
-  // 🔴 必须用 display:none 而非 width:0 —— el-aside 会参与 flex 布局，
+  // 必须用 display:none 而非 width:0 —— el-aside 会参与 flex 布局，
   //    留 0 宽度仍会吃掉一条边框与 padding。
   .shell__aside {
     display: none;

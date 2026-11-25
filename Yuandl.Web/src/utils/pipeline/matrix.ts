@@ -5,7 +5,7 @@
  * - GitLab CI：没有 include 式矩阵，展开成多个显式 job（`build:win-x64`）；
  * - Gitee Go：没有矩阵，展开成多个串行 stage。
  *
- * 🔴 产物名必须带平台后缀，否则六个平台的包同名，Release 上会互相覆盖。
+ * 产物名必须带平台后缀，否则六个平台的包同名，Release 上会互相覆盖。
  *    只有一个目标时故意**不加**后缀（Web 站点这类产物没必要叫 `app-v1-linux-x64.zip`）。
  */
 

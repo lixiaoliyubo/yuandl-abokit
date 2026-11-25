@@ -15,7 +15,7 @@ import { CopyDocument, Download } from '@element-plus/icons-vue'
 defineOptions({ name: "mediaing-code-shot" });
 
 /**
- * 🔴 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
+ * 本页所有面向用户的文案都走 vue-i18n（`$t` / `t`），
  *    词条在 `locales/pages/codeShot.ts` 的 `codeShot` 命名空间下。
  */
 const { t } = useI18n()

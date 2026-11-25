@@ -2,8 +2,8 @@
  * 哈希生成器 —— MD5 / SHA1 / SHA256 / SHA384 / SHA512（普通 + HMAC）
  * - SHA 系列 + HMAC 用浏览器原生 `crypto.subtle`，与 .NET 输出逐字节一致；
  * - **MD5 需自研**（crypto.subtle 不支持），纯 JS 实现 RFC 1321；
- * - Base64 输出是**对 hex 字符串**做 UTF-8 → Base64（历史行为，非对哈希字节）；
- * - 🔴 保留历史行为：`SHA348`（SHA384 显示）与 `SHA512` 的赋值**颠倒**了。
+ * - Base64 输出是**对 hex 字符串**做 UTF-8 → Base64（对齐既有口径，非对哈希字节）；
+ * - 兼容约定：`SHA348`（SHA384 显示）与 `SHA512` 的赋值**颠倒**，保持原样以免破坏既有调用。
  */
 
 export type HashAlgorithm = 'MD5' | 'SHA1' | 'SHA256' | 'SHA384' | 'SHA512'

@@ -9,10 +9,10 @@
  * - `lf`（`\n`，Unix / macOS / Git 仓库里保存的形态）
  * - `cr`（`\r`，经典 Mac / 老式打字机，只在极老文件里出现）
  *
- * 🔴 混排文件（同一份里既有 CRLF 又有 LF）是「Git 里 diff 满屏、脚本报
+ * 混排文件（同一份里既有 CRLF 又有 LF）是「Git 里 diff 满屏、脚本报
  *    `bad interpreter: /bin/bash^M`」的直接原因，本模块先如实统计再统一。
  *
- * 🔴 本模块**不产出界面文案**：`lineEndingLabelKey()` 只回词条 key，
+ * 本模块**不产出界面文案**：`lineEndingLabelKey()` 只回词条 key，
  *    由视图 `t()` 取值（切语言立即生效）。
  */
 

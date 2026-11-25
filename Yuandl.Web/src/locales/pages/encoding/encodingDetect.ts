@@ -1,49 +1,49 @@
 /**
  * encodingDetect 页的词条（中文 / English 成对）。
  *
- * 🔴 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
+ * 与其它页面一样：两种语言在同一文件里对照，改的时候不可能漏改一边。
  *
- * 🔴 **判定依据 / 结论**：`utils/encodingDetect.ts` 里存**词条 key**
- *    （`reasons[].key` / `verdict.key`），页面用 `t()` 翻译 ——
- *    这些是界面文案（给用户看的依据说明），必须跟着语言走。
+ * **判定依据 / 结论**：`utils/encodingDetect.ts` 里存**词条 key**
+ *   （`reasons[].key` / `verdict.key`），页面用 `t()` 翻译 ——
+ *   这些是界面文案（给用户看的依据说明），必须跟着语言走。
  *
- * 🔴 **示例数据不翻译**：`DEMO_BATCH` 是「工具要处理的内容本身」，保持原样。
+ * **示例数据不翻译**：`DEMO_BATCH` 是「工具要处理的内容本身」，保持原样。
  */
 
 import type { PageMessages } from '../../catalog-types/types'
 
 const zh = {
-  // 分段方式
+  //分段方式
   sectionLabel: "分段",
   separatorBlank: "空行分段",
   separatorLine: "每行一段",
   separatorComma: "逗号或换行",
   onlySuspicious: "只看疑似乱码",
 
-  // 操作
+  //操作
   demo: "示例",
   paste: "粘贴",
   openFile: "打开文件",
   copyAllRestored: "复制全部还原",
   clear: "清空",
 
-  // 说明（拆成片段，模板里保留 <strong> 标记）
+  //说明（拆成片段，模板里保留 <strong> 标记）
   hintBefore: "判定只看",
   hintStrong: "字符本身",
   hintAfter: "（用户粘进来的字节早丢了），依据是：严格 UTF-8 解码是否通过、不可打印字符占比、中文占比、以及「Ã / Â 系列」与「锛 / 銆 / 浣 系列」两类乱码特征字。每条结果都会列出命中了哪些判据 —— 分数不是黑盒。",
 
-  // 汇总条
+  //汇总条
   totalSegments: "共 {count} 段",
   encodingCount: "{label}：{count}",
   suspiciousCount: "疑似乱码 {count} 段",
 
-  // 输入面板
+  //输入面板
   inputTitle: "待探测文本",
   charCount: "{count} 字符",
   inputPlaceholder:
     "粘贴一批文本：空行分段，或改成「每行一段」；也可以直接把 .txt / .csv / .log 拖进来",
 
-  // 结果面板
+  //结果面板
   resultTitle: "探测结果（{count} 段）",
   compareDecode: "对照解码",
   emptyResult: "没有内容 / 没有疑似乱码",
@@ -56,20 +56,20 @@ const zh = {
   candidatesTitle: "各编码候选得分",
   lossy: "有损",
 
-  // 对照面板
+  //对照面板
   compareTitle: "对照：#{index} 段按 {encoding} 解码",
   decodeEmpty: "（该编码下无法解码 / 结果为空）",
   compareHintBefore: "换编码看同一段文本会变成什么 —— 这是判断「到底是哪种编码」最直观的办法：",
   compareHintAfter: "看着像正常中文的那个编码，通常就是对的那个。",
 
-  // 置信度档位
+  //置信度档位
   confidenceLevels: {
     high: "高",
     medium: "中",
     low: "低",
   },
 
-  // 结论（utils/encodingDetect.ts 返回词条 key）
+  //结论（utils/encodingDetect.ts 返回词条 key）
   verdicts: {
     noContent: "没有内容",
     unknown: "无法判断",
@@ -78,7 +78,7 @@ const zh = {
     mojibake: "看起来已乱码：像是 {to} 字节被当成 {from} 读，建议按 {to} 还原",
   },
 
-  // 判定依据（utils/encodingDetect.ts 返回词条 key）
+  //判定依据（utils/encodingDetect.ts 返回词条 key）
   reasons: {
     strictUtf8Ok: "严格 UTF-8 解码通过",
     strictUtf8Failed: "严格 UTF-8 解码失败（含非法字节序列）",
@@ -89,7 +89,7 @@ const zh = {
     gbkMojibake: "检出 {count} 处 GBK 乱码特征字（锛 / 銆 / 浣 系列）",
   },
 
-  // 提示消息
+  //提示消息
   contentLabel: "内容",
   restoredAllLabel: "全部还原结果",
   restoredLabel: "还原结果",
@@ -103,14 +103,14 @@ const zh = {
   loadedFile: "已载入 {path}（宿主判定为 {encoding}）",
   openFailed: "打开文件失败：{msg}",
 
-  // 原生「打开文件」对话框
-  /** filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
+  //原生「打开文件」对话框
+  /**filter 的每一段都是「描述|通配符」，拆开存，页面用 `|` 拼接 */
   pickFilterText: "文本文件 (*.txt;*.csv;*.log;*.json;*.md)",
   pickFilterTextPattern: "*.txt;*.csv;*.log;*.json;*.md",
   pickFilterAll: "所有文件 (*.*)",
   pickFilterAllPattern: "*.*",
 
-  // 拖放提示
+  //拖放提示
   dropHint: "松开载入文本文件",
 } as const
 

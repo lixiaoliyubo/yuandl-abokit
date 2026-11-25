@@ -209,7 +209,7 @@ internal static class NativeMethods
     /// 返回 0（<c>ERROR_SUCCESS</c>）表示成功。
     /// </summary>
     /// <remarks>
-    /// 🔴 <paramref name="szValueBuf"/> 的容量是<b>字符数（含结尾 <c>\0</c>）</b>，属 in/out 参数：
+    /// <paramref name="szValueBuf"/> 的容量是<b>字符数（含结尾 <c>\0</c>）</b>，属 in/out 参数：
     /// 缓冲区不够时返回 <c>ERROR_MORE_DATA</c> 并把所需容量写回。故必须先给足容量再调用。
     /// </remarks>
     /// <param name="szProduct">产品 GUID（带花括号，如 <c>{...}</c>）。</param>
@@ -308,7 +308,7 @@ internal static class NativeMethods
 
     // 取色引擎（§6.52）：全局低层鼠标钩子
     // 为什么必须用 WH_MOUSE_LL：取色期间用户操作的是**别的窗口**，宿主窗口收不到任何
-    // 鼠标消息；只有全局钩子能在系统把消息投递出去之前看到它（位置 + 按键 + 滚轮）。
+    // 鼠标消息；只有全局钩子能在系统把消息投递出去前看到它（位置 + 按键 + 滚轮）。
 
     /// <summary>
     /// 安装低层鼠标钩子（<c>WH_MOUSE_LL</c>）。
@@ -480,7 +480,7 @@ internal static class NativeMethods
     /// 可缩放版本的 <c>BitBlt</c>。最后一参是光栅操作码（<c>SRCCOPY</c> = 0x00CC0020）。
     /// </summary>
     /// <remarks>
-    /// 🔴 <b>GIF 录制用它而不是 <c>BitBlt</c></b>：本实现的源/目标矩形同尺寸，
+    /// <b>GIF 录制用它而不是 <c>BitBlt</c></b>：本实现的源/目标矩形同尺寸，
     /// 两者结果一致，沿用 <c>StretchBlt</c> 作为区域缩放抓屏的入口。
     /// </remarks>
     /// <param name="hdcDest">目标设备上下文。</param>
@@ -505,7 +505,7 @@ internal static class NativeMethods
     /// 创建与源 DC 兼容的位图（DDB）。
     /// </summary>
     /// <remarks>
-    /// ⚠️ 与 <c>CreateDIBSection</c> 的区别：DDB 的像素**不可直接内存读**，
+    /// 与 <c>CreateDIBSection</c> 的区别：DDB 的像素**不可直接内存读**，
     /// 只能靠 <c>Image.FromHbitmap</c> 拷一次。取色引擎因此走 DIB 段；
     /// GIF 录制每帧本来就要把像素交给编码器，多这一次拷贝反而省事，故沿用 DDB。
     /// </remarks>
@@ -521,8 +521,8 @@ internal static class NativeMethods
     /// </summary>
     /// <remarks>
     /// 相比 <c>CreateCompatibleBitmap</c>（DDB）：DIB 段的像素可以直接内存读，
-    /// 于是"取光标下那个像素"不必再走第二次读屏 —— 在本机这等于省掉一个 16.7ms
-    /// 的刷新周期（见 <c>tools/oracle-gdi-speed</c>）。
+    /// "取光标下那个像素"只需一次内存读，无需第二次读屏
+    /// （一次读屏约 16.7ms，见 <c>tools/oracle-gdi-speed</c>）。
     /// </remarks>
     /// <param name="hdc">参考设备上下文（取像素格式）。</param>
     /// <param name="pbmi">位图格式头（32bpp 时 <c>biHeight</c> 取负表示自顶向下）。</param>
@@ -580,7 +580,7 @@ internal static class NativeMethods
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 <b>为什么必须有它</b>：放大镜正对着光标抓屏，而它自己就画在光标上 ——
+    /// <b>为什么必须有它</b>：放大镜正对着光标抓屏，而它自己就画在光标上 ——
     /// 不排除的话抓到的是"自己套自己"的图像。
     /// </para>
     /// <para>
@@ -641,10 +641,10 @@ internal static class NativeMethods
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 🔴 <c>PW_RENDERFULLCONTENT</c>(0x2) 必须带上：Win 8.1+ 的窗口由 DWM 合成，
+    /// <c>PW_RENDERFULLCONTENT</c>(0x2) 必须带上：Win 8.1+ 的窗口由 DWM 合成，
     /// 不带这个标志只能拿到窗口自己 GDI 绘制的部分（对 <c>Progman</c> 桌面宿主
     /// 就是全黑/空白）。目标 DC 选中的位图用 <see cref="CreateCompatibleBitmap"/>
-    /// （DDB）创建 —— 实测（2026-11-16）DIB 段会让 <c>PrintWindow</c> 直接返回失败。
+    /// （DDB）创建 —— DIB 段会让 <c>PrintWindow</c> 直接返回失败。
     /// </para>
     /// <para>
     /// 对桌面宿主 <c>Progman</c> 调用即得「壁纸 + 桌面图标」层的像素快照，
@@ -689,7 +689,7 @@ internal static class NativeMethods
         int left, int top, int right, int bottom, int ellipseWidth, int ellipseHeight);
 
     /// <summary>
-    /// 设置窗口区域（区域外的部分——含子窗口——不再绘制、不响应鼠标）。
+    /// 设置窗口区域（区域外的部分——含子窗口——不绘制、不响应鼠标）。
     /// </summary>
     /// <param name="hWnd">窗口句柄。</param>
     /// <param name="hRgn">区域句柄；传 <see cref="IntPtr.Zero"/> 恢复矩形窗口。</param>
@@ -738,14 +738,14 @@ internal static class NativeMethods
     /// <c>HWND_BOTTOM</c>：把窗口放到 z 序最底层（桌面挂件置底用）。
     /// </summary>
     /// <remarks>
-    /// 🔴 该值不是 0 —— 0 是 <c>HWND_TOP</c> 的语义对立面（<c>NULL</c> 传给
+    /// 该值不是 0 —— 0 是 <c>HWND_TOP</c> 的语义对立面（<c>NULL</c> 传给
     /// <c>hWndInsertAfter</c> 表示"置顶"）。<c>HWND_BOTTOM</c> 实际是 <c>(HWND)1</c>。
     /// </remarks>
     public static readonly IntPtr HwndBottom = new(1);
 
     /// <summary>
     /// <c>HWND_TOPMOST</c>：把窗口放到最顶层并保持 <c>TOPMOST</c> 标记
-    /// （灵动岛这类悬浮胶囊要盖在普通窗口之上，但不抢激活）。
+    /// （挂件这类悬浮窗要盖在普通窗口之上，但不抢激活）。
     /// </summary>
     public static readonly IntPtr HwndTopmost = new(-1);
 
@@ -790,7 +790,7 @@ internal static class NativeMethods
     /// 取窗口的一个 32 位属性（本工程只用 <c>GWL_EXSTYLE</c>）。
     /// </summary>
     /// <remarks>
-    /// 🔴 名字里的 <c>Ptr</c> 是**必须**的：<c>GetWindowLong</c> 与 <c>GetWindowLongPtr</c>
+    /// 名字里的 <c>Ptr</c> 是**必须**的：<c>GetWindowLong</c> 与 <c>GetWindowLongPtr</c>
     /// 在 32 位系统上是同一个导出，但 64 位下只有后者存在。用 <c>int</c> 版会把
     /// 高 32 位的扩展样式截断 —— 恰好本工程要看的是**低**位（<c>WS_EX_TOOLWINDOW</c>），
     /// 截断在这一个用途上不出错，但既然要声明就声明对的那个。
@@ -882,7 +882,7 @@ internal static class NativeMethods
     /// <c>DWMWA_USE_IMMERSIVE_DARK_MODE</c>。
     /// </summary>
     /// <remarks>
-    /// 🔴 该属性号在 Windows 10 build 17763–18984 期间是 <c>19</c>，之后固定为 <c>20</c>。
+    /// 该属性号在 Windows 10 build 17763–18984 期间是 <c>19</c>，之后固定为 <c>20</c>。
     /// 本工程只按 <c>20</c> 调；老 build 上返回失败也只是"系统画的 1px 边框用浅色"，
     /// 不影响可用性，故不为那几个预览版做兼容分支。
     /// </remarks>
@@ -912,9 +912,9 @@ internal static class NativeMethods
     /// <c>DWMSBT_TRANSIENTWINDOW</c> —— 系统级**亚克力**背景（抽屉/浮窗用的那种）。
     /// </summary>
     /// <remarks>
-    /// 🔴 这是 Windows 11 22H2 起官方推荐的亚克力路径；老配方
+    /// 这是 Windows 11 22H2 起官方推荐的亚克力路径；
     /// <c>SetWindowCompositionAttribute</c> 的 ACRYLICBLURBEHIND 在
-    /// Windows 11 24H2（build 26100，本机）上已失效。
+    /// Windows 11 24H2（build 26100）及更高版本上已失效。
     /// </remarks>
     internal const int DwmBackdropTransientWindow = 3;
 
@@ -932,7 +932,7 @@ internal static class NativeMethods
     /// 显示亲和性：<c>WDA_EXCLUDEFROMCAPTURE</c>（屏幕上照常显示，任何屏幕捕获都拍不到）。
     /// </summary>
     /// <remarks>
-    /// 🔴 需要 Windows 10 2004 及以上；更早的系统调用失败（返回 <see langword="false"/>），
+    /// 需要 Windows 10 2004 及以上；更早的系统调用失败（返回 <see langword="false"/>），
     /// 调用方须自行降级（例如临时把窗口设为全透明再抓屏）。
     /// </remarks>
     public const uint WdaExcludeFromCapture = 0x11;
@@ -945,7 +945,7 @@ internal static class NativeMethods
     /// <c>DWMWA_COLOR_NONE</c> —— 让 DWM 不画窗口边框线。
     /// </summary>
     /// <remarks>
-    /// 🔴 取值是 <c>0xFFFFFFFE</c>，按 <c>int</c> 传必须写成 unchecked 常量：
+    /// 取值是 <c>0xFFFFFFFE</c>，按 <c>int</c> 传必须写成 unchecked 常量：
     /// 直接写 <c>0xFFFFFFFE</c> 会超出 <c>int</c> 范围而编译失败。
     /// 无边框玻璃窗口上，DWM 默认那圈 1px 描边会把"整块玻璃"切成"带框的方块"。
     /// </remarks>
@@ -955,7 +955,7 @@ internal static class NativeMethods
     /// 写一个整型值的 DWM 窗口属性。
     /// </summary>
     /// <remarks>
-    /// ⚠️ <c>PreserveSig</c> 保留原始 <c>HRESULT</c>：DWM 属性"系统不认识"时返回
+    /// <c>PreserveSig</c> 保留原始 <c>HRESULT</c>：DWM 属性"系统不认识"时返回
     /// <c>E_INVALIDARG</c> 而非抛异常，调用方必须自行判 0 —— 这正是 Windows 10 上
     /// 请求圆角时的路径（见 <c>WindowEffects</c>）。
     /// </remarks>
@@ -971,7 +971,7 @@ internal static class NativeMethods
     /// 把 DWM 框架延伸进客户区。
     /// </summary>
     /// <remarks>
-    /// 🔴 这是"无边框窗口重新拿到系统投影"的唯一入口：DWM 只给<b>有框架</b>的窗口画投影，
+    /// 这是"无边框窗口重新拿到系统投影"的唯一入口：DWM 只给<b>有框架</b>的窗口画投影，
     /// 而 <c>WindowChrome</c> 把 <c>GlassFrameThickness</c> 设成 0 后框架面积为 0。
     /// 结构体的 <c>-1</c>（<c>MARGINS{-1,-1,-1,-1}</c>）语义是"整窗玻璃"，本工程不用。
     /// </remarks>
@@ -985,7 +985,7 @@ internal static class NativeMethods
     /// 把窗口提到最前并激活（覆盖层要立刻拿到键盘焦点，否则 Esc 取消、拖拽都不响应）。
     /// </summary>
     /// <remarks>
-    /// ⚠️ 跨线程调用 <c>SetForegroundWindow</c> 会被前台锁拒绝 —— 调用方需先用
+    /// 跨线程调用 <c>SetForegroundWindow</c> 会被前台锁拒绝 —— 调用方需先用
     /// <see cref="AttachThreadInput"/> 把两个线程的输入队列接起来，见
     /// <c>GifCaptureWindow.BringToFront</c>。
     /// </remarks>
@@ -1027,7 +1027,7 @@ internal static class NativeMethods
     /// 亚克力模糊背景（Windows 10 1809+）：模糊窗口后面的桌面 + 叠一层 <c>GradientColor</c> 着色。
     /// </summary>
     /// <remarks>
-    /// 🔴 需要窗口背景透明（WPF 窗口 <c>Background="Transparent"</c>，**不要**开
+    /// 需要窗口背景透明（WPF 窗口 <c>Background="Transparent"</c>，**不要**开
     /// <c>AllowsTransparency</c> —— 分层窗口上 WebView2 无法合成）；
     /// 拖动时系统会短暂丢失模糊层，属已知系统行为。
     /// </remarks>
@@ -1065,7 +1065,7 @@ internal struct WINDOWCOMPOSITIONATTRIBDATA
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <c>GradientColor</c> 的字节序是 <c>AABBGGRR</c>（不是网页的 RRGGBBAA）：
+/// <c>GradientColor</c> 的字节序是 <c>AABBGGRR</c>（不是网页的 RRGGBBAA）：
 /// 例如白色 alpha 0x40 写成 <c>0x40FFFFFF</c>。alpha 太小（0x00~0x02）时部分系统
 /// 会把模糊层整个丢掉 —— 着色再淡也要给一个可见的最小 alpha。
 /// </para>
@@ -1100,7 +1100,7 @@ internal struct POINT
 /// <c>MARGINS</c> —— DWM 框架延伸的四个方向宽度（像素）。
 /// </summary>
 /// <remarks>
-/// 🔴 字段顺序有讲究：<c>cxLeftWidth / cxRightWidth / cyTopHeight / cyBottomHeight</c>
+/// 字段顺序有讲究：<c>cxLeftWidth / cxRightWidth / cyTopHeight / cyBottomHeight</c>
 /// —— 两个宽度在前、两个高度在后。写成 (左,上,右,下) 会静默错位（进程不报错，
 /// 只是投影/玻璃出现在错误的方向），这类错误没有任何编译期或运行期提示。
 /// </remarks>
@@ -1117,7 +1117,7 @@ internal struct MARGINS
 /// <c>Shell_NotifyIcon</c> 的数据结构（V3 布局）。
 /// </summary>
 /// <remarks>
-/// ⚠️ 字段顺序与大小**必须**与 <c>NOTIFYICONDATAW</c> 完全一致，<c>cbSize</c> 由
+/// 字段顺序与大小**必须**与 <c>NOTIFYICONDATAW</c> 完全一致，<c>cbSize</c> 由
 /// <see cref="Marshal.SizeOf{T}()"/> 运行时计算 —— 手写常量（如 976）很容易随结构体演进而失配。
 /// <para>
 /// 本工程**不**调用 <c>NIM_SETVERSION</c>，因此回调消息的 <c>lParam</c> 保持传统语义
@@ -1164,7 +1164,7 @@ internal struct NOTIFYICONDATA
 /// <param name="lParam">指向 <see cref="MSLLHOOKSTRUCT"/> 的指针（取物理坐标与按键）。</param>
 /// <returns>不拦截时返回 <c>CallNextHookEx</c> 的返回值；拦截消息返回 1。</returns>
 /// <remarks>
-/// ⚠️ 委托实例**必须**由调用方持有引用直到 <c>UnhookWindowsHookEx</c>：
+/// 委托实例**必须**由调用方持有引用直到 <c>UnhookWindowsHookEx</c>：
 /// 系统只保存函数指针，委托被 GC 回收后再回调就是访问已释放的跳板（进程直接崩）。
 /// <see cref="GlobalMouseHook"/> 用字段持有它正是为了这一点。
 /// </remarks>
@@ -1232,7 +1232,7 @@ internal struct RECT
 /// <c>KEYBDINPUT</c> —— 键盘注入参数。
 /// </summary>
 /// <remarks>
-/// 🔴 结构体布局必须是 <c>dwExtraInfo</c> + <c>UIntPtr</c>（x64 下 8 字节对齐）。
+/// 结构体布局必须是 <c>dwExtraInfo</c> + <c>UIntPtr</c>（x64 下 8 字节对齐）。
 /// 用 <c>int</c> 声明会让整个 <c>INPUT</c> 尺寸算错、<see cref="NativeMethods.SendInput"/>
 /// 直接返回 0（静默失败），回放表现为"点了执行但什么都没发生"。
 /// </remarks>
@@ -1264,7 +1264,7 @@ internal struct MOUSEINPUT
 /// <c>INPUT</c> —— <see cref="NativeMethods.SendInput"/> 的数组元素。
 /// </summary>
 /// <remarks>
-/// 🔴 <b>必须是显式布局（<see cref="LayoutKind.Explicit"/>）</b>：Win32 的 <c>INPUT</c>
+/// <b>必须是显式布局（<see cref="LayoutKind.Explicit"/>）</b>：Win32 的 <c>INPUT</c>
 /// 是一个 <c>union</c>（<c>MOUSEINPUT</c> / <c>KEYBDINPUT</c> / <c>HARDWAREINPUT</c> 共用同一段内存）。
 /// 用 <c>Sequential</c> + 并列字段会把三者尺寸**相加**，数组步长就错了。
 /// </remarks>

@@ -1,19 +1,18 @@
 /**
  * IP 归属地查询（纯前端，多源回退）
- * 🔴 早期版本只用了 `ipapi.co` 一家。它对**免费/未注册**来源限制到
- *    "每天 1000 次 / 每分钟 30 次"，超额直接返回 429 或干脆拦掉 ——
- *    用户点了刷新只会看到「获取本机公网 IP 失败」，而且国内访问它的
- *    延迟本来就高。这里改成「国内可达源优先 + 国际源兜底」。
+ * 多源回退的理由：单一来源（如 `ipapi.co`）对**免费/未注册**来源限制到
+ *    "每天 1000 次 / 每分钟 30 次"，超额直接返回 429 或干脆拦掉，且国内访问
+ *    延迟高 —— 因此采用「国内可达源优先 + 国际源兜底」。
  *
  * 两类需求分开处理：
  *   1. **本机公网 IP**：只需要一个能回显来源 IP 的轻量接口，字段越少越快；
  *   2. **任意 IP 归属地**：需要国家/省/市/运营商/ASN/时区等结构化字段。
  * 两者可用的服务不同，所以分成两个数据源列表。
  *
- * 🔴 语言跟随界面：接口的 `lang` 参数由调用方传入（见 {@link IpLang}），
+ * 语言跟随界面：接口的 `lang` 参数由调用方传入（见 {@link IpLang}），
  *    否则英文界面下拿回来的仍是中文地名（国家/省/市），看着很别扭。
  *
- * 🔴 本文件**不写死任何面向用户的文案** —— 失败原因一律用结构化的
+ * 本文件**不写死任何面向用户的文案** —— 失败原因一律用结构化的
  *    {@link IpLookupError} 抛出，由页面按当前语言拼提示
  *    （与 `utils/jsonYaml.ts` 的 `JsonYamlParseError` 同一套路）。
  */
@@ -56,7 +55,7 @@ export interface IpFailure {
 /**
  * 所有数据源都失败 —— 携带逐源失败原因，由页面按当前语言拼提示。
  *
- * 🔴 工具里不写死语言：中文文案在 `locales/pages/ipLookup.ts`。
+ * 工具里不写死语言：中文文案在 `locales/pages/ipLookup.ts`。
  */
 export class IpLookupError extends Error {
   constructor(readonly failures: IpFailure[]) {
@@ -245,7 +244,7 @@ function fromIpApiCo(json: IpApiCoResponse): IpLocation {
  * ip-api 第二（中文友好，但免费版只走 http，被混合内容策略挡住时会自动落到下一家），
  * ipapi.co 最后（限速严，只当兜底）。
  *
- * 🔴 `lang` 由调用方决定：ipwho.is / ip-api 支持 `lang=zh-CN` / `lang=en`；
+ * `lang` 由调用方决定：ipwho.is / ip-api 支持 `lang=zh-CN` / `lang=en`；
  *    ipapi.co 不支持语言参数，返回的地名固定为英文。
  */
 const SOURCES: IpSource[] = [

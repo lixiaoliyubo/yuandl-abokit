@@ -15,7 +15,7 @@ namespace Yuandl.DevTools.Bridge;
 /// 桥接层只做三件事：转发、参数校验、以及**把明文直接写进剪贴板**。
 /// </para>
 /// <para>
-/// 🔴 <see cref="VaultCopy"/> 刻意让明文不经前端往返：页面点「复制」时前端只知道条目 Id，
+/// <see cref="VaultCopy"/> 刻意让明文不经前端往返：页面点「复制」时前端只知道条目 Id，
 /// 明文在宿主内取出后立刻交给剪贴板，DevTools 的页面脚本与扩展都拿不到它。
 /// </para>
 /// </remarks>

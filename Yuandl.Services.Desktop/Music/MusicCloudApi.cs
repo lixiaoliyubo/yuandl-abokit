@@ -11,7 +11,7 @@ namespace Yuandl.Services.Desktop.Music;
 /// 一条云音乐搜索结果（归一化后的契约，字段与前端 <c>MusicCloudSongPayload</c> 一一对应）。
 /// </summary>
 /// <remarks>
-/// 🔴 这个接口**不给歌曲 Id、不给时长**：播放直链（<see cref="Mp3Url"/>）与歌词
+/// 这个接口**不给歌曲 Id、不给时长**：播放直链（<see cref="Mp3Url"/>）与歌词
 /// （<see cref="Lyric"/>）都在搜索结果里一次给全。因此前端点播时是把
 /// <b>直链本身</b>交给宿主下载，而不是像 NeteaseCloudMusicApi 那样回传 Id 让宿主再换一次。
 /// </remarks>
@@ -80,16 +80,16 @@ internal sealed record CloudProbe(
 /// </code>
 /// </para>
 /// <para>
-/// 🔴 <b>只传 <c>keyword</c> 与 <c>page</c></b>：<c>page</c> 是**必传**的，漏了服务端回
+/// <b>只传 <c>keyword</c> 与 <c>page</c></b>：<c>page</c> 是**必传**的，漏了服务端回
 /// <c>400</c> + 空 body。其余参数（<c>perPage</c> / <c>limit</c> / <c>pageSize</c> / <c>type</c>）
 /// 实测被服务端**直接忽略**（不影响返回），但既然改不了每页条数（固定 10），也就不传了。
 /// </para>
 /// <para>
-/// 🔴 <b>错误也走 body</b>：关键字为空时是 <c>400</c> + <c>{"error":"keyword 不能为空"}</c>，
+/// <b>错误也走 body</b>：关键字为空时是 <c>400</c> + <c>{"error":"keyword 不能为空"}</c>，
 /// 所以非 2xx 时不能只看状态码，要把 body 里的 <c>error</c> 提出来当消息（见 <c>GetJsonAsync</c>）。
 /// </para>
 /// <para>
-/// 🔴 <b>越界页会把 <c>totalPages</c> 压成 1</b>并回 <c>songs: []</c>（不是 4xx）。
+/// <b>越界页会把 <c>totalPages</c> 压成 1</b>并回 <c>songs: []</c>（不是 4xx）。
 /// 翻页 UI 因此不能只靠 <c>totalPages</c> 判边界，否则"下一页"点出去就回不来了
 /// （页码 99999 / 总页数 1，prev 只会一路减到 99998）。前端做法见 <c>MusicView.onCloudSearch</c>。
 /// </para>
@@ -126,7 +126,7 @@ internal sealed class MusicCloudApi : IDisposable
 
     private readonly HttpClient _http = new()
     {
-        // 🔴 45s 是刻意压在前端的 60s 之下的：服务端要跨网抓第三方站点的结果，实测
+        // 45s 是刻意压在前端的 60s 之下的：服务端要跨网抓第三方站点的结果，实测
         // 一个热关键字（"周杰伦"）要 ~10s，冷关键字更久。若把宿主超时定得比前端还长，
         // 前端会先抛一个笼统的 timeout，而宿主那句更具体的错误（"云音乐接口请求超时"）永远没机会显示。
         Timeout = TimeSpan.FromSeconds(45),
@@ -142,10 +142,10 @@ internal sealed class MusicCloudApi : IDisposable
     /// 归一化用户填写的地址：补 scheme、去尾部斜杠；非 http/https 返回 <see langword="null"/>。
     /// </summary>
     /// <remarks>
-    /// 🔴 用户在设置页很可能只写 <c>localhost:5050</c>（省掉 scheme 是最自然的写法）——
+    /// 用户在设置页很可能只写 <c>localhost:5050</c>（省掉 scheme 是最自然的写法）——
     /// 直接拼 URL 会被当成 scheme 是 <c>localhost</c> 而抛 <c>UriFormatException</c>，故补 <c>http://</c>。
     /// <para>
-    /// 🔴 也很可能把**整条搜索地址**粘进来（<c>http://localhost:5050/api/search?keyword=x&amp;page=1</c>）——
+    /// 也很可能把**整条搜索地址**粘进来（<c>http://localhost:5050/api/search?keyword=x&amp;page=1</c>）——
     /// 那样再拼一次 <c>/api/search</c> 必然 404。这里把结尾的 <c>/api/search…</c> 削掉，
     /// 只当"填法不对"处理成根地址，而不是让用户对着 404 猜。
     /// </para>
@@ -203,7 +203,7 @@ internal sealed class MusicCloudApi : IDisposable
     /// </summary>
     /// <param name="baseUrlOverride">设置页里**尚未保存**的地址；为空则用已保存的配置。</param>
     /// <remarks>
-    /// 🔴 传了 override 但格式不合法（如 <c>ftp://…</c>）时**不能回落到已保存的配置**：
+    /// 传了 override 但格式不合法（如 <c>ftp://…</c>）时**不能回落到已保存的配置**：
     /// 那样「测试连接」会对一个非法地址报"连通"（实际测的是旧地址），是彻头彻尾的误导。
     /// 只有"压根没传 override"才该读配置。
     /// </remarks>
@@ -231,7 +231,7 @@ internal sealed class MusicCloudApi : IDisposable
             watch.Stop();
             int ms = (int)watch.ElapsedMilliseconds;
 
-            // 成功时界面用 cloud.okResult 自渲染（含耗时 / 命中数），宿主不再拼句子
+            // 成功时界面用 cloud.okResult 自渲染（含耗时 / 命中数），宿主不拼句子
             return new CloudProbe(true, ms, page.Songs.Count);
         }
         catch (HostMessageException ex)
@@ -375,7 +375,7 @@ internal sealed class MusicCloudApi : IDisposable
 
             if (!response.IsSuccessStatusCode)
             {
-                // 🔴 服务端的报错**在 body 里**（如 400 + `{"error":"keyword 不能为空"}`），
+                // 服务端的报错**在 body 里**（如 400 + `{"error":"keyword 不能为空"}`），
                 // 只看状态码会把最有用的一句话丢掉。
                 string? reason = TryReadError(text);
                 if (reason is not null)

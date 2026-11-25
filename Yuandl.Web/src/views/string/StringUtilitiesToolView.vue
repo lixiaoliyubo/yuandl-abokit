@@ -30,7 +30,7 @@ defineOptions({ name: "string-utilities" });
  * - 换行在 `<textarea>` 是 LF —— 内部逻辑统一走 LF（`utils/stringUtils.ts` 会转 CRLF 处理），
  *   结果显示回 textarea 时浏览器自动规范化。
  *
- * 🔴 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/stringUtilitiesTool.ts`
+ * 本页所有面向用户的文案都走 vue-i18n，词条在 `locales/pages/stringUtilitiesTool.ts`
  *    的 `stringUtilitiesTool` 命名空间下。
  */
 
@@ -39,7 +39,7 @@ const { t } = useI18n()
 /**
  * 转换 / 排序按钮 —— 存的是**词条 key**，不是已拼好的文案。
  *
- * 🔴 存 key 而不是字符串：切语言时按钮文字要跟着变，
+ * 存 key 而不是字符串：切语言时按钮文字要跟着变，
  *    存成品字符串则永远停在旧语言上。
  */
 const TRANSFORM_BUTTONS: { labelKey: string; op: TransformOp | null }[] = [
@@ -323,7 +323,7 @@ const dropLoad: DropLoadOptions = { onLoad: (content) => { inputValue.value = co
   font-variant-numeric: tabular-nums;
 }
 
-// 已换 el-textarea：去掉自带边框（原先是「卡边框内再套一层输入框边框」的双层边框）
+// el-textarea 去掉自带边框，避免「卡边框内再套一层输入框边框」的双层边框
 .dist-box {
   width: 100%;
   height: 96px;

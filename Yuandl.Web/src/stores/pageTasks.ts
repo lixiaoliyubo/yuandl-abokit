@@ -8,9 +8,9 @@
  *
  * 因此这里只做三件事：登记、查询、停止。任务的生命周期仍归页面所有。
  *
- * 🔴 用 Pinia 而不是模块级变量：App.vue 与页面组件不在同一个 scope，
+ * 用 Pinia 而不是模块级变量：App.vue 与页面组件不在同一个 scope，
  *    只有 store 能在两边共享同一份注册表。
- * 🔴 `reactive(new Map())`：Map 的 get / set / delete 都在追踪范围内，
+ * `reactive(new Map())`：Map 的 get / set / delete 都在追踪范围内，
  *    将来要在标签页上渲染「有任务在跑」的小圆点，不需要改这里的数据结构。
  */
 
@@ -31,7 +31,7 @@ export const usePageTasksStore = defineStore("pageTasks", () => {
   /**
    * 登记一个任务，返回注销函数。
    *
-   * 🔴 页面应在 `watch(active)` 里成对调用：任务开始 → register，任务结束 → 注销函数。
+   * 页面应在 `watch(active)` 里成对调用：任务开始 → register，任务结束 → 注销函数。
    *    这样壳层看到的状态始终等于「此刻真的在跑」。
    * @param path 所属页面路由（一般取 `route.path`）
    * @param task 任务定义
@@ -79,9 +79,9 @@ export const usePageTasksStore = defineStore("pageTasks", () => {
   /**
    * 停止某页全部任务。
    *
-   * 🔴 先注销再逐个调用：stop 里通常会把 `connected/running` 置 false，
+   * 先注销再逐个调用：stop 里通常会把 `connected/running` 置 false，
    *    触发页面的 watch 再次注销 —— 先清桶可避免重复停止同一任务。
-   * 🔴 单个任务失败不阻断其余：断开一个已经失效的连接不应该让扫描继续跑。
+   * 单个任务失败不阻断其余：断开一个已经失效的连接不应该让扫描继续跑。
    * @param path 页面路由
    */
   async function stopAll(path: string): Promise<void> {

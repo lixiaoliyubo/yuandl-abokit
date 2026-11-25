@@ -12,14 +12,14 @@ namespace Yuandl.DevTools.Bridge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 🔴 <b>生成 / 识别 / 格式清单已全前端化</b>（bwip-js 出图 + zxing-wasm 识别，
+/// <b>生成 / 识别 / 格式清单已全前端化</b>（bwip-js 出图 + zxing-wasm 识别，
 /// 见前端 <c>api/web/barcode.ts</c>），本类原有的 <c>BarcodeGenerate</c> /
 /// <c>BarcodeDecode</c> / <c>BarcodeFormats</c> 与 ZXing 引用已随之下线。
 /// 留在宿主的只剩<b>文件 IO</b>：图片仓库（历史行 <c>BarCode_Info.ImgSource</c>
 /// 关联的本机文件）与「另存为」的 WPF 编码器。
 /// </para>
 /// <para>
-/// 🔴 <b>持久化</b>：本类只负责"图 → 本地文件 → 相对路径"，入库仍走通用表桥接
+/// <b>持久化</b>：本类只负责"图 → 本地文件 → 相对路径"，入库仍走通用表桥接
 /// （<c>data.insertBarCode</c>）。PNG 的 Base64 不能直接写进 <c>varchar(255)</c> 的
 /// <c>ImgSource</c> 列 —— 在 <c>STRICT_TRANS_TABLES</c> 下 100% 抛 1406，又会被全局异常处理器
 /// <c>e.Handled = true</c> 静默吞掉。处置见 <see cref="BarcodeImageStore"/>。
@@ -91,7 +91,7 @@ public sealed partial class NativeBridge
     /// <param name="filePath">目标路径（来自 <c>file.PickSave</c>）。</param>
     /// <returns>桥接 JSON：成功含绝对路径 <c>path</c>；Base64 或路径为空时为失败结构。</returns>
     /// <remarks>
-    /// 🔴 <b>编码器怪癖</b>：只有 <c>.png</c> 落成 PNG，其余扩展名（含对话框默认的
+    /// <b>编码器怪癖</b>：只有 <c>.png</c> 落成 PNG，其余扩展名（含对话框默认的
     /// <c>.bmp</c>）都会落成 <b>JPEG</b> 字节。保持既有行为而非修正 —— 详见
     /// <see cref="BarcodeWpfCodec.SaveImageToFile"/> 的备注。
     /// </remarks>
