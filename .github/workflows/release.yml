@@ -1,0 +1,109 @@
+name: 自动发版
+
+# 每次推送到 main / master 后自动构建并发布 Release。
+# 对应 Gitee 流水线：.workflow/master-pipeline.yml
+on:
+  push:
+    branches: [main, master]
+  # 支持手动触发，便于验证流水线本身
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 安装 Node 20.19
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: npm
+          cache-dependency-path: Yuandl.Web/package-lock.json
+
+      - name: 安装 .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 安装前端依赖
+        working-directory: Yuandl.Web
+        run: npm ci --no-audit --no-fund
+
+      - name: 构建前端（门禁 + 类型检查 + Vite）
+        working-directory: Yuandl.Web
+        run: npm run build
+
+      - name: 发布宿主（win-x64，框架依赖）
+        shell: pwsh
+        run: |
+          dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=false -p:Version=0.1.${{ github.run_number }} -p:InformationalVersion=0.1.${{ github.run_number }} -o publish/yuandl-devtools-win-x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: 合并前端产物并做安全裁剪与自检
+        shell: pwsh
+        run: |
+          $publishDir = 'publish/yuandl-devtools-win-x64'
+          New-Item -ItemType Directory -Force -Path "$publishDir/web" | Out-Null
+          Copy-Item -Path 'Yuandl.Web/dist/*' -Destination "$publishDir/web" -Recurse -Force
+
+          if (-not (Test-Path "$publishDir/Yuandl.DevTools.exe")) { throw '发布包缺少 Yuandl.DevTools.exe' }
+          if (-not (Test-Path "$publishDir/web/index.html")) { throw '发布包缺少 web/index.html' }
+
+          # 安全红线：真实配置含连接串与 AI 密钥，不得进入公开 Release 附件
+          Remove-Item -Force "$publishDir/appsettings.json" -ErrorAction SilentlyContinue
+          Copy-Item -Force 'Yuandl.DevTools/appsettings.example.json' "$publishDir/appsettings.json"
+          if (Select-String -Path "$publishDir/appsettings.json" -Pattern 'Uid=' -SimpleMatch -Quiet) {
+            throw '发布包 appsettings.json 仍含数据库凭据，禁止发版'
+          }
+
+      - name: 打包 zip
+        shell: pwsh
+        run: |
+          $zip = "yuandl-devtools-v0.1.${{ github.run_number }}-win-x64.zip"
+          Compress-Archive -Path 'publish/yuandl-devtools-win-x64/*' -DestinationPath $zip -Force
+          Get-Item $zip | Select-Object Name, Length
+
+      - name: 生成发版说明
+        shell: pwsh
+        run: |
+          $version = '0.1.${{ github.run_number }}'
+          $lines = @(
+            "## 源动力技术栈开发者工具箱 v$version",
+            '',
+            "构建号：${{ github.run_number }}　分支：${{ github.ref_name }}　提交：${{ github.sha }}",
+            '',
+            '### 本次变更',
+            ''
+          )
+          $lines += (git log -20 --no-merges --pretty=format:'- %s（%h）')
+          $lines += @(
+            '',
+            '',
+            '### 下载',
+            '',
+            "解压 ``yuandl-devtools-v$version-win-x64.zip`` 后运行 ``Yuandl.DevTools.exe``。",
+            '本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。'
+          )
+          $lines -join "`n" | Set-Content -Path CHANGELOG.md -Encoding utf8
+
+      - name: 创建 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: 源动力技术栈开发者工具箱 v0.1.${{ github.run_number }}
+          body_path: CHANGELOG.md
+          files: yuandl-devtools-v0.1.${{ github.run_number }}-win-x64.zip
+          overwrite_files: true
+          prerelease: false

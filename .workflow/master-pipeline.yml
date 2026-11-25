@@ -2,7 +2,8 @@
 # Yuandl.DevTools · master 提交后自动发行版本
 # ============================================================================
 # 放置位置：仓库根目录 .workflow/master-pipeline.yml
-# 触发方式：push 到 master（含 PR 合并进 master）
+# 触发方式：push 到 master / main（含 PR 合并进这两个分支）
+# 对应 GitHub 流水线：.github/workflows/release.yml（推送到 main/master 后发 GitHub Release）
 #
 # 🔴 环境说明（2026-10-30 实测）：
 #   Gitee Go 官方构建环境是 **Linux**（plugin-24 镜像），因此：
@@ -32,6 +33,7 @@ triggers:
     branches:
       precise:
         - master
+        - main
 
 stages:
 
