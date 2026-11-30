@@ -19,10 +19,15 @@
 
 A Windows desktop app that brings everyday developer utilities into one window: **212 tool pages in 12 groups**, from encoding and formatting to process management, port forwarding, GIF recording and image compression. Most work runs locally in the browser layer — sensitive data does not need to be pasted into third-party websites.
 
-- **Local-first**: algorithms, conversion and rendering run in the renderer; the C# host only handles system boundaries
-- **Offline-ready**: all runtime assets (Vditor resources, barcode/QR wasm) ship with the release
-- **Four themes and two languages**: Light / Dark / Cyan-grey Night / Golden Autumn, with instant zh-en switching
-- **Source-available, non-commercial**: the project's own code is under MIT with a non-commercial restriction (see [LICENSE](./LICENSE)); third-party components keep their own licenses (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md))
+## Why use it
+
+- **Your database, your call**: it starts with zero setup on local SQLite (a single `yuandl-devtools.db` you can copy anywhere); to share across machines, point it at your own cloud database (MySQL protocol, e.g. TiDB or self-hosted MySQL). Providers include MySQL, SQL Server, PostgreSQL, Oracle and SQLite. Set the connection string in `appsettings.json`, or override it temporarily with `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` without touching the file on disk. The Database Sync tool can move schema and data across six database types (the five above plus Access). Remote production databases are read-only — the app never runs DDL on them.
+- **Data stays local**: encoding, formatting, regex, image processing and most other tools run entirely in the renderer; sensitive data never has to be pasted into third-party sites. The C# host only steps in for genuine system access.
+- **Works offline**: all runtime assets (editor resources, barcode/QR wasm) ship with the release — no blank screen on first launch.
+- **Desktop and browser, one codebase**: the same Vue front end bridges to the host for process, service, registry and screen-capture capabilities on Windows; opened directly in a browser, the 104 desktop-only pages show a clear guide instead of failing silently, and everything else works as usual.
+- **Keys never leave the host**: third-party AI and cloud API keys are held by the C# host and never enter the renderer process.
+- **Four themes, two languages**: Light / Dark / Cyan-grey Night / Golden Autumn, with instant zh-en switching.
+- **Source-available, non-commercial**: the project's own code is under MIT with a non-commercial restriction (see [LICENSE](./LICENSE)); third-party components keep their own licenses (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
 
 ## Features at a glance
 
@@ -97,23 +102,6 @@ If the dev server returns `504 (Outdated Optimize Dep)` after changing dependenc
 ## Configuration
 
 Settings live in `src/Yuandl.DevTools/appsettings.json` and are also the only read/write channel of the Settings page. The file is git-ignored; only `appsettings.example.json` is committed. Environment overrides: `YUANDL_DB_CONNECTION`, `YUANDL_DB_TYPE`, `YUANDL_CONFIG_DIR`. **Never commit real credentials.**
-
-## Automated releases
-
-Releases are no longer triggered by ordinary pushes.
-
-- **GitHub**: push a tag such as `v0.1.42`, or run the "自动发版" workflow manually (optional version input; defaults to `0.1.<build number>`). See `.github/workflows/release.yml`.
-- **Gitee**: run `.workflow/master-pipeline.yml` manually from Gitee Go.
-
-Both build a `win-x64` portable zip named `yuandl-devtools-v<version>-win-x64.zip`, create a Release, and generate notes from `CHANGELOG.md`. The pipeline removes the real `appsettings.json` and replaces it with the example before packaging.
-
-GitHub uses `windows-latest`. Gitee Go currently builds on a Linux image with `EnableWindowsTargeting`; the 2 GiB container occasionally runs out of memory — rerun the job or use the local release flow below.
-
-```bash
-dotnet publish src/Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 \
-  --self-contained false -p:WebBuildEnabled=true -p:Version=0.1.<build> -o publish/win-x64
-# Verify appsettings.json is the example before packaging and uploading.
-```
 
 ## Documentation
 

@@ -19,10 +19,15 @@
 
 一个把日常开发要用的零碎小工具收进同一个窗口的 Windows 桌面应用——**212 个工具页，12 个分组**，从编解码、格式化、正则可视化，到进程管理、端口转发、GIF 录制、图片压缩。不用再为每件小事去搜一个在线工具，也不用把敏感数据贴进别人家的网页。
 
-- **纯本地**：绝大部分工具在前端本地运算，不上传任何数据；需要触达系统的地方由 C# 宿主完成
-- **不联网可用**：所有依赖（含 Vditor 编辑器资源、条码/二维码 wasm）随包发布，断网不白屏
-- **四套主题**：浅色 / 深色 / 青灰夜景 / 金秋龙狮，中英双语即时切换
-- **源码公开，不可商用**：自有代码采用 MIT + 非商用附加条款（详见 [LICENSE](./LICENSE)）；第三方组件见 [第三方声明](./THIRD_PARTY_NOTICES.md)
+## 为什么用它
+
+- **数据库你自己说了算**：开箱即用是本地 SQLite（单个 `yuandl-devtools.db`，拷走就能用）；想多机共享就指向自己的云数据库（MySQL 协议，如 TiDB / 自建 MySQL）。Provider 支持 MySQL、SQL Server、PostgreSQL、Oracle、SQLite，连接串写在 `appsettings.json`，也可用 `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` 临时覆盖而不落盘。「数据库同步」工具还能在 MySQL、SQL Server、PostgreSQL、Oracle、SQLite、Access 这 6 种库之间同步表结构和数据。远程生产库只读不写 DDL，不会擅自改你的表结构。
+- **数据留在本地**：编解码、格式化、正则、图片处理等绝大多数工具在前端本地运算，敏感数据不用贴到第三方网站；需要的系统能力才由 C# 宿主完成。
+- **断网也能用**：编辑器资源、条码/二维码 wasm 等依赖全部随包发布，首次打开不白屏。
+- **桌面与浏览器双形态**：同一套 Vue 前端，在桌面里通过宿主桥接拿到进程、服务、注册表、录屏等系统能力；浏览器直开时，104 项桌面专属页面给出明确引导而不是静默失败，其余页面照常可用。
+- **密钥不出宿主**：第三方 AI / 云的 API Key 由 C# 宿主保管，不进入渲染进程。
+- **四套主题、中英双语**：浅色 / 深色 / 青灰夜景 / 金秋龙狮，即时切换。
+- **源码公开，不可商用**：自有代码采用 MIT + 非商用附加条款（详见 [LICENSE](./LICENSE)）；第三方组件见 [第三方声明](./THIRD_PARTY_NOTICES.md)。
 
 ## 功能总览
 
@@ -163,39 +168,6 @@ Yuandl.ToolsApp.Vue/
 - 未配置数据库时应用进入不可用态提示，不会崩
 
 > ⚠️ `appsettings.json` 已被 `.gitignore` 排除，仓库里只有 `appsettings.example.json`。请勿提交真实密钥。
-
-## 自动发版
-
-发版不再由普通 push 触发，避免公开后每次 PR 合并都生成 Tag：
-
-- **GitHub**：推送 `v0.1.42` 这类标签，或在 Actions 页手动运行「自动发版」（可填版本号，留空用 `0.1.<构建号>`），触发 `.github/workflows/release.yml`。
-- **Gitee**：在 Gitee Go 页面手动运行 `.workflow/master-pipeline.yml`。
-
-两者都会构建 win-x64 绿色包并创建 Release，附件为 `yuandl-devtools-v<版本>-win-x64.zip`，说明由 `CHANGELOG.md` 生成。发布前流水线会删除真实 `appsettings.json`，换成不含密钥的示例配置。
-
-GitHub 流水线使用 `windows-latest`；Gitee Go 当前在 Linux 镜像构建（已加 `EnableWindowsTargeting`），但容器仅 2GiB，偶发 OOM，失败可重跑或改用本地发版。
-
-### 本地发版
-
-```bash
-dotnet publish src/Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 \
-  --self-contained false -p:WebBuildEnabled=true -p:Version=0.1.<构建号> -o publish/win-x64
-# 确认 publish/win-x64/appsettings.json 为示例配置后再压缩上传 Release
-```
-
-<details>
-<summary><b>故障绕行：<code>dotnet restore</code> 报 <code>Value cannot be null. (Parameter 'path1')</code></b></summary>
-
-部分环境下 restore 会在 `NuGet.targets` 的 `_GetRestoreSettings` 目标直接失败（覆盖 `TMP` / `DOTNET_CLI_HOME` / `RestorePackagesPath` 等均无效），而 `--no-restore` 编译完全正常，此时带 `-r win-x64` 的 publish 会因 `NETSDK1047` 失败。可按下述流程产出等价发布包：
-
-1. `dotnet publish src\Yuandl.DevTools\Yuandl.DevTools.csproj -c Release --no-restore --self-contained false -p:WebBuildEnabled=false -o <临时目录>`（**不带 `-r`**）
-2. 以现有 `publish/win-x64` 为基底，覆盖其中的 `Yuandl.*.dll` / `.pdb`
-3. 把临时目录里「基底没有的托管 dll」补齐，并从临时目录 `deps.json` 注入对应的 `libraries` / `targets` 条目
-4. **保留基底的原生 dll**（`WebView2Loader.dll`、`e_sqlite3.dll`、`OpenCvSharpExtern.dll`、`opencv_videoio_ffmpeg*_64.dll`、`Microsoft.Data.SqlClient.SNI.dll`）与 apphost
-5. 校验：`deps.json` 引用的文件全部存在，且 `Yuandl.DevTools.exe --selftest` 输出末行正常
-
-> `deps.json` 登记的库必须与实际目录一致，否则运行期报「找不到程序集」。新增 NuGet 引用后务必走这条流程补齐。
-</details>
 
 ## 文档
 
