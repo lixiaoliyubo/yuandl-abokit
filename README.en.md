@@ -17,6 +17,17 @@ A Windows desktop app that brings everyday developer utilities into one window: 
 
 The project began as a WPF desktop developer toolbox and has since been rebuilt around a native WPF shell with WebView2 and Vue 3: the UI and almost all tool logic live in Vue 3, while the C# host bridges the system capabilities.
 
+## Screenshots
+
+|                                             |                                              |
+| :-----------------------------------------: | :------------------------------------------: |
+| **Home · 212 tools browsable by group**     | **Quick search · `Ctrl+F` / `Ctrl+K`**       |
+| ![Home](assets/screenshots/home-window.png) | ![Quick search](assets/screenshots/quick-search.png) |
+
+**Theme switcher · four themes, instant**
+
+![Theme switcher](assets/screenshots/theme-popup.png)
+
 ## Why use it
 
 - **Your database, your call**: it starts with zero setup on local SQLite (a single `abokit.db` you can copy anywhere); to share across machines, point it at your own cloud database (MySQL protocol, e.g. TiDB or self-hosted MySQL). Providers include MySQL, SQL Server, PostgreSQL, Oracle and SQLite. Set the connection string in `appsettings.json`, or override it temporarily with `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` without touching the file on disk. The Database Sync tool can move schema and data across six database types (the five above plus Access). Remote production databases are read-only — the app never runs DDL on them.

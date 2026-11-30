@@ -22,6 +22,17 @@
 
 项目前身为一套 WPF 桌面版开发工具集；现已重构为 WPF 原生外壳 + WebView2 + Vue 3 的组合，界面与绝大多数工具逻辑由 Vue 3 承担，需要系统能力时由 C# 宿主桥接。
 
+## 界面预览
+
+|                                        |                                         |
+| :------------------------------------: | :-------------------------------------: |
+| **首页 · 212 个工具按分组浏览**         | **快捷搜索 · `Ctrl+F` / `Ctrl+K` 唤起** |
+| ![首页](assets/screenshots/home-window.png) | ![快捷搜索](assets/screenshots/quick-search.png) |
+
+**主题切换 · 四套主题即时切换**
+
+![主题切换](assets/screenshots/theme-popup.png)
+
 ## 为什么用它
 
 - **数据库你自己说了算**：开箱即用是本地 SQLite（单个 `abokit.db`，拷走就能用）；想多机共享就指向自己的云数据库（MySQL 协议，如 TiDB / 自建 MySQL）。Provider 支持 MySQL、SQL Server、PostgreSQL、Oracle、SQLite，连接串写在 `appsettings.json`，也可用 `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` 临时覆盖而不落盘。「数据库同步」工具还能在 MySQL、SQL Server、PostgreSQL、Oracle、SQLite、Access 这 6 种库之间同步表结构和数据。远程生产库只读不写 DDL，不会擅自改你的表结构。
