@@ -20,7 +20,7 @@
 
 - [ ] `npm run gate:all`
 - [ ] `npm run type-check`（或 `npm run build`）
-- [ ] `dotnet test src/Yuandl.DevTools.sln`（涉及 C# 时）
+- [ ] `dotnet test src/Yuandl.AboKit.sln`（涉及 C# 时）
 - [ ] UI 变更已附截图
 
 ## 检查清单

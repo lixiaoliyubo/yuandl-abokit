@@ -9,7 +9,7 @@
  * 应用设置。
  * ## 配置的唯一落点与唯一读写通道
  *   - 落点：**一个** `appsettings.json`（宿主侧 `Services/Config/AppSettingsStore`）；
- *     实际路径 = `%APPDATA%\Yuandl.DevTools\appsettings.json`（构建产物目录里的那份只是
+ *     实际路径 = `%APPDATA%\Yuandl.AboKit\appsettings.json`（构建产物目录里的那份只是
  *     首次运行的默认值种子，`Clean/重新生成` 会覆盖它，所以**可写落点必须与构建解耦**）；
  *     界面右上角显示的路径就是它，旁边有「打开配置文件」。
  *   - 通道：`native.GetAppSettings` / `native.SaveAppSettings`（前端只走这两个）。
@@ -166,7 +166,11 @@ function joinList(items: string[]): string {
 /** 历史遗留的 localStorage 折叠状态键 —— 启动时清理残留用。 */
 const LEGACY_COLLAPSE_KEY = "yd-settings-collapsed";
 
-/** `App:SettingsCollapsed` 的键 —— 与模板里的卡片一一对应。 */
+/**
+ * `App:SettingsCollapsed` 的键 —— 与模板里「可折叠」的卡片一一对应。
+ * 「关于」卡片刻意不在其中：它永远展开，用户不必点开就能看到作者信息。
+ * 「版本与运行环境」是可折叠的次要信息，独立成卡。
+ */
 type CardKey =
   | "app"
   | "widget"
@@ -177,7 +181,7 @@ type CardKey =
   | "translate"
   | "cloud"
   | "database"
-  | "about";
+  | "versionInfo";
 
 const CARD_KEYS: readonly CardKey[] = [
   "app",
@@ -189,7 +193,7 @@ const CARD_KEYS: readonly CardKey[] = [
   "translate",
   "cloud",
   "database",
-  "about",
+  "versionInfo",
 ];
 
 /** 出厂默认：只展开第一张（进页面就有东西看），其余收起；新卡片默认展开，免得用户找不到入口。 */
@@ -203,7 +207,7 @@ const COLLAPSE_DEFAULT: Record<CardKey, boolean> = {
   translate: true,
   cloud: false,
   database: true,
-  about: true,
+  versionInfo: true,
 };
 
 /**
@@ -2550,23 +2554,20 @@ function messageOf(cause: unknown): string {
 
       <el-card shadow="never" class="settings__card">
         <template #header>
-          <div class="settings__head" @click="toggleCard('about')">
+          <div class="settings__head" @click="toggleCard('versionInfo')">
             <el-icon
               class="settings__caret"
-              :class="{ 'is-open': !collapsed.about }"
+              :class="{ 'is-open': !collapsed.versionInfo }"
             >
               <ArrowRight />
             </el-icon>
             <span class="settings__card-title">{{
-              t("pages.settings.card.about")
+              t("pages.settings.card.versionInfo")
             }}</span>
-            <el-tag size="small" type="success" effect="plain">{{
-              about?.license || "MIT"
-            }}</el-tag>
           </div>
         </template>
 
-        <div v-show="!collapsed.about" class="settings__rows">
+        <div v-show="!collapsed.versionInfo" class="settings__rows">
           <template v-if="nativeBridgeAvailable">
             <div class="settings__row">
               <span class="settings__row-label">{{
@@ -2656,6 +2657,44 @@ function messageOf(cause: unknown): string {
               }}</span>
             </div>
           </template>
+        </div>
+      </el-card>
+
+      <el-card shadow="never" class="settings__card">
+        <template #header>
+          <div class="settings__head settings__head--static">
+            <span class="settings__card-title">{{
+              t("pages.settings.card.about")
+            }}</span>
+            <el-tag size="small" type="success" effect="plain">{{
+              about?.license || "MIT"
+            }}</el-tag>
+          </div>
+        </template>
+
+        <div class="settings__rows">
+          <div class="settings__row">
+            <span class="settings__row-label">{{
+              t("pages.settings.about.author")
+            }}</span>
+            <span class="settings__row-value">{{
+              t("pages.settings.about.authorName")
+            }}</span>
+          </div>
+          <div class="settings__row">
+            <span class="settings__row-label">{{
+              t("pages.settings.about.officialAccount")
+            }}</span>
+            <span class="settings__row-value settings__row-desc">{{
+              t("pages.settings.about.authorDesc")
+            }}</span>
+          </div>
+          <div class="settings__official-account">
+            <img
+              src="@/assets/wechat-official-account.png"
+              :alt="t('pages.settings.about.officialAccountAlt')"
+            />
+          </div>
 
           <div class="settings__row">
             <span class="settings__row-label">{{
@@ -2687,6 +2726,7 @@ function messageOf(cause: unknown): string {
           </div>
         </div>
       </el-card>
+
     </div>
 
     <div class="settings__footer">
@@ -2872,6 +2912,15 @@ function messageOf(cause: unknown): string {
 
   &:hover {
     background: var(--el-fill-color-light);
+  }
+
+  /* 关于卡不可折叠：去掉手型与悬停反馈，避免误导用户去点 */
+  &--static {
+    cursor: default;
+
+    &:hover {
+      background: transparent;
+    }
   }
 }
 
@@ -3189,6 +3238,19 @@ function messageOf(cause: unknown): string {
 }
 
 /* 关于 */
+
+.settings__official-account {
+  display: flex;
+  padding: 4px 0 12px;
+
+  img {
+    width: 300px;
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    border: 1px solid var(--el-border-color-lighter);
+  }
+}
 
 .settings__sponsor {
   display: flex;

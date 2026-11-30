@@ -20,4 +20,4 @@ Get-ChildItem $src -Filter *.dll | ForEach-Object {
     }
 }
 Write-Host "完成：提升 $count 个程序集（版本一致但内容不同 → win 特化实现）。"
-# 验证：ServiceController 必须能枚举（进发布目录跑 .\Yuandl.DevTools.exe --selftest 后看 logs\selftest.log 的 [svc/list] 行）
+# 验证：ServiceController 必须能枚举（进发布目录跑 .\AboKit.exe --selftest 后看 logs\selftest.log 的 [svc/list] 行）

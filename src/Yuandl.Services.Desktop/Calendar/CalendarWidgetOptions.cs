@@ -79,7 +79,7 @@ internal static class CalendarWidgetPresets
 /// </summary>
 /// <remarks>
 /// <para>
-/// 存 <c>%LOCALAPPDATA%\Yuandl.DevTools\calendar-widget.json</c>，**刻意不进 appsettings**：
+/// 存 <c>%LOCALAPPDATA%\Yuandl.AboKit\calendar-widget.json</c>，**刻意不进 appsettings**：
 /// 这份文件是"窗口位置"这类每台机器各不相同的会话状态，
 /// 混进用户共享的配置文件里会让备份/迁移时把别人的屏位带过去。
 /// </para>
@@ -167,7 +167,7 @@ internal sealed class CalendarWidgetOptions
     /// </summary>
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.DevTools",
+        "Yuandl.AboKit",
         "calendar-widget.json");
 
     /// <summary>

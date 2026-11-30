@@ -31,6 +31,6 @@
 
 ## 用户侧安全提醒
 
-- 真实配置 `src/Yuandl.DevTools/appsettings.json` 含数据库连接串与 AI Key，已被 `.gitignore` 排除，请勿提交或分享。
+- 真实配置 `src/Yuandl.AboKit/appsettings.json` 含数据库连接串与 AI Key，已被 `.gitignore` 排除，请勿提交或分享。
 - 发布流水线会删除真实配置并替换为 `appsettings.example.json`；如自行打包，请保留该脱敏步骤。
 - 工具主要在前端本地处理数据；涉及网络的能力请自行确认目标服务可信。

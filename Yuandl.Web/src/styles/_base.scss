@@ -433,8 +433,8 @@ html.yd-theme-switching *::after {
 .shell__page .el-button--small:not(.el-table *) {
   height: 32px;
   padding: 0 15px;
-     small 按钮字号由下方"字号下限 13px"规则接管（--ydl-font-xs），
-     跟随设置里的全局字体档位缩放 —— 不要硬抬到 14px 的 default 档。 */
+  // small 按钮字号由下方「字号下限 13px」规则接管（--ydl-font-xs），
+  // 跟随设置里的全局字体档位缩放 —— 不要硬抬到 14px 的 default 档。
 }
 
 // ===========================================================================

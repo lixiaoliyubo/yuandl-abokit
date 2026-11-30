@@ -98,7 +98,7 @@ window.chrome.webview = {
     shell: {
       Ping: async (m) => JSON.stringify({ ok: true, data: { echo: m, reply: 'pong', serverTime: new Date().toISOString() } }),
       GetHostInfo: async () => JSON.stringify({ ok: true, data: {
-        appName: '源动力技术栈开发者工具箱', version: '1.0.0', machineName: 'MOCK-PC',
+        appName: '阿波工具箱', version: '1.0.0', machineName: 'MOCK-PC',
         osVersion: 'Windows 11', dotnetVersion: '8.0.0', userDataFolder: 'C:/mock',
         webView2Version: '120.0', isElevated: false, isDesigner: false, isDebug: false
       } }),

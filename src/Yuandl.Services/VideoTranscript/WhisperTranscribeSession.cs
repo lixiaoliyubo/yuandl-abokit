@@ -188,7 +188,7 @@ public sealed class WhisperTranscribeSession
     /// <param name="token">取消令牌。</param>
     private async Task RunAsync(string taskId, StartInput input, WhisperModelDef model, string language, IBridgeEventPublisher eventHub, CancellationToken token)
     {
-        string tempDir = Path.Combine(Path.GetTempPath(), "Yuandl.DevTools", "videoTranscript");
+        string tempDir = Path.Combine(Path.GetTempPath(), "Yuandl.AboKit", "videoTranscript");
         string inputPath = input.Input;
         string wavPath = Path.Combine(tempDir, taskId + ".wav");
         try

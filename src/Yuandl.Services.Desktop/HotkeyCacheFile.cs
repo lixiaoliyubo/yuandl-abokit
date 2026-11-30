@@ -52,7 +52,7 @@ internal sealed record HotkeyCacheRoot(
 }
 
 /// <summary>
-/// 数据驱动热键的本地缓存文件 —— <c>%LOCALAPPDATA%\Yuandl.DevTools\hotkeys-cache.json</c>。
+/// 数据驱动热键的本地缓存文件 —— <c>%LOCALAPPDATA%\Yuandl.AboKit\hotkeys-cache.json</c>。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -74,11 +74,11 @@ internal static class HotkeyCacheFile
     private static readonly object Gate = new();
 
     /// <summary>
-    /// 缓存文件完整路径：<c>%LOCALAPPDATA%\Yuandl.DevTools\hotkeys-cache.json</c>。
+    /// 缓存文件完整路径：<c>%LOCALAPPDATA%\Yuandl.AboKit\hotkeys-cache.json</c>。
     /// </summary>
     public static string FilePath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.DevTools",
+        "Yuandl.AboKit",
         "hotkeys-cache.json");
 
     /// <summary>

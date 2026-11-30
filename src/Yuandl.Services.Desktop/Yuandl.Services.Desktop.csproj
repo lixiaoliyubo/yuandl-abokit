@@ -43,7 +43,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Yuandl.DevTools" />
+    <InternalsVisibleTo Include="AboKit" />
     <Using Include="Yuandl.Common.Bridge" />
     <Using Include="Yuandl.Common.Logging" />
   </ItemGroup>

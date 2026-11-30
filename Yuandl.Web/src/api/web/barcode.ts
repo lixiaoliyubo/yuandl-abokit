@@ -24,7 +24,7 @@ import type {
  *  开了 `tryHarder / tryRotate / tryDownscale`（宿主的 `BarcodeReader` 一个都没开），
  *  另有三轮「白底合成 / 补静区 / 放大」重试。按路径识别时经能力层
  *  `readBase64` 读出文件字节（宿主文件 IO），识别本身仍在前端。
- * - **图片仓库**：宿主可用时照旧落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`
+ * - **图片仓库**：宿主可用时照旧落 `%LOCALAPPDATA%\Yuandl.AboKit\BarCode\`
  *  （**已有的库行与文件不能失去关联**）；无宿主时落 IndexedDB，
  *  入库值仍是 `BarCode\<hash>.png` 形状，两条链路对上层同形。
  *

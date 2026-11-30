@@ -1,4 +1,4 @@
-﻿// 【模块】src/Yuandl.Services/Remote/SshSessionService.cs
+// 【模块】src/Yuandl.Services/Remote/SshSessionService.cs
 // 【前端入口】经宿主桥接 NativeBridge.Ssh 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -41,7 +41,7 @@ public sealed class SshSessionService : IDisposable
     /// </summary>
     private static readonly string KnownHostsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.DevTools",
+        "Yuandl.AboKit",
         "ssh_known_hosts.txt");
 
     /// <summary>

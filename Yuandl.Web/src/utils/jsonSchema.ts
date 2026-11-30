@@ -729,11 +729,11 @@ function safeStringify(value: unknown): string {
 
 export const DEMO_DATA = `{
   "id": "8f14e45f-ceea-467a-9e4b-7c1c2a5f9d31",
-  "name": "源动力技术栈开发者工具箱",
+  "name": "阿波工具箱",
   "version": "1.5.0",
   "stars": 1280,
   "openSource": true,
-  "homepage": "https://gitee.com/lixiaoliyubo/yuandl-devtools",
+  "homepage": "https://gitee.com/lixiaoliyubo/abokit",
   "tags": ["devtools", "wpf", "vue3"],
   "author": {
     "login": "lixiaoliyubo",

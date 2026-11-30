@@ -16,9 +16,9 @@ namespace Yuandl.Services.Config;
 /// （典型后果：一种配置在 exe 目录生效、另一种只在工作目录生效）。
 /// </para>
 /// <para>
-/// <b>配置落点 = <c>Yuandl.DevTools</c> 项目根目录下的 <c>appsettings.json</c></b>：设置页读写同一份根目录配置。
+/// <b>配置落点 = <c>Yuandl.AboKit</c> 项目根目录下的 <c>appsettings.json</c></b>：设置页读写同一份根目录配置。
 /// 判定方式不是写死绝对路径，而是从 exe 目录向上找带
-/// <c>Yuandl.DevTools.csproj</c> 标记的目录，使 <c>bin/Debug/…</c> 与
+/// <c>Yuandl.AboKit.csproj</c> 标记的目录，使 <c>bin/Debug/…</c> 与
 /// <c>bin/x64/Debug/…</c> 两个输出目录共用同一份配置。
 /// </para>
 /// <para>
@@ -38,9 +38,9 @@ internal static class AppSettingsFile
     public const string FileName = "appsettings.json";
 
     /// <summary>
-    /// 项目标记文件 —— 用它认"这是 Yuandl.DevTools 的项目根目录"。
+    /// 项目标记文件 —— 用它认"这是 Yuandl.AboKit 的项目根目录"。
     /// </summary>
-    private const string ProjectMarker = "Yuandl.DevTools.csproj";
+    private const string ProjectMarker = "Yuandl.AboKit.csproj";
 
     /// <summary>
     /// 向上查找项目根的最大层数（<c>bin/x64/Debug/net8.0-windows</c> 是 4 层，留足余量）。

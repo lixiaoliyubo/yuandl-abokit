@@ -115,7 +115,7 @@ internal static class AppSettingsStore
     }
 
     /// <summary>
-    /// 可写配置文件的落点 —— <c>Yuandl.DevTools</c> 项目根目录下的 <c>appsettings.json</c>
+    /// 可写配置文件的落点 —— <c>Yuandl.AboKit</c> 项目根目录下的 <c>appsettings.json</c>
     /// （见 <see cref="AppSettingsFile.LiveFilePath"/>）。
     /// </summary>
     /// <returns>可写配置文件的绝对路径（固定为源码树里的 <c>appsettings.json</c>，不随构建变化）。</returns>

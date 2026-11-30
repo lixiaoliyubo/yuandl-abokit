@@ -509,7 +509,7 @@ export function buildEnv(options: EnvBuildOptions): string {
   const project = options.projectName.trim() || 'my-app'
 
   lines.push(`# ${project} — 环境变量模板`)
-  lines.push('# 由 Yuandl 开发者工具箱生成；复制为 .env 后修改实际值')
+  lines.push('# 由 阿波工具箱生成；复制为 .env 后修改实际值')
   lines.push('# .env 已在 .gitignore 中，不要提交到仓库')
   lines.push('')
 

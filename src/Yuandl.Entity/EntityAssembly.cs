@@ -1,4 +1,4 @@
-﻿// 【模块】src/Yuandl.Entity/EntityAssembly.cs
+// 【模块】src/Yuandl.Entity/EntityAssembly.cs
 // 【性质】数据实体层（数据库/服务共用模型）
 namespace Yuandl.Entity;
 
@@ -17,7 +17,7 @@ namespace Yuandl.Entity;
 /// </list>
 /// <para>
 /// 需留意：数据库同步的<b>页面级服务实现</b>不在本工程，而与其它页面一致地放在
-/// <c>Yuandl.DevTools/Services/DatabaseSync/</c>（页面专用服务分布在 <c>Yuandl.Services</c> / <c>Yuandl.Services.Desktop</c>）。
+/// <c>Yuandl.AboKit/Services/DatabaseSync/</c>（页面专用服务分布在 <c>Yuandl.Services</c> / <c>Yuandl.Services.Desktop</c>）。
 /// </para>
 /// </remarks>
 public static class EntityAssembly

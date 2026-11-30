@@ -24,7 +24,7 @@
     <!-- 类库内类型多为 internal，需对上层程序集开放 -->
     <InternalsVisibleTo Include="Yuandl.Services" />
     <InternalsVisibleTo Include="Yuandl.Services.Desktop" />
-    <InternalsVisibleTo Include="Yuandl.DevTools" />
+    <InternalsVisibleTo Include="AboKit" />
     <Using Include="Yuandl.Common.Bridge" />
     <Using Include="Yuandl.Common.Logging" />
   </ItemGroup>

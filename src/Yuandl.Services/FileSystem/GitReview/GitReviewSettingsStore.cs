@@ -8,7 +8,7 @@ namespace Yuandl.Services.FileSystem.GitReview;
 
 /// <summary>
 /// gitreview 域 settings.json 读写（移植自 GitDiffReviewer SettingsStore）：
-/// %LOCALAPPDATA%\Yuandl.DevTools\gitreview\settings.json，临时文件 + 原子替换。
+/// %LOCALAPPDATA%\Yuandl.AboKit\gitreview\settings.json，临时文件 + 原子替换。
 /// </summary>
 public sealed class GitReviewSettingsStore
 {

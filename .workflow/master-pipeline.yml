@@ -1,5 +1,5 @@
 # ============================================================================
-# Yuandl.DevTools · 手动触发发行版本
+# Yuandl.AboKit · 手动触发发行版本
 # ============================================================================
 # 放置位置：仓库根目录 .workflow/master-pipeline.yml
 # 触发方式：在 Gitee Go 页面手动运行；开源后不再对 push 自动发版
@@ -16,7 +16,7 @@
 #
 # 版本规则（手动触发时同样使用流水线构建号）：
 #   Tag / Release 名 = v0.1.<GITEE_PIPELINE_BUILD_NUMBER>   例：v0.1.37
-#   Release 附件     = yuandl-devtools-v0.1.<构建号>-win-x64.zip（绿色包，解压即用）
+#   Release 附件     = abokit-v0.1.<构建号>-win-x64.zip（绿色包，解压即用）
 #   Release 描述     = 自动生成的 CHANGELOG.md（每次发版重写为本次提交记录）
 #
 # 前置条件：仓库已开通 Gitee Go（仓库页 →「流水线」→ 开通，账号需绑定手机号）。
@@ -24,8 +24,8 @@
 
 version: '1.0'
 
-name: yuandl-devtools-release
-displayName: 'Yuandl.DevTools 自动发版'
+name: abokit-release
+displayName: 'Yuandl.AboKit 自动发版'
 
 triggers:
   # 手动触发：避免开源后每次 push / PR 合并都产生一个 v0.1.N Release。
@@ -89,8 +89,8 @@ stages:
           # 1) 还原 + 编译整个解决方案：编译不过直接终止，不产生版本
           #    🔴 Linux 编 Windows 目标必须 EnableWindowsTargeting（NETSDK1100）
           #    🔴 WebBuildEnabled=false：前端另跑（见步骤 2），避免 MSBuild+Node 同驻 OOM
-          - dotnet restore src/Yuandl.DevTools.sln -p:EnableWindowsTargeting=true
-          - dotnet build src/Yuandl.DevTools.sln -c Release --no-restore -p:EnableWindowsTargeting=true -p:WebBuildEnabled=false
+          - dotnet restore src/Yuandl.AboKit.sln -p:EnableWindowsTargeting=true
+          - dotnet build src/Yuandl.AboKit.sln -c Release --no-restore -p:EnableWindowsTargeting=true -p:WebBuildEnabled=false
 
           # 2) 🔴 前端构建独立执行（不进 dotnet publish）：
           #    容器仅 2GiB —— WebBuildEnabled=true 时 MSBuild 与 Node 同时驻留会被
@@ -106,38 +106,38 @@ stages:
 
           # 3) 发布 win-x64 框架依赖包：WebBuildEnabled=false（前端已构建），
           #    版本号直接用系统参数拼接。
-          - dotnet publish src/Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=false -p:EnableWindowsTargeting=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/yuandl-devtools-win-x64
+          - dotnet publish src/Yuandl.AboKit/Yuandl.AboKit.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=false -p:EnableWindowsTargeting=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/abokit-win-x64
 
           # 3b) 前端产物拷入发布目录（WebPublish 目标在 WebBuildEnabled=false 下不生效）
-          - mkdir -p publish/yuandl-devtools-win-x64/web && cp -r Yuandl.Web/dist/. publish/yuandl-devtools-win-x64/web/
+          - mkdir -p publish/abokit-win-x64/web && cp -r Yuandl.Web/dist/. publish/abokit-win-x64/web/
 
           # 4) 🔴 安全红线：剔除真实配置，换成示例。
           #    项目根的 appsettings.json（含数据库连接串、AI 密钥）会被拷进发布目录，
           #    而 Release 附件是对外可下载的 —— 必须删除，只分发不含密钥的示例。
           #    应用侧行为：找不到种子文件不会崩溃，设置页保存时会自行新建。
-          - rm -f publish/yuandl-devtools-win-x64/appsettings.json
-          - cp src/Yuandl.DevTools/appsettings.example.json publish/yuandl-devtools-win-x64/appsettings.json
+          - rm -f publish/abokit-win-x64/appsettings.json
+          - cp src/Yuandl.AboKit/appsettings.example.json publish/abokit-win-x64/appsettings.json
 
           # 5) 产物自检：关键文件缺失就报错退出，杜绝发空包
-          - test -f publish/yuandl-devtools-win-x64/Yuandl.DevTools.exe
-          - test -f publish/yuandl-devtools-win-x64/web/index.html
+          - test -f publish/abokit-win-x64/AboKit.exe
+          - test -f publish/abokit-win-x64/web/index.html
           # 安全断言：仅针对配置文件 —— 发布包里的 appsettings.json 不得含口令。
           # （不扫全目录：前端产物里含设置页 placeholder 文案"Uid=…"，属正常内容。）
-          - "! grep -q -i 'Uid=' publish/yuandl-devtools-win-x64/appsettings.json"
-          - ls -lh publish/yuandl-devtools-win-x64 | head -40
+          - "! grep -q -i 'Uid=' publish/abokit-win-x64/appsettings.json"
+          - ls -lh publish/abokit-win-x64 | head -40
 
           # 6) 打 zip：Release 附件体积更小、下载更快
           #    （zip 不存在时先装，兼容 Debian 系与 RHEL 系镜像）
           - command -v zip >/dev/null 2>&1 || (apt-get install -y zip 2>/dev/null || yum install -y zip 2>/dev/null || true)
-          - zip -rq yuandl-devtools-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip publish/yuandl-devtools-win-x64
-          - test -f yuandl-devtools-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
-          - ls -lh yuandl-devtools-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
+          - zip -rq abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip publish/abokit-win-x64
+          - test -f abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
+          - ls -lh abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
         artifacts:
           # 唯一标识供下游「发行版本」阶段引用
           - name: RELEASE_PACKAGE
             path:
-              - publish/yuandl-devtools-win-x64
-              - yuandl-devtools-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
+              - publish/abokit-win-x64
+              - abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
         # 🔴 不配 caches（2026-10-31 实测教训）：EnableWindowsTargeting 会把
         #    WindowsDesktop/App.Ref + Windows SDK.Ref 等目标包拉进 ~/.nuget/packages，
         #    缓存目录上 GB —— runner 把它回传 Gitee 缓存服务时极易挂死
@@ -158,7 +158,7 @@ stages:
         commands:
           - |
             {
-              echo "## 源动力技术栈开发者工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}"
+              echo "## 阿波工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}"
               echo ""
               echo "构建号：${GITEE_PIPELINE_BUILD_NUMBER}　分支：${GITEE_BRANCH}　提交：${GITEE_COMMIT}"
               echo ""
@@ -169,7 +169,7 @@ stages:
               echo ""
               echo "### 下载"
               echo ""
-              echo "解压 \`yuandl-devtools-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip\` 后运行 \`Yuandl.DevTools.exe\`。"
+              echo "解压 \`abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip\` 后运行 \`AboKit.exe\`。"
               echo "本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。"
             } > CHANGELOG.md
           - cat CHANGELOG.md
@@ -188,7 +188,7 @@ stages:
       - step: release@gitee
         name: release_gitee
         displayName: '创建 Gitee Release'
-        releaseName: '源动力技术栈开发者工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}'
+        releaseName: '阿波工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}'
         # 描述内容直接读取上一步生成的 CHANGELOG.md
         description: CHANGELOG.md
         # Tag 不存在则基于本次 push 的 commit 创建
@@ -197,7 +197,7 @@ stages:
         upstreamArtifact:
           - RELEASE_PACKAGE
         assertFiles:
-          - yuandl-devtools-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
+          - abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
         # 正式版本：prerelease=false；如需先内部验证可临时改 true
         prerelease: false
         # 同一 Tag 重复触发时覆盖，避免重跑流水线报「已存在」

@@ -16,7 +16,7 @@ namespace Yuandl.Services.Optimize;
 /// 设计要点：
 /// <list type="bullet">
 /// <item>快照存 <b>JSON</b>（人类可读，便于用户自行检查/手工恢复，不引入二进制格式）；</item>
-/// <item>落点 <c>%LOCALAPPDATA%\Yuandl.DevTools\optimize-snapshot.json</c>
+/// <item>落点 <c>%LOCALAPPDATA%\Yuandl.AboKit\optimize-snapshot.json</c>
 ///       —— 用户级目录，不污染项目、不需要管理员权限；</item>
 /// <item>**只记"本次写入会改动的那一个值"**，不整键导出（避免把别人的数据写进我们的文件）；</item>
 /// <item>记录"值原本不存在"这一状态（<see cref="SnapshotValue.Existed"/> = false），
@@ -95,7 +95,7 @@ internal static class OptimizeSnapshotStore
         {
             string dir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Yuandl.DevTools");
+                "Yuandl.AboKit");
             return Path.Combine(dir, "optimize-snapshot.json");
         }
     }

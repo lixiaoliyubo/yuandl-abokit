@@ -30,7 +30,7 @@ public sealed record LocalSongEntry(
     string? CoverPath = null);
 
 /// <summary>
-/// 本地曲库的落盘存储 —— <c>%LOCALAPPDATA%\Yuandl.DevTools\music\local-library.json</c>。
+/// 本地曲库的落盘存储 —— <c>%LOCALAPPDATA%\Yuandl.AboKit\music\local-library.json</c>。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -52,12 +52,12 @@ public static class LocalLibraryFile
     private const int Version = 1;
 
     /// <summary>
-    /// 本地曲库所在目录：<c>%LOCALAPPDATA%\Yuandl.DevTools\music</c>。
+    /// 本地曲库所在目录：<c>%LOCALAPPDATA%\Yuandl.AboKit\music</c>。
     /// </summary>
     private static string StoreDir =>
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Yuandl.DevTools",
+            "Yuandl.AboKit",
             "music");
 
     /// <summary>

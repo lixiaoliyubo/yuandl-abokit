@@ -612,7 +612,7 @@ export async function buildDocx(blocks: MdBlock[], options: MdDocxOptions): Prom
   }
 
   const document = new Document({
-    creator: 'Yuandl DevTools',
+    creator: 'AboKit',
     title: 'Markdown 转 Word',
     numbering: {
       config: [

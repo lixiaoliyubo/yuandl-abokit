@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Yuandl 开发者工具箱 —— Vue3 + TypeScript 前端（由 WPF 宿主通过 WebView2 承载）",
+  "description": "阿波工具箱 —— Vue3 + TypeScript 前端（由 WPF 宿主通过 WebView2 承载）",
   "engines": {
     "node": ">=20.19.0 || >=22.12.0"
   },

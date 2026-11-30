@@ -25,7 +25,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
-const CS_DIR = path.join(ROOT, "..", "src", "Yuandl.DevTools");
+const CS_DIR = path.join(ROOT, "..", "src", "Yuandl.AboKit");
 // 服务层拆成三个工程，登记项需能在各自工程里查找
 const SPLIT_DIRS = [
   path.join(ROOT, "..", "src", "Yuandl.Platform"),

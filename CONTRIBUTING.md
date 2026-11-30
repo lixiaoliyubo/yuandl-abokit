@@ -1,6 +1,6 @@
 # 参与贡献
 
-感谢参与 Yuandl.DevTools 的开发。本项目自有代码采用 **MIT + 非商业使用限制**（见 [LICENSE](./LICENSE)）：个人开发者可免费、无偿地使用与二次开发，但禁止一切商业场景使用。你提交的内容须同样遵守该授权，且不得包含任何真实凭据或私有配置。
+感谢参与 Yuandl.AboKit 的开发。本项目自有代码采用 **MIT + 非商业使用限制**（见 [LICENSE](./LICENSE)）：个人开发者可免费、无偿地使用与二次开发，但禁止一切商业场景使用。你提交的内容须同样遵守该授权，且不得包含任何真实凭据或私有配置。
 
 ## 环境要求
 
@@ -31,7 +31,7 @@ npm run build         # 已包含门禁与类型检查，最后一步构建前�
 node Yuandl.Web/tools/check-fn-comments.cjs
 ```
 
-宿主侧单元测试：`dotnet test src/Yuandl.DevTools.sln`。
+宿主侧单元测试：`dotnet test src/Yuandl.AboKit.sln`。
 
 ## 新增工具页四件套
 

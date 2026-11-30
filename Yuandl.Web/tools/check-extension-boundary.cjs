@@ -4,7 +4,7 @@
 //
 // 目标依赖方向（只允许自上而下，禁止反向）：
 //
-//     Yuandl.DevTools            （可执行壳：Bridge / Web / App / MainWindow）
+//     Yuandl.AboKit            （可执行壳：Bridge / Web / App / MainWindow）
 //        ↓
 //     Yuandl.Services.Desktop    （需要窗口的桌面服务：录制/截图/音乐/键鼠/主题）
 //        ↓
@@ -31,16 +31,16 @@ const LAYERS = [
   {
     name: 'Yuandl.Platform',
     // Platform 是最底层（只许 Common / Entity）
-    forbidden: ['Yuandl.Services.', 'Yuandl.Services.Desktop.', 'Yuandl.DevTools.'],
+    forbidden: ['Yuandl.Services.', 'Yuandl.Services.Desktop.', 'Yuandl.AboKit.'],
   },
   {
     name: 'Yuandl.Services',
     // Services 可用 Platform，但不能碰 Desktop / 宿主
-    forbidden: ['Yuandl.Services.Desktop.', 'Yuandl.DevTools.'],
+    forbidden: ['Yuandl.Services.Desktop.', 'Yuandl.AboKit.'],
   },
   {
     name: 'Yuandl.Services.Desktop',
-    forbidden: ['Yuandl.DevTools.'],
+    forbidden: ['Yuandl.AboKit.'],
   },
 ]
 
@@ -111,7 +111,7 @@ if (violations.length) {
   console.error(`\n❌ 检出 ${violations.length} 处分层越界（方案 19.12）：\n`)
   for (const v of violations) console.error('  ' + v)
   console.error(
-    '\n依赖方向必须单向：DevTools → Services.Desktop → Services → Platform → Common / Entity。\n',
+    '\n依赖方向必须单向：AboKit → Services.Desktop → Services → Platform → Common / Entity。\n',
   )
   process.exit(1)
 }

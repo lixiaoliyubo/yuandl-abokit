@@ -5,8 +5,8 @@ rem ==========================================================================
 rem   Verifies the Node runtime, checks that the dev-server port can be bound,
 rem   then starts Vite.
 rem   In another terminal run:
-rem     dotnet build Yuandl.DevTools.sln -c Debug
-rem   Debug already points the host at this dev server (see Yuandl.DevTools.csproj),
+rem     dotnet build Yuandl.AboKit.sln -c Debug
+rem   Debug already points the host at this dev server (see Yuandl.AboKit.csproj),
 rem   and the host falls back to the built web\ assets when this server is not running.
 rem
 rem   Why the port check: vite.config.ts sets server.strictPort = true, so the

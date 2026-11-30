@@ -129,7 +129,7 @@ public static class DependencyRegistry
             ["ffmpeg.exe"], ["%LOCALAPPDATA%\\Microsoft\\WinGet\\Links"], "-version", null,
             "https://ffmpeg.org/download.html", "Gyan.FFmpeg"),
         new("yt-dlp", "yt-dlp",
-            ["yt-dlp.exe"], ["%LOCALAPPDATA%\\Microsoft\\WinGet\\Links", "%LOCALAPPDATA%\\Yuandl.DevTools\\bin"], "--version", null,
+            ["yt-dlp.exe"], ["%LOCALAPPDATA%\\Microsoft\\WinGet\\Links", "%LOCALAPPDATA%\\Yuandl.AboKit\\bin"], "--version", null,
             "https://github.com/yt-dlp/yt-dlp#installation", "yt-dlp.yt-dlp"),
         new("libreoffice", "LibreOffice",
             ["soffice.exe", "soffice.com"],

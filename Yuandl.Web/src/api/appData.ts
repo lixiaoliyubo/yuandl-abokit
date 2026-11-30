@@ -32,7 +32,7 @@ export const APP_TABLES = {
    * 二维码/条形码历史（表做过最小 DDL：三列 `varchar→text` + 补 `BarcodeType` 列）。
    *
    * 图片**不在**这张表里：`imgSource` 存的是本地仓库的相对路径，图在
-   * `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`。
+   * `%LOCALAPPDATA%\Yuandl.AboKit\BarCode\`。
    */
   barCode: 'BarCode_Info',
   /**

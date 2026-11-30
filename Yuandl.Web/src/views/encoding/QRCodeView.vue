@@ -16,7 +16,7 @@
  * - **宿主**：只剩领域数据库（`dataStore` → SQLite）与文件对话框 ——
  *   即"要不要跨机器共享数据"这件事，仍然只有宿主能答。
  *
- * 图片落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`、库里只存相对路径
+ * 图片落 `%LOCALAPPDATA%\Yuandl.AboKit\BarCode\`、库里只存相对路径
  * （`ImgSource` 列是 `varchar(255)`，塞不下 PNG 的 Base64）——
  * 本页的所有 `imgSource`（模型里的）都是**内存里的 Base64**，落库用的是 `imgPath`（相对路径）。
  */

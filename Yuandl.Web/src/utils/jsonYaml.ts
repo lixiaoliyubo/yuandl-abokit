@@ -460,8 +460,8 @@ export function topLevelKeys(value: unknown): string[] {
   return Object.keys(value as Record<string, unknown>)
 }
 
-export const YAML_DEMO = `# 源动力技术栈工具箱 - 构建配置
-name: yuandl-devtools
+export const YAML_DEMO = `# 阿波工具箱 - 构建配置
+name: abokit
 
 on:
   push:
@@ -485,7 +485,7 @@ jobs:
       - name: Publish artifact
         uses: actions/upload-artifact@v4
         with:
-            name: yuandl-devtools
+            name: abokit
             path: ./publish
 `
 

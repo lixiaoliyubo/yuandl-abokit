@@ -108,7 +108,7 @@ public class BarCode_Info : DateEntityTkey<int>
     /// 生成/识别的图片在本地仓库中的<b>相对路径</b>（<c>BarCode\&lt;hash&gt;.png</c>）。
     /// </summary>
     /// <remarks>
-    /// 相对 <c>%LOCALAPPDATA%\Yuandl.DevTools\</c>，由 <c>BarcodeImageStore</c> 解析。
+    /// 相对 <c>%LOCALAPPDATA%\Yuandl.AboKit\</c>，由 <c>BarcodeImageStore</c> 解析。
     /// 刻意不用绝对路径：远程库是多机共享的，绝对路径在别的机器上可能指向另一个用户的目录。
     /// <see langword="null"/> 或空串表示"没有本地图"，页面回退到按参数实时重生成缩略图。
     /// </remarks>

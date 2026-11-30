@@ -1,4 +1,4 @@
-﻿// 【模块】src/Yuandl.Services/Barcode/BarcodeImageCodec.cs
+// 【模块】src/Yuandl.Services/Barcode/BarcodeImageCodec.cs
 // 【宿主内部】支撑层，未发现桥接类直接引用（供宿主其它模块使用）
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -18,7 +18,7 @@ namespace Yuandl.Services.Barcode;
 /// </para>
 /// <para>
 /// 两边的 <c>data:image/...;base64,</c> 前缀剥离逻辑同源，故 <see cref="StripDataUriPrefix"/>
-/// 放在这里并开放给宿主（<c>InternalsVisibleTo(Yuandl.DevTools)</c>），避免重复实现。
+/// 放在这里并开放给宿主（<c>InternalsVisibleTo(Yuandl.AboKit)</c>），避免重复实现。
 /// </para>
 /// </remarks>
 internal static class BarcodeImageCodec

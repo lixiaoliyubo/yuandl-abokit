@@ -86,7 +86,7 @@
 | lunar-csharp | `src/lib/lunar.dll` | MIT（6tail/lunar-csharp） |
 | WebView2 Core | `Yuandl.Services.Desktop/lib/webview2/` | BSD-3-Clause |
 | Vditor 运行时资源 | `Yuandl.Web/public/vditor/dist/` | Vditor MIT；其中 highlight.js 的 LICENSE 已随目录保留 |
-| 应用图标、赞助二维码 | `src/Yuandl.DevTools/Resources/`、`Yuandl.Web/src/assets/` | 项目自有素材 |
+| 应用图标、赞助二维码 | `src/Yuandl.AboKit/Resources/`、`Yuandl.Web/src/assets/` | 项目自有素材 |
 
 ## 五、不随仓库/发布包分发的可选工具
 

@@ -70,11 +70,11 @@ public static class SecretVaultService
     };
 
     /// <summary>
-    /// 加密包文件路径（<c>%LOCALAPPDATA%\Yuandl.DevTools\vault.bin</c>）。
+    /// 加密包文件路径（<c>%LOCALAPPDATA%\Yuandl.AboKit\vault.bin</c>）。
     /// </summary>
     public static string VaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.DevTools",
+        "Yuandl.AboKit",
         "vault.bin");
 
     /// <summary>

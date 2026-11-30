@@ -35,6 +35,7 @@ const zh = {
     translate: "翻译服务",
     cloud: "云音乐",
     database: "数据库配置",
+    versionInfo: "版本与运行环境",
     about: "关于",
   },
   app: {
@@ -203,6 +204,12 @@ const zh = {
     testSucceeded: "连接成功",
   },
   about: {
+    author: "作者",
+    authorName: "阿波（源动力技术栈）",
+    authorDesc:
+      "微信公众号「阿波技术栈」后台私信可联系我；问题反馈与功能建议都欢迎。",
+    officialAccount: "微信公众号",
+    officialAccountAlt: "微信公众号：阿波技术栈",
     version: "应用版本",
     runtime: "运行时",
     os: "操作系统",
@@ -335,10 +342,11 @@ const en: PageMessages<typeof zh> = {
     tools: "Tool paths",
     ai: "AI model configuration",
     translate: "Translation service",
-    cloud: "Cloud music",
-    database: "Database configuration",
-    about: "About",
-  },
+      cloud: "Cloud music",
+      database: "Database configuration",
+      versionInfo: "Version & environment",
+      about: "About",
+    },
   app: {
     restoreLastRoute: "Restore the last page on startup",
     restoreLastRouteDesc:
@@ -511,6 +519,12 @@ const en: PageMessages<typeof zh> = {
     testSucceeded: "Connected",
   },
   about: {
+    author: "Author",
+    authorName: "Abo (Yuandl Tech Stack)",
+    authorDesc:
+      "Reach me via the WeChat Official Account 「阿波技术栈」; bug reports and feature suggestions are welcome.",
+    officialAccount: "WeChat Official Account",
+    officialAccountAlt: "WeChat Official Account: 阿波技术栈",
     version: "Application version",
     runtime: "Runtime",
     os: "Operating system",

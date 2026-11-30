@@ -417,6 +417,6 @@ JSON 格式化,数据格式,否,浏览器内完成
 
 export const DEMO_WIDE_CSV = `字段,类型,必填,说明,示例
 id,string,是,唯一标识,UUID v4
-name,string,是,显示名称,源动力技术栈开发者工具箱
+name,string,是,显示名称,阿波工具箱
 tags,string[],否,标签列表,"devtools, wpf, vue3"
 author,object,否,"作者信息（见 author 定义）",{"login":"lixiaoliyubo"}`

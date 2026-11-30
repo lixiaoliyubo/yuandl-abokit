@@ -4,7 +4,7 @@ using System.IO;
 using System.Windows;
 using ScreenRecorderLib;
 
-// 🔴 本文件所在命名空间是 `Yuandl.DevTools.Services.Recorder`，而引擎类型也叫 `Recorder`
+// 🔴 本文件所在命名空间是 `Yuandl.AboKit.Services.Recorder`，而引擎类型也叫 `Recorder`
 //    —— 命名空间会**遮蔽**同名类型，直接写 `Recorder` 会得到 CS0118（"是命名空间，但此处被当做类型"）。
 //    给引擎类型起别名，比到处写全名清楚。
 using SRecorder = ScreenRecorderLib.Recorder;

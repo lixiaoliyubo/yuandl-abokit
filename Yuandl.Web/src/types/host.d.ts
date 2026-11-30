@@ -1,6 +1,6 @@
 /**
  * 宿主桥接契约（C# ←→ TS）
- * C# 侧实现见 `Yuandl.DevTools/Bridge/`（按域注册的宿主对象）：
+ * C# 侧实现见 `Yuandl.AboKit/Bridge/`（按域注册的宿主对象）：
  *  - `shell`  → ShellBridge.cs   宿主基础能力
  *  - `file`   → FileBridge.cs    本地文件 + 原生文件对话框
  *  - `native` → NativeBridge.cs  进程级 / 系统级能力
@@ -2973,7 +2973,7 @@ export interface AiHistoryMessage {
 /**
  * GIF 录制会话的阶段名。
  *
- * 与 C# `Yuandl.DevTools.Services.Gif.GifRecorderPhase` 的枚举名**逐字对应**。
+ * 与 C# `Yuandl.AboKit.Services.Gif.GifRecorderPhase` 的枚举名**逐字对应**。
  * `Selecting` = 覆盖层已弹出在等用户框选；`Paused` 时帧循环阻塞在暂停闸门上。
  */
 export type GifRecorderPhaseName =
@@ -3347,7 +3347,7 @@ export interface FFmpegJobDto {
 export interface VideoTranscriptProbeResult {
   /**是否探测到可用的 `ffmpeg.exe`（抽音依赖） */
   ffmpegAvailable: boolean;
-  /**模型落盘目录（`%LOCALAPPDATA%\Yuandl.DevTools\WhisperModels`） */
+  /**模型落盘目录（`%LOCALAPPDATA%\Yuandl.AboKit\WhisperModels`） */
   modelsDir: string;
   /**模型清单与本地落盘状态 */
   models: VideoTranscriptModelDto[];

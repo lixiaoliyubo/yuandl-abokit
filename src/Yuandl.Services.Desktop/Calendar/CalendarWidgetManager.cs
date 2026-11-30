@@ -1,4 +1,4 @@
-﻿// 【模块】src/Yuandl.Services.Desktop/Calendar/CalendarWidgetManager.cs
+// 【模块】src/Yuandl.Services.Desktop/Calendar/CalendarWidgetManager.cs
 // 【前端入口】经宿主桥接 NativeBridge 暴露 —— 前端 hostApi.calendarWidget.*（Yuandl.Web/src/api/host.ts）
 // 【性质】桌面日历挂件的生命周期管理（单例）：显示 / 隐藏 / 尺寸档位 / 位置记忆
 // 挂件不置顶（Topmost 恒为 false）。
@@ -85,7 +85,7 @@ internal sealed class CalendarWidgetManager : IDisposable
     /// </summary>
     /// <remarks>
     /// 宿主（<c>App</c>）订阅它去唤出主窗口并推路由消息 —— 桌面服务层**不能**反向引用
-    /// <c>Yuandl.DevTools</c> 的 <c>WindowManager</c>（会破坏单向依赖），所以用事件把
+    /// <c>Yuandl.AboKit</c> 的 <c>WindowManager</c>（会破坏单向依赖），所以用事件把
     /// "要跳转"这个意图抛给壳层，跳转细节由壳决定。
     /// </remarks>
     public event Action? OpenCalendarPageRequested;

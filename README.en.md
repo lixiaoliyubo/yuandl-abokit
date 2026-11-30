@@ -1,6 +1,4 @@
-<div align="center">
-
-# Yuandl.DevTools · Developer Toolbox
+# Yuandl.AboKit · Developer Toolbox
 
 **A Windows desktop developer toolkit: native WPF shell + WebView2 + Vue 3**
 
@@ -11,17 +9,17 @@
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
 ![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
 
-</div>
-
 ---
 
-## What it is
+## Overview
 
 A Windows desktop app that brings everyday developer utilities into one window: **212 tool pages in 12 groups**, from encoding and formatting to process management, port forwarding, GIF recording and image compression. Most work runs locally in the browser layer — sensitive data does not need to be pasted into third-party websites.
 
+The project began as a WPF desktop developer toolbox and has since been rebuilt around a native WPF shell with WebView2 and Vue 3: the UI and almost all tool logic live in Vue 3, while the C# host bridges the system capabilities.
+
 ## Why use it
 
-- **Your database, your call**: it starts with zero setup on local SQLite (a single `yuandl-devtools.db` you can copy anywhere); to share across machines, point it at your own cloud database (MySQL protocol, e.g. TiDB or self-hosted MySQL). Providers include MySQL, SQL Server, PostgreSQL, Oracle and SQLite. Set the connection string in `appsettings.json`, or override it temporarily with `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` without touching the file on disk. The Database Sync tool can move schema and data across six database types (the five above plus Access). Remote production databases are read-only — the app never runs DDL on them.
+- **Your database, your call**: it starts with zero setup on local SQLite (a single `abokit.db` you can copy anywhere); to share across machines, point it at your own cloud database (MySQL protocol, e.g. TiDB or self-hosted MySQL). Providers include MySQL, SQL Server, PostgreSQL, Oracle and SQLite. Set the connection string in `appsettings.json`, or override it temporarily with `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` without touching the file on disk. The Database Sync tool can move schema and data across six database types (the five above plus Access). Remote production databases are read-only — the app never runs DDL on them.
 - **Data stays local**: encoding, formatting, regex, image processing and most other tools run entirely in the renderer; sensitive data never has to be pasted into third-party sites. The C# host only steps in for genuine system access.
 - **Works offline**: all runtime assets (editor resources, barcode/QR wasm) ship with the release — no blank screen on first launch.
 - **Desktop and browser, one codebase**: the same Vue front end bridges to the host for process, service, registry and screen-capture capabilities on Windows; opened directly in a browser, the 104 desktop-only pages show a clear guide instead of failing silently, and everything else works as usual.
@@ -32,6 +30,8 @@ A Windows desktop app that brings everyday developer utilities into one window: 
 ## Features at a glance
 
 The sidebar is ordered by frequency of use. The table lists representative tools; the in-app menu is authoritative.
+
+> **Find a tool fast**: press `Ctrl+F` anywhere to open the global menu search palette (matches menu items in the current language), or `Ctrl+K` on the home page to focus its search box. Both support `↑`/`↓` to navigate, `Enter` to open and `Esc` to close.
 
 | Group | Count | Examples |
 | :-- | --: | :-- |
@@ -91,17 +91,17 @@ npm install
 npm run build          # gates + vue-tsc + vite build
 
 cd ..
-dotnet build src/Yuandl.DevTools.sln
-dotnet run --project src/Yuandl.DevTools
+dotnet build src/Yuandl.AboKit.sln
+dotnet run --project src/Yuandl.AboKit
 ```
 
-For C#-only changes, `dotnet build src/Yuandl.DevTools/Yuandl.DevTools.csproj` skips the front-end build by default.
+For C#-only changes, `dotnet build src/Yuandl.AboKit/Yuandl.AboKit.csproj` skips the front-end build by default.
 
 If the dev server returns `504 (Outdated Optimize Dep)` after changing dependencies, restart it with `npm run dev -- --force`; `一键启动前端.bat` already does this automatically by tracking the `package-lock.json` fingerprint.
 
 ## Configuration
 
-Settings live in `src/Yuandl.DevTools/appsettings.json` and are also the only read/write channel of the Settings page. The file is git-ignored; only `appsettings.example.json` is committed. Environment overrides: `YUANDL_DB_CONNECTION`, `YUANDL_DB_TYPE`, `YUANDL_CONFIG_DIR`. **Never commit real credentials.**
+Settings live in `src/Yuandl.AboKit/appsettings.json` and are also the only read/write channel of the Settings page. The file is git-ignored; only `appsettings.example.json` is committed. Environment overrides: `YUANDL_DB_CONNECTION`, `YUANDL_DB_TYPE`, `YUANDL_CONFIG_DIR`. **Never commit real credentials.**
 
 ## Documentation
 
@@ -123,13 +123,13 @@ If the toolbox saves you time, you can buy the author a coffee ☕
 
 | WeChat | Alipay |
 | :--: | :--: |
-| <img src="./Yuandl.Web/src/assets/sponsor-wechat.jpg" width="200" alt="WeChat Pay" /> | <img src="./Yuandl.Web/src/assets/sponsor-alipay.jpg" width="200" alt="Alipay" /> |
+| ![WeChat Pay](./Yuandl.Web/src/assets/sponsor-wechat.jpg) | ![Alipay](./Yuandl.Web/src/assets/sponsor-alipay.jpg) |
 
 ## Contact
 
 - WeChat Official Account **阿波技术栈**: scan the card below or search for it in WeChat, then send a private message
 
-  <img src="./assets/wechat-official-account.png" width="360" alt="WeChat Official Account: 阿波技术栈" />
+  ![WeChat Official Account: 阿波技术栈](./assets/wechat-official-account.png)
 
 - Website: [https://yuandl.cn](https://yuandl.cn)
 

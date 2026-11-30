@@ -16,7 +16,7 @@ rem 优先用系统 Node：某些环境 PATH 里的 node 缺 npm 模块（双击
 if exist "C:\Program Files\nodejs\npm.cmd" set "PATH=C:\Program Files\nodejs;%PATH%"
 
 echo [1/4] 结束正在运行的实例（若有）...
-taskkill /F /IM Yuandl.DevTools.exe >nul 2>&1
+taskkill /F /IM AboKit.exe >nul 2>&1
 timeout /t 2 /nobreak >nul
 
 echo [2/4] 清空旧产物（publish\win-x64 与 Yuandl.Web\dist）...
@@ -36,7 +36,7 @@ if errorlevel 1 goto :err_popd
 popd
 
 echo [4/4] 发布宿主（复制前端产物到 web 目录 + 裁剪冗余 DLL）...
-dotnet publish src\Yuandl.DevTools\Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:WebBuildEnabled=true -p:WebSkipNpmBuild=true -o publish\win-x64
+dotnet publish src\Yuandl.AboKit\Yuandl.AboKit.csproj -c Release -r win-x64 --self-contained false -p:WebBuildEnabled=true -p:WebSkipNpmBuild=true -o publish\win-x64
 if errorlevel 1 goto :err
 
 echo.

@@ -11,7 +11,7 @@ namespace Yuandl.Services.VideoTranscript;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>模型放哪</b>：<c>%LOCALAPPDATA%\Yuandl.DevTools\WhisperModels\</c>，与条码缓存、
+/// <b>模型放哪</b>：<c>%LOCALAPPDATA%\Yuandl.AboKit\WhisperModels\</c>，与条码缓存、
 /// WebView2 用户数据同级（见 Yuandl.Services.Barcode.BarcodeImageStore 的 BaseDir 约定）。
 /// </para>
 /// <para>
@@ -26,11 +26,11 @@ namespace Yuandl.Services.VideoTranscript;
 public static class WhisperModelCatalog
 {
     /// <summary>
-    /// 模型落盘根目录：<c>%LOCALAPPDATA%\Yuandl.DevTools\WhisperModels</c>。
+    /// 模型落盘根目录：<c>%LOCALAPPDATA%\Yuandl.AboKit\WhisperModels</c>。
     /// </summary>
     public static string ModelsDir { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.DevTools",
+        "Yuandl.AboKit",
         "WhisperModels");
 
     /// <summary>

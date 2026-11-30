@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <NeutralLanguage>zh-CN</NeutralLanguage>
     <Company>Yuandl</Company>
-    <Product>Yuandl.DevTools</Product>
+    <Product>阿波工具箱</Product>
     <Version>0.1.0</Version>
     <Copyright>Copyright © Yuandl</Copyright>
     <!-- 4 空格缩进 / Allman 由 .editorconfig 约束 -->

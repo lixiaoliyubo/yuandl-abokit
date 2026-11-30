@@ -104,7 +104,7 @@ public sealed class GitReviewRepoInfo
 }
 
 /// <summary>
-/// gitreview 域的持久化设置（%LOCALAPPDATA%\Yuandl.DevTools\gitreview\settings.json）。
+/// gitreview 域的持久化设置（%LOCALAPPDATA%\Yuandl.AboKit\gitreview\settings.json）。
 /// </summary>
 public sealed class GitReviewSettings
 {

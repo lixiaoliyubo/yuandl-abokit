@@ -8,7 +8,7 @@ import type {
 
 /**
  * 桥接消息名常量
- * 与 C# 侧 `Yuandl.DevTools/Bridge/WebMessages.cs` 一一对应，改动必须成对。
+ * 与 C# 侧 `Yuandl.AboKit/Bridge/WebMessages.cs` 一一对应，改动必须成对。
  *
  * 消息名是**字符串契约**：拼错不会编译报错，只会静默收不到 ——
  * 这是本方案里最容易踩、也最难排查的暗坑。
@@ -985,7 +985,7 @@ export interface PortProxyLogPayload {
 export interface ApiClientResponsePayload {
   /**请求 Id（由前端 `apiclient.request` 生成并回填，用于把应答放回对应的请求卡片） */
   taskId: string;
-  /**宿主侧 `ApiHttpResult`（字段与 `Yuandl.DevTools/Services/Http/ApiClientModels.cs` 一一对应） */
+  /**宿主侧 `ApiHttpResult`（字段与 `Yuandl.AboKit/Services/Http/ApiClientModels.cs` 一一对应） */
   response: import("@/types/host").ApiHttpResponse;
 }
 

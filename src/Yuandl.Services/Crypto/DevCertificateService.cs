@@ -160,7 +160,7 @@ public sealed class DevCertificateService
     private static readonly byte[] KeyCopyEntropy = System.Text.Encoding.UTF8.GetBytes("Yuandl.DevCert.KeyCopy.v1");
 
     /// <summary>
-    /// 私钥副本目录（<c>%LOCALAPPDATA%\Yuandl.DevTools\devcerts</c>）。
+    /// 私钥副本目录（<c>%LOCALAPPDATA%\Yuandl.AboKit\devcerts</c>）。
     /// </summary>
     /// <remarks>
     /// <b>为什么要自己存一份</b>：从 <see cref="X509Store"/> 读回的证书实例，
@@ -171,7 +171,7 @@ public sealed class DevCertificateService
     /// </remarks>
     private static string KeyCopyDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.DevTools",
+        "Yuandl.AboKit",
         "devcerts");
 
     /// <summary>

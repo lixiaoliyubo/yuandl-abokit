@@ -150,7 +150,7 @@ export default {
       trayBalloonTitle: "仍在后台运行",
       trayBalloonBody: "双击托盘图标可恢复窗口，右键可选择退出。",
       /**原生框选层提示 */
-      appTitle: "Yuandl 开发者工具箱",
+      appTitle: "阿波工具箱",
       appBrand: "Yuandl 工具箱",
       captureSelectHint: "拖拽框选要录制的屏幕区域",
       recorderCaptureHint:

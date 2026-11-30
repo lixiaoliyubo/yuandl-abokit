@@ -3573,7 +3573,7 @@ export const hostApi = {
    *
    * **持久化不走这里**：历史落远程库 `BarCode_Info`，由页面用 `hostApi.data.*` 读写。
    * 但**图片不进库** —— `ImgSource` 是 `varchar(255)`，塞 Base64 会撞 1406；
-   * 现在图落 `%LOCALAPPDATA%\Yuandl.DevTools\BarCode\`，
+   * 现在图落 `%LOCALAPPDATA%\Yuandl.AboKit\BarCode\`，
    * 库里只存相对路径（见 `storeImage` / `readImage`）。
    */
   barcode: {

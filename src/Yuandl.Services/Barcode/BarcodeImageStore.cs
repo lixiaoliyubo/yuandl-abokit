@@ -1,4 +1,4 @@
-﻿// 【模块】src/Yuandl.Services/Barcode/BarcodeImageStore.cs
+// 【模块】src/Yuandl.Services/Barcode/BarcodeImageStore.cs
 // 【前端入口】经宿主桥接 NativeBridge.Barcode 暴露 —— 前端 hostApi.native.*（Yuandl.Web/src/api/host.ts）
 using System.Drawing;
 using System.IO;
@@ -40,25 +40,25 @@ internal static class BarcodeImageStore
     public const string RelativePrefix = "BarCode";
 
     /// <summary>
-    /// 入库相对路径的**基准目录**：<c>%LOCALAPPDATA%\Yuandl.DevTools</c>。
+    /// 入库相对路径的**基准目录**：<c>%LOCALAPPDATA%\Yuandl.AboKit</c>。
     /// </summary>
     /// <remarks>
     /// 🔴 它必须与 <see cref="Root"/> 分开：入库值自带 <c>BarCode\</c> 前缀，
     /// 所以「入库值 → 绝对路径」的基准是<b>上一层</b>目录。早期版本直接拿
-    /// <see cref="Root"/> 去拼，结果解析出 <c>…\Yuandl.DevTools\BarCode\BarCode\x.png</c>
+    /// <see cref="Root"/> 去拼，结果解析出 <c>…\Yuandl.AboKit\BarCode\BarCode\x.png</c>
     /// —— 路径里 <c>BarCode</c> 重复，<see cref="ReadBase64"/> / <see cref="Delete"/>
     /// 对自家 <see cref="Save"/> 产出的路径<b>永远失败</b>（缩略图全部退化成"重新生成"、
     /// 删行不删文件）。由 <c>tools/verify-qrcode.mjs</c> 的「读回再存幂等」用例抓到。
     /// </remarks>
     public static string BaseDir { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.DevTools");
+        "Yuandl.AboKit");
 
     /// <summary>
-    /// 仓库根目录：<c>%LOCALAPPDATA%\Yuandl.DevTools\BarCode</c>。
+    /// 仓库根目录：<c>%LOCALAPPDATA%\Yuandl.AboKit\BarCode</c>。
     /// </summary>
     /// <remarks>
-    /// 与 WebView2 用户数据目录同级（<c>%LOCALAPPDATA%\Yuandl.DevTools\</c>，见 <c>WebViewEnvironmentProvider</c>）。
+    /// 与 WebView2 用户数据目录同级（<c>%LOCALAPPDATA%\Yuandl.AboKit\</c>，见 <c>WebViewEnvironmentProvider</c>）。
     /// </remarks>
     public static string Root { get; } = Path.Combine(BaseDir, RelativePrefix);
 
