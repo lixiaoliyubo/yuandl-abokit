@@ -26,13 +26,13 @@ internal static class UpdateChecker
     /// Gitee 最新 Release 接口（公开仓库，免鉴权）。
     /// </summary>
     public const string ReleasesApiUrl =
-        "https://gitee.com/api/v5/repos/lixiaoliyubo/yuandl-devtools/releases/latest";
+        "https://gitee.com/api/v5/repos/lixiaoliyubo/abokit/releases/latest";
 
     /// <summary>
     /// Release 列表页（前端「前往下载」跳这里）。
     /// </summary>
     public const string ReleasesPageUrl =
-        "https://gitee.com/lixiaoliyubo/yuandl-devtools/releases";
+        "https://gitee.com/lixiaoliyubo/abokit/releases";
 
     /// <summary>
     /// 自动检查的最小间隔。

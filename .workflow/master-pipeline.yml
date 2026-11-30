@@ -1,9 +1,10 @@
 # ============================================================================
-# Yuandl.AboKit · 手动触发发行版本
+# Yuandl.AboKit · 标签驱动自动发版（Gitee）
 # ============================================================================
 # 放置位置：仓库根目录 .workflow/master-pipeline.yml
-# 触发方式：在 Gitee Go 页面手动运行；开源后不再对 push 自动发版
-# 对应 GitHub 流水线：.github/workflows/release.yml（推送 v* 标签或手动触发后发 GitHub Release）
+# 触发方式：推送 v* 标签自动触发（与 GitHub release.yml 的触发条件一致），
+#           不监听分支 push——日常提交不会产生版本
+# 对应 GitHub 流水线：.github/workflows/release.yml（推送 v* 标签后发 GitHub Release）
 #
 # 🔴 环境说明：
 #   Gitee Go 官方构建环境是 **Linux**（plugin-24 镜像），因此：
@@ -14,10 +15,12 @@
 #   · stages 用新版平铺格式 `- name:`（旧版 `- stage:` 嵌套会报
 #     「stages[N] 的 steps 配置缺失或格式错误」）。
 #
-# 版本规则（手动触发时同样使用流水线构建号）：
-#   Tag / Release 名 = v0.1.<GITEE_PIPELINE_BUILD_NUMBER>   例：v0.1.37
-#   Release 附件     = abokit-v0.1.<构建号>-win-x64.zip（绿色包，解压即用）
-#   Release 描述     = 自动生成的 CHANGELOG.md（每次发版重写为本次提交记录）
+# 版本规则（标签驱动）：
+#   推送 v* 标签触发时，GITEE_BRANCH = 标签名（如 v0.1.22），
+#   Release 名 = 阿波工具箱 v0.1.22，附件 = abokit-v0.1.22-win-x64.zip；
+#   版本号 = 标签去掉 v 前缀；手动运行流水线（无标签）时回退为 v0.1.<构建号>
+#   —— ⚠️ 手动运行时 release 阶段会用错误的名字发 Release，请勿手动运行。
+#   Release 描述 = 自动生成的 CHANGELOG.md（每次发版重写为本次提交记录）
 #
 # 前置条件：仓库已开通 Gitee Go（仓库页 →「流水线」→ 开通，账号需绑定手机号）。
 # ============================================================================
@@ -28,13 +31,14 @@ name: abokit-release
 displayName: 'Yuandl.AboKit 自动发版'
 
 triggers:
-  # 手动触发：避免开源后每次 push / PR 合并都产生一个 v0.1.N Release。
-  trigger: manual
+  # 自动触发：仅监听 v* 标签推送。
+  # 🔴 分支匹配与 Tag 匹配是「交集」关系——同时配置则需同时满足，
+  #    标签推送没有分支会被分支规则拦下，因此这里只留 tags，不配 branches。
+  trigger: auto
   push:
-    branches:
-      precise:
-        - master
-        - main
+    tags:
+      prefix:
+        - v
 
 stages:
 
@@ -53,7 +57,10 @@ stages:
         commands:
           # 出错即退出，避免「编译失败但仍发布 Release」的假绿
           - set -e
-          - "echo \"===== 本次发版版本：v0.1.${GITEE_PIPELINE_BUILD_NUMBER}（提交 ${GITEE_COMMIT}） =====\""
+          # 版本号：标签触发时 GITEE_BRANCH = 标签名（v0.1.22）→ 取 0.1.22；
+          # 手动运行时回退为构建号 0.1.<GITEE_PIPELINE_BUILD_NUMBER>
+          - "export VERSION=$(echo \"$GITEE_BRANCH\" | grep -q '^v' && echo \"${GITEE_BRANCH#v}\" || echo \"0.1.${GITEE_PIPELINE_BUILD_NUMBER}\")"
+          - "echo \"===== 本次发版版本：v${VERSION}（${GITEE_BRANCH}，提交 ${GITEE_COMMIT}） =====\""
 
           # 0) 安装 Node 20.19（官方 Linux 镜像不带 npm；20.19 满足 Rolldown 要求）
           #    🔴 构建机在国内，nodejs.org 官方源拉不动（实测挂死 6 分钟+）：
@@ -106,7 +113,7 @@ stages:
 
           # 3) 发布 win-x64 框架依赖包：WebBuildEnabled=false（前端已构建），
           #    版本号直接用系统参数拼接。
-          - dotnet publish src/Yuandl.AboKit/Yuandl.AboKit.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=false -p:EnableWindowsTargeting=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/abokit-win-x64
+          - dotnet publish src/Yuandl.AboKit/Yuandl.AboKit.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=false -p:EnableWindowsTargeting=true -p:Version=${VERSION} -p:InformationalVersion=${VERSION} -o publish/abokit-win-x64
 
           # 3b) 前端产物拷入发布目录（WebPublish 目标在 WebBuildEnabled=false 下不生效）
           - mkdir -p publish/abokit-win-x64/web && cp -r Yuandl.Web/dist/. publish/abokit-win-x64/web/
@@ -129,15 +136,15 @@ stages:
           # 6) 打 zip：Release 附件体积更小、下载更快
           #    （zip 不存在时先装，兼容 Debian 系与 RHEL 系镜像）
           - command -v zip >/dev/null 2>&1 || (apt-get install -y zip 2>/dev/null || yum install -y zip 2>/dev/null || true)
-          - zip -rq abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip publish/abokit-win-x64
-          - test -f abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
-          - ls -lh abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
+          - zip -rq abokit-v${VERSION}-win-x64.zip publish/abokit-win-x64
+          - test -f abokit-v${VERSION}-win-x64.zip
+          - ls -lh abokit-v${VERSION}-win-x64.zip
         artifacts:
           # 唯一标识供下游「发行版本」阶段引用
           - name: RELEASE_PACKAGE
             path:
               - publish/abokit-win-x64
-              - abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
+              - abokit-v${VERSION}-win-x64.zip
         # 🔴 不配 caches（2026-10-31 实测教训）：EnableWindowsTargeting 会把
         #    WindowsDesktop/App.Ref + Windows SDK.Ref 等目标包拉进 ~/.nuget/packages，
         #    缓存目录上 GB —— runner 把它回传 Gitee 缓存服务时极易挂死
@@ -158,9 +165,9 @@ stages:
         commands:
           - |
             {
-              echo "## 阿波工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}"
+              echo "## 阿波工具箱 v${VERSION}"
               echo ""
-              echo "构建号：${GITEE_PIPELINE_BUILD_NUMBER}　分支：${GITEE_BRANCH}　提交：${GITEE_COMMIT}"
+              echo "版本：${VERSION}　触发：${GITEE_BRANCH}　提交：${GITEE_COMMIT}"
               echo ""
               echo "### 本次变更"
               echo ""
@@ -169,7 +176,7 @@ stages:
               echo ""
               echo "### 下载"
               echo ""
-              echo "解压 \`abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip\` 后运行 \`AboKit.exe\`。"
+              echo "解压 \`abokit-v${VERSION}-win-x64.zip\` 后运行 \`AboKit.exe\`。"
               echo "本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。"
             } > CHANGELOG.md
           - cat CHANGELOG.md
@@ -188,16 +195,18 @@ stages:
       - step: release@gitee
         name: release_gitee
         displayName: '创建 Gitee Release'
-        releaseName: '阿波工具箱 v0.1.${GITEE_PIPELINE_BUILD_NUMBER}'
+        # ⚠️ 插件参数只能用流水线全局变量：标签触发时 GITEE_BRANCH = 标签名，
+        #    产出「阿波工具箱 v0.1.22」；手动运行时 GITEE_BRANCH = master，会发错名 —— 请勿手动运行
+        releaseName: '阿波工具箱 ${GITEE_BRANCH}'
         # 描述内容直接读取上一步生成的 CHANGELOG.md
         description: CHANGELOG.md
-        # Tag 不存在则基于本次 push 的 commit 创建
-        tagName: v0.1.${GITEE_PIPELINE_BUILD_NUMBER}
+        # 标签触发时即本次推送的标签，直接复用（已存在则配合 allowUpdate 覆盖）
+        tagName: ${GITEE_BRANCH}
         # 引用构建阶段暂存的制品
         upstreamArtifact:
           - RELEASE_PACKAGE
         assertFiles:
-          - abokit-v0.1.${GITEE_PIPELINE_BUILD_NUMBER}-win-x64.zip
+          - abokit-${GITEE_BRANCH}-win-x64.zip
         # 正式版本：prerelease=false；如需先内部验证可临时改 true
         prerelease: false
         # 同一 Tag 重复触发时覆盖，避免重跑流水线报「已存在」

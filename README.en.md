@@ -2,7 +2,7 @@
 
 **A Windows desktop developer toolkit: native WPF shell + WebView2 + Vue 3**
 
-[Official site](https://yuandl.cn) · [简体中文](./README.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-devtools) · [Issues](https://gitee.com/lixiaoliyubo/yuandl-devtools/issues) · [Releases](https://gitee.com/lixiaoliyubo/yuandl-devtools/releases)
+[Official site](https://yuandl.cn) · [简体中文](./README.md) · [GitHub](https://github.com/lixiaoliyubo/abokit) · [Issues](https://gitee.com/lixiaoliyubo/abokit/issues) · [Releases](https://gitee.com/lixiaoliyubo/abokit/releases)
 
 ![License](https://img.shields.io/badge/License-MIT%2BNC-orange.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2B-blue)
