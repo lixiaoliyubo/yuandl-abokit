@@ -7,11 +7,11 @@
 
 <script setup lang="ts">
 /**
- * Git 代码审查（#10 GitDiffReviewer 复刻，B4）。
+ * Git 代码审查。
  * 数据全部来自宿主（`gitReview.*` 桥接）：变更集 = git name-status/numstat 的
  * 结构化解析；diff 行由前端 `utils/gitDiff/diff.ts` 的 LCS 纯函数计算。
  *
- * 功能对齐源工具（docs/UX_FIX_AND_TOOLS_PLAN.md §2.10）：
+ * 功能对齐源工具：
  * 工作区未提交改动 / 文件树（树形·平铺·搜索·状态筛选）/ 行内 diff + minimap /
  * 就地编辑保存（宿主保留原编码）/ 提交历史切换 / 右键菜单（打开文件夹·忽略·删除）。
  */

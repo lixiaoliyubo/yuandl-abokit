@@ -265,7 +265,7 @@ import type {
 import { invokeDomain, isDomainAvailable, NO_TIMEOUT } from "@/api/bridge";
 
 /**
- * 宿主能力客户端（按域分组，与 C# 侧一一对应，方案 §5.1）
+ * 宿主能力客户端（按域分组，与 C# 侧一一对应）
  * - 每个方法都返回**业务数据**（已拆解 BridgeResult），失败抛 `HostCallError`；
  * - 链路不可用抛 `HostUnavailableError`；超时抛 `HostTimeoutError`；
  * - 需要"原始字符串"或自定义错误策略时，改用 `@/api/bridge` 的 `callDomain`。
@@ -1167,7 +1167,7 @@ export const hostApi = {
       );
     },
 
-    /**批量重命名干跑预览（§2.1）：逐条 `原名 → 新名` 判定，不落盘 */
+    /**批量重命名干跑预览：逐条 `原名 → 新名` 判定，不落盘 */
     async batchRenamePreview(options: BatchRenameOptions): Promise<BatchRenameOutcome> {
       return invokeDomain<BatchRenameOutcome>(
         "native",
@@ -1198,7 +1198,7 @@ export const hostApi = {
     },
 
     /**
-     * 探测事件日志可读性（§2.2）。Security 非管理员时 `ok:false` + 原因码。
+     * 探测事件日志可读性。Security 非管理员时 `ok:false` + 原因码。
      *
      * @param logs 日志名数组；空 = Application/System/Security 三个
      */
@@ -1230,7 +1230,7 @@ export const hostApi = {
       );
     },
 
-    /**十六进制查看：探测文件大小（§2.10） */
+    /**十六进制查看：探测文件大小 */
     async hexFileOpen(path: string): Promise<HexFileInfoDto> {
       return invokeDomain<HexFileInfoDto>("native", "HexFileOpen", [path], 15_000);
     },
@@ -1256,7 +1256,7 @@ export const hostApi = {
     },
 
     /**
-     * 扫描本机证书存储（清单 ⑧.71）。
+     * 扫描本机证书存储。
      *
      * @param scopes 范围白名单项，形如 `CurrentUser/My`、`LocalMachine/Root`
      */
@@ -1272,7 +1272,7 @@ export const hostApi = {
     },
 
     /**
-     * 批量对域名做 TLS 握手取站点证书（清单 ⑧.71）。
+     * 批量对域名做 TLS 握手取站点证书。
      *
      * 元素可写 `example.com` 或 `example.com:8443`（逐条覆盖端口）。
      */
@@ -1414,7 +1414,7 @@ export const hostApi = {
       );
     },
 
-    /**Bundle 体积分析：扫描目录全部文件（#26） */
+    /**Bundle 体积分析：扫描目录全部文件 */
     async bundleStatsScan(folder: string): Promise<BundleScanResultDto> {
       return invokeDomain<BundleScanResultDto>(
         "native",
@@ -1433,7 +1433,7 @@ export const hostApi = {
       return { cancelled: result.cancelled ?? false };
     },
 
-    /**依赖许可证扫描：自动识别 node_modules / packages.lock.json（#32） */
+    /**依赖许可证扫描：自动识别 node_modules / packages.lock.json */
     async licenseListScan(folder: string): Promise<LicenseScanResultDto> {
       return invokeDomain<LicenseScanResultDto>(
         "native",
@@ -1443,7 +1443,7 @@ export const hostApi = {
       );
     },
 
-    /**签名验签：生成 RSA / ECDSA 密钥对（PEM + JWK）（#36） */
+    /**签名验签：生成 RSA / ECDSA 密钥对（PEM + JWK） */
     async signatureGenerateKeyPair(options: {
       algo: "rsa" | "ec";
       rsaKeySize?: number;
@@ -1457,7 +1457,7 @@ export const hostApi = {
       );
     },
 
-    /**签名验签：对数据签名（#36） */
+    /**签名验签：对数据签名 */
     async signatureSign(request: {
       privateKey: string;
       dataBase64: string;
@@ -1471,7 +1471,7 @@ export const hostApi = {
       );
     },
 
-    /**签名验签：验签（RSA 自动试 PSS/PKCS1；ECDSA 自动试 DER/裸 r||s）（#36） */
+    /**签名验签：验签（RSA 自动试 PSS/PKCS1；ECDSA 自动试 DER/裸 r||s） */
     async signatureVerify(request: {
       publicKey: string;
       dataBase64: string;
@@ -1485,7 +1485,7 @@ export const hostApi = {
       );
     },
 
-    /**JWT 签发：用私钥对 `header.payload` 签名（RS / PS / ES）（#40） */
+    /**JWT 签发：用私钥对 `header.payload` 签名（RS / PS / ES） */
     async jwtSign(request: {
       signingInput: string;
       algorithm: string;
@@ -1499,7 +1499,7 @@ export const hostApi = {
       );
     },
 
-    /**Redis：建立连接（#44） */
+    /**Redis：建立连接 */
     async redisConnect(request: {
       host: string;
       port: number;
@@ -1516,7 +1516,7 @@ export const hostApi = {
       );
     },
 
-    /**Redis：SCAN 一页键（#44） */
+    /**Redis：SCAN 一页键 */
     async redisScan(request: {
       connectionId: string;
       pattern: string;
@@ -1531,7 +1531,7 @@ export const hostApi = {
       );
     },
 
-    /**Redis：读键详情（#44） */
+    /**Redis：读键详情 */
     async redisGet(connectionId: string, key: string): Promise<RedisKeyDetailDto> {
       return invokeDomain<RedisKeyDetailDto>(
         "native",
@@ -1541,7 +1541,7 @@ export const hostApi = {
       );
     },
 
-    /**Redis：写字符串键（#44） */
+    /**Redis：写字符串键 */
     async redisSet(request: {
       connectionId: string;
       key: string;
@@ -1556,7 +1556,7 @@ export const hostApi = {
       );
     },
 
-    /**Redis：删除键（#44） */
+    /**Redis：删除键 */
     async redisDelete(connectionId: string, keys: string[]): Promise<RedisDeleteResultDto> {
       return invokeDomain<RedisDeleteResultDto>(
         "native",
@@ -1566,7 +1566,7 @@ export const hostApi = {
       );
     },
 
-    /**Redis：设置 / 移除过期时间（#44） */
+    /**Redis：设置 / 移除过期时间 */
     async redisTtl(request: {
       connectionId: string;
       key: string;
@@ -1580,7 +1580,7 @@ export const hostApi = {
       );
     },
 
-    /**Redis：命令台（#44） */
+    /**Redis：命令台 */
     async redisCommand(connectionId: string, command: string): Promise<RedisCommandResultDto> {
       return invokeDomain<RedisCommandResultDto>(
         "native",
@@ -1590,7 +1590,7 @@ export const hostApi = {
       );
     },
 
-    /**Redis：断开连接（#44） */
+    /**Redis：断开连接 */
     async redisDisconnect(connectionId: string): Promise<{ closed: boolean; activeCount: number }> {
       return invokeDomain<{ closed: boolean; activeCount: number }>(
         "native",
@@ -1600,12 +1600,12 @@ export const hostApi = {
       );
     },
 
-    /**GIF 拆帧：读基本信息（#43） */
+    /**GIF 拆帧：读基本信息 */
     async gifFramesInspect(path: string): Promise<GifInfoDto> {
       return invokeDomain<GifInfoDto>("native", "GifFramesInspect", [path], 30_000);
     },
 
-    /**GIF 拆帧：导出指定帧区间为 PNG（#43） */
+    /**GIF 拆帧：导出指定帧区间为 PNG */
     async gifFramesSplit(request: {
       inputPath: string;
       outputDirectory: string;
@@ -1620,7 +1620,7 @@ export const hostApi = {
       );
     },
 
-    /**GIF 合成：多张图 → GIF（#43） */
+    /**GIF 合成：多张图 → GIF */
     async gifFramesCompose(request: {
       inputPaths: string[];
       outputPath: string;
@@ -1637,7 +1637,7 @@ export const hostApi = {
       );
     },
 
-    /**文件时间戳批量修改：预览（`dryRun=true`）或写入（#46） */
+    /**文件时间戳批量修改：预览（`dryRun=true`）或写入 */
     async fileTimeApply(request: {
       paths: string[];
       recursive: boolean;
@@ -1657,7 +1657,7 @@ export const hostApi = {
       );
     },
 
-    /**Git 仓库体检（只读解析 .git）（#50） */
+    /**Git 仓库体检（只读解析 .git） */
     async gitHealthInspect(path: string, topCount = 20): Promise<GitHealthResultDto> {
       return invokeDomain<GitHealthResultDto>(
         "native",
@@ -1667,7 +1667,7 @@ export const hostApi = {
       );
     },
 
-    /**句柄概览：总数 / 进程分布 / 权限（#51） */
+    /**句柄概览：总数 / 进程分布 / 权限 */
     async handlesOverview(top = 20): Promise<HandleOverviewDto> {
       return invokeDomain<HandleOverviewDto>(
         "native",
@@ -1677,7 +1677,7 @@ export const hostApi = {
       );
     },
 
-    /**某进程打开的文件（按路径归并）（#51） */
+    /**某进程打开的文件（按路径归并） */
     async handlesListProcess(pid: number): Promise<HandleProcessResultDto> {
       return invokeDomain<HandleProcessResultDto>(
         "native",
@@ -1687,7 +1687,7 @@ export const hostApi = {
       );
     },
 
-    /**全系统搜索「谁打开了这个文件」（#51） */
+    /**全系统搜索「谁打开了这个文件」 */
     async handlesFindByPath(
       path: string,
       timeoutMs = 20_000,
@@ -1700,7 +1700,7 @@ export const hostApi = {
       );
     },
 
-    /**窗口探测器：枚举顶层窗口（#49） */
+    /**窗口探测器：枚举顶层窗口 */
     async windowSpyList(options: {
       includeInvisible: boolean;
       includeNoise: boolean;
@@ -1714,7 +1714,7 @@ export const hostApi = {
       return result.items ?? [];
     },
 
-    /**窗口探测器：单窗口详情（#49） */
+    /**窗口探测器：单窗口详情 */
     async windowSpyInspect(handle: number): Promise<WindowDetailDto> {
       return invokeDomain<WindowDetailDto>(
         "native",
@@ -1724,7 +1724,7 @@ export const hostApi = {
       );
     },
 
-    /**窗口探测器：展开后代控件（#49） */
+    /**窗口探测器：展开后代控件 */
     async windowSpyChildren(handle: number, maxDepth = 3): Promise<WindowNodeDto[]> {
       const result = await invokeDomain<{ items: WindowNodeDto[] }>(
         "native",
@@ -1735,7 +1735,7 @@ export const hostApi = {
       return result.items ?? [];
     },
 
-    /**窗口探测器：屏幕坐标处的窗口（#49） */
+    /**窗口探测器：屏幕坐标处的窗口 */
     async windowSpyFromPoint(x: number, y: number): Promise<WindowNodeDto | null> {
       const result = await invokeDomain<{ item: WindowNodeDto | null }>(
         "native",
@@ -1746,7 +1746,7 @@ export const hostApi = {
       return result.item ?? null;
     },
 
-    /**窗口探测器：当前鼠标位置下的窗口（#49） */
+    /**窗口探测器：当前鼠标位置下的窗口 */
     async windowSpyFromCursor(): Promise<WindowNodeDto | null> {
       const result = await invokeDomain<{ item: WindowNodeDto | null }>(
         "native",
@@ -1757,12 +1757,12 @@ export const hostApi = {
       return result.item ?? null;
     },
 
-    /**API 密钥保险箱：列条目（不含明文）（#48） */
+    /**API 密钥保险箱：列条目（不含明文） */
     async vaultList(): Promise<SecretVaultSnapshotDto> {
       return invokeDomain<SecretVaultSnapshotDto>("native", "VaultList", [], 30_000);
     },
 
-    /**API 密钥保险箱：取单条明文（仅供编辑回填）（#48） */
+    /**API 密钥保险箱：取单条明文（仅供编辑回填） */
     async vaultReveal(id: string): Promise<string> {
       const result = await invokeDomain<{ value: string }>(
         "native",
@@ -1773,7 +1773,7 @@ export const hostApi = {
       return result.value ?? "";
     },
 
-    /**API 密钥保险箱：新增 / 更新（#48） */
+    /**API 密钥保险箱：新增 / 更新 */
     async vaultSave(request: {
       id?: string | null;
       name: string;
@@ -1790,7 +1790,7 @@ export const hostApi = {
       );
     },
 
-    /**API 密钥保险箱：删除（#48） */
+    /**API 密钥保险箱：删除 */
     async vaultDelete(ids: string[]): Promise<number> {
       const result = await invokeDomain<{ removed: number }>(
         "native",
@@ -1801,12 +1801,12 @@ export const hostApi = {
       return result.removed;
     },
 
-    /**API 密钥保险箱：把明文直接复制到剪贴板（明文不进前端）（#48） */
+    /**API 密钥保险箱：把明文直接复制到剪贴板（明文不进前端） */
     async vaultCopy(id: string): Promise<void> {
       await invokeDomain<{ length: number }>("native", "VaultCopy", [id], 30_000);
     },
 
-    /**依赖树审计（#52） */
+    /**依赖树审计 */
     async depTreeInspect(path: string, maxDuplicates = 60): Promise<DependencyTreeResultDto> {
       return invokeDomain<DependencyTreeResultDto>(
         "native",
@@ -1816,7 +1816,7 @@ export const hostApi = {
       );
     },
 
-    /**依赖树审计：反查包的全部引入链（#52） */
+    /**依赖树审计：反查包的全部引入链 */
     async depTreeExplain(path: string, packageName: string): Promise<DependencyExplainResultDto> {
       return invokeDomain<DependencyExplainResultDto>(
         "native",
@@ -1929,7 +1929,7 @@ export const hostApi = {
       );
     },
 
-    /**敏感信息扫描（#54） */
+    /**敏感信息扫描 */
     async secretScanRun(request: {
       path: string;
       recursive: boolean;
@@ -1958,7 +1958,7 @@ export const hostApi = {
       return { cancelled: result.cancelled ?? false };
     },
 
-    /**日志时间线对齐（#55） */
+    /**日志时间线对齐 */
     async logTimelineAnalyze(request: {
       files: LogSourceDto[];
       timePattern: string;
@@ -1975,7 +1975,7 @@ export const hostApi = {
       );
     },
 
-    /**.NET / Node 运行时盘点（#42） */
+    /**.NET / Node 运行时盘点 */
     async runtimesCollect(): Promise<RuntimesCollectResultDto> {
       return invokeDomain<RuntimesCollectResultDto>(
         "native",
@@ -1985,7 +1985,7 @@ export const hostApi = {
       );
     },
 
-    /**文件占用解锁：查占用进程（Restart Manager）（#38） */
+    /**文件占用解锁：查占用进程（Restart Manager） */
     async fileLockFind(filePath: string): Promise<FileLockQueryResultDto> {
       return invokeDomain<FileLockQueryResultDto>(
         "native",
@@ -1995,7 +1995,7 @@ export const hostApi = {
       );
     },
 
-    /**文件占用解锁：结束占用进程（#38） */
+    /**文件占用解锁：结束占用进程 */
     async fileLockKill(filePath: string, pids: number[]): Promise<FileLockKillResultDto> {
       return invokeDomain<FileLockKillResultDto>(
         "native",
@@ -2005,12 +2005,12 @@ export const hostApi = {
       );
     },
 
-    /**Nginx / Caddy：探测本机安装（§2.7） */
+    /**Nginx / Caddy：探测本机安装 */
     async webServerDetect(): Promise<WebServerDetectDto> {
       return invokeDomain<WebServerDetectDto>("native", "WebServerDetect", [], 20_000);
     },
 
-    /**Nginx / Caddy：真校验配置文本（§2.7） */
+    /**Nginx / Caddy：真校验配置文本 */
     async webServerValidate(
       engine: "nginx" | "caddy",
       configText: string,
@@ -2065,7 +2065,7 @@ export const hostApi = {
     },
 
     /**
-     * 开始屏幕取色（§6.52）。
+     * 开始屏幕取色。
      *
      * 宿主会装上全局鼠标钩子、把光标换成吸管、并浮出放大镜与取色面板；
      * 过程中的颜色变化经 `colorpicker.color` 回推、左键点选后经 `colorpicker.done` 回推。
@@ -3191,7 +3191,7 @@ export const hostApi = {
 
   /**
    * 通用表数据（D2 决策：书签 / 剪贴板历史 / 常用颜色 / 文件搜索过滤 / 远程桌面
-   * 从 `localStorage` 回归远程库，README §6.47）。
+   * 从 `localStorage` 回归远程库，README ）。
    *
    * 宿主侧按**表名白名单**分发到泛型 CRUD（`AppTableRegistry`），未登记表名回
    * `HostCallError.code === 'UnknownTable'`；数据库未配置回 `'DbNotConfigured'`。
@@ -3432,7 +3432,7 @@ export const hostApi = {
   },
 
   /**
-   * AI 工具（方案 §5）：代码审查 / 正则生成 / 报错诊断 / SQL 优化 / 代码解释。
+   * AI 工具：代码审查 / 正则生成 / 报错诊断 / SQL 优化 / 代码解释。
    *
    * 整条请求链路都在宿主：密钥不下发渲染进程；页面源是 `app.yuandl`，
    * 直接 `fetch` 第三方接口会被 CORS 拦死。
@@ -4483,7 +4483,7 @@ export const hostApi = {
   },
 
   /**
-   * 「概览」页导航卡片（依旧走 `native` 域，README §6.60）
+   * 「概览」页导航卡片（依旧走 `native` 域，README ）
    * 卡片数据在远程 TiDB、组合键换算与全局热键注册在宿主，页面只负责画。
    */
   home: {
@@ -4566,7 +4566,7 @@ export const hostApi = {
   },
 
   /**
-   * 截图标注（旧 ScreenCut 页，README §6.61）
+   * 截图标注（旧 ScreenCut 页，README ）
    * 全屏覆盖层 / 冻结快照 / 按选区抓屏 / 剪贴板全在宿主；页面只负责发起与收结果。
    * 过程（框选 + 标注）耗时不可控 → 与 GIF 录制同一形态：发起立即返回，终态走
    * `screencut.done` 消息回推。

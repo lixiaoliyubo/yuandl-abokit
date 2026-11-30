@@ -101,7 +101,7 @@ const curvePoints = computed(() => {
   return pts.join(' ')
 })
 
-/** 三次贝塞尔单轴求值（P0 = 0，P3 = 1，只有两个控制点参与） */
+/** 三次贝塞尔单轴求值 */
 function bezier(t: number, c1: number, c2: number): number {
   const u = 1 - t
   return 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t

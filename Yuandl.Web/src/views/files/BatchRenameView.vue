@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * 文件批量重命名 —— 规则链 → 干跑预览 → 两阶段执行 → 撤销上一次（§2.1）。
+ * 文件批量重命名 —— 规则链 → 干跑预览 → 两阶段执行 → 撤销上一次。
  *
  * 宿主错误码 → 文案在本页映射（invalidChars / reservedName / pathTooLong /
  *    duplicateTarget / targetExists / regex），宿主只回稳定标识。

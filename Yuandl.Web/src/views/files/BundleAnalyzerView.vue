@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * Bundle 体积分析器（#26）。
+ * Bundle 体积分析器。
  *
  * 数据来源二选一：
  * 1. 宿主扫描目录（native.BundleStatsScan —— 全部文件的「相对路径 + 字节」平铺清单）；

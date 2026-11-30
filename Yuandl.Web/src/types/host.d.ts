@@ -14,7 +14,7 @@
  * 4. 参数只支持字符串（复杂参数请自行传 JSON 字符串）。
  * 5. 不建议长期缓存代理对象，每次调用重新从 hostObjects 取。
  *
- * 本文件是前后端契约的唯一来源，修改时须与 C# 侧同步（方案 §5.2）。
+ * 本文件是前后端契约的唯一来源，修改时须与 C# 侧同步。
  */
 
 /**宿主信息（对应 C# 的 `HostInfoDto`，JSON 字段名为 camelCase） */
@@ -233,7 +233,7 @@ export interface CertificateResult {
   raw?: string;
 }
 
-/**本机证书存储里的一条记录（`native.CertificateScanStores` 的元素，清单 ⑧.71） */
+/**本机证书存储里的一条记录（`native.CertificateScanStores` 的元素，） */
 export interface CertificateStoreEntryDto {
   /**存储位置稳定标识：`CurrentUser` / `LocalMachine`（文案前端 t()） */
   location: string;
@@ -1607,7 +1607,7 @@ export interface SerialConvertTextResult {
   text: string;
 }
 
-//数据库同步（§6.45）
+//数据库同步
 
 /**
  * 数据库类型。
@@ -2242,7 +2242,7 @@ export interface RawNativeApi {
   /**释放 MQTT 会话（页面卸载时调用） */
   MqttReset(): Promise<string>;
 
-  //串口调试（§6.44）
+  //串口调试
   /**取串口状态（页面挂载时对齐；首次调用会惰性创建服务实例） */
   SerialGetState(): Promise<string>;
   /**取下拉候选（串口列表 + 波特率 / 校验位 / 数据位 / 停止位） */
@@ -2278,7 +2278,7 @@ export interface RawNativeApi {
   /**释放串口会话（页面卸载时调用） */
   SerialReset(): Promise<string>;
 
-  //数据库同步（§6.45）
+  //数据库同步
   /**取全部同步任务（按创建时间升序，连接配置已解密） */
   DbSyncListTasks(): Promise<string>;
   /**新建默认任务并落库（返回新建的配置与主键） */
@@ -2304,7 +2304,7 @@ export interface RawNativeApi {
   /**释放数据库同步会话（页面卸载时调用） */
   DbSyncReset(): Promise<string>;
 
-  //端口管理（§6.46）
+  //端口管理
   /**枚举全部活动端口（含占用进程画像） */
   PortManagerListPorts(): Promise<string>;
   /**停止指定进程（对应"停止"菜单项） */
@@ -2320,7 +2320,7 @@ export interface RawNativeApi {
   /**在资源管理器中选中并显示指定文件（对应"查看位置"菜单项） */
   PortManagerRevealInExplorer(path: string): Promise<string>;
 
-  //端口转发（§6.46）
+  //端口转发
   /**取全部转发规则（含宿主侧真实运行态 `running`） */
   PortProxyList(): Promise<string>;
   /**取正在转发的规则 ID */
@@ -2413,7 +2413,7 @@ declare global {
   }
 }
 
-//通用表数据（D2 决策：5 个页面从 localStorage 回归远程库，README §6.47）
+//通用表数据（D2 决策：5 个页面从 localStorage 回归远程库，README ）
 //宿主侧 `native.DataList/Insert/InsertMany/Update/Delete/DeleteMany` 按**表名白名单**分发，
 //这里给出各表实体的 DTO。字段名与 C# 实体一致（camelCase）；可空字段在宿主
 //`IgnoreNullCondition` 下**可能整个缺失**，故一律标可选。
@@ -2698,7 +2698,7 @@ export interface ApiCookieInfo {
   sameSite?: string | null;
 }
 
-/**引擎选项（清单 ①.8） */
+/**引擎选项 */
 export interface ApiEngineOptions {
   /**总超时（毫秒），含建连与读体 */
   timeoutMs?: number;
@@ -3045,7 +3045,7 @@ export interface RecorderStartOptions {
   outputVolume?: number;
 }
 
-//「概览」页导航卡片（native 域的 home.* 方法，README §6.60）
+//「概览」页导航卡片（native 域的 home.* 方法，README ）
 
 /**
  * 快捷键对话框里一次按键的**原始**上报。
@@ -3188,7 +3188,7 @@ export interface HomeSetShortcutResult {
 }
 
 /**
- * `native.HomePageState` 的结果 —— **当前页**在「页头收藏」上的状态（§6.64）。
+ * `native.HomePageState` 的结果 —— **当前页**在「页头收藏」上的状态。
  *
  * 收藏键是 `NavigationCard.Name`（旧页面类名），前端只有路由；
  * 路由 → 类名 与 类名 → 标题/图标/组 两张表**只在宿主**，故这里一次性把
@@ -3956,7 +3956,7 @@ export interface DbQueryResult {
   elapsedMs: number;
 }
 
-/*============================ P6：文件时间戳（#46） ============================ */
+/*============================ 文件时间戳 ============================ */
 
 /**`native.FileTimeApply` 里单个文件的时间快照（写入前的原值） */
 export interface FileTimeSampleDto {
@@ -3979,7 +3979,7 @@ export interface FileTimeResultDto {
   errors: string[];
 }
 
-/*============================ P6：API 密钥保险箱（#48） ============================ */
+/*============================ API 密钥保险箱 ============================ */
 
 /**保险箱条目（**不含明文**，只有掩码） */
 export interface SecretVaultItemDto {
@@ -4001,7 +4001,7 @@ export interface SecretVaultSnapshotDto {
   items: SecretVaultItemDto[];
 }
 
-/*============================ P6：窗口探测器（#49） ============================ */
+/*============================ 窗口探测器 ============================ */
 
 /**窗口节点（列表 / 控件树） */
 export interface WindowNodeDto {
@@ -4036,7 +4036,7 @@ export interface WindowDetailDto extends WindowNodeDto {
   processStartUtc?: string | null;
 }
 
-/*============================ P6：Git 仓库体检（#50） ============================ */
+/*============================ Git 仓库体检 ============================ */
 
 /**.git 内的大文件 */
 export interface GitLooseFileDto {
@@ -4081,7 +4081,7 @@ export interface GitHealthResultDto {
   warnings: string[];
 }
 
-/*============================ P6：进程句柄查看（#51） ============================ */
+/*============================ 进程句柄查看 ============================ */
 
 /**单进程句柄数 */
 export interface HandleProcessStatDto {
@@ -4139,7 +4139,7 @@ export interface HandlePathSearchResultDto {
   matches: HandlePathMatchDto[];
 }
 
-/*============================ P6：AI 提示词模板（#47，data 域） ============================ */
+/*============================ AI 提示词模板 ============================ */
 
 /**AI 提示词模板（`AiPrompt_Info`） */
 export interface AiPromptDto {
@@ -4157,7 +4157,7 @@ export interface AiPromptDto {
   modifyTime?: string | null;
 }
 
-/*============================ P7：依赖树审计（#52） ============================ */
+/*============================ 依赖树审计 ============================ */
 
 /**一条直接依赖 */
 export interface DirectDependencyDto {
@@ -4234,7 +4234,7 @@ export interface DependencyExplainResultDto {
   chains: DependencyChainDto[];
 }
 
-/*============================ P7：敏感信息扫描（#54） ============================ */
+/*============================ 敏感信息扫描 ============================ */
 
 /**一条命中（ 只含掩码） */
 export interface SecretFindingDto {
@@ -4272,7 +4272,7 @@ export interface SecretScanResultDto {
   elapsedMs: number;
 }
 
-/*============================ P7：日志时间线（#55） ============================ */
+/*============================ 日志时间线 ============================ */
 
 /**一份日志来源 */
 export interface LogSourceDto {
@@ -4335,7 +4335,7 @@ export interface LogTimelineResultDto {
   elapsedMs: number;
 }
 
-/*============ Vite 项目一键搭建（#60 / NativeBridge.ViteScaffold.cs） ============ */
+/*============ Vite 项目一键搭建 ============ */
 
 /**本机 Node 与包管理器探测结果 */
 export interface ViteScaffoldEnvResult {
@@ -4396,7 +4396,7 @@ export interface ViteScaffoldDonePayload {
   messageParams?: Record<string, string> | null;
 }
 
-/**单项依赖探测结果（#12，对应 C# `DependencyStatus`） */
+/**单项依赖探测结果 */
 export interface DependencyStatusDto {
   /**稳定标识（node / pnpm / git …） */
   id: string;
@@ -4416,7 +4416,7 @@ export interface DependencyStatusDto {
   wingetId: string | null;
 }
 
-/**一次探测的结果（#12） */
+/**一次探测的结果 */
 export interface DependencyProbeResultDto {
   items: DependencyStatusDto[];
   /**winget 是否可用（决定弹窗里有没有「一键安装」按钮） */
@@ -4443,7 +4443,7 @@ export interface DependencyDonePayload {
   status?: DependencyStatusDto | null;
 }
 
-/*============================ Git 代码审查（#10 GitDiffReviewer 复刻） ============================ */
+/*============================ Git 代码审查 ============================ */
 
 /**变更状态（宿主侧枚举的小写字符串） */
 export type GitReviewChangeStatusDto =
@@ -4523,7 +4523,7 @@ export interface GitReviewFileContentDto {
   modifiedUtc: string | null;
 }
 
-/*============================ 视频直链解析（#8 方案 C，B5） ============================ */
+/*============================ 视频直链解析 ============================ */
 
 /**一条可用直链（yt-dlp formats[] 条目投影） */
 export interface VideoLinkFormatDto {

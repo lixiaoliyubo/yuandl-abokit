@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 /**
- * JSON Schema → Element Plus 表单（#56）。
+ * JSON Schema → Element Plus 表单。
  *
  * 后端给一份 schema，左边贴进去，右边直接得到「字段配置 JSON + 可交互预览」。
  * 配置是扁平的点路径数组（`address.city`），能直接喂给 `el-form` 的 `prop` 与校验。

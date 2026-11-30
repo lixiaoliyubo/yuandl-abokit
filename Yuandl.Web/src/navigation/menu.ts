@@ -89,7 +89,7 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/ai/sql-optimize", icon: "E9D2", hostOnly: true },
       // E8BD = Message：代码解释"讲清楚"语义
       { route: "/ai/explain", icon: "E8BD", hostOnly: true },
-      // E9F9 复用（清单卡片）：提示词模板"可复用清单"语义
+      // E9F9 复用：提示词模板"可复用清单"语义
       { route: "/ai/prompts", icon: "E9F9" },
       // E6B2 复用（Promotion 纸飞机）：翻译"送出去转一圈回来"语义
       { route: "/ai/translate", icon: "E6B2", hostOnly: true },
@@ -473,7 +473,7 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/utility/url-parser", icon: "E71D" },
       // E9F9 = Document with chart（速查卡片）："查表"语义
       { route: "/utility/cheat-sheet", icon: "E9F9" },
-      // E82D = ReadingList（清单本）：模板清单语义
+      // E82D = ReadingList：模板清单语义
       { route: "/utility/scaffold", icon: "E82D" },
       // E943 复用（Code 尖括号）：Git 命令速查同为"敲命令"语义
       { route: "/utility/git-cheat", icon: "E943" },

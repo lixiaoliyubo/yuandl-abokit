@@ -1,11 +1,11 @@
 # ============================================================================
-# Yuandl.DevTools · master 提交后自动发行版本
+# Yuandl.DevTools · 手动触发发行版本
 # ============================================================================
 # 放置位置：仓库根目录 .workflow/master-pipeline.yml
-# 触发方式：push 到 master / main（含 PR 合并进这两个分支）
-# 对应 GitHub 流水线：.github/workflows/release.yml（推送到 main/master 后发 GitHub Release）
+# 触发方式：在 Gitee Go 页面手动运行；开源后不再对 push 自动发版
+# 对应 GitHub 流水线：.github/workflows/release.yml（推送 v* 标签或手动触发后发 GitHub Release）
 #
-# 🔴 环境说明（2026-10-30 实测）：
+# 🔴 环境说明：
 #   Gitee Go 官方构建环境是 **Linux**（plugin-24 镜像），因此：
 #   · 编 net8.0-windows（WPF）必须全程加 -p:EnableWindowsTargeting=true，
 #     否则报 NETSDK1100；
@@ -14,7 +14,7 @@
 #   · stages 用新版平铺格式 `- name:`（旧版 `- stage:` 嵌套会报
 #     「stages[N] 的 steps 配置缺失或格式错误」）。
 #
-# 版本规则：
+# 版本规则（手动触发时同样使用流水线构建号）：
 #   Tag / Release 名 = v0.1.<GITEE_PIPELINE_BUILD_NUMBER>   例：v0.1.37
 #   Release 附件     = yuandl-devtools-v0.1.<构建号>-win-x64.zip（绿色包，解压即用）
 #   Release 描述     = 自动生成的 CHANGELOG.md（每次发版重写为本次提交记录）
@@ -28,7 +28,8 @@ name: yuandl-devtools-release
 displayName: 'Yuandl.DevTools 自动发版'
 
 triggers:
-  trigger: auto
+  # 手动触发：避免开源后每次 push / PR 合并都产生一个 v0.1.N Release。
+  trigger: manual
   push:
     branches:
       precise:
@@ -62,7 +63,7 @@ stages:
           - mkdir -p "$HOME/node20" && tar -xzf /tmp/node.tar.gz -C "$HOME/node20" --strip-components=1
           - export PATH="$HOME/node20/bin:$PATH"
           - node -v && npm -v
-          # 🔴 内存墙实测（2026-11-01，WSL cgroup 2G 复现 #24 静默 SIGKILL）：
+          # 🔴 内存墙（WSL cgroup 2G 下会静默 SIGKILL）：
           #    vite 8（rolldown）rendering chunks 的**原生内存**（模块图+AST，
           #    mimalloc 管理）随总源码量线性增长，与 JS 堆无关（实测 heapUsed 仅
           #    300-450MB，而 RSS 2.1GB+）。历史轨迹：
@@ -88,16 +89,16 @@ stages:
           # 1) 还原 + 编译整个解决方案：编译不过直接终止，不产生版本
           #    🔴 Linux 编 Windows 目标必须 EnableWindowsTargeting（NETSDK1100）
           #    🔴 WebBuildEnabled=false：前端另跑（见步骤 2），避免 MSBuild+Node 同驻 OOM
-          - dotnet restore Yuandl.DevTools.sln -p:EnableWindowsTargeting=true
-          - dotnet build Yuandl.DevTools.sln -c Release --no-restore -p:EnableWindowsTargeting=true -p:WebBuildEnabled=false
+          - dotnet restore src/Yuandl.DevTools.sln -p:EnableWindowsTargeting=true
+          - dotnet build src/Yuandl.DevTools.sln -c Release --no-restore -p:EnableWindowsTargeting=true -p:WebBuildEnabled=false
 
           # 2) 🔴 前端构建独立执行（不进 dotnet publish）：
           #    容器仅 2GiB —— WebBuildEnabled=true 时 MSBuild 与 Node 同时驻留会被
           #    内核 OOM 杀掉（实测：无任何错误输出即中止、缓存上传随之失败）。
-          #    CI 每次全新工作区无 node_modules，必须先 npm install（#7 实测教训）；
+          #    CI 每次全新工作区无 node_modules，必须先 npm install；
           #    🔴 Gitee runner 单行失败不中止脚本，必须 && 串联，否则 publish 会在
-          #    错误目录里跑（#7 实测 MSB1009 Switch: Yuandl.DevTools/...csproj）。
-          #    🔴 跑 build:ci 而非 build（#17 实测教训）：auto-import 预设接入后
+          #    错误目录里跑（会触发 MSB1009）。
+          #    🔴 跑 build:ci 而非 build，因为 auto-import 预设接入后
           #    vue-tsc 峰值堆 >1.5GB（本地实测 1536MB FATAL / 3072MB 通过），
           #    2GiB 容器物理放不下 —— 类型检查由本地 `npm run build` 把关，
           #    CI 只跑 8 道门禁 + vite 构建（build:ci）。
@@ -105,7 +106,7 @@ stages:
 
           # 3) 发布 win-x64 框架依赖包：WebBuildEnabled=false（前端已构建），
           #    版本号直接用系统参数拼接。
-          - dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=false -p:EnableWindowsTargeting=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/yuandl-devtools-win-x64
+          - dotnet publish src/Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -p:WebBuildEnabled=false -p:EnableWindowsTargeting=true -p:Version=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -p:InformationalVersion=0.1.${GITEE_PIPELINE_BUILD_NUMBER} -o publish/yuandl-devtools-win-x64
 
           # 3b) 前端产物拷入发布目录（WebPublish 目标在 WebBuildEnabled=false 下不生效）
           - mkdir -p publish/yuandl-devtools-win-x64/web && cp -r Yuandl.Web/dist/. publish/yuandl-devtools-win-x64/web/
@@ -115,7 +116,7 @@ stages:
           #    而 Release 附件是对外可下载的 —— 必须删除，只分发不含密钥的示例。
           #    应用侧行为：找不到种子文件不会崩溃，设置页保存时会自行新建。
           - rm -f publish/yuandl-devtools-win-x64/appsettings.json
-          - cp Yuandl.DevTools/appsettings.example.json publish/yuandl-devtools-win-x64/appsettings.json
+          - cp src/Yuandl.DevTools/appsettings.example.json publish/yuandl-devtools-win-x64/appsettings.json
 
           # 5) 产物自检：关键文件缺失就报错退出，杜绝发空包
           - test -f publish/yuandl-devtools-win-x64/Yuandl.DevTools.exe

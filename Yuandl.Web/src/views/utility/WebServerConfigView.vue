@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * Nginx / Caddy 配置生成与校验（§2.7）。
+ * Nginx / Caddy 配置生成与校验。
  *
  * 生成：表单（computed）→ nginx server 块 / Caddyfile 文本。
  * 校验两级：

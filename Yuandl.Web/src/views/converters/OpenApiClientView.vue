@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 /**
- * OpenAPI → TS / axios 客户端（#53）。
+ * OpenAPI → TS / axios 客户端。
  *
  * 左侧粘 spec，右侧直接出两段能落盘的代码：`types.ts`（组件类型 + 请求/响应载荷）
  * 与 `client.ts`（每个接口一个函数）。解析复用「OpenAPI 查看器」的 `parseOpenApi`，

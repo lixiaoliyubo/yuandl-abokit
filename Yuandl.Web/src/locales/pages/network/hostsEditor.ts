@@ -57,7 +57,7 @@ const zh = {
   profileOverwritten: "已覆盖方案「{name}」（{count} 条生效映射）",
   profileTableMissing: "方案表还没建",
   profileTableMissingHint:
-    "方案存在数据表 HostsProfile_Info 里。请在数据库执行一次 docs/sql/2026-10-29-hosts-profile.sql 建表，然后点「重新加载」；本地覆盖模式下会自动建表。",
+    "方案存在数据表 HostsProfile_Info 里。请在数据库中建好 HostsProfile_Info 表，然后点「重新加载」；本地覆盖模式下会自动建表。",
   profileApplied: "已应用方案「{name}」（{count} 条生效映射）",
   profileApplyTitle: "应用方案",
   profileApplyBody: "将用方案「{name}」覆盖当前 hosts，未保存的编辑会丢失。确定继续？",
@@ -124,7 +124,7 @@ const en: PageMessages<typeof zh> = {
   profileOverwritten: "Overwrote profile “{name}” ({count} active mappings)",
   profileTableMissing: "The profile table does not exist yet",
   profileTableMissingHint:
-    "Profiles live in the HostsProfile_Info table. Run docs/sql/2026-10-29-hosts-profile.sql once, then hit “Reload”; local override mode creates the table automatically.",
+    "Profiles live in the HostsProfile_Info table. Create the HostsProfile_Info table in the database, then hit “Reload”; local override mode creates the table automatically.",
   profileApplied: "Applied profile “{name}” ({count} active mappings)",
   profileApplyTitle: "Apply profile",
   profileApplyBody:

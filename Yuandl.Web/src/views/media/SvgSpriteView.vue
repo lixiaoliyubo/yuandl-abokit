@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 /**
- * SVG 精灵图生成（#59）—— 解析与合成全在 `utils/svgSprite.ts`，本页只管导入与展示。
+ * SVG 精灵图生成—— 解析与合成全在 `utils/svgSprite.ts`，本页只管导入与展示。
  *
  * 导入有两条通道：
  * 1. 「选择文件」走宿主文件对话框（WebView2 里最稳，能多选）；

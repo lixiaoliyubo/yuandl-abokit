@@ -5,7 +5,7 @@ import { formatBytes, formatDuration } from '@/utils/apiClient/response'
 import { Delete } from '@element-plus/icons-vue'
 
 /**
- * 请求历史面板（清单 ①.9：单集合独立请求历史）
+ * 请求历史面板
  * 历史按**集合**粒度存放（落在 `RequestGroup_info.historyJson`），不是全局一锅端：
  * 一个集合的接口往往有共用的鉴权与域名，把十几个集合的历史混在一起会让
  * 「上次那个 401 是怎么发的」变得无从查起。

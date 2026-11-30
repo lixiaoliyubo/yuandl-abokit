@@ -14,7 +14,7 @@ import type {
 } from '@/types/host'
 
 /**
- * 二维码 / 条形码能力层（Web-First 方案 §6 第四批 · 二维码解耦；后切换为**全前端**）
+ * 二维码 / 条形码能力层（全前端实现）
  * - **生成**：`bwip-js`（纯 JS 的 PostScript 引擎移植）覆盖原宿主 ZXing
  *  `MultiFormatWriter` 的全部符号系统 —— QR / CODE_128 / CODE_39 / CODE_93 / CODABAR /
  *  EAN_8 / EAN_13 / UPC_A / UPC_E / ITF / PDF_417 / DATA_MATRIX / AZTEC / MAXICODE /

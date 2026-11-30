@@ -105,7 +105,7 @@ export default {
      * Capability-degradation notices for the browser build (no host).
      *
      * Says "how it differs from the desktop app", never "it failed" —
-     *   degrading is the intended design (plan §7).
+     *   degrading is the intended design (plan ).
      */
     web: {
       /**Saving falls back to a download without File System Access; {name} = file name */

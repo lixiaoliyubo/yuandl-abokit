@@ -15,7 +15,7 @@
  *
  * ## 与标准行为的偏离（有意修正）
  *
- * - **`exp`/`nbf` 超过 2^31-1（2038-01-19）的令牌**：本实现**按真实的 exp 判定**
+ * - **`exp`/`nbf` 超过 2^31-1的令牌**：本实现**按真实的 exp 判定**
  *   （远期令牌有效），不做 int 截断。
  * - **嵌套声明的显示**：按原样显示负载里的嵌套对象/数组。
  *
@@ -875,7 +875,7 @@ export async function generateRsaKeyPair(alg: AsymmetricAlgorithm = 'RS256'): Pr
   return { publicPem: wrap('PUBLIC KEY', spki), privatePem: wrap('PRIVATE KEY', pkcs8) }
 }
 
-/* 签发器专用：任意 header 的组装与 HS 签名（#40）                              */
+/* 签发器专用：任意 header 的组装与 HS 签名                              */
 /*
  * `createJwt` 是"验签页里的顺手签发"：header 固定、`nbf/exp/iat` 一律覆盖。
  * 签发器要的是反面 —— header 可改（`kid`、自定义类型）、`exp` 由用户决定加不加，

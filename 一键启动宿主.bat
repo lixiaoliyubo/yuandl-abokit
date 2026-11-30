@@ -11,7 +11,7 @@ setlocal
 cd /d "%~dp0"
 
 echo [宿主] 构建并启动（Debug，直连前端 dev server）...
-dotnet run --project Yuandl.DevTools\Yuandl.DevTools.csproj
+dotnet run --project src\Yuandl.DevTools\Yuandl.DevTools.csproj
 if errorlevel 1 (
     echo.
     echo [宿主] 启动失败，请检查 .NET 8 SDK 是否已安装。

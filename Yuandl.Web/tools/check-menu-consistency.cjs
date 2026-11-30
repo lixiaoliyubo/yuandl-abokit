@@ -274,12 +274,12 @@ if (fs.existsSync(DESC_FILE)) {
 // `LegacyPageRoutes` 是宿主「页面类名 → 路由」的权威表，收藏写库时
 // `NavigationCard.Title` 由路由推导成 `pages.routeTitles.<key>`；
 // 若推导出的 key 在词条里不存在，卡片墙会显示成原始 key。
-// 🔴 方案 19 分层重构后 `LegacyPageRoutes` 已从宿主壳迁到 `Yuandl.Services.Desktop`
-// （`Yuandl.DevTools/Services/Home/` 已不存在）—— 路径必须跟着改，
+// `LegacyPageRoutes` 位于 `Yuandl.Services.Desktop`，路径必须与之保持一致，
 // 否则门禁直接报「找不到 LegacyPageRoutes.cs」，**前端 `npm run build` 整条链挂掉**。
 const LEGACY_ROUTES = path.join(
   ROOT,
   "..",
+  "src",
   "Yuandl.Services.Desktop",
   "Home",
   "LegacyPageRoutes.cs",

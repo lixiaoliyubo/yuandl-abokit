@@ -7,7 +7,7 @@
  *   投影（`Windows.Media.SpeechSynthesis`）并把整体 TFM 抬到 `net8.0-windows10.0.xxxxx`；
  *   而这批语音正是浏览器侧 `speechSynthesis` 直接可见的 —— 本机实测 3 条 zh-CN：
  *   `Microsoft Huihui / Kangkang / Yaoyao`（均 localService=true，离线可用，
- *   见 tools/probe-tts-cs 与 README §6.57）。
+ *   见 tools/probe-tts-cs 与 README ）。
  *
  * 硬边界：本机语音**只能朗读，无法产出音频文件**。故「下载 / 保存位置」与「批量处理」
  *    **不做降级** —— 它们必须依赖在线合成，失败时按原样报错。

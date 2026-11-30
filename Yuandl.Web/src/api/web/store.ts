@@ -3,12 +3,12 @@ import { isHostAvailable } from '@/api/web/fs'
 import type { AppTableName } from '@/types/host'
 
 /**
- * 页面领域数据存储能力层（Web-First 方案 §6 第一批）
+ * 页面领域数据存储能力层
  * 签名与 `hostApi.data.*` 完全一致：宿主可用直通宿主 SQLite（行为不变），
  * 否则落到浏览器 IndexedDB（库 `YuandlWebTools`，object store 名 = 表名，
  * 与宿主 `AppTableRegistry` 白名单逐字对齐，主键 `id` 自增）。
  *
- * 数据边界（方案 §5.3）：web 端从空库开始，不做宿主 SQLite → IndexedDB
+ * 数据边界：web 端从空库开始，不做宿主 SQLite → IndexedDB
  *   的应用内迁移 —— 桌面端永远优先宿主，IndexedDB 只在无宿主环境有数据。
  */
 

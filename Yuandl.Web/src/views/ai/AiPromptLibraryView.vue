@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 /**
- * AI 提示词模板库（#47）。
+ * AI 提示词模板库。
  *
  * 数据落 `AiPrompt_Info`（走 data 域通用 CRUD，与书签同一条路）。
  * 正文里的占位符统一用 `{{name}}` 形式，复制时可逐个填值再生成最终文本。

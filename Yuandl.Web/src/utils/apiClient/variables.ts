@@ -2,7 +2,7 @@ import type { HeaderParamsDto } from '@/types/host'
 import type { ApiEnvironmentModel, ApiNodeModel, ApiRequestModel, ApiVariableModel } from './model'
 
 /**
- * 变量作用域链与 `{{变量}}` 插值（清单 ③）
+ * 变量作用域链与 `{{变量}}` 插值
  * 优先级（低 → 高）：全局变量 < 环境 < 集合 < 文件夹 < 请求。
  * 实现方式是把各层**按优先级从低到高依次覆盖**进一个扁平表：
  * 高优先级的后写，自然覆盖低优先级 —— 比写一堆 `if` 判断可读得多，

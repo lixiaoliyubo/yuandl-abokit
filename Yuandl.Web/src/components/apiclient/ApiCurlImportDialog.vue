@@ -11,7 +11,7 @@ import { HttpMethodCode, methodColor } from "@/utils/apiClient/model";
 import { Delete, Document, DocumentCopy, Upload } from '@element-plus/icons-vue';
 
 /**
- * 导入 cURL 对话框（清单 ⑧.64）
+ * 导入 cURL 对话框
  * 只做「文本 → 解析结果 → 交给调用方落地」三段，**不碰宿主、不写库**：
  * 落成新请求还是覆盖当前请求，由主视图决定（同一份解析结果两种去处，
  * 把落库逻辑留在主视图才不会出现两套保存代码）。

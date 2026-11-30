@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 /**
- * Vite 配置生成器（#61）—— 纯前端，生成逻辑全在 `utils/viteConfigTemplate.ts`。
+ * Vite 配置生成器—— 纯前端，生成逻辑全在 `utils/viteConfigTemplate.ts`。
  *
  * 页面分三段：参数区（分区勾选）、代理规则表、输出区（可编辑 CodeEditor）。
  * 🔴 参数一改就重新生成并覆盖输出：手工改过的内容会丢，所以输出区上方常驻一句提示。

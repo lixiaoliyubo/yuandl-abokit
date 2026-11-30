@@ -1,7 +1,7 @@
 import type { BodyKind } from './apiClient/model'
 
 /**
- * cURL 命令解析器（清单 ⑧.64 —— API 客户端「粘贴 cURL 一键转请求模型」）
+ * cURL 命令解析器
  * 为什么放前端：它只是把一段文本翻译成页面已有的请求模型，不碰系统边界；
  * 放宿主反而要多一次跨进程往返，改个 flag 表还得重新发布宿主。
  *

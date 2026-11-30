@@ -1,6 +1,6 @@
 // tools/check-extension-boundary.cjs
 // ---------------------------------------------------------------------------
-// 分层边界门禁（方案 19.12：原「Extensions 单库」已拆成三层）。
+// 分层边界门禁（三层依赖方向校验）。
 //
 // 目标依赖方向（只允许自上而下，禁止反向）：
 //
@@ -65,7 +65,7 @@ function walk(dir, pattern, out = []) {
 const violations = []
 
 for (const layer of LAYERS) {
-  const dir = join(ROOT, layer.name)
+  const dir = join(ROOT, "src", layer.name)
 
   // ① C# using
   for (const file of walk(dir, /\.cs$/)) {

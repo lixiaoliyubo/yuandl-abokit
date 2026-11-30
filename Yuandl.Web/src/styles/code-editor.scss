@@ -15,7 +15,6 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  // 🔴 2026-11-02：编辑器此前是直角方块，与周边的输入井/卡片圆角不一致。
   //    圆角由外壳承担（cm-editor 自己也有底色，直接裁外壳即可）；
   //    已有 overflow:hidden，无需额外加裁切。
   border-radius: var(--ydl-radius-md);
@@ -29,8 +28,7 @@
     //    归零后 cm-editor 跟随容器宽度，超长行由 .cm-scroller 横向滚动承载。
     min-width: 0;
     height: 100%;
-    // 🔴 编辑器底 = 输入井（--ydl-input-well）：用户要求（2026-11-01）带语法高亮的
-    //    **-editor 背景不得与卡片/页面同色。原先 transparent 会透出卡片面。
+    // 🔴 编辑器底 = 输入井（--ydl-input-well）：用户要求带语法高亮的
     background: var(--ydl-input-well);
     color: var(--el-text-color-primary);
     font-family: var(--el-font-family-mono, monospace);
@@ -52,7 +50,6 @@
     caret-color: var(--el-color-primary);
   }
 
-  /* 编辑器左右内边距：与原先 textarea 的 12px 对齐 */
   .cm-line {
     padding: 0 12px;
   }

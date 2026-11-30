@@ -2,7 +2,7 @@ import type { ApiEngineOptions, ApiFormRow, ApiHeaderPair } from '@/types/host'
 import type { BodyKind } from './model'
 
 /**
- * 代码片段生成（清单 ①.10）
+ * 代码片段生成
  * 纯逻辑，放前端：它只把「已经插值好的请求」翻译成另一种文本表示，不碰系统边界。
  * 放在宿主反而要多一次跨进程往返，且改了模板还得重启应用。
  *
@@ -75,7 +75,7 @@ function urlencodedBody(rows: ApiFormRow[]): string {
     .join('&')
 }
 
-/** 生成 curl（清单 ①.10） */
+/** 生成 curl */
 export function generateCurl(request: EffectiveRequest): string {
   const parts: string[] = ['curl']
 
@@ -125,7 +125,7 @@ export function generateCurl(request: EffectiveRequest): string {
   return parts.length <= 2 ? parts.join(' ') : `${parts[0]} \\\n  ${parts.slice(1).join(' \\\n  ')}`
 }
 
-/** 生成 JavaScript fetch 片段（清单 ①.10） */
+/** 生成 JavaScript fetch 片段 */
 export function generateJavaScript(request: EffectiveRequest): string {
   const headers = effectiveHeaders(request)
   const members: string[] = []
@@ -174,7 +174,7 @@ export function generateJavaScript(request: EffectiveRequest): string {
   return lines.join('\n')
 }
 
-/** 生成 Python requests 片段（清单 ①.10） */
+/** 生成 Python requests 片段 */
 export function generatePython(request: EffectiveRequest): string {
   const lines: string[] = ['import requests', '']
 

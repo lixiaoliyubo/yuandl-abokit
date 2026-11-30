@@ -2,7 +2,7 @@ import { hostApi } from '@/api/host'
 import { isHostAvailable } from '@/api/web/fs'
 
 /**
- * 剪贴板能力层（Web-First 方案 §6 第一批）
+ * 剪贴板能力层
  * **在 WebView2 里一律宿主优先**（浏览器侧剪贴板 API 不可靠）：
  *
  * | 操作 | 实测现象 |

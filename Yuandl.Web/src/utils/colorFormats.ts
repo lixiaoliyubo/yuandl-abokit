@@ -811,7 +811,7 @@ export const HEX_INPUT_PATTERN = /^#?([0-9A-Fa-f]{3}){1,2}$/
  *
  * 只覆盖**可达**输入。`HexCode_TextChanged` 先用 `HEX_INPUT_PATTERN` 卡一遍，
  * 所以真 DLL 里那些"非十六进制也照样补 `#` 并展开"的分支（实测 `"ggg"` → `"ggg"` 原样返回）
- * 走不到；本实现遇到 `"ggg"` 会给出 `"#gggggg"`。差异清单见 README §6.52。
+ * 走不到；本实现遇到 `"ggg"` 会给出 `"#gggggg"`。差异清单见 README 。
  */
 export function formatHexColorString(hexColor: string): string {
   let s = hexColor ?? ''

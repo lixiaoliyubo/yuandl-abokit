@@ -13,7 +13,7 @@ import type { TreeModel } from '@/utils/apiClient/mapper'
 import { Check, Delete, FolderOpened, MagicStick, Plus, Refresh } from '@element-plus/icons-vue'
 
 /**
- * 资源树面板（清单 ②）
+ * 资源树面板
  * 四层：工作区 → 集合 → 文件夹 → 请求。**请求是叶子节点**，与三层目录同树渲染，
  * 这样拖拽排序与"同级移动"只需要一套逻辑。
  *

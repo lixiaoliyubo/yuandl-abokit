@@ -87,7 +87,7 @@ export const HTTP_METHODS = [
 /**
  * 协议下拉候选。
  *
- * **不含 gRPC**（见 README §6.50）。但 `ProtocolCode.Grpc` 与
+ * **不含 gRPC**（见 README ）。但 `ProtocolCode.Grpc` 与
  * `protocolFromCode(4) === 'grpc'` 的解析**必须保留**：旧库里可能有 `Protocol = 4` 的行，
  * 读进来要能如实显示、并提示"请改用其它协议"，而不是崩在未知枚举上。
  *
@@ -225,7 +225,7 @@ export interface ApiNodeModel {
   requests: ApiRequestModel[]
 }
 
-/** 环境（清单 ③.3：多套环境 + 支持继承父环境） */
+/** 环境 */
 export interface ApiEnvironmentModel {
   /** 环境名，作为作用域解析时的查找键，集合内需唯一 */
   name: string
@@ -235,7 +235,7 @@ export interface ApiEnvironmentModel {
   vars: ApiVariableModel[]
 }
 
-/** Typed 变量（清单 ③.4） */
+/** Typed 变量 */
 export interface ApiVariableModel {
   /** 变量名，`{{名称}}` 插值时的匹配键 */
   name: string
@@ -267,7 +267,7 @@ export interface ApiCookieRow {
   expires: string
 }
 
-/** 请求历史一条（清单 ①.9：单集合独立请求历史） */
+/** 请求历史一条 */
 export interface ApiHistoryEntry {
   /** 行内唯一标识（前端生成，仅用于列表 key 与删除定位） */
   id: string

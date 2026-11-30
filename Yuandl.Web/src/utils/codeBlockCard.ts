@@ -1,7 +1,6 @@
 /**
  * 代码块卡片（One Dark 外观）+ 复制能力
- * 视觉规范与官网 portal（E:\源动力官网\Yuandl.Web packages/shared-utils/code-block.ts
- * + apps/portal-web/src/styles/markdown.scss）同源：固定深色 macOS 窗口卡 ——
+ * 视觉规范与官网 portal 的代码块组件同源：固定深色 macOS 窗口卡 ——
  * 三色圆点 + 语言标签 + 「复制」按钮。
  *
  * ## 为什么不照搬官网的「包裹 DOM」方案

@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * 依赖许可证清单（#32）。
+ * 依赖许可证清单。
  *
  * 宿主扫描（native.LicenseListScan）自动识别两种形态：
  * - node_modules：读每个包的 package.json license 字段；
@@ -91,7 +91,7 @@ const riskCounts = computed(() => {
   return counts
 })
 
-/** 许可证信息来源 → 界面文案（清单文件 / LICENSE 文件 / nuspec / nuspec 链接，其余归「未知」）。 */
+/** 许可证信息来源 → 界面文案。 */
 function sourceLabel(source: string): string {
   switch (source) {
     case 'manifest':

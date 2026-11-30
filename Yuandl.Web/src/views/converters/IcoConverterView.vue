@@ -123,7 +123,7 @@ function onWheel(event: WheelEvent): void {
   scale.value = next
 }
 
-// 拖拽投放（路径只能由宿主回填，见 README §6.48）
+// 拖拽投放（路径只能由宿主回填，见 README ）
 // 高亮用**嵌套计数**：dragenter/dragleave 会随子元素穿梭成对触发，
 // 只用一个布尔会在进出子元素时闪烁。
 

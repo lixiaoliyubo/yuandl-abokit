@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 /**
- * RSA / ECDSA 签名验证（#36）。
+ * RSA / ECDSA 签名验证。
  *
  * 加密操作走能力层 `@/api/web`：宿主内用 System.Security.Cryptography，浏览器内用
  * WebCrypto（行为对齐：RSA SHA-256 / PSS salt=摘要长；ECDSA 输出 DER；验签自动试

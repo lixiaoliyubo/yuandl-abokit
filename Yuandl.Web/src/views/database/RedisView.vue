@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * Redis 调试客户端（#44）。
+ * Redis 调试客户端。
  *
  * 结构：
  * - 顶部连接条（主机/端口/密码/库号/TLS）→ `native.RedisConnect`；

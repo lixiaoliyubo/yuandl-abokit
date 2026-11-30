@@ -8,7 +8,7 @@
 <script setup lang="ts">
 /**
  * Windows 事件日志查看器 —— 列日志 → 级别/来源/关键字/起始时间过滤 → 分页加载 →
- * 详情抽屉 → 导出 CSV/JSON（§2.2）。
+ * 详情抽屉 → 导出 CSV/JSON。
  *
  * 过滤与分页在宿主完成（native.EventLogQuery，时间倒序），翻页不重扫。
  * Security 日志非管理员时宿主回稳定码 accessDenied，本页明确提示需要提权，

@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * 文件占用解锁（#38）。
+ * 文件占用解锁。
  *
  * 查占用走 Restart Manager（native.FileLockFind，rstrtmgr.dll P/Invoke）——
  * 系统级正解，比句柄枚举可靠。结束进程是**破坏性操作**：逐个确认、批量走确认框，

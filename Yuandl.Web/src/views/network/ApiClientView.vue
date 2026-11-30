@@ -1460,7 +1460,7 @@ async function removeHistory(id: string): Promise<void> {
   }
 }
 
-// 导入 cURL（清单 ⑧.64）
+// 导入 cURL
 /** 导入对话框可见性 */
 const curlVisible = ref(false);
 

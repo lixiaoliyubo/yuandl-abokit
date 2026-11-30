@@ -1,7 +1,7 @@
 /**
  * 快捷键「系统保留组合」跨语言契约校验。
  * ---------------------------------------------------------------------------
- * 宿主（`Yuandl.DevTools/Models/HotkeyCode.cs`）负责判定一个组合是不是
+ * 宿主（`src/Yuandl.Platform/Models/HotkeyCode.cs`）负责判定一个组合是不是
  * Windows 的保留快捷键，并回传一个**稳定标识**（如 `taskManager`）；
  * 前端（`Yuandl.Web/src/locales/common.ts`）拿标识查 i18n 词条渲染。
  *
@@ -22,7 +22,7 @@ const repoRoot = resolve(root, '..')
 
 /**读宿主的原因标识常量：`public const string ReasonXxx = "value";` */
 function readHostReasonKeys() {
-  const file = resolve(repoRoot, 'Yuandl.DevTools/Models/HotkeyCode.cs')
+  const file = resolve(repoRoot, 'src/Yuandl.Platform/Models/HotkeyCode.cs')
   const text = readFileSync(file, 'utf8')
   const keys = new Set()
   const re = /public\s+const\s+string\s+Reason\w+\s*=\s*"([^"]+)"/g

@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * SQL → ER 图（#41）。
+ * SQL → ER 图。
  *
  * 流程：粘贴 DDL → `parseSqlToEr`（纯前端扫描）→ `toMermaidEr` → mermaid 动态渲染 →
  * 导出 SVG / PNG（走宿主 file 域落盘）。

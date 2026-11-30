@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * Git 仓库体检（#50）。
+ * Git 仓库体检。
  *
  * 全部数据来自宿主对 `.git` 的只读解析（不依赖本机装没装 Git）。
  * 大对象排行里的 sha 可直接拿去 `git rev-list --objects --all` 里定位路径。

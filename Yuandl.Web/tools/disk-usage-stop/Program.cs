@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Yuandl.DevTools.Services.FileSystem;
+using Yuandl.Services.FileSystem;
 
 // 磁盘空间分析「停止」功能 —— 服务层行为验证（可复跑）。
 // 期望表逐项验证取消令牌对递归遍历的打断能力。
@@ -41,8 +41,8 @@ var baseline = await service.ScanAsync(root, 50, null, CancellationToken.None);
 sw.Stop();
 Check(
     "用例1 基线：不取消时扫描正常完成",
-    baseline.Error is null && baseline.TotalSize > 0,
-    $"error={baseline.Error ?? "-"} total={baseline.TotalSize} 用时={sw.ElapsedMilliseconds}ms");
+    baseline.Failure is null && baseline.TotalSize > 0,
+    $"error={baseline.Failure?.MessageKey ?? "-"} total={baseline.TotalSize} 用时={sw.ElapsedMilliseconds}ms");
 
 // ---------------------------------------------------------------------------
 // 用例二：扫描中途取消 → 必须抛 OperationCanceledException
@@ -99,8 +99,8 @@ using (var cts = new CancellationTokenSource())
     var again = await service.ScanAsync(root, 50, null, CancellationToken.None);
     Check(
         "用例4 取消后仍可再次扫描",
-        again.Error is null && again.TotalSize > 0,
-        $"error={again.Error ?? "-"} total={again.TotalSize}");
+        again.Failure is null && again.TotalSize > 0,
+        $"error={again.Failure?.MessageKey ?? "-"} total={again.TotalSize}");
 }
 
 Console.WriteLine();

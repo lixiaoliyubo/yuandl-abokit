@@ -7,7 +7,7 @@ import type { FileDialogOptions } from '@/types/host'
 import type { YdFilePickerAcceptType } from '@/types/fs-access'
 
 /**
- * 文件 IO 能力层（Web-First 方案 §6 第一批）
+ * 文件 IO 能力层
  * 把「挑文件 → 读」「挑位置 → 写」的宿主两步式调用原样镜像到浏览器：
  * 宿主可用走宿主（行为与今天完全一致）；否则走 File System Access API
  * （WebView2 需宿主放行一次 `COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE`），
@@ -356,7 +356,7 @@ export { hasDropFiles, extractDropFiles }
  *
  * 浏览器无 FSA 时返回**只含文件名**的引用（`handle` 为空），
  * write* 会退化为 `<a download>` —— 与宿主「选位置落盘」的差异是
- * 文件落在浏览器下载目录，方案 §7 的既定降级。
+ * 文件落在浏览器下载目录，这是既定的降级行为。
  */
 export async function pickSave(options: FileDialogOptions = {}): Promise<WebSavePickResult> {
   if (isHostAvailable()) {

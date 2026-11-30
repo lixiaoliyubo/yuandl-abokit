@@ -667,7 +667,7 @@ onMounted(() => {
     return
   }
 
-  // HTML → Markdown 页（#23）的跳转交接：一次性读取并清除固定键；
+  // HTML → Markdown 页的跳转交接：一次性读取并清除固定键；
   // 有交接内容时传入初始值并禁用本次草稿缓存，避免旧缓存盖掉交接内容。
   const handoff = sessionStorage.getItem('yuandl-html-to-md-handoff') ?? ''
   if (handoff) {

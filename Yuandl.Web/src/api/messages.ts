@@ -49,7 +49,7 @@ export const HostMessageNames = {
    * 那条只是「唤起窗口」。合并会让消费方必须做二次判定。
    */
   HomeHotkey: "home.hotkey",
-  /**宿主回推：截图会话终态（ScreenCut 页，§6.61）。payload: `ScreenCutDonePayload` */
+  /**宿主回推：截图会话终态（ScreenCut 页，）。payload: `ScreenCutDonePayload` */
   ScreenCutDone: "screencut.done",
   /**宿主回推：发现新版本（启动自动检查命中，24h 节流）。payload: `UpdateAvailablePayload` */
   UpdateAvailable: "update.available",
@@ -94,13 +94,13 @@ export const HostMessageNames = {
   ViteScaffoldLog: "vitescaffold.log",
   /**宿主回推：Vite 项目搭建终态。payload: `ViteScaffoldDonePayload` */
   ViteScaffoldDone: "vitescaffold.done",
-  /**宿主回推：依赖安装日志一行（#12）。payload: `DependencyLogPayload` */
+  /**宿主回推：依赖安装日志一行。payload: `DependencyLogPayload` */
   DependencyLog: "dependency.log",
-  /**宿主回推：依赖安装终态（#12）。payload: `DependencyDonePayload` */
+  /**宿主回推：依赖安装终态。payload: `DependencyDonePayload` */
   DependencyDone: "dependency.done",
-  /**宿主回推：Git 代码审查的工作区变化（#10）。payload: `{ repoRoot, count }` */
+  /**宿主回推：Git 代码审查的工作区变化。payload: `{ repoRoot, count }` */
   GitReviewTreeChanged: "gitreview.treeChanged",
-  /**宿主回推：Git 代码审查的 HEAD 变化（#10）。payload: `{ repoRoot, headSha }` */
+  /**宿主回推：Git 代码审查的 HEAD 变化。payload: `{ repoRoot, headSha }` */
   GitReviewHeadChanged: "gitreview.headChanged",
   /**
    * 前端上报：主题已切换。payload: `ThemeChangedPayload`

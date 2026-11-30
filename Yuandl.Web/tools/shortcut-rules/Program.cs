@@ -1,4 +1,4 @@
-using Yuandl.DevTools.Models;
+using Yuandl.Platform.Models;
 
 // 临时验证程序：把 HotkeyCode 的「系统保留组合」规则跑一遍期望表。
 // 期望表覆盖系统保留组合的三条判定规则。
@@ -78,8 +78,11 @@ if (bare.IsValid()) { failed++; Console.WriteLine("❌ 裸键 D 不该有效"); 
 HotkeyCode modOnly = HotkeyCode.FromKeyPress(false, true, false, false, 0);
 if (modOnly.IsValid()) { failed++; Console.WriteLine("❌ 只按 Ctrl 不该有效"); } else { passed++; }
 
-HotkeyCode good = HotkeyCode.FromKeyPress(false, true, false, false, 0x44);
-if (!good.IsValid()) { failed++; Console.WriteLine("❌ Ctrl+D 该有效"); } else { passed++; }
+HotkeyCode twoKeys = HotkeyCode.FromKeyPress(false, true, false, false, 0x44);
+if (twoKeys.IsValid()) { failed++; Console.WriteLine("❌ 仅两个键的 Ctrl+D 不该有效（下限 3 键）"); } else { passed++; }
+
+HotkeyCode good = HotkeyCode.FromKeyPress(false, true, false, true, 0x44);
+if (!good.IsValid()) { failed++; Console.WriteLine("❌ Ctrl+Shift+D 该有效"); } else { passed++; }
 
 HotkeyCode reserved = HotkeyCode.FromKeyPress(false, true, false, true, 0x1B);
 if (reserved.IsValid()) { failed++; Console.WriteLine("❌ Ctrl+Shift+Esc 不该有效"); } else { passed++; }

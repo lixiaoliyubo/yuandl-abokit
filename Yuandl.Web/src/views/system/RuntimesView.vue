@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * .NET / Node 运行时版本管理器（#42）。
+ * .NET / Node 运行时版本管理器。
  *
  * 数据全部来自宿主 `native.RuntimesCollect`：
  * - 版本号以 `dotnet --list-sdks` / `node -v` 的输出为准（PATH 实际生效的那份）；

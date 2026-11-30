@@ -3,8 +3,8 @@
 // 本层只描述「颜色是什么」，不描述「颜色用在哪」——
 // 用途映射一律在 _themes.scss 里完成。
 //
-// 🔴 值来源：01-视觉方向.md §2.2 语义色板 + §2.3 中性阶梯 + §2.5 状态/协议/代码 token，
-//    并按 02-体验规范.md §3.2 附录 B 的对比度修正值调整（F1–F7）。
+// 🔴 值来源：01-视觉方向.md  语义色板 +  中性阶梯 +  状态/协议/代码 token，
+//    并按 02-体验规范.md  附录 B 的对比度修正值调整（F1–F7）。
 //
 // 使用约束（写进 code review checklist）：
 //   - 业务样式（components/views/*.vue）**禁止**直接引用 --ydl-palette-*，只能引 --ydl-* 语义层。
@@ -37,7 +37,7 @@
   --ydl-palette-slate-500: #7c838c; // Dark info
   --ydl-palette-slate-450: #8c9aa3; // Custom info
 
-  // — 中性灰阶（Dark 主题，01-视觉方向 §2.3）—
+  // — 中性灰阶（Dark 主题，01-视觉方向 ）—
   --ydl-palette-gray-0: #0a0b0c;
   --ydl-palette-gray-50: #101113;
   --ydl-palette-gray-100: #16181a;
@@ -52,13 +52,13 @@
   --ydl-palette-gray-750: #f2f4f6;
   --ydl-palette-gray-800: #ffffff;
 
-  // — 中性灰阶（Light 主题，01-视觉方向 §2.3）—
+  // — 中性灰阶（Light 主题，01-视觉方向 ）—
   --ydl-palette-ink-900: #17191c; // Light primary 文本
   --ydl-palette-ink-700: #3f444b; // Light regular
   --ydl-palette-ink-500: #6b7078; // Light secondary
   --ydl-palette-ink-400: #a9afb8; // Light placeholder
 
-  // — 运行状态（01-视觉方向 §2.5 A）—
+  // — 运行状态（01-视觉方向  A）—
   --ydl-palette-status-ok-light: #2e7d32;
   --ydl-palette-status-ok-dark: #5cb574;
   --ydl-palette-status-ok-custom: #57c08a;

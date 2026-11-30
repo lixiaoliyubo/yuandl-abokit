@@ -1,5 +1,5 @@
 /**
- * Markdown → Word（docx）转换（#45）。
+ * Markdown → Word（docx）转换。
  *
  * 只做**结构化转换**（标题 / 段落 / 列表 / 表格 / 代码块 / 引用 / 分隔线 / 行内样式），
  * 不引完整 Markdown 引擎：这里要的是「交给人看的 Word」，

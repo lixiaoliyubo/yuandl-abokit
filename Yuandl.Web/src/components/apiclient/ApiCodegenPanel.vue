@@ -11,7 +11,7 @@ import { CopyDocument } from '@element-plus/icons-vue'
 import { copyText } from '@/api/web'
 
 /**
- * 代码片段面板（清单 ①.10）
+ * 代码片段面板
  * 生成用的是**插值后的实际请求**（与「发送」同一份数据），不是编辑区里的原始模板。
  * 这样复制出去的 curl 可以直接粘贴运行 —— 否则会带着 `{{baseUrl}}` 这种跑不通的占位符。
  *

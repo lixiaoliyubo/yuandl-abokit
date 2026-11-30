@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * 进程句柄查看（#51）。
+ * 进程句柄查看。
  *
  * 两种视角共用一套底层能力（宿主 NtQuerySystemInformation）：
  * - 按进程：谁开了多少句柄、这个进程开着哪些文件；

@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 /**
- * JWT 签发器（#40）。
+ * JWT 签发器。
  *
  * 与「JWT 工具」页的分工：
  * - 本页是**造 token**的专用工作台：算法可选 HS/RS/PS/ES，header 与 claims 可逐项编辑，

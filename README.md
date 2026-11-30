@@ -4,9 +4,9 @@
 
 **WPF 原生外壳 + WebView2 + Vue 3 的 Windows 桌面开发者工具集**
 
-[官网](https://yuandl.cn) · [English](./README.en.md) · [问题反馈](https://gitee.com/lixiaoliyubo/yuandl-devtools/issues) · [更新日志](https://gitee.com/lixiaoliyubo/yuandl-devtools/releases)
+[官网](https://yuandl.cn) · [English](./README.en.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-devtools) · [问题反馈](https://gitee.com/lixiaoliyubo/yuandl-devtools/issues) · [更新日志](https://gitee.com/lixiaoliyubo/yuandl-devtools/releases)
 
-![License](https://img.shields.io/badge/License-MIT-green.svg)
+![License](https://img.shields.io/badge/License-MIT%2BNC-orange.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2B-blue)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
 ![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
@@ -17,33 +17,33 @@
 
 ## 这是什么
 
-一个把日常开发要用的零碎小工具收进同一个窗口的 Windows 桌面应用——**204 个工具页，12 个分组**，从编解码、格式化、正则可视化，到进程管理、端口转发、GIF 录制、图片压缩。不用再为每件小事去搜一个在线工具，也不用把敏感数据贴进别人家的网页。
+一个把日常开发要用的零碎小工具收进同一个窗口的 Windows 桌面应用——**212 个工具页，12 个分组**，从编解码、格式化、正则可视化，到进程管理、端口转发、GIF 录制、图片压缩。不用再为每件小事去搜一个在线工具，也不用把敏感数据贴进别人家的网页。
 
 - **纯本地**：绝大部分工具在前端本地运算，不上传任何数据；需要触达系统的地方由 C# 宿主完成
 - **不联网可用**：所有依赖（含 Vditor 编辑器资源、条码/二维码 wasm）随包发布，断网不白屏
 - **四套主题**：浅色 / 深色 / 青灰夜景 / 金秋龙狮，中英双语即时切换
-- **开源可商用**：MIT 协议，保留版权声明即可
+- **源码公开，不可商用**：自有代码采用 MIT + 非商用附加条款（详见 [LICENSE](./LICENSE)）；第三方组件见 [第三方声明](./THIRD_PARTY_NOTICES.md)
 
 ## 功能总览
 
-侧边栏按使用频率排序，共 12 组 204 项。下表只列各组代表工具，完整清单见应用内菜单：
+侧边栏按使用频率排序，共 12 组 212 项。下表只列各组代表工具，完整清单见应用内菜单：
 
 | 分组 | 数量 | 代表工具 |
 | :-- | --: | :-- |
-| **AI 助手** | 6 | 代码审查、正则生成、报错诊断、SQL 优化、代码解释、提示词模板 |
+| **AI 助手** | 7 | 代码审查、正则生成、报错诊断、SQL 优化、代码解释、提示词模板 |
 | **编码与加密** | 22 | 字符编码对照、编码识别与修复、Base64、JWT 验签/签发、签名与证书、二维码、UUID/密码、哈希、加解密工具箱 |
 | **字符串与文本** | 13 | 正则表达式、正则可视化（铁路图）、正则代码生成、文本对比、补丁生成与应用、花样字、拼音、文本统计 |
 | **数据格式** | 35 | JSON / JSONPath / JSON 差异 / JSON Schema、XML、YAML、TOML、Markdown、SQL 格式化与方言互转、CSS 系列（渐变/动画/缓动/布局/阴影/裁剪/毛玻璃/调色板）、OpenAPI、PDF、HTML→Markdown |
-| **转换器** | 11 | 进制与浮点 754、单位与 CSS 单位换算、JSON→代码、SQL→实体、Excel、ICO、Base64 图片、图片格式转换 |
+| **转换器** | 12 | 进制与浮点 754、单位与 CSS 单位换算、JSON→代码、SQL→实体、Excel、ICO、Base64 图片、图片格式转换 |
 | **时间与日程** | 6 | Cron 解析与构建、时间戳、日期计算、世界时钟、番茄钟、日历 |
-| **文件工具** | 14 | 文件搜索、批量改名、目录对比、磁盘占用（treemap）、重复文件扫描、垃圾清理、十六进制查看、文件占用解锁、Git 体检 |
+| **文件工具** | 15 | 文件搜索、批量改名、目录对比、磁盘占用（treemap）、重复文件扫描、垃圾清理、十六进制查看、文件占用解锁、Git 体检 |
 | **网络与调试** | 24 | HTTP 报文与 cURL、API 客户端、端口扫描/转发/管理、Socket、WebSocket、MQTT、DNS、IP 查询、子网计算、压测、Mock 服务、SSH、Hosts 编辑、远程桌面 |
 | **数据库** | 6 | 连接串构建、数据库同步、库表浏览、IN 列表、DDL↔ER 图、Redis |
-| **多媒体** | 19 | 截图、GIF 录制、录屏、代码截图、图片压缩、证件照、打码、九宫格切图、EXIF、图片拼接、SVG 工具、favicon、srcset、FFmpeg 转码、音乐播放器 |
-| **系统管理** | 21 | 进程、服务、启动项、计划任务、环境变量、注册表扫描、事件日志、键鼠录制、句柄、依赖树、程序集检查、窗口探测、防火墙、IIS、日志时间线 |
-| **其他工具** | 27 | URL 解析、开发者速查、剪贴板历史、书签、密码库、Git 命令构建、Docker Compose、K8s、GitHub Actions、配置生成器、取色/吸管、无障碍配色、字体预览 |
+| **多媒体** | 22 | 截图、GIF 录制、录屏、代码截图、图片压缩、证件照、打码、九宫格切图、EXIF、图片拼接、SVG 工具、favicon、srcset、FFmpeg 转码、音乐播放器 |
+| **系统管理** | 22 | 进程、服务、启动项、计划任务、环境变量、注册表扫描、事件日志、键鼠录制、句柄、依赖树、程序集检查、窗口探测、防火墙、IIS、日志时间线 |
+| **其他工具** | 28 | URL 解析、开发者速查、剪贴板历史、书签、密码库、Git 命令构建、Docker Compose、K8s、GitHub Actions、配置生成器、取色/吸管、无障碍配色、字体预览 |
 
-> 其中 **97 项依赖宿主原生能力**（进程、注册表、服务、录屏等）。这些页面在浏览器直开时会折叠进「桌面专属」分组并给出桌面版引导，不会静默失败。
+> 其中 **104 项依赖宿主原生能力**（进程、注册表、服务、录屏等）。这些页面在浏览器直开时会折叠进「桌面专属」分组并给出桌面版引导，不会静默失败。
 
 ## 架构
 
@@ -58,7 +58,7 @@
 │                          │  WebView2 (app.yuandl)          │
 │  ┌───────────────────────▼───────────────────────────────┐ │
 │  │  Vue 3 + TypeScript + Element Plus（Vite 构建）        │ │
-│  │  204 个工具页 · 12 分组 · 中英双语 · 四套主题           │ │
+│  │  212 个工具页 · 12 分组 · 中英双语 · 四套主题           │ │
 │  └───────────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────┘
 ```
@@ -77,7 +77,7 @@
 
 - Windows 10 1809+ / Windows 11
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- Node.js 18+（仅构建前端时需要）
+- Node.js 20.19+ 或 22.12+（仅构建前端时需要，与 `package.json` 的 `engines` 一致）
 
 ### 一键脚本
 
@@ -101,11 +101,11 @@ npm install
 npm run build          # = 门禁 + vue-tsc + vite build
 
 # 2. 宿主（仓库根目录）
-dotnet build Yuandl.DevTools.sln
-dotnet run --project Yuandl.DevTools
+dotnet build src/Yuandl.DevTools.sln
+dotnet run --project src/Yuandl.DevTools
 ```
 
-只改 C# 时直接 `dotnet build Yuandl.DevTools/Yuandl.DevTools.csproj`，默认跳过前端构建。
+只改 C# 时直接 `dotnet build src/Yuandl.DevTools/Yuandl.DevTools.csproj`，默认跳过前端构建。
 
 > 🔴 换过依赖后如果 dev server 一直回 `504 (Outdated Optimize Dep)`、宿主白屏，是 Vite 预打包缓存过期——`一键启动前端.bat` 已按 `package-lock.json` 指纹自动加 `--force`，手动跑时加 `--force` 即可。
 
@@ -113,24 +113,26 @@ dotnet run --project Yuandl.DevTools
 
 ```
 Yuandl.ToolsApp.Vue/
-├── Yuandl.DevTools/         # WPF 宿主：窗口 / 托盘 / 桥接 / 自动更新
-│   ├── Bridge/              # 桥接域（file / native / data / settings …）
-│   └── appsettings.json     # 配置（设置页是唯一视图，git 忽略）
-├── Yuandl.Web/              # Vue 3 前端（204 个工具页）
+├── src/                     # C# 宿主解决方案与项目
+│   ├── Yuandl.DevTools/     # WPF 宿主：窗口 / 托盘 / 桥接 / 自动更新
+│   │   ├── Bridge/          # 桥接域（file / native / data / settings …）
+│   │   └── appsettings.json # 配置（设置页是唯一视图，git 忽略）
+│   ├── Yuandl.Platform/     # Win32 互操作：窗口、输入合成、钩子、边缘缩放
+│   ├── Yuandl.Services/     # 通用服务：数据库、配置、日志
+│   ├── Yuandl.Services.Desktop/ # 桌面专有服务：进程、服务、录屏、取色、OCR
+│   ├── Yuandl.Common/       # 公共基础库
+│   ├── Yuandl.Entity/       # 实体模型（SqlSugar）
+│   ├── lib/                 # 随包原生依赖（ScreenRecorderLib / lunar）
+│   └── tests/               # xUnit 单元测试
+├── Yuandl.Web/              # Vue 3 前端（212 个工具页）
 │   ├── src/views/           # 页面组件
 │   ├── src/api/web/         # 能力层：宿主优先、浏览器降级
 │   ├── src/navigation/      # menu.ts —— 侧边菜单结构的唯一权威
 │   ├── src/locales/         # 词条（中/英），按页面 glob 自动发现
 │   ├── src/styles/          # 主题 token / 背景动效 / Fluent 覆盖层
 │   └── tools/               # 门禁脚本（颜色、菜单、i18n、高度链…）
-├── Yuandl.Platform/         # Win32 互操作：窗口、输入合成、钩子、边缘缩放
-├── Yuandl.Services/         # 通用服务：数据库、配置、日志
-├── Yuandl.Services.Desktop/ # 桌面专有服务：进程、服务、录屏、取色、OCR
-├── Yuandl.Common/           # 公共基础库
-├── Yuandl.Entity/           # 实体模型（SqlSugar）
-├── tests/                   # xUnit 单元测试
-├── docs/                    # 方案文档（工具扩充、UI 优化、Web 化、SQL）
-└── lib/                     # 随包原生依赖（ScreenRecorderLib）
+├── docs/                    # 静态原型（HTML）
+└── assets/                  # 文档图片资源（公众号名片）
 ```
 
 ## 技术栈
@@ -154,7 +156,7 @@ Yuandl.ToolsApp.Vue/
 
 ## 配置
 
-配置落点是 **`Yuandl.DevTools/appsettings.json`**，也是设置页的唯一读写通道：数据库连接串、AI 密钥、工具路径都在这里改。文件缺失时首次运行从种子自动补齐，也可以手写。
+配置落点是 **`src/Yuandl.DevTools/appsettings.json`**，也是设置页的唯一读写通道：数据库连接串、AI 密钥、工具路径都在这里改。文件缺失时首次运行从种子自动补齐，也可以手写。
 
 - 环境变量覆盖：`YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE`（避免密钥落盘）
 - 配置目录整体接管：`YUANDL_CONFIG_DIR`（供 e2e 隔离实例使用）
@@ -164,14 +166,21 @@ Yuandl.ToolsApp.Vue/
 
 ## 自动发版
 
-每次 push 到 `master` 触发 `.workflow/master-pipeline.yml`：构建 → 创建 Tag `v0.1.<构建号>` → 发行 Release 并上传 `yuandl-devtools-v0.1.<构建号>-win-x64.zip`（解压即用的绿色包），Release 说明自动生成为 `CHANGELOG.md`。
+发版不再由普通 push 触发，避免公开后每次 PR 合并都生成 Tag：
 
-流水线需要一台 **Windows 执行机**（宿主是 `net8.0-windows`，Gitee Go 官方镜像只有 Linux）。没有构建机时走本地发版：
+- **GitHub**：推送 `v0.1.42` 这类标签，或在 Actions 页手动运行「自动发版」（可填版本号，留空用 `0.1.<构建号>`），触发 `.github/workflows/release.yml`。
+- **Gitee**：在 Gitee Go 页面手动运行 `.workflow/master-pipeline.yml`。
+
+两者都会构建 win-x64 绿色包并创建 Release，附件为 `yuandl-devtools-v<版本>-win-x64.zip`，说明由 `CHANGELOG.md` 生成。发布前流水线会删除真实 `appsettings.json`，换成不含密钥的示例配置。
+
+GitHub 流水线使用 `windows-latest`；Gitee Go 当前在 Linux 镜像构建（已加 `EnableWindowsTargeting`），但容器仅 2GiB，偶发 OOM，失败可重跑或改用本地发版。
+
+### 本地发版
 
 ```bash
-dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 \
+dotnet publish src/Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 \
   --self-contained false -p:WebBuildEnabled=true -p:Version=0.1.<构建号> -o publish/win-x64
-# 再用 Gitee OpenAPI 创建 Release：POST https://gitee.com/api/v5/repos/{owner}/{repo}/releases
+# 确认 publish/win-x64/appsettings.json 为示例配置后再压缩上传 Release
 ```
 
 <details>
@@ -179,7 +188,7 @@ dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 \
 
 部分环境下 restore 会在 `NuGet.targets` 的 `_GetRestoreSettings` 目标直接失败（覆盖 `TMP` / `DOTNET_CLI_HOME` / `RestorePackagesPath` 等均无效），而 `--no-restore` 编译完全正常，此时带 `-r win-x64` 的 publish 会因 `NETSDK1047` 失败。可按下述流程产出等价发布包：
 
-1. `dotnet publish Yuandl.DevTools\Yuandl.DevTools.csproj -c Release --no-restore --self-contained false -p:WebBuildEnabled=false -o <临时目录>`（**不带 `-r`**）
+1. `dotnet publish src\Yuandl.DevTools\Yuandl.DevTools.csproj -c Release --no-restore --self-contained false -p:WebBuildEnabled=false -o <临时目录>`（**不带 `-r`**）
 2. 以现有 `publish/win-x64` 为基底，覆盖其中的 `Yuandl.*.dll` / `.pdb`
 3. 把临时目录里「基底没有的托管 dll」补齐，并从临时目录 `deps.json` 注入对应的 `libraries` / `targets` 条目
 4. **保留基底的原生 dll**（`WebView2Loader.dll`、`e_sqlite3.dll`、`OpenCvSharpExtern.dll`、`opencv_videoio_ffmpeg*_64.dll`、`Microsoft.Data.SqlClient.SNI.dll`）与 apphost
@@ -192,20 +201,23 @@ dotnet publish Yuandl.DevTools/Yuandl.DevTools.csproj -c Release -r win-x64 \
 
 | 文件 | 内容 |
 | :-- | :-- |
-| `docs/TOOL_EXPANSION_PLAN.md` | 工具扩充蓝本：每项功能的前端/宿主文件与依赖清单 |
-| `docs/UI_UX_OPTIMIZATION_PLAN.md` | 界面与交互优化方案 |
-| `docs/WEB_FIRST_REFACTOR_PLAN.md` | 能力层与 Web 化改造路径 |
-| `docs/MOCK_FORWARD_SECURITY_REVIEW.md` | Mock 转发改写的安全边界评审 |
-| `docs/UX_FIX_AND_TOOLS_PLAN.md` | 体验问题修复与工具补齐清单 |
+| `CONTRIBUTING.md` | 贡献流程、门禁与新增页面四件套 |
+| `SECURITY.md` | 漏洞私下反馈渠道与处理流程 |
+| `CODE_OF_CONDUCT.md` | 社区行为准则 |
+| `THIRD_PARTY_NOTICES.md` | 第三方组件与许可证声明 |
+| `CHANGELOG.md` | 发版说明（流水线生成） |
+| `docs/DYNAMIC_ISLAND_PROTOTYPE.html` | 动态岛交互原型（静态页） |
 
 ## 参与贡献
+
+详见 [CONTRIBUTING.md](./CONTRIBUTING.md) 与 [行为准则](./CODE_OF_CONDUCT.md)；安全问题请按 [SECURITY.md](./SECURITY.md) 私下反馈。
 
 1. Fork 并新建分支
 2. 提交前跑 `npm run gate:all` 与 `npm run type-check`（`npm run build` 已包含两者）
 3. 新增页面要同步四件套：`views/` 页面组件、`locales/pages/` 词条、`router/index.ts` 路由、`navigation/menu.ts` 菜单项（门禁会交叉校验）
 4. 发起 Pull Request
 
-C# 侧约定：所有公开方法写 `/** 说明。 */` 文档注释（可用 `node tools/check-fn-comments.cjs` 自查）；与平台无关的纯逻辑一律留在前端，别往宿主堆。
+C# 侧约定：所有公开方法写 `/** 说明。 */` 文档注释（在仓库根目录用 `node Yuandl.Web/tools/check-fn-comments.cjs` 自查）；与平台无关的纯逻辑一律留在前端，别往宿主堆。
 
 ## 赞助
 
@@ -215,6 +227,18 @@ C# 侧约定：所有公开方法写 `/** 说明。 */` 文档注释（可用 `n
 | :--: | :--: |
 | <img src="./Yuandl.Web/src/assets/sponsor-wechat.jpg" width="200" alt="微信赞赏" /> | <img src="./Yuandl.Web/src/assets/sponsor-alipay.jpg" width="200" alt="支付宝赞赏" /> |
 
+## 联系我
+
+- 微信公众号「阿波技术栈」：扫码或微信搜一搜关注后后台私信
+
+  <img src="./assets/wechat-official-account.png" width="360" alt="微信公众号：阿波技术栈" />
+
+- 官网：[https://yuandl.cn](https://yuandl.cn)
+
+合作、问题反馈都可以走以上渠道；漏洞报告请同时按 [SECURITY.md](./SECURITY.md) 提供复现信息。
+
 ## 许可证
 
-[MIT License](./LICENSE) —— 可自由用于个人与商业项目，请保留版权声明。
+本项目自有源代码采用 [MIT + 非商业使用限制](./LICENSE)：MIT 条款与优先适用的非商业附加条款共同构成授权。**个人开发者可免费、无偿地使用与二次开发**（含修改、以非商业方式分享衍生作品，保留版权声明即可）；**禁止一切商业场景使用**，包括企业内部部署使用、集成到收费产品/服务、SaaS、商业交付、培训演示与再分发牟利等。商业使用须事先取得版权所有者书面许可。
+
+该授权不是标准 MIT，也不属于 OSI 认可的开源许可证；保留版权声明是必要条件。第三方组件按其各自许可证分发，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

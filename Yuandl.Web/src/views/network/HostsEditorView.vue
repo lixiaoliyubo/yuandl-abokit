@@ -136,7 +136,6 @@ function deleteEntry(key: number): void {
   entries.value = entries.value.filter((e) => e.key !== key)
 }
 
-/* 方案（清单 ⑧.69）                                                           */
 
 const profiles = ref<HostsProfileDto[]>([])
 /** 当前选中的方案主键（null = 未选） */
@@ -315,7 +314,7 @@ async function removeProfile(): Promise<void> {
   }
 }
 
-/* 方案预览（清单 ⑧.69 的「取」：列表不背全文，点预览才取一次）                  */
+/* 方案预览                  */
 
 const previewVisible = ref(false)
 const previewBusy = ref(false)

@@ -20,7 +20,7 @@ import {
 } from '@/utils/apiClient/model'
 
 /**
- * 请求编辑面板（清单 ①.2～①.8）
+ * 请求编辑面板
  * **本组件直接改写传入的 `request` 对象**（而非逐字段 emit）。
  * 理由：这里有 4 张可增删行的表格 + 十余个标量字段 + 一组引擎选项，
  * 逐字段走 `emit('update', {…})` 会写出几十个几乎相同的转发分支，
@@ -367,7 +367,7 @@ function onDragOver(event: DragEvent): void {
 /**响应拖拽离开事件。 */
 function onDragLeave(): void {
   //嵌套计数而非布尔：拖过子元素时 dragleave 会先于 dragenter 触发，
-  //用布尔会让高亮闪烁（见 README §6.48）
+  //用布尔会让高亮闪烁（见 README ）
   dragDepth.value = Math.max(0, dragDepth.value - 1)
   if (dragDepth.value === 0) dragActive.value = false
 }

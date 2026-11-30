@@ -1248,7 +1248,7 @@ async function restoreLastRoute(): Promise<void> {
   await router.push(last);
 }
 
-// 导航卡片全局热键（宿主侧 RegisterHotKey 命中后回推，见 README §6.60）
+// 导航卡片全局热键（宿主侧 RegisterHotKey 命中后回推，见 README ）
 // 放在这里的理由：热键是**应用级**的，用户在哪个页面上按都要跳 ——
 // 挂在 HomeView 里只有「恰好停在概览页」时才生效。
 // 宿主回推的负载已带**解析好的路由**（无落点的页根本不会注册热键），
@@ -1474,7 +1474,7 @@ watch(
   },
 );
 
-// 页头收藏（「加入收藏」星标，README §6.64）
+// 页头收藏（「加入收藏」星标，README ）
 // 页头「加入收藏」星标按钮；「常用」子菜单（概览/桥接自检/设置等）不显示。
 //
 // **收藏键**：已迁移页 = 旧页面类名（宿主 `LegacyPageRoutes` 反查）；
@@ -2645,7 +2645,7 @@ async function onToggleFavorite(): Promise<void> {
     padding: var(--ydl-space-3);
   }
 
-  // 触控目标放大（02-体验规范 §2.5）
+  // 触控目标放大（02-体验规范 ）
   // 主题 / 字号 / 语言按钮已在页眉内，各自在 TitleBar.vue 里处理
 }
 

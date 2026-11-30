@@ -222,7 +222,7 @@ async function paste(): Promise<void> {
   }
 }
 
-// 到期巡检（清单 ⑧.71）
+// 到期巡检
 
 /** 巡检子模式：本机存储 / 远程域名 */
 const inspectMode = ref<"store" | "domain">("store");

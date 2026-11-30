@@ -3,7 +3,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
 /**
- * 路由表 —— 取代原 WPF 端的 `[GalleryPage]` 反射发现机制（方案 §6.2）。
+ * 路由表 —— 取代原 WPF 端的 `[GalleryPage]` 反射发现机制。
  * 页面发现由前端负责，后端不参与。
  *
  * 采用 hash 模式：宿主用 WebView2 的虚拟主机映射承载静态目录，没有服务端 SPA 回退，
@@ -1091,7 +1091,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'mediaingGif', icon: 'VideoPlay' },
   },
   {
-    // 视频直链解析（#8 方案 C）：yt-dlp --dump-json 只解析直链展示，不下载
+    // 视频直链解析：yt-dlp --dump-json 只解析直链展示，不下载
     path: '/mediaing/video-link',
     name: 'mediaing-video-link',
     component: () => import('@/views/media/VideoLinkView.vue'),
@@ -1304,7 +1304,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'utilityCssVars', icon: 'Aim' },
   },
   {
-    // AI 工具（方案 §5）：5 个页面共用宿主 AiToolService 与同一条流式通道
+    // AI 工具：5 个页面共用宿主 AiToolService 与同一条流式通道
     path: '/ai/code-review',
     name: 'ai-code-review',
     component: () => import('@/views/ai/AiCodeReviewView.vue'),
@@ -1335,7 +1335,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'aiExplain', icon: 'ChatLineSquare' },
   },
   {
-    // JWT 签发器（#40）：header 可改 + RS/PS/ES/HS 四类算法整链路签发；
+    // JWT 签发器：header 可改 + RS/PS/ES/HS 四类算法整链路签发；
     // 非对称签名在宿主（Services/Crypto/JwtSignService），HS 在前端 WebCrypto
     path: '/encoding/jwt-issue',
     name: 'encoding-jwt-issue',
@@ -1343,49 +1343,49 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'encodingJwtIssue', icon: 'DocumentAdd' },
   },
   {
-    // SQL → ER 图（#41）：CREATE TABLE 解析在前端，mermaid 懒加载渲染 + 导出 SVG/PNG
+    // SQL → ER 图：CREATE TABLE 解析在前端，mermaid 懒加载渲染 + 导出 SVG/PNG
     path: '/debugging/sql-er',
     name: 'debugging-sql-er',
     component: () => import('@/views/database/SqlErView.vue'),
     meta: { titleKey: 'debuggingSqlEr', icon: 'Share' },
   },
   {
-    // Redis 调试客户端（#44）：宿主持连接（StackExchange.Redis），前端只发命令
+    // Redis 调试客户端：宿主持连接（StackExchange.Redis），前端只发命令
     path: '/debugging/redis',
     name: 'debugging-redis',
     component: () => import('@/views/database/RedisView.vue'),
     meta: { titleKey: 'debuggingRedis', icon: 'Coin' },
   },
   {
-    // 运行时版本管理器（#42）：dotnet --list-sdks / --list-runtimes + node + PATH 冲突
+    // 运行时版本管理器：dotnet --list-sdks / --list-runtimes + node + PATH 冲突
     path: '/management/runtimes',
     name: 'management-runtimes',
     component: () => import('@/views/system/RuntimesView.vue'),
     meta: { titleKey: 'managementRuntimes', icon: 'DeveloperTools' },
   },
   {
-    // GIF 拆帧 / 合成（#43）：拆帧导出 PNG 区间 + 多图合成 GIF（宿主 Services/Media）
+    // GIF 拆帧 / 合成：拆帧导出 PNG 区间 + 多图合成 GIF（宿主 Services/Media）
     path: '/mediaing/gif-frames',
     name: 'mediaing-gif-frames',
     component: () => import('@/views/media/GifFramesView.vue'),
     meta: { titleKey: 'mediaingGifFrames', icon: 'Pictures' },
   },
   {
-    // Markdown → Word（#45）：纯前端解析 + docx 动态 import，字节走 file 域落盘
+    // Markdown → Word：纯前端解析 + docx 动态 import，字节走 file 域落盘
     path: '/dataformat/md-to-docx',
     name: 'dataformat-md-to-docx',
     component: () => import('@/views/dataformat/MdToDocxView.vue'),
     meta: { titleKey: 'dataformatMdToDocx', icon: 'Document' },
   },
   {
-    // 文件时间戳批量修改（#46）：干跑预览 + 批量写入，宿主 Services/FileSystem
+    // 文件时间戳批量修改：干跑预览 + 批量写入，宿主 Services/FileSystem
     path: '/management/file-time',
     name: 'management-file-time',
     component: () => import('@/views/files/FileTimeView.vue'),
     meta: { titleKey: 'managementFileTime', icon: 'Timer' },
   },
   {
-    // AI 提示词模板库（#47）：数据落 AiPrompt_Info，走 data 域通用 CRUD
+    // AI 提示词模板库：数据落 AiPrompt_Info，走 data 域通用 CRUD
     path: '/ai/prompts',
     name: 'ai-prompts',
     component: () => import('@/views/ai/AiPromptLibraryView.vue'),
@@ -1399,14 +1399,14 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'aiTranslate', icon: 'Promotion' },
   },
   {
-    // API 密钥保险箱（#48）：DPAPI 整包加密落本机，明文不进前端
+    // API 密钥保险箱：DPAPI 整包加密落本机，明文不进前端
     path: '/utility/vault',
     name: 'utility-vault',
     component: () => import('@/views/utility/VaultView.vue'),
     meta: { titleKey: 'utilityVault', icon: 'Lock' },
   },
   {
-    // 窗口探测器（#49）：EnumWindows + GW_CHILD 逐层展开控件树
+    // 窗口探测器：EnumWindows + GW_CHILD 逐层展开控件树
     path: '/management/window-spy',
     name: 'management-window-spy',
     component: () => import('@/views/system/WindowSpyView.vue'),
@@ -1427,28 +1427,28 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'managementFileWatcher', icon: 'View' },
   },
   {
-    // Git 仓库体检（#50）：只读解析 .git（pack idx + 对象头），不依赖本机 Git
+    // Git 仓库体检：只读解析 .git（pack idx + 对象头），不依赖本机 Git
     path: '/management/git-health',
     name: 'management-git-health',
     component: () => import('@/views/files/GitHealthView.vue'),
     meta: { titleKey: 'managementGitHealth', icon: 'DataAnalysis' },
   },
   {
-    // Git 代码审查（#10 GitDiffReviewer 复刻）：变更集 + 行内 diff + 就地编辑保存
+    // Git 代码审查：变更集 + 行内 diff + 就地编辑保存
     path: '/management/git-review',
     name: 'management-git-review',
     component: () => import('@/views/files/GitReviewView.vue'),
     meta: { titleKey: 'managementGitReview', icon: 'DocumentCopy' },
   },
   {
-    // 进程句柄查看（#51）：NtQuerySystemInformation + GetFinalPathNameByHandle
+    // 进程句柄查看：NtQuerySystemInformation + GetFinalPathNameByHandle
     path: '/management/handles',
     name: 'management-handles',
     component: () => import('@/views/system/HandleViewerView.vue'),
     meta: { titleKey: 'managementHandles', icon: 'Link' },
   },
   {
-    // 依赖树与锁文件审计（#52）：package-lock / pnpm-lock / yarn.lock → 依赖图
+    // 依赖树与锁文件审计：package-lock / pnpm-lock / yarn.lock → 依赖图
     path: '/management/dep-tree',
     name: 'management-dep-tree',
     component: () => import('@/views/files/DepTreeView.vue'),
@@ -1476,28 +1476,28 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'managementIis', icon: 'Server' },
   },
   {
-    // 敏感信息扫描（#54）：指纹规则 + 熵检测，输出只含掩码
+    // 敏感信息扫描：指纹规则 + 熵检测，输出只含掩码
     path: '/management/secret-scan',
     name: 'management-secret-scan',
     component: () => import('@/views/files/SecretScanView.vue'),
     meta: { titleKey: 'managementSecretScan', icon: 'Key' },
   },
   {
-    // 日志时间线对齐（#55）：多文件流式读取 + UTC 归并 + 时区偏移识别
+    // 日志时间线对齐：多文件流式读取 + UTC 归并 + 时区偏移识别
     path: '/management/log-timeline',
     name: 'management-log-timeline',
     component: () => import('@/views/files/LogTimelineView.vue'),
     meta: { titleKey: 'managementLogTimeline', icon: 'Timer' },
   },
   {
-    // OpenAPI → TS / axios 客户端（#53）：复用 utils/openapi.ts 的解析结果
+    // OpenAPI → TS / axios 客户端：复用 utils/openapi.ts 的解析结果
     path: '/converters/openapi-client',
     name: 'converters-openapi-client',
     component: () => import('@/views/converters/OpenApiClientView.vue'),
     meta: { titleKey: 'convertersOpenapiClient', icon: 'Connection' },
   },
   {
-    // JSON Schema → Element Plus 表单（#56）：输出可编辑配置 + 实时预览
+    // JSON Schema → Element Plus 表单：输出可编辑配置 + 实时预览
     path: '/converters/schema-form',
     name: 'converters-schema-form',
     component: () => import('@/views/converters/SchemaFormView.vue'),
@@ -1647,7 +1647,7 @@ router.afterEach(() => {
 /**
  * 可由路由表生成的菜单项 —— 阶段 3 的预留扩展点。
  *
- * 侧边导航的"唯一权威"是原生壳（见 README §4.2），故阶段 0 前端不消费此常量；
+ * 侧边导航的"唯一权威"是原生壳（见 README ），故阶段 0 前端不消费此常量；
  * 等阶段 3 改为"前端路由表驱动原生导航"后，宿主启动时通过桥接拉取本表即可，
  * 避免原生 `NavItems` 与前端路由两处维护。保留至此以免丢扩展点。
  */

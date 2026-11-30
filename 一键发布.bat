@@ -36,7 +36,7 @@ if errorlevel 1 goto :err_popd
 popd
 
 echo [4/4] 发布宿主（复制前端产物到 web 目录 + 裁剪冗余 DLL）...
-dotnet publish Yuandl.DevTools\Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:WebBuildEnabled=true -p:WebSkipNpmBuild=true -o publish\win-x64
+dotnet publish src\Yuandl.DevTools\Yuandl.DevTools.csproj -c Release -r win-x64 --self-contained false -p:WebBuildEnabled=true -p:WebSkipNpmBuild=true -o publish\win-x64
 if errorlevel 1 goto :err
 
 echo.

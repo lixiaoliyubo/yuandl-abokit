@@ -4,13 +4,13 @@
     磁盘空间分析「停止」功能的服务层行为验证器。
     ===========================================================================
     🔴 为什么单独起一个工程：取消逻辑住在宿主
-       （`Yuandl.DevTools/Services/FileSystem/DiskUsageService.cs`），
+       （`src/Yuandl.Services/FileSystem/DiskUsageService.cs`），
        而宿主是个 WPF 应用（`net8.0-windows` + `UseWPF`），
        把规则单独抄一份到 JS 里测 = 两份实现必然漂移。
        这里直接编译宿主那一份源文件（见下面的 Compile Include），
        测的就是线上跑的那份代码。
 
-    本工程不在 `Yuandl.DevTools.sln` 里，不会被主解决方案构建带上；
+    本工程不在 `src/Yuandl.DevTools.sln` 里，不会被主解决方案构建带上；
        只由 `tools/verify-disk-usage-stop.mjs` 调用。
   -->
 
@@ -28,7 +28,8 @@
 
   <ItemGroup>
     <Compile Include="Program.cs" />
-    <Compile Include="..\..\..\Yuandl.DevTools\Services\FileSystem\DiskUsageService.cs" Link="DiskUsageService.cs" />
+    <Compile Include="..\..\..\src\Yuandl.Services\FileSystem\OutcomeFailure.cs" Link="OutcomeFailure.cs" />
+    <Compile Include="..\..\..\src\Yuandl.Services\FileSystem\DiskUsageService.cs" Link="DiskUsageService.cs" />
   </ItemGroup>
 
 </Project>

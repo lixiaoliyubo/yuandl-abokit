@@ -25,12 +25,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
-const CS_DIR = path.join(ROOT, "..", "Yuandl.DevTools");
-// 服务层已按分层拆成三个工程（方案 19.12），登记项需能在各自工程里查找
+const CS_DIR = path.join(ROOT, "..", "src", "Yuandl.DevTools");
+// 服务层拆成三个工程，登记项需能在各自工程里查找
 const SPLIT_DIRS = [
-  path.join(ROOT, "..", "Yuandl.Platform"),
-  path.join(ROOT, "..", "Yuandl.Services"),
-  path.join(ROOT, "..", "Yuandl.Services.Desktop"),
+  path.join(ROOT, "..", "src", "Yuandl.Platform"),
+  path.join(ROOT, "..", "src", "Yuandl.Services"),
+  path.join(ROOT, "..", "src", "Yuandl.Services.Desktop"),
 ];
 const LOCALES_DIR = path.join(ROOT, "src", "locales");
 const BASELINE_FILE = path.join(__dirname, "host-cjk-baseline.json");

@@ -65,7 +65,7 @@
   --ydl-menu-group-bg: rgb(255 255 255 / 52%);
   // 子菜单（叶子项）底色 —— 与侧栏底同色，形成「分组深 / 子项浅」的两层结构。
   --ydl-menu-item-bg: transparent;
-  // — 间距阶梯（01-视觉方向 §4.1，4pt 网格）—
+  // — 间距阶梯（01-视觉方向 ，4pt 网格）—
   --ydl-space-1: 4px;
   --ydl-space-2: 8px;
   --ydl-space-3: 12px;
@@ -74,7 +74,7 @@
   --ydl-space-6: 24px;
   --ydl-space-8: 32px;
 
-  // — 圆角阶梯（01-视觉方向 §5.1）—
+  // — 圆角阶梯（01-视觉方向 ）—
   // 🔴 Fluent 化：控件 6px / 卡片与弹层 8px / 对话框 10px。
   //    4px 的圆角在 SaaS/桌面应用里显得太方正，提升到 6/8/10 后
   //    视觉柔和且符合 WinUI 3 / Fluent 2 的几何档。
@@ -82,16 +82,15 @@
   --ydl-radius-sm: 4px;
   --ydl-radius-md: 6px;
   --ydl-radius-lg: 8px;
-  // 页面级卡片档（用户 2026-11-02 定：页面圆角 = 卡片圆角 = 12px，参考 .el-card 实际值）
   --ydl-radius-xl: 12px;
   --ydl-radius-full: 9999px;
 
-  // — 描边（01-视觉方向 §5.3）—
+  // — 描边（01-视觉方向 ）—
   --ydl-border-width: 1px;
   --ydl-border: 1px solid var(--el-border-color);
   --ydl-border-subtle: 1px solid var(--el-border-color-lighter);
 
-  // — 字体（01-视觉方向 §3.1/3.2/3.3）—
+  // — 字体（01-视觉方向 /3.2/3.3）—
   --ydl-font-sans:
     'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
     'PingFang SC', 'Hiragino Sans GB', 'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif;
@@ -124,12 +123,11 @@
   --ydl-tracking-normal: 0;
   --ydl-tracking-wide: 0.04em;
 
-  // — 动效（01-视觉方向 §8.1）—
+  // — 动效（01-视觉方向 ）—
   --ydl-dur-instant: 80ms;
   --ydl-dur-fast: 150ms;
   --ydl-dur-base: 200ms;
   --ydl-dur-slow: 280ms;
-  // 边框绘制类动画（输入底线延展 / textarea 画环）：用户 2026-11-01 要求
   // 「不要执行那么快」，比 slow 再放一档。
   --ydl-dur-slower: 420ms;
   --ydl-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
@@ -141,14 +139,11 @@
   // mask 镂空的色度键（mask 只取 alpha，颜色本身无语义；供 linear-gradient 铺底用）
   --ydl-mask-key: #000;
 
-  // — 按钮立体（第 4 版 · 浮动键帽，2026-11-01 对齐「CSS 按钮生成器 → 立体按钮」预设）—
   // 🔴 预设实现：底部一条 **0 模糊的实色硬投影**（y=4px），按钮浮在深色基座上；
   //    hover 抬起 1px（基座增到 5px），按下整键下沉 4px 且基座收为 0 —— 真实「按进去」。
   // 🔴 用户明确：**不要上下渐变**（原 --ydl-btn-gloss 已删），表面保持纯色。
   --ydl-btn-edge: 4px;
-  // 基座色 = **永远比按钮自身当前底色更深一档**（用户 2026-11-01：基座要比按钮
   // 背景更深，且任何状态下都成立）。默认型底 = 输入井 #f6f7f9 → 基座取再深两档
-  // 的中性灰（原来用 --el-fill-color-darker #e6e8eb，与井色只差一丁点，立体感弱）。
   --ydl-btn-base: #d5d9e0;
   // 实色按钮基座：dark-2 再混 30% 黑（EP 没有 dark-3 档）。🔴 必须比 hover 底色
   // （dark-2）还深，否则 hover 时按钮底色与基座同色，立体感当场消失。
@@ -165,7 +160,6 @@
   --ydl-btn-base-plain-warning: #e4caa8;
   --ydl-btn-base-plain-danger: #f0bfbf;
   --ydl-btn-base-plain-info: #c8cbd1;
-  // 🔴 禁用态基座**与非禁用态不共用**（用户 2026-11-01）：禁用底比常态浅一截
   //    （默认型 = 输入井、实色 = light-5、plain = light-9），套用常态基座会「一跳两档」，
   //    禁用按钮看着比正常按钮还厚。这里按各自的禁用底色再加深一档。
   --ydl-btn-base-disabled: #d6d7d9;
@@ -179,7 +173,6 @@
   --ydl-btn-base-plain-warning-disabled: #d8d3ca;
   --ydl-btn-base-plain-danger-disabled: #dbd1d1;
   --ydl-btn-base-plain-info-disabled: #d1d2d3;
-  // 玻璃质感 token 已删除（用户 2026-11-01 第 7 版：按钮玻璃太难看，撤销回纯色）
   // 涟漪色（WPF Ripple 的 Feedback 笔刷：实色按钮用白，浅底按钮用正文色）
   --ydl-ripple-color: var(--el-text-color-primary);
 
@@ -275,12 +268,11 @@
   --ydl-surface: var(--el-bg-color-overlay); // 卡片表面
   --ydl-surface-border: var(--el-border-color-lighter); // 统一描边
 
-  // 🔴 输入井（表单控件 / 表格 / 编辑器的"底"）：用户要求（2026-11-01）
+  // 🔴 输入井（表单控件 / 表格 / 编辑器的"底"）：用户要求
   //    输入框 / 表格 / 列表 / **-editor 的背景**不能与页面或卡片同色，必须能视觉区分。
   //    通过 --el-fill-color-blank 单点桥接到 EP 的 input/textarea/select/table。
   --ydl-input-well: #f6f7f9;
   --el-fill-color-blank: var(--ydl-input-well);
-  // 焦点背景（用户 2026-11-01：焦点只**极其轻微**提亮）——比井色亮 2~3 个明度级
   --ydl-input-focus-bg: #fafbfc;
   // 表格斑马纹 / 编辑器行号槽：比输入井再深一档的偏移层
   --ydl-table-stripe: #eef0f4;
@@ -298,14 +290,14 @@
   --ydl-text-disabled: #c7ccd3;
   --ydl-text-inverted: #ffffff;
 
-  // 运行状态（01-视觉方向 §2.5 A）
+  // 运行状态（01-视觉方向  A）
   --ydl-status-ok: #2e7d32;
   --ydl-status-warn: #b26a00;
   --ydl-status-error: #d32f2f;
   --ydl-status-idle: #909399;
   --ydl-status-ok-bg: rgb(46 125 50 / 14%);
 
-  // HTTP 方法色（01-视觉方向 §2.5 B）
+  // HTTP 方法色（01-视觉方向  B）
   --ydl-method-get: #2f7fd1;
   --ydl-method-post: #2e9e63;
   --ydl-method-put: #c07a12;
@@ -315,7 +307,7 @@
   --ydl-method-options: #7a8087;
   --ydl-method-label: #ffffff;
 
-  // 协议识别色（本次新增，01-视觉方向 §2.5 B 未覆盖）
+  // 协议识别色（本次新增，01-视觉方向  B 未覆盖）
   --ydl-proto-websocket: #8e44ad;
   --ydl-proto-graphql: #d6338f;
   --ydl-proto-soap: #5e35b1;
@@ -355,7 +347,7 @@
   --ydl-scroll-thumb: rgb(0 0 0 / 18%);
   --ydl-scroll-thumb-hover: rgb(0 0 0 / 30%);
 
-  // 阴影（Light：可见投影，01-视觉方向 §6）
+  // 阴影（Light：可见投影，01-视觉方向 ）
   --ydl-shadow-0: none;
   --ydl-shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
   --ydl-shadow-2: 0 2px 6px rgb(16 24 40 / 8%), 0 4px 12px rgb(16 24 40 / 8%);
@@ -378,7 +370,6 @@
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 62%) 1px, transparent 1.4px) 0 0 / 26px 26px,
     linear-gradient(158deg, #f4f5f8 0%, #eceef3 46%, #f1f2f6 100%);
 
-  // 背景点缀（用户 2026-11-01：给底纹加一点动画）：三团低透明度的柔光云，
   // 由 _base.scss 的 body::before 承载，只做 transform 长周期漂移 ——
   // 🔴 必须用 transform 而不是 background-position：后者每帧重绘整屏渐变，
   //    而 transform 走合成器，与静态 Mica 底纹叠加后 CPU 占用可忽略。
@@ -387,7 +378,7 @@
     radial-gradient(42vw 36vh at 82% 76%, rgb(96 140 205 / 8%) 0%, transparent 70%),
     radial-gradient(38vw 32vh at 62% 10%, rgb(122 160 230 / 7%) 0%, transparent 72%);
 
-  // 背景动效（2026-11-01 第 2 版：星点 / 光环 / 流星，见 _bgfx.scss）。
+  // 背景动效。
   // 🔴 浅色主题不能撒白点（看不见，还会脏），走「淡蓝尘埃」；亮星稍深一档才读得出层次。
   // 背景视差星空（见 styles/_bgfx.scss）：浅色底上白点看不见，走「蓝尘 + 冷光」路线。
   // 🔴 star = 远层细星 / bright = 中层 / core+halo = 近景大星的「亮核 + 光晕」两段色标
@@ -451,11 +442,11 @@
   --ydl-flyout-border: rgb(16 24 40 / 8%);
   --ydl-flyout-shadow: 0 8px 24px rgb(16 24 40 / 12%), 0 2px 6px rgb(16 24 40 / 8%);
 
-  // 焦点环（02-体验规范 §3.4）
+  // 焦点环（02-体验规范 ）
   --ydl-focus-ring: 2px solid var(--el-color-primary);
   --ydl-focus-offset: 2px;
 
-  // 移动端触控目标（02-体验规范 §2.5，桌面不生效，见 _base.scss @media）
+  // 移动端触控目标（02-体验规范 ，桌面不生效，见 _base.scss @media）
   --ydl-component-size-touch: 40px;
 }
 
@@ -532,7 +523,6 @@ html.dark {
   --el-mask-color: rgb(0 0 0 / 62%);
 
   // 键帽基座（同 :root 段规则）：🔴 暗色下基座必须比按钮底**更暗**而不是更亮。
-  // 默认型底 = 输入井 #24262a；原来继承 EP 暗色的 fill-color-darker #424243，
   // 比按钮底还亮，基座变成了「发光条」—— 这里显式压暗到接近页底。
   --ydl-btn-base: #17191d;
   --ydl-btn-base-primary: #294f8b;
@@ -655,9 +645,9 @@ html.dark {
   --ydl-scroll-thumb: rgb(255 255 255 / 16%);
   --ydl-scroll-thumb-hover: rgb(255 255 255 / 28%);
 
-  // 阴影（Dark：真投影 —— 用户要求（2026-11-01）暗色下阴影必须可见、
+  // 阴影（Dark：真投影 —— 用户要求暗色下阴影必须可见、
   // 不允许用 1px 白环模拟描边（那个白环在深底上被感知为"边框"）。
-  // 🔴 上浅下深（2026-11-01 二次返工）：深底上黑影的对比度天然只有 ~19 个亮度级，
+  // 🔴 上浅下深：深底上黑影的对比度天然只有 ~19 个亮度级，
   //    浅色那套 2~3px 贴边几何搬过来完全不可见（实测采样 0 变化）——
   //    必须把两层拉开：1~2px 接触影贴底 + 4~16px 偏移的大模糊柔影往下沉，
   //    上缘被 offset 抵进卡片背后（blur/2 ≤ offset），下缘拖出 10~30px 渐深。
@@ -872,7 +862,7 @@ html[data-yd-theme='custom'] {
   --ydl-method-patch: #4fe6c6;
   --ydl-method-head: #93a1aa;
   --ydl-method-options: #93a1aa;
-  --ydl-method-label: #0e1316; // Custom 方法色明度更高，用深字（01-视觉方向 §2.5 B）
+  --ydl-method-label: #0e1316; // Custom 方法色明度更高，用深字（01-视觉方向  B）
 
   --ydl-proto-websocket: #c8a2d8;
   --ydl-proto-graphql: #f58ac4;
@@ -959,7 +949,6 @@ html[data-yd-theme='custom'] {
 // ===========================================================================
 // 桥接反杀：EP 暗色自带 `html.dark .el-card { --el-fill-color-blank: var(--el-card-bg-color) }`
 // 会把「卡片内部所有输入控件 / 表格」的底重新指回卡片色，导致输入区与卡片
-// 同色（用户 2026-11-01 要求二者必须可区分）。同特异性、本文件在 EP 之后
 // 加载 → 此规则必胜。jinqiu 是浅色系（无 dark 类），不受 EP 该规则影响。
 // ===========================================================================
 html.dark .el-card {
@@ -1203,7 +1192,6 @@ html[data-yd-theme='jinqiu'] {
 }
 
 // ===========================================================================
-// 全局字号档位（O1；2026-11-05 改为三档：小 13 / 中 14 / 大 16，默认中）
 // `stores/font.ts` 只往 <html> 挂 `data-yd-font="sm|md|lg"`，
 // 真正的数值在这里重算 —— 令牌层是字号的唯一出口，页面里凡是 `var(--ydl-font-*)`
 // 的地方自动跟随，不需要逐页改样式。
@@ -1283,7 +1271,6 @@ html[data-yd-density='loose'] {
 // ===========================================================================
 // 深色下拉菜单（主题无关的固定深色，不随四套主题切换）
 // ===========================================================================
-// 🔴 需求（用户 2026-10-30）：下拉菜单做「纯深色、无边框」，浅色主题下也保持
 //    深色面板 —— 与 VS Code 命令面板 / Windows 11 上下文菜单同款语言。
 //    因此定义在 :root 且**不被任何主题段覆盖**（四套主题共用同一组值）。
 // 🔴 这里是 token 单点定义处（门禁白名单文件），_base.scss 只消费变量。

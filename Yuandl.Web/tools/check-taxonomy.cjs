@@ -64,7 +64,7 @@ for (const match of routerText.matchAll(/@\/views\/([A-Za-z0-9_-]+)\/([A-Za-z0-9
 }
 
 // ④ 宿主 Bridge partial 也按同一套分类存放（namespace 不变，仅目录归类）
-const BRIDGE = path.resolve(__dirname, "../../Yuandl.DevTools/Bridge");
+const BRIDGE = path.resolve(__dirname, "../../src/Yuandl.DevTools/Bridge");
 if (fs.existsSync(BRIDGE)) {
   for (const name of listDirs(BRIDGE)) {
     if (!CATEGORIES.includes(name)) {

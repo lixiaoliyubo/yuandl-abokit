@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 /**
- * Markdown → Word（#45）。
+ * Markdown → Word。
  *
  * 纯前端：解析 Markdown → 用 docx 生成 .docx 字节 → 走 file 域落盘。
  * 右侧不是「所见即所得预览」，而是**结构清单**：Word 里的标题层级、表格列数、

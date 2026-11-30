@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 /**
- * 计划任务管理（#37）—— 独立页面。
+ * 计划任务管理—— 独立页面。
  *
  * 宿主能力已有（NativeBridge.Services.cs）：枚举走 Task Scheduler COM
  * （Schedule.Service，结构化数据，不解析 schtasks CSV），动作走 schtasks.exe
