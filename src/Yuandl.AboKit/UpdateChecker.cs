@@ -6,13 +6,18 @@ using System.Net.Http;using System.Text.Json;
 namespace Yuandl.AboKit;
 
 /// <summary>
-/// 应用内更新检查：抓取 Gitee 最新 Release 并与当前程序集版本比较。
+/// 应用内更新检查：抓取测试服务器 latest.json 并与当前程序集版本比较。
 /// </summary>
 /// <remarks>
 /// <para>
-/// 数据源是流水线（<c>.workflow/master-pipeline.yml</c>）自动发布的 Gitee Release：
-/// Tag 形如 <c>v0.1.37</c>，构建时经 <c>-p:Version</c> 注入程序集版本 ——
-/// 两边是同一个数，直接比版本号即可，不需要额外的"最新版清单"文件。
+/// 数据源是测试服务器的静态清单 <c>http://43.142.50.118/abokit/latest.json</c>
+/// （nginx 只读分发，免鉴权），由发版脚本 <c>tools/publish-to-server.py</c> 随
+/// 每次发版原子替换。字段：<c>version</c> / <c>url</c>（zip 直链）/ <c>notes</c>。
+/// 构建时经 <c>-p:Version</c> 注入程序集版本 —— 两边是同一个数，直接比版本号即可。
+/// </para>
+/// <para>
+/// 不用 Gitee Release API：仓库当前为私有，匿名访问 <c>/releases/latest</c>
+/// 直接 404（2026-12-01 实测），检查更新必然失败；等仓库公开后可再评估切回。
 /// </para>
 /// <para>
 /// 自动检查有 **24 小时节流**（<see cref="ShouldAutoCheck"/>）：
@@ -23,16 +28,16 @@ namespace Yuandl.AboKit;
 internal static class UpdateChecker
 {
     /// <summary>
-    /// Gitee 最新 Release 接口（公开仓库，免鉴权）。
+    /// 测试服务器上的最新版清单（nginx 只读静态文件，免鉴权）。
     /// </summary>
-    public const string ReleasesApiUrl =
-        "https://gitee.com/api/v5/repos/lixiaoliyubo/abokit/releases/latest";
+    public const string LatestJsonUrl =
+        "http://43.142.50.118/abokit/latest.json";
 
     /// <summary>
-    /// Release 列表页（前端「前往下载」跳这里）。
+    /// 兜底跳转页（latest.json 缺 <c>url</c> 字段时「前往下载」退回官网）。
     /// </summary>
     public const string ReleasesPageUrl =
-        "https://gitee.com/lixiaoliyubo/abokit/releases";
+        "https://yuandl.cn";
 
     /// <summary>
     /// 自动检查的最小间隔。
@@ -48,7 +53,7 @@ internal static class UpdateChecker
         "update-check.json");
 
     /// <summary>
-    /// Release 描述在通知里展示的最大长度（Gitee body 可能是整篇 CHANGELOG）。
+    /// 更新说明在通知里展示的最大长度（latest.json 的 notes 可能是整段提交摘要）。
     /// </summary>
     private const int MaxNotesLength = 300;
 
@@ -136,52 +141,34 @@ internal static class UpdateChecker
     }
 
     /// <summary>
-    /// 抓取 Gitee 最新 Release 并与当前版本比较。
+    /// 抓取测试服务器 latest.json 并与当前版本比较。
     /// </summary>
     /// <param name="cancellationToken">取消令牌。</param>
-    /// <returns>检查结果；网络失败、Tag 解析失败时 <c>HasUpdate</c> 为 <see langword="false"/> 且 <c>Error</c> 非空。</returns>
+    /// <returns>检查结果；网络失败、版本解析失败时 <c>HasUpdate</c> 为 <see langword="false"/> 且 <c>Error</c> 非空。</returns>
     public static async Task<CheckOutcome> CheckAsync(CancellationToken cancellationToken)
     {
         try
         {
             using HttpClient http = new();
             http.Timeout = TimeSpan.FromSeconds(10);
-            // Gitee API 要求 UA；缺省 UA 会被直接 403
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("Yuandl.AboKit-Updater");
 
-            string json = await http.GetStringAsync(ReleasesApiUrl, cancellationToken);
+            string json = await http.GetStringAsync(LatestJsonUrl, cancellationToken);
             using JsonDocument doc = JsonDocument.Parse(json);
             JsonElement root = doc.RootElement;
 
-            string tag = root.TryGetProperty("tag_name", out JsonElement tagEl)
-                ? tagEl.GetString() ?? string.Empty
+            string versionText = root.TryGetProperty("version", out JsonElement verEl)
+                ? verEl.GetString() ?? string.Empty
                 : string.Empty;
-            string htmlUrl = root.TryGetProperty("html_url", out JsonElement urlEl)
+            string downloadUrl = root.TryGetProperty("url", out JsonElement urlEl)
                 ? urlEl.GetString() ?? ReleasesPageUrl
                 : ReleasesPageUrl;
-            string body = root.TryGetProperty("body", out JsonElement bodyEl)
-                ? bodyEl.GetString() ?? string.Empty
+            string body = root.TryGetProperty("notes", out JsonElement notesEl)
+                ? notesEl.GetString() ?? string.Empty
                 : string.Empty;
 
-            // 首选 zip 附件（绿色包），没有就退回 Release 页
-            string? downloadUrl = null;
-            if (root.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
+            if (ParseVersion(versionText) is not { } latest)
             {
-                foreach (JsonElement asset in assets.EnumerateArray())
-                {
-                    string name = asset.TryGetProperty("name", out JsonElement n) ? n.GetString() ?? string.Empty : string.Empty;
-                    if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
-                        asset.TryGetProperty("browser_download_url", out JsonElement dl))
-                    {
-                        downloadUrl = dl.GetString();
-                        break;
-                    }
-                }
-            }
-
-            if (ParseVersion(tag) is not { } latest)
-            {
-                return CheckOutcome.Failure($"无法解析版本号：{tag}");
+                return CheckOutcome.Failure($"无法解析版本号：{versionText}");
             }
 
             Version current = Version.Parse(CurrentVersionText);
@@ -192,13 +179,13 @@ internal static class UpdateChecker
 
             return new CheckOutcome(true, new UpdateInfo(
                 LatestVersion: latest.ToString(3),
-                ReleaseUrl: htmlUrl,
+                ReleaseUrl: downloadUrl,
                 Notes: NotesSummary(body),
                 DownloadUrl: downloadUrl), null);
         }
         catch (Exception ex)
         {
-            // 网络层失败（超时 / DNS / 403）不算功能故障，静默降级为"无更新"
+            // 网络层失败（超时 / DNS / 404）不算功能故障，静默降级为"无更新"
             return CheckOutcome.Failure(ex.Message);
         }
     }
