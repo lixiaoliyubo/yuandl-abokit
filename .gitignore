@@ -7,6 +7,10 @@ obj/
 publish/
 *.log
 
+# ---- 本地发行产物（tools/publish-to-server.py 生成，只上传测试服务器，不入库）----
+abokit-v*-win-x64.zip
+latest.json.tmp
+
 # ---- 前端 (Yuandl.Web) ----
 node_modules/
 dist/

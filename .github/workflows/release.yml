@@ -124,29 +124,3 @@ jobs:
           files: abokit-v${{ steps.ver.outputs.version }}-win-x64.zip
           overwrite_files: true
           prerelease: false
-
-      # Gitee 同步：Gitee Go 免费版构建容器仅 2GiB，Vite 8/Rolldown 渲染阶段
-      # 原生内存击穿上限被内核 SIGKILL（多次实测 + 9 种降堆手段无效，详见
-      # .workflow/master-pipeline.yml）。改由本 Windows runner 构建、把同一产物
-      # 同步到 Gitee Release，Gitee 流水线不再自行编译前端。
-      # GITEE_TOKEN 存 GitHub Secrets（仓库 Settings → Secrets → Actions）。
-      - name: 安装 Python（供 Gitee 同步脚本使用）
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      # GitHub→Gitee 是境外→国内跨境链路，偶发超时/RST。同步失败不应让整个
-      # 发版标红（GitHub Release 才是主产物，一定成功）；Gitee Release 尽力同步，
-      # 附件若因网络失败可稍后用同一脚本在本地补传。
-      - name: 同步产物到 Gitee Release
-        continue-on-error: true
-        env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-          VERSION: ${{ steps.ver.outputs.version }}
-          ZIP_PATH: abokit-v${{ steps.ver.outputs.version }}-win-x64.zip
-          CHANGELOG_PATH: CHANGELOG.md
-          TARGET_COMMITISH: master
-        shell: pwsh
-        run: |
-          python tools/sync-gitee-release.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
