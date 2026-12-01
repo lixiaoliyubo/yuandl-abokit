@@ -10,6 +10,20 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 /**
+ * Element Plus 全量单文件产物（自包含 ESM，内联全部组件/指令/工具函数，仅依赖 vue）。
+ *
+ * 🔴 为什么绕过 es/ 按需入口：EP 的 `exports.import` 指向 `es/index.mjs`，它会 re-export
+ *    es/components/** 下 1264 个 mjs；配合 unplugin 按需注入，模块图膨胀到 ~4500 个模块。
+ *    Vite 8 / Rolldown 在 rendering chunks 阶段解析这张图的**原生内存**（模块图 + AST，
+ *    mimalloc 管理，与 JS 堆无关）达 ~2.2GiB，超过 Gitee Go 免费版 2GiB 容器上限被
+ *    内核 SIGKILL（实测 9 种降堆手段全部无效，详见 .workflow/master-pipeline.yml）。
+ *    重定向到单文件后模块图骤降，构建功能不变（组件全量注册 + 全量 CSS 本就是现状）。
+ */
+const EP_FULL_BUNDLE = fileURLToPath(
+  new URL('./node_modules/element-plus/dist/index.full.mjs', import.meta.url),
+)
+
+/**
  * 构建期剥离 index.html 的注释。
  *
  * 为什么需要：Vite 只对 JS/CSS 做压缩，`index.html` 是原样拷贝的 ——
@@ -176,9 +190,17 @@ export default defineConfig({
   base: './',
 
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+    // 用数组形式加两条精确重定向（正则锚定，避免误伤 element-plus/dist/*.css 等路径）：
+    //   1) `element-plus` 包入口（App.vue/main.ts 的 ElButton/ElLoadingDirective 等命名导入）
+    //   2) `element-plus/es` 及 `element-plus/es/components/**`（AutoImport/Components 注入）
+    // 统一指向自包含单文件，把 EP 相关模块从 1264 个压到 1 个，绕开 Rolldown 内存墙。
+    // ⚠️ 负向前瞻排除 `element-plus/es/locale/**`：App.vue 的 zh-cn/en locale 走真实文件，
+    //    单文件产物不含 locale，重定向会破坏语言切换。
+    alias: [
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      { find: /^element-plus$/, replacement: EP_FULL_BUNDLE },
+      { find: /^element-plus\/es(?:\/(?!locale).*)?$/, replacement: EP_FULL_BUNDLE },
+    ],
   },
 
   build: {
@@ -217,11 +239,10 @@ export default defineConfig({
     },
     // 单 chunk 警告阈值上调（Element Plus 体积本就较大）
     chunkSizeWarningLimit: 1200,
-    // 压缩器用 esbuild（#21 引入）：
-    //    #24 复盘（WSL cgroup 2G 实测）：rendering chunks 的内存大头是 rolldown
-    //    原生侧（模块图+AST ~2.2GiB），minify 用 esbuild/oxc/false 峰值几乎不变，
-    //    CI 2GiB OOM 只能靠升 Gitee Go 构建规格解决（见 .workflow/master-pipeline.yml）。
-    //    保留 esbuild：独立 Go 进程压缩，与 Node 进程内存隔离，4G 容器更稳。
+    // 压缩器用 esbuild（#21 引入）：独立 Go 进程压缩，与 Node 进程内存隔离。
+    // 内存墙已由上方 resolve.alias（EP 重定向到 dist/index.full.mjs）根治：
+    //    实测模块数 4518 → 2248（-50%），本地完整 build（含 vue-tsc）通过；
+    //    详见 .workflow/master-pipeline.yml 与文件头 EP_FULL_BUNDLE 注释。
     minify: 'esbuild',
     // 🔴 关闭构建结束的 gzip 体积统计：对每个 chunk 跑一遍 gzip 是 render 阶段
     //    的内存大头，CI 2GiB 容器里正是被 OOM 击穿的最后一根稻草（#18 实测：

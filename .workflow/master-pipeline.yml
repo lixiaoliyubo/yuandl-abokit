@@ -70,25 +70,17 @@ stages:
           - mkdir -p "$HOME/node20" && tar -xzf /tmp/node.tar.gz -C "$HOME/node20" --strip-components=1
           - export PATH="$HOME/node20/bin:$PATH"
           - node -v && npm -v
-          # 🔴 内存墙（WSL cgroup 2G 下会静默 SIGKILL）：
+          # 🔴 内存墙（WSL cgroup 2G / Gitee Go 免费版 2GiB 下会静默 SIGKILL）：
           #    vite 8（rolldown）rendering chunks 的**原生内存**（模块图+AST，
-          #    mimalloc 管理）随总源码量线性增长，与 JS 堆无关（实测 heapUsed 仅
-          #    300-450MB，而 RSS 2.1GB+）。历史轨迹：
+          #    mimalloc 管理）随模块数线性增长，与 JS 堆无关。历史轨迹：
           #      09a2a8a（10-31 03:08 发版成功）：4467 模块，RSS ≈1.93GB —— 擦边过
-          #      当前 HEAD：4518 模块，RSS ≈2.18GB —— 超 2GiB 被内核杀
-          #    即 +35 页面 / +17k 行源码加了约 250MB，正好顶破墙；此前也**没有余量**。
-          #    实测无效（9 种）：堆 640/1280、minify esbuild/oxc/false、
-          #    MALLOC_ARENA_MAX（rolldown 走 mimalloc 不走 glibc）、
-          #    MIMALLOC_PURGE_DELAY=0、RAYON_NUM_THREADS=1、treeshaking:false、
-          #    单 manualChunks、onDemandWrapping、升级 8.3.5/rolldown 1.2.16。
-          #    根治 = 提高构建内存（本仓库当前**不可行**，2026-11-01 实机核查：
-          #    个人版 Gitee Go 的任务「通知及高级配置」只有超时/重试/自动跳过，
-          #    流水线「高级设置」只有定时/Webhook/阻塞构建/通知，**没有资源规格入口**；
-          #    计费文档里的「自由选规格」是企业版能力）。
-          #    已排除的替代路线：CI 临时换 vite 7（Rollup 渲染，本地实测 2G 内
-          #    堆需求 >1.5GB、RSS 撞 2048MB 仍 heap FATAL）。后续可考虑：
-          #    ① 企业版/私有构建机；② 压缩模块图（EP es 目录 1264 个 mjs，
-          #    改 dist/index.full.mjs 单文件可大幅减模块，需评估 tree-shaking 损失）。
+          #      4518 模块：RSS ≈2.18GB —— 超 2GiB 被内核杀（#2 构建失败根因）
+          #    ✅ 已根治（vite.config.ts 的 resolve.alias）：把 Element Plus 的
+          #    `element-plus` 入口与 `element-plus/es/**` 子路径统一重定向到自包含
+          #    单文件 `dist/index.full.mjs`（1.9MB），EP 模块从 1264 个压到 1 个，
+          #    实测**总模块数 4518 → 2248（-50%）**，本地完整 build（含 vue-tsc）通过。
+          #    locale 走负向前瞻排除、继续用真实文件，语言切换不受影响；组件全量
+          #    注册 + 全量 CSS 本就是现状，运行时行为不变。
           #    下面两个 export 保留作减负（慢一点但更稳）。
           - export NODE_OPTIONS="--max-old-space-size=1280"
           - export RAYON_NUM_THREADS=1
