@@ -135,13 +135,17 @@ jobs:
         with:
           python-version: '3.11'
 
+      # GitHub→Gitee 是境外→国内跨境链路，偶发超时/RST。同步失败不应让整个
+      # 发版标红（GitHub Release 才是主产物，一定成功）；Gitee Release 尽力同步，
+      # 附件若因网络失败可稍后用同一脚本在本地补传。
       - name: 同步产物到 Gitee Release
+        continue-on-error: true
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           VERSION: ${{ steps.ver.outputs.version }}
           ZIP_PATH: abokit-v${{ steps.ver.outputs.version }}-win-x64.zip
           CHANGELOG_PATH: CHANGELOG.md
-          TARGET_COMMITISH: ${{ github.ref_name }}
+          TARGET_COMMITISH: master
         shell: pwsh
         run: |
           python tools/sync-gitee-release.py
