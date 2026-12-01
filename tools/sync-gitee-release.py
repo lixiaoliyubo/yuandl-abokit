@@ -25,6 +25,12 @@ import urllib.parse
 import urllib.request
 import uuid
 
+# Windows runner 的 Python stdout 默认 cp1252，print 中文会 UnicodeEncodeError。
+# 强制 UTF-8（GitHub Actions 日志按 UTF-8 展示，本地 Linux/Mac 也无副作用）。
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8")
+
 API = "https://gitee.com/api/v5/repos/lixiaoliyubo/abokit"
 
 
