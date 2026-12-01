@@ -1,28 +1,22 @@
 # ============================================================================
-# Yuandl.AboKit · 标签驱动自动发版（Gitee）
+# Yuandl.AboKit · Gitee 流水线（已停用自动发版，改为手动排障用）
 # ============================================================================
 # 放置位置：仓库根目录 .workflow/master-pipeline.yml
-# 触发方式：推送 v* 标签自动触发（与 GitHub release.yml 的触发条件一致），
-#           不监听分支 push——日常提交不会产生版本
-# 对应 GitHub 流水线：.github/workflows/release.yml（推送 v* 标签后发 GitHub Release）
 #
-# 🔴 环境说明：
-#   Gitee Go 官方构建环境是 **Linux**（plugin-24 镜像），因此：
-#   · 编 net8.0-windows（WPF）必须全程加 -p:EnableWindowsTargeting=true，
-#     否则报 NETSDK1100；
-#   · 镜像不带 npm（build@nodejs 插件实测 npm: command not found），
-#     Node 自行下载安装，且必须 >= 20.19（Vite 8/Rolldown 要求 ^20.19||>=22.12）；
-#   · stages 用新版平铺格式 `- name:`（旧版 `- stage:` 嵌套会报
-#     「stages[N] 的 steps 配置缺失或格式错误」）。
+# 🔴 发版架构（2026-12-01 起）：
+#   推送 v* 标签 → GitHub Actions（.github/workflows/release.yml，Windows runner）
+#   构建产物 → 创建 GitHub Release → tools/sync-gitee-release.py 把同一 zip
+#   同步到 Gitee Release（GITEE_TOKEN 存 GitHub Secrets）。
+#   Gitee 端不再自行构建：Gitee Go 免费版容器仅 2GiB，Vite 8/Rolldown 渲染阶段
+#   原生内存击穿上限被内核 SIGKILL（4518→3670 模块仍 OOM，详见下方注释）。
+#   本流水线 trigger 已改为 manual，仅维护者排障时手动运行，日常发版无需碰它。
 #
-# 版本规则（标签驱动）：
-#   推送 v* 标签触发时，GITEE_BRANCH = 标签名（如 v0.1.22），
-#   Release 名 = 阿波工具箱 v0.1.22，附件 = abokit-v0.1.22-win-x64.zip；
-#   版本号 = 标签去掉 v 前缀；手动运行流水线（无标签）时回退为 v0.1.<构建号>
-#   —— ⚠️ 手动运行时 release 阶段会用错误的名字发 Release，请勿手动运行。
-#   Release 描述 = 自动生成的 CHANGELOG.md（每次发版重写为本次提交记录）
+# ⚠️ 下面保留的历史构建脚本（dotnet + Node + release@gitee）仅供手动排障参考；
+#    手动运行会用 GITEE_BRANCH 拼 Release 名，若在 master 上运行会发错名，慎用。
 #
-# 前置条件：仓库已开通 Gitee Go（仓库页 →「流水线」→ 开通，账号需绑定手机号）。
+# 环境说明（手动排障时仍适用）：
+#   Gitee Go 官方构建环境是 Linux（plugin-24 镜像），编 net8.0-windows 需加
+#   -p:EnableWindowsTargeting=true；镜像不带 npm，Node 需自行安装 >= 20.19。
 # ============================================================================
 
 version: '1.0'
@@ -31,14 +25,15 @@ name: abokit-release
 displayName: 'Yuandl.AboKit 自动发版'
 
 triggers:
-  # 自动触发：仅监听 v* 标签推送。
-  # 🔴 分支匹配与 Tag 匹配是「交集」关系——同时配置则需同时满足，
-  #    标签推送没有分支会被分支规则拦下，因此这里只留 tags，不配 branches。
-  trigger: auto
-  push:
-    tags:
-      prefix:
-        - v
+  # 🔴 已改为手动触发（trigger: manual），不再监听 v* 标签推送。
+  # 原因：Gitee Go 免费版构建容器仅 2GiB，Vite 8/Rolldown 在 rendering chunks
+  # 阶段的原生内存击穿上限被内核 SIGKILL，Gitee 自行构建长期失败
+  # （4518→3670 模块仍 OOM，9 种降堆手段 + 个人版无升规格入口，全部无效）。
+  # 发版改由 GitHub Actions（Windows runner 无此限制）构建，构建成功后由
+  # tools/sync-gitee-release.py 把同一 zip 同步到 Gitee Release（GITEE_TOKEN
+  # 存 GitHub Secrets）。因此 Gitee 流水线无需再自动触发，避免失败构建刷屏。
+  # 保留手动触发仅供维护者在特殊情况下排障使用。
+  trigger: manual
 
 stages:
 
