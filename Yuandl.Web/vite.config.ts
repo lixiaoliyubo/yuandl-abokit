@@ -14,10 +14,11 @@ import { join } from 'node:path'
  *
  * 🔴 为什么绕过 es/ 按需入口：EP 的 `exports.import` 指向 `es/index.mjs`，它会 re-export
  *    es/components/** 下 1264 个 mjs；配合 unplugin 按需注入，模块图膨胀到 ~4500 个模块。
- *    Vite 8 / Rolldown 在 rendering chunks 阶段解析这张图的**原生内存**（模块图 + AST，
- *    mimalloc 管理，与 JS 堆无关）达 ~2.2GiB，超过 Gitee Go 免费版 2GiB 容器上限被
- *    内核 SIGKILL（实测 9 种降堆手段全部无效，详见 .workflow/master-pipeline.yml）。
- *    重定向到单文件后模块图骤降，构建功能不变（组件全量注册 + 全量 CSS 本就是现状）。
+ *    Vite 8 / Rolldown 构建这张图的**原生内存**（模块图 + AST，与 JS 堆无关）实测
+ *    Vite 主进程 RSS 峰值 1834MB（优化前）/ 1933MB（优化后），超过 Gitee Go 免费版
+ *    2GiB 容器上限（cgroup 口径峰值 2044MB）被内核 SIGKILL（详见 .workflow/master-pipeline.yml）。
+ *    重定向到单文件后模块数 4588 → 3670（-20%），但 RSS 峰值并未下降——这条 alias
+ *    只减模块数、不解决 2GiB 构建问题；构建功能不变（组件全量注册 + 全量 CSS 本就是现状）。
  */
 const EP_FULL_BUNDLE = fileURLToPath(
   new URL('./node_modules/element-plus/dist/index.full.mjs', import.meta.url),
@@ -240,9 +241,9 @@ export default defineConfig({
     // 单 chunk 警告阈值上调（Element Plus 体积本就较大）
     chunkSizeWarningLimit: 1200,
     // 压缩器用 esbuild（#21 引入）：独立 Go 进程压缩，与 Node 进程内存隔离。
-    // 内存墙已由上方 resolve.alias（EP 重定向到 dist/index.full.mjs）根治：
-    //    实测模块数 4518 → 2248（-50%），本地完整 build（含 vue-tsc）通过；
-    //    详见 .workflow/master-pipeline.yml 与文件头 EP_FULL_BUNDLE 注释。
+    // 上方 resolve.alias（EP 重定向到 dist/index.full.mjs）把模块数 4588 → 3670，
+    //    但实测 Vite 主进程 RSS 峰值仍在 1.9GB 量级，2GiB 容器仍会 OOM——
+    //    内存墙并未根治，详见 .workflow/master-pipeline.yml 与文件头 EP_FULL_BUNDLE 注释。
     minify: 'esbuild',
     // 🔴 关闭构建结束的 gzip 体积统计：对每个 chunk 跑一遍 gzip 是 render 阶段
     //    的内存大头，CI 2GiB 容器里正是被 OOM 击穿的最后一根稻草（#18 实测：

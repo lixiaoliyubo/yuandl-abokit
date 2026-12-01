@@ -3,13 +3,19 @@
 # ============================================================================
 # 放置位置：仓库根目录 .workflow/master-pipeline.yml
 #
-# 🔴 发版架构（2026-12-01 起）：
+# 🔴 发版架构（2026-12-01 定稿）：
 #   推送 v* 标签 → GitHub Actions（.github/workflows/release.yml，Windows runner）
-#   构建产物 → 创建 GitHub Release → tools/sync-gitee-release.py 把同一 zip
-#   同步到 Gitee Release（GITEE_TOKEN 存 GitHub Secrets）。
+#   构建产物 → 创建 GitHub Release（主产物，稳定成功）。
 #   Gitee 端不再自行构建：Gitee Go 免费版容器仅 2GiB，Vite 8/Rolldown 渲染阶段
 #   原生内存击穿上限被内核 SIGKILL（4518→3670 模块仍 OOM，详见下方注释）。
 #   本流水线 trigger 已改为 manual，仅维护者排障时手动运行，日常发版无需碰它。
+#
+#   Gitee Release 由 GitHub Actions 里的 tools/sync-gitee-release.py 自动建壳
+#   （中文名/描述/源码包，GITEE_TOKEN 存 GitHub Secrets，continue-on-error 不阻断
+#    GitHub 发版）。⚠️ 但 27MB 构建 zip 从境外 GitHub runner 上传到国内 Gitee
+#   跨境链路会超时（curl 5 次重试仍失败，实测 2026-12-01）；该 zip 需在国内
+#   网络下用同一脚本补传：从 GitHub Release 下载 zip 后本地执行
+#   `python tools/sync-gitee-release.py`（幂等，自动找同 tag 并上传附件）。
 #
 # ⚠️ 下面保留的历史构建脚本（dotnet + Node + release@gitee）仅供手动排障参考；
 #    手动运行会用 GITEE_BRANCH 拼 Release 名，若在 master 上运行会发错名，慎用。
