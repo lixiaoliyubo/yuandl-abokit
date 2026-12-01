@@ -19,7 +19,9 @@ Release 创建后，把同一个 zip 同步发布到 Gitee Release。Gitee 流�
 import json
 import mimetypes
 import os
+import socket
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -60,8 +62,12 @@ def api_request(url, method="GET", data=None, headers=None):
         die(f"网络错误 {method} {url}: {e.reason}")
 
 
-def upload_asset(release_id, file_path, token):
-    """用 multipart/form-data 上传附件（Gitee 端点 /attach_files）。"""
+def upload_asset(release_id, file_path, token, retries=3):
+    """用 multipart/form-data 上传附件（Gitee 端点 /attach_files）。
+
+    GitHub runner 到 Gitee 是跨境链路，27MB 附件偶发 socket 写超时，
+    因此加长 socket 默认超时并重试（指数退避）。
+    """
     boundary = "----AboKitBoundary" + uuid.uuid4().hex
     filename = os.path.basename(file_path)
     ctype = mimetypes.guess_type(filename)[0] or "application/octet-stream"
@@ -88,30 +94,49 @@ def upload_asset(release_id, file_path, token):
     body = b"".join(parts)
 
     url = f"{API}/releases/{release_id}/attach_files"
-    req = urllib.request.Request(
-        url,
-        data=body,
-        method="POST",
-        headers={
-            "Content-Type": f"multipart/form-data; boundary={boundary}",
-            "User-Agent": "abokit-release-sync",
-            "Accept": "application/json",
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=300) as resp:
-            raw = resp.read()
-            result = json.loads(raw.decode("utf-8")) if raw else {}
-            print(
-                f"[sync-gitee] 已上传附件 {filename} "
-                f"({result.get('id', '?')})"
+    socket.setdefaulttimeout(600)
+
+    last_err = None
+    for attempt in range(1, retries + 1):
+        # 重试前先确认是否上次其实已上传成功（响应丢失会导致重复）：
+        # 只要 release 已有同名附件就视为成功，保证幂等。
+        if attempt > 1:
+            current = api_request(
+                f"{API}/releases/{release_id}?access_token={urllib.parse.quote(token)}"
             )
-            return result
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")
-        die(f"上传附件失败 HTTP {e.code}: {detail}")
-    except urllib.error.URLError as e:
-        die(f"上传附件网络错误: {e.reason}")
+            if any((a.get("name") or "") == filename for a in current.get("assets", [])):
+                print(f"[sync-gitee] 附件 {filename} 已存在（上次响应丢失），视为成功")
+                return {"name": filename, "already": True}
+        req = urllib.request.Request(
+            url,
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "User-Agent": "abokit-release-sync",
+                "Accept": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=600) as resp:
+                raw = resp.read()
+                result = json.loads(raw.decode("utf-8")) if raw else {}
+                print(
+                    f"[sync-gitee] 已上传附件 {filename} "
+                    f"({result.get('id', '?')})"
+                )
+                return result
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")
+            die(f"上传附件失败 HTTP {e.code}: {detail}")
+        except (urllib.error.URLError, socket.timeout, TimeoutError) as e:
+            last_err = e
+            print(
+                f"[sync-gitee] 上传第 {attempt}/{retries} 次失败: {e}，重试中..."
+            )
+            if attempt < retries:
+                time.sleep(5 * attempt)
+    die(f"上传附件失败（已重试 {retries} 次）: {last_err}")
 
 
 def main():
