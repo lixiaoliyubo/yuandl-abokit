@@ -34,12 +34,18 @@ def _die(msg: str) -> None:
 
 
 def _curl_upload(url: str, args: list[str], label: str) -> None:
-    """大文件走 curl：支持断点重试、超时可控。"""
+    """大文件走 curl：支持断点重试、超时可控。
+
+    26MB 包在国内网络上传偶发 (55) Send failure / Connection reset，
+    这类错误不属于 curl 默认重试范围，因此用 --retry-all-errors 覆盖，
+    并强制 HTTP/1.1（部分网络对 h2 大请求体不友好）。
+    """
     # --ssl-no-revoke：Windows 自带 curl 用 schannel，默认校验证书吊销状态，
     # 在多数国内网络下 CRYPT_E_NO_REVOCATION_CHECK 直接失败；关闭吊销检查
     # 不影响 TLS 证书本身的真实性校验。
-    cmd = ["curl", "-fLsS", "--ssl-no-revoke", "--retry", "3", "--retry-delay", "3",
-           "--connect-timeout", "20", "--max-time", "600", "-o", os.devnull]
+    cmd = ["curl", "-fLsS", "--ssl-no-revoke", "--http1.1",
+           "--retry", "5", "--retry-delay", "5", "--retry-all-errors",
+           "--connect-timeout", "20", "--max-time", "900", "-o", os.devnull]
     cmd += args + [url]
     result = subprocess.run(cmd)
     if result.returncode != 0:
