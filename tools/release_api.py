@@ -142,8 +142,12 @@ def _gt_req(method: str, url: str, token: str, fields: dict | None = None):
              f"{exc.read().decode('utf-8', errors='replace')[:500]}")
 
 
-def release_gitee(version: str, zip_path: Path, notes: str) -> str:
-    """在 Gitee 创建/更新 v{version} Release 并上传 zip 附件，返回下载直链。"""
+def release_gitee(version: str, zip_path: Path, notes: str, commit: str | None = None) -> str:
+    """在 Gitee 创建/更新 v{version} Release 并上传 zip 附件，返回下载直链。
+
+    commit 传具体 commit sha（不是分支名），保证 Release 关联的代码就是打包时的代码；
+    不传时退回 master（仅供临时排障）。
+    """
     token = os.environ.get("ABOKIT_GITEE_TOKEN")
     if not token:
         _die("缺少环境变量 ABOKIT_GITEE_TOKEN（Gitee 私人令牌，需 projects 权限）")
@@ -166,7 +170,7 @@ def release_gitee(version: str, zip_path: Path, notes: str) -> str:
                 "tag_name": tag,
                 "name": f"阿波工具箱 {tag}",
                 "body": notes,
-                "target_commitish": "master",
+                "target_commitish": commit or "master",
                 "prerelease": "false",
             },
         )

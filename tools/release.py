@@ -1,8 +1,24 @@
 # -*- coding: utf-8 -*-
-"""阿波工具箱 —— 本地构建并发行到测试服务器（一条命令完成）。
+"""阿波工具箱 —— 本地构建并发行到 Gitee（一条命令完成）。
 
 用法（仓库根目录下执行，或任意目录均可，脚本自行定位仓库根）：
-    python tools/publish-to-server.py --version 0.1.29
+
+    python tools/release.py --version 0.1.32                # 构建并发布到 Gitee
+    python tools/release.py --version 0.1.32 --dry-run      # 只构建打包，不发布
+    python tools/release.py --version 0.1.32 --server       # 额外上传测试服务器（可选）
+    python tools/release.py --version 0.1.32 --skip-build   # 复用本地已有 zip 重发
+
+为什么是这条链路：
+    Gitee Go 免费版构建容器仅 2GiB，Vite 8 / Rolldown 在 rendering chunks 阶段的
+    原生内存实测 1.76~1.97GB，压缩空间只到擦边，构建不可靠。因此前端与宿主都在
+    本地构建好，zip 直接作为 Gitee Release 附件上传 —— Gitee 不需要构建，仓库里
+    也不出现任何二进制（Release 附件是独立存储，不占 git 体积）。
+
+版本与代码一致性（硬校验，任一不满足直接终止）：
+    1. 工作区必须干净（没有未提交改动）；
+    2. tag v{version} 必须存在，且指向当前 HEAD；
+    3. HEAD 必须已经推送到 Gitee（否则 Release 关联的代码不是发出去的代码）；
+    4. Release 的 target_commitish 写具体 commit，而不是分支名。
 
 流程：
     1. 前端构建：Yuandl.Web 下 `npm run build`（门禁 + 类型检查 + Vite）
@@ -10,17 +26,12 @@
     3. 合并产物：dist/* 拷入 publish/web；删除真实 appsettings.json、
        拷入 example 版并校验不含数据库凭据（安全红线）
     4. 打包 zip：abokit-v{版本}-win-x64.zip
-    5. 上传：SFTP 到测试服务器 /var/www/abokit/（nginx 只读分发）
-    6. latest.json：原子替换（先传 .tmp 再 mv）
-    7. 加 --release：把同一个 zip 作为 Release 附件发到 GitHub + Gitee。
-       二进制只进 Release 附件（两套独立存储），不进 git 仓库 —— 零膨胀、
-       不需要 LFS 或会员。令牌从 ABOKIT_GITHUB_TOKEN / ABOKIT_GITEE_TOKEN
-       环境变量读取。
+    5. 校验版本与代码一致
+    6. 发布到 Gitee Release（同名附件先删后传，幂等）
 
 凭据约定：
-    - 服务器地址/账号在脚本内为非敏感默认值，可用参数覆盖；
-    - SSH 密码只从环境变量 ABOKIT_SERVER_PASSWORD 读取，或运行时交互输入；
-      严禁写入本文件或任何入库文件。
+    - Gitee 令牌只从环境变量 ABOKIT_GITEE_TOKEN 读取，严禁写入本文件或入库；
+    - 服务器密码只从环境变量 ABOKIT_SERVER_PASSWORD 读取，或运行时交互输入。
 """
 
 import argparse
@@ -40,6 +51,7 @@ WEB_DIR = REPO_ROOT / "Yuandl.Web"
 HOST_PROJECT = "src/Yuandl.AboKit/Yuandl.AboKit.csproj"
 PUBLISH_DIR = REPO_ROOT / "publish" / "abokit-win-x64"
 SERVER_DIR = "/var/www/abokit"
+GITEE_REPO = "lixiaoliyubo/abokit"
 
 # 非敏感默认值；密码绝不在此出现
 DEFAULT_HOST = "43.142.50.118"
@@ -60,6 +72,16 @@ def run(cmd: list, cwd: Path | None = None, label: str = "") -> None:
     result = subprocess.run(cmd, cwd=cwd)
     if result.returncode != 0:
         fail(f"{label}退出码 {result.returncode}")
+
+
+def capture(cmd: list, cwd: Path | None = None) -> str:
+    """执行命令并返回 stdout（去尾空白）；失败直接终止。"""
+    result = subprocess.run(
+        cmd, cwd=cwd or REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    if result.returncode != 0:
+        fail(f"命令失败：{' '.join(cmd)}\n{result.stderr.strip()}")
+    return result.stdout.strip()
 
 
 def resolve_npm() -> str:
@@ -88,6 +110,53 @@ def git_log_notes() -> str:
         return out.strip() or "（无提交记录）"
     except Exception:
         return "（无提交记录）"
+
+
+# ---------------------------------------------------------------- 一致性校验
+
+def verify_identity(version: str) -> str:
+    """校验 tag / HEAD / Gitee 远端三者一致，返回 HEAD 的 commit sha。
+
+    这条校验是「版本与代码一致」的硬闸门：Release 挂的包如果来自未推送的代码
+    或旧提交，用户拿到的东西就和仓库里的代码对不上。
+    """
+    print("\n>>> 校验版本与代码一致性")
+
+    dirty = capture(["git", "status", "--porcelain"])
+    ignored = ("abokit-v", "_docker_")
+    leftovers = [
+        line for line in dirty.splitlines()
+        if not any(token in line for token in ignored)
+    ]
+    if leftovers:
+        fail("工作区有未提交改动，先提交再发版：\n  " + "\n  ".join(leftovers))
+
+    head = capture(["git", "rev-parse", "HEAD"])
+    tag = f"v{version}"
+    existing = capture(["git", "tag", "--list", tag])
+    if not existing:
+        fail(f"标签 {tag} 不存在。发版前先打标签并推送：\n"
+             f"  git tag {tag} && git push <gitee> {tag}")
+    tag_commit = capture(["git", "rev-list", "-n", "1", tag])
+    if tag_commit != head:
+        fail(f"标签 {tag} 指向 {tag_commit[:8]}，与当前 HEAD {head[:8]} 不一致。\n"
+             f"  Release 会关联错误代码，请先让标签指向 HEAD：\n"
+             f"  git tag -f {tag} HEAD && git push -f <gitee> {tag}")
+
+    token = os.environ.get("ABOKIT_GITEE_TOKEN", "")
+    gitee_url = (
+        f"https://lixiaoliyubo:{token}@gitee.com/{GITEE_REPO}.git" if token
+        else f"https://gitee.com/{GITEE_REPO}.git"
+    )
+    remote_line = capture(["git", "ls-remote", gitee_url, "refs/heads/master"])
+    remote_sha = remote_line.split()[0] if remote_line else ""
+    if remote_sha != head:
+        fail(f"当前 HEAD {head[:8]} 尚未推送到 Gitee（远端 master 为 "
+             f"{remote_sha[:8] or '空'}）。先推送再发版，否则 Release 关联的代码"
+             f"与仓库不一致。")
+
+    print(f"    通过：{tag} = {head[:8]} = Gitee master")
+    return head
 
 
 # ---------------------------------------------------------------- 构建阶段
@@ -161,9 +230,10 @@ def make_zip(version: str) -> Path:
     return zip_path
 
 
-# ---------------------------------------------------------------- 上传阶段
+# ---------------------------------------------------------------- 服务器上传（可选）
 
 def upload(version: str, zip_path: Path) -> None:
+    """上传到测试服务器（仅 --server 时执行；默认发行链路不依赖服务器）。"""
     try:
         import paramiko
     except ImportError:
@@ -205,7 +275,9 @@ def upload(version: str, zip_path: Path) -> None:
         encoding="utf-8",
     )
     sftp.put(str(tmp_local), f"{SERVER_DIR}/.latest.json.tmp")
-    _, out, err = ssh.exec_command(f"mv {SERVER_DIR}/.latest.json.tmp {SERVER_DIR}/latest.json && cat {SERVER_DIR}/latest.json")
+    _, out, err = ssh.exec_command(
+        f"mv {SERVER_DIR}/.latest.json.tmp {SERVER_DIR}/latest.json && cat {SERVER_DIR}/latest.json"
+    )
     rc = out.channel.recv_exit_status()
     print(out.read().decode())
     if rc != 0:
@@ -214,49 +286,63 @@ def upload(version: str, zip_path: Path) -> None:
 
     sftp.close()
     ssh.close()
-    print(f"\n>>> 发行完成：{latest['url']}")
+    print(f"\n>>> 服务器分发完成：{latest['url']}")
 
 
 # ---------------------------------------------------------------- 入口
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="本地构建阿波工具箱并发行到测试服务器")
-    parser.add_argument("--version", required=True, help="版本号，如 0.1.29（不带 v 前缀）")
-    parser.add_argument("--skip-build", action="store_true", help="跳过构建，仅上传本地已有 zip")
+    parser = argparse.ArgumentParser(
+        description="本地构建阿波工具箱并发行到 Gitee（Gitee 不参与构建）"
+    )
+    parser.add_argument("--version", required=True, help="版本号，如 0.1.32（不带 v 前缀）")
+    parser.add_argument("--skip-build", action="store_true", help="跳过构建，复用本地已有 zip")
     parser.add_argument("--keep-publish", action="store_true", help="保留 publish 中间目录（默认清理）")
-    parser.add_argument("--release", action="store_true",
-                        help="把 zip 作为 Release 附件发到 GitHub + Gitee（需设令牌环境变量）")
-    parser.add_argument("--no-server", action="store_true",
-                        help="配合 --release 使用：跳过测试服务器上传，只发 Release")
+    parser.add_argument("--dry-run", action="store_true", help="只构建打包并校验一致性，不上传任何平台")
+    parser.add_argument("--server", action="store_true", help="额外上传测试服务器（默认不传，发行不依赖服务器）")
+    parser.add_argument("--github", action="store_true",
+                        help="额外把 zip 发到 GitHub Release（默认不发：GitHub CI 会自动构建并覆盖）")
     args = parser.parse_args()
 
     version = args.version.removeprefix("v")
     print(f"=== 阿波工具箱 本地发行 v{version} ===")
 
+    # 先做一致性校验再构建：省得白跑几分钟构建才发现 tag 指向旧提交
+    commit = verify_identity(version)
+
     if args.skip_build:
         zip_path = REPO_ROOT / f"abokit-v{version}-win-x64.zip"
         if not zip_path.exists():
             fail(f"未找到本地 zip：{zip_path}")
+        print(f"复用本地 zip：{zip_path.name}")
     else:
         build_frontend()
         publish_host(version)
         merge_and_trim()
         zip_path = make_zip(version)
 
-    if not args.no_server:
-        upload(version, zip_path)
-
-    if args.release:
-        from release_api import release_github, release_gitee
+    if args.dry_run:
+        print(f"\n>>> dry-run 结束：{zip_path.name} 已就绪，未上传")
+    else:
+        from release_api import release_gitee
         notes = (
             f"## 阿波工具箱 v{version}\n\n"
+            f"提交：`{commit[:8]}`　标签：`v{version}`\n\n"
             "### 本次变更\n\n" + git_log_notes() + "\n\n"
             "### 下载\n\n"
             f"解压 `abokit-v{version}-win-x64.zip` 后运行 `AboKit.exe`。\n"
             "本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。"
         )
-        release_github(version, zip_path, notes)
-        release_gitee(version, zip_path, notes)
+        release_gitee(version, zip_path, notes, commit=commit)
+
+        if args.server:
+            upload(version, zip_path)
+
+        if args.github:
+            from release_api import release_github
+            print("\n[提示] GitHub 侧 CI 会在 tag 推送时自动构建并覆盖同名附件，"
+                  "此处上传仅用于 tag 未触发 CI 的兜底场景。")
+            release_github(version, zip_path, notes)
 
     if not args.keep_publish and PUBLISH_DIR.exists():
         shutil.rmtree(PUBLISH_DIR)
