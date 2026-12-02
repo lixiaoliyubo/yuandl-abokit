@@ -74,7 +74,8 @@
 import { ArrowRight, Check, Connection, CopyDocument, Delete, DocumentChecked, Expand, Fold, FolderOpened, Plus, Refresh, RefreshLeft } from "@element-plus/icons-vue";
 
 import { calendarWidget, hostApi, isDomainAvailable } from "@/api/host";
-import { formatHostError } from "@/api/bridge";
+import { formatHostError, onHostEvent } from "@/api/bridge";
+import { HostMessageNames, type UpdateInstallProgressPayload } from "@/api/messages";
 import { searchPlaces } from "@/utils/weather";
 import type { WeatherPlace } from "@/utils/weather";
 import { useFontStore, FONT_SCALES } from "@/stores/font";
@@ -823,14 +824,43 @@ const browserLabel = computed(detectBrowser);
 /* 手动检查更新（桌面版专属；浏览器直开没有可比对的本体版本） */
 
 const updateChecking = ref(false);
-const updateStatus = ref<null | { kind: "ok" | "update" | "error"; text: string; url?: string }>(
-  null,
+const updateStatus = ref<
+  | null
+  | {
+      kind: "ok" | "update" | "error";
+      text: string;
+      url?: string;
+      /**zip 直链 + 目标版本：一键升级用（检查到新版本时才有） */
+      downloadUrl?: string;
+      latestVersion?: string;
+    }
+>(null);
+
+/* 一键升级：下载/解压/校验进度由宿主 update.installProgress 事件回推 */
+
+const updateInstalling = ref(false);
+const installPercent = ref(0);
+const installStage = ref<"download" | "extract" | "verify" | "ready">("download");
+const unsubscribeInstallProgress = onHostEvent<UpdateInstallProgressPayload>(
+  HostMessageNames.UpdateInstallProgress,
+  (payload) => {
+    installPercent.value = payload.percent;
+    installStage.value = payload.stage;
+  },
+);
+onUnmounted(() => unsubscribeInstallProgress());
+
+/**升级中的提示文本：下载阶段显示百分比，解压/校验阶段显示准备文案 */
+const installHint = computed(() =>
+  installStage.value === "download"
+    ? t("pages.settings.about.updateDownloading", { percent: installPercent.value })
+    : t("pages.settings.about.updatePreparing"),
 );
 
 /**
  * 现查 Gitee 最新 Release 并与当前版本比较（不走过期缓存）。
  *
- * 结果显示在关于卡的一行内：已是最新 / 有新版本（带「前往下载」）/ 失败原因。
+ * 结果显示在关于卡的一行内：已是最新 / 有新版本（带「一键升级」）/ 失败原因。
  */
 async function checkForUpdate(): Promise<void> {
   if (updateChecking.value) return;
@@ -846,6 +876,8 @@ async function checkForUpdate(): Promise<void> {
           current: result.currentVersion,
         }),
         url: result.releaseUrl,
+        downloadUrl: result.downloadUrl || undefined,
+        latestVersion: result.latestVersion || undefined,
       };
     } else {
       updateStatus.value = {
@@ -864,6 +896,35 @@ async function checkForUpdate(): Promise<void> {
     };
   } finally {
     updateChecking.value = false;
+  }
+}
+
+/**
+ * 一键升级：宿主下载更新包并校验版本，成功后应用自动退出、
+ * 由外部脚本覆盖安装目录并重启（升级完成后新版本自己就是运行中的版本）。
+ */
+async function installUpdate(): Promise<void> {
+  const status = updateStatus.value;
+  if (updateInstalling.value || !status?.downloadUrl || !status.latestVersion) return;
+  updateInstalling.value = true;
+  installStage.value = "download";
+  installPercent.value = 0;
+  try {
+    await hostApi.native.updateInstallNow(status.downloadUrl, status.latestVersion);
+    // 能走到这里说明替换脚本已启动，宿主马上退出（约 1.5 秒后），提示用户即可
+    updateStatus.value = {
+      kind: "ok",
+      text: t("pages.settings.about.updateInstallDone"),
+    };
+  } catch (cause) {
+    updateStatus.value = {
+      kind: "error",
+      text: t("pages.settings.about.updateInstallFailed", {
+        msg: (cause as Error).message,
+      }),
+    };
+  } finally {
+    updateInstalling.value = false;
   }
 }
 
@@ -2617,6 +2678,19 @@ function messageOf(cause: unknown): string {
                     :class="`is-${updateStatus.kind}`"
                     >{{ updateStatus.text }}</span
                   >
+                  <el-button
+                    v-if="updateStatus.kind === 'update' && updateStatus.downloadUrl"
+                    size="small"
+                    type="primary"
+                    :loading="updateInstalling"
+                    @click="installUpdate"
+                  >
+                    {{
+                      updateInstalling
+                        ? installHint
+                        : t("pages.settings.about.updateInstall")
+                    }}
+                  </el-button>
                   <el-button
                     v-if="updateStatus.kind === 'update' && updateStatus.url"
                     size="small"

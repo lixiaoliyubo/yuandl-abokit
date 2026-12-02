@@ -232,6 +232,48 @@ public sealed partial class NativeBridge
     }
 
     /// <summary>
+    /// 一键升级（设置页「一键升级」按钮）：下载更新包 → 校验版本 → 安排替换脚本，然后退出应用。
+    /// </summary>
+    /// <param name="downloadUrl">更新包 zip 直链（来自 <see cref="UpdateCheckNow"/> 返回的 downloadUrl）。</param>
+    /// <param name="expectedVersion">latest.json 声明的版本号（latestVersion），用于防旧包回装。</param>
+    /// <returns>成功返回 <c>{ restarting: true }</c>（宿主即将退出、由脚本接管替换并重启）；失败返回错误码。</returns>
+    /// <remarks>
+    /// 下载进度经 <see cref="HostMessageNames.UpdateInstallProgress"/> 回推所有窗口。
+    /// 返回成功响应后延迟退出 —— 必须让 WebView2 把响应送达前端再关窗口。
+    /// </remarks>
+    public async Task<string> UpdateInstallNow(string downloadUrl, string expectedVersion)
+    {
+        if (string.IsNullOrWhiteSpace(downloadUrl))
+        {
+            return BridgeResult.FailJson("InvalidUrl", string.Empty);
+        }
+
+        var windows = (Application.Current as App)?.ManagedWindows;
+        var ui = Application.Current?.Dispatcher;
+        var progress = new Progress<UpdateInstallProgress>(p =>
+        {
+            ui?.BeginInvoke(() => windows?.PublishToAll(
+                HostMessageNames.UpdateInstallProgress,
+                new { received = p.Received, total = p.Total, percent = p.Percent, stage = p.Stage }));
+        });
+
+        try
+        {
+            await UpdateInstaller.InstallAsync(
+                downloadUrl, expectedVersion, Environment.ProcessId, progress, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            return BridgeResult.FailJson("UpdateInstallFailed", ex.Message);
+        }
+
+        // 脚本已启动：延迟退出（脚本轮询等本进程退出），给前端留出收到响应的时间
+        _ = Task.Delay(1500).ContinueWith(_ =>
+            ui?.BeginInvoke(() => Application.Current?.Shutdown()));
+        return BridgeResult.OkJson(new { restarting = true });
+    }
+
+    /// <summary>
     /// 用系统默认程序打开本地文件或目录（如文本替换结果的"打开文件"）。
     /// </summary>
     /// <param name="path">文件或目录路径；可为相对路径，内部会转成绝对路径。</param>

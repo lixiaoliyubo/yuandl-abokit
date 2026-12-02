@@ -1,0 +1,255 @@
+// 【模块】src/Yuandl.AboKit/UpdateInstaller.cs
+// 【调用链】NativeBridge.UpdateInstallNow → 本文件 —— 前端设置页「一键升级」按钮
+// 【移植来源】E:\一键激活windows工具\src\MasActivator\UpdateService.cs 的安装段
+//   （下载 → 校验文件版本 → 批处理等待退出 → 覆盖替换 → 重启），适配本项目差异：
+//   ① 本项目是**框架依赖多文件目录发布**（exe + DLL + web/），不能只替换 exe，
+//      必须下载 zip 解压覆盖整个安装目录；② 数据源为测试服务器 latest.json
+//      （UpdateChecker），不需要 Gitee/GitHub Release 接口与 raw 兜底多源。
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+
+namespace Yuandl.AboKit;
+
+/// <summary>
+/// 一键升级的进度快照。<c>Stage</c> 为 download 时按字节计百分比；其余阶段按步提示。
+/// </summary>
+/// <param name="Received">已下载字节（非下载阶段为 0）。</param>
+/// <param name="Total">总字节（服务器未给 Content-Length 时为 0）。</param>
+/// <param name="Stage">当前阶段：download / extract / verify / ready。</param>
+public readonly record struct UpdateInstallProgress(long Received, long Total, string Stage)
+{
+    /// <summary>
+    /// 下载百分比（0~100）；总数未知时为 0。
+    /// </summary>
+    public int Percent => Total > 0 ? (int)(Received * 100 / Total) : 0;
+}
+
+/// <summary>
+/// 自更新安装器：下载更新 zip → 解压到暂存目录并校验包内 AboKit.exe 版本 →
+/// 生成批处理（等待本进程退出 → robocopy 覆盖安装目录 → 重启）→ 隐藏执行后由宿主退出。
+/// </summary>
+/// <remarks>
+/// <para>
+/// **为什么用暂存目录 + 批处理**：运行中的 exe 与 DLL 被系统锁定，无法在进程内
+/// 替换自身 —— 唯一可行路径是「先下载并校验完，再由外部脚本等进程退出后替换」。
+/// 批处理等待 PID 退出、替换失败自动重试 10 次（刚退出时文件偶尔仍被占用），
+/// 与移植来源一致；路径带引号传递，不依赖 8.3 短路径（多文件目录太长，短路径不可靠）。
+/// </para>
+/// <para>
+/// **覆盖式升级的安全性**：robocopy /E 只增改不删除，用户数据（abokit.db、
+/// appsettings.json 等）不会被清掉；包内 AboKit.exe 的文件版本必须 ≥ latest.json
+/// 声明的版本，防止旧包被当成新包装上后反复提示更新（移植来源的关键设计）。
+/// </para>
+/// </remarks>
+internal static class UpdateInstaller
+{
+    /// <summary>
+    /// 更新工作目录（下载 zip、暂存解压、批处理脚本都放这里）。
+    /// </summary>
+    private static readonly string WorkDir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Yuandl.AboKit",
+        "update");
+
+    /// <summary>
+    /// 下载的更新包文件名。
+    /// </summary>
+    private const string ZipName = "abokit-update.zip";
+
+    /// <summary>
+    /// 解压暂存目录名（WorkDir 下）。
+    /// </summary>
+    private const string StageDirName = "staged";
+
+    /// <summary>
+    /// 应用更新批处理脚本名（WorkDir 下）。
+    /// </summary>
+    private const string ScriptName = "apply-update.cmd";
+
+    /// <summary>
+    /// 宿主可执行文件名（zip 内平铺同名，校验与重启都指它）。
+    /// </summary>
+    private const string ExeName = "AboKit.exe";
+
+    /// <summary>
+    /// 执行一键升级的完整流程。返回即表示替换脚本已启动，宿主应尽快退出。
+    /// </summary>
+    /// <param name="downloadUrl">更新包 zip 直链（latest.json 的 url 字段）。</param>
+    /// <param name="expectedVersion">latest.json 声明的版本号（不带 v 前缀）。</param>
+    /// <param name="processId">当前宿主进程 ID，批处理据此等待退出。</param>
+    /// <param name="progress">进度回调（download 按字节，extract/verify/ready 按阶段）。</param>
+    /// <param name="cancellationToken">取消令牌（下载与解压可中断）。</param>
+    /// <exception cref="InvalidOperationException">包内缺 AboKit.exe、版本不达标等业务性失败。</exception>
+    public static async Task InstallAsync(
+        string downloadUrl,
+        string expectedVersion,
+        int processId,
+        IProgress<UpdateInstallProgress> progress,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(downloadUrl))
+        {
+            throw new InvalidOperationException("缺少更新包下载地址");
+        }
+
+        Directory.CreateDirectory(WorkDir);
+        string zipPath = Path.Combine(WorkDir, ZipName);
+        string stageDir = Path.Combine(WorkDir, StageDirName);
+
+        // 1) 下载：流式写盘 + 实时进度（HttpClient 默认会整体缓冲到内存，27MB 也没事，
+        //    但流式可以边下边报进度，用户体验更好）
+        progress.Report(new UpdateInstallProgress(0, 0, "download"));
+        using (HttpClient http = new() { Timeout = Timeout.InfiniteTimeSpan })
+        using (HttpResponseMessage resp = await http.GetAsync(
+                   downloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
+        {
+            resp.EnsureSuccessStatusCode();
+            long total = resp.Content.Headers.ContentLength ?? 0;
+            await using Stream source = await resp.Content.ReadAsStreamAsync(cancellationToken);
+            await using FileStream target = File.Create(zipPath);
+            byte[] buffer = new byte[81920];
+            long received = 0;
+            int read;
+            while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
+            {
+                await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                received += read;
+                progress.Report(new UpdateInstallProgress(received, total, "download"));
+            }
+        }
+
+        // 2) 解压到暂存目录（tar 是 Win10 1803+ 系统自带，解 zip 比 Expand-Archive 快一个量级）
+        progress.Report(new UpdateInstallProgress(0, 0, "extract"));
+        if (Directory.Exists(stageDir))
+        {
+            Directory.Delete(stageDir, recursive: true);
+        }
+        Directory.CreateDirectory(stageDir);
+        RunHidden("tar.exe", $"-xf \"{zipPath}\" -C \"{stageDir}\"", timeoutMs: 120_000);
+
+        // 3) 校验暂存包内的 AboKit.exe 版本 ≥ 声明版本 —— 防旧包回装（移植来源的核心校验）
+        progress.Report(new UpdateInstallProgress(0, 0, "verify"));
+        string stagedExe = Path.Combine(stageDir, ExeName);
+        if (!File.Exists(stagedExe))
+        {
+            throw new InvalidOperationException("更新包内缺少 AboKit.exe，包不完整");
+        }
+        Version? fileVersion = ReadFileVersion(stagedExe)
+            ?? throw new InvalidOperationException("无法读取更新包的版本号");
+        if (Version.TryParse(expectedVersion, out Version? expected) && fileVersion < expected)
+        {
+            throw new InvalidOperationException(
+                $"更新包版本（{fileVersion}）低于服务器声明版本（{expected}），已中止替换");
+        }
+
+        // 4) 生成替换脚本并隐藏启动；宿主随后退出，脚本接管
+        progress.Report(new UpdateInstallProgress(0, 0, "ready"));
+        string scriptPath = Path.Combine(WorkDir, ScriptName);
+        // 脚本含本机路径，用系统 ANSI 编码写（cmd 默认 codepage 读），与移植来源一致
+        File.WriteAllText(scriptPath, BuildScript(processId, stageDir, AppContext.BaseDirectory), Encoding.Default);
+        using (Process starter = new Process())
+        {
+            starter.StartInfo = new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/c \"{scriptPath}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+            };
+            starter.Start();
+        }
+    }
+
+    /// <summary>
+    /// 运行一个外部命令并等待退出（tar 解压用）；超时或非零退出抛异常。
+    /// </summary>
+    /// <param name="fileName">可执行文件名（在 PATH 中解析）。</param>
+    /// <param name="arguments">参数。</param>
+    /// <param name="timeoutMs">超时毫秒数。</param>
+    private static void RunHidden(string fileName, string arguments, int timeoutMs)
+    {
+        using Process proc = new Process();
+        proc.StartInfo = new ProcessStartInfo
+        {
+            FileName = fileName,
+            Arguments = arguments,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        proc.Start();
+        if (!proc.WaitForExit(timeoutMs))
+        {
+            proc.Kill(entireProcessTree: true);
+            throw new InvalidOperationException("解压更新包超时");
+        }
+        if (proc.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"解压更新包失败（exit {proc.ExitCode}）");
+        }
+    }
+
+    /// <summary>
+    /// 生成应用更新批处理：等待宿主进程退出 → robocopy 暂存目录覆盖安装目录 → 重启宿主。
+    /// </summary>
+    /// <remarks>
+    /// robocopy 退出码 0~7 都是成功（1=复制了文件），≥8 才是错误 —— 判断 <c>errorlevel 8</c>。
+    /// 替换失败重试 10 次；彻底失败也把旧程序拉起来，不让用户停在"应用没了"的状态。
+    /// 脚本最后清理 zip 与暂存目录。
+    /// </remarks>
+    /// <param name="processId">宿主进程 ID。</param>
+    /// <param name="stageDir">暂存目录（新版本文件）。</param>
+    /// <param name="targetDir">安装目录（AppContext.BaseDirectory，末尾带 \）。</param>
+    /// <returns>批处理脚本内容。</returns>
+    private static string BuildScript(int processId, string stageDir, string targetDir)
+    {
+        string target = targetDir.TrimEnd('\\');
+        return
+            "@echo off\r\n" +
+            "setlocal\r\n" +
+            ":wait\r\n" +
+            "tasklist /FI \"PID eq " + processId + "\" 2>NUL | find \"" + processId + "\" >NUL\r\n" +
+            "if %ERRORLEVEL%==1 goto replace\r\n" +
+            "ping -n 2 127.0.0.1 >NUL\r\n" +
+            "goto wait\r\n" +
+            ":replace\r\n" +
+            "set TRIES=0\r\n" +
+            ":copy\r\n" +
+            "robocopy \"" + stageDir + "\" \"" + target + "\" /E /NFL /NDL /NJH /NJS /NP >NUL 2>&1\r\n" +
+            "if errorlevel 8 goto retry\r\n" +
+            "goto done\r\n" +
+            ":retry\r\n" +
+            "set /a TRIES+=1\r\n" +
+            "if %TRIES% GEQ 10 goto startold\r\n" +
+            "ping -n 3 127.0.0.1 >NUL\r\n" +
+            "goto copy\r\n" +
+            ":startold\r\n" +
+            "start \"\" \"" + target + "\\" + ExeName + "\"\r\n" +
+            "exit /b 1\r\n" +
+            ":done\r\n" +
+            "start \"\" \"" + target + "\\" + ExeName + "\"\r\n" +
+            "del \"" + Path.Combine(WorkDir, ZipName) + "\" >NUL 2>&1\r\n" +
+            "rd /s /q \"" + stageDir + "\" >NUL 2>&1\r\n" +
+            "exit /b 0\r\n";
+    }
+
+    /// <summary>
+    /// 读取 exe 的文件版本号（与 -p:Version 注入的程序集版本一致），用于防旧包回装。
+    /// </summary>
+    /// <param name="path">exe 路径。</param>
+    /// <returns>解析成功返回版本号，失败返回 null。</returns>
+    private static Version? ReadFileVersion(string path)
+    {
+        try
+        {
+            string? text = FileVersionInfo.GetVersionInfo(path).FileVersion;
+            return Version.TryParse(text, out Version? version) ? version : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+}

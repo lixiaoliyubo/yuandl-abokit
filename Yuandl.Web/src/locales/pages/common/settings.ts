@@ -234,6 +234,11 @@ const zh = {
     checkUpdateNoUpdate: "已是最新版本（v{version}）",
     checkUpdateFound: "发现新版本 v{version}（当前 v{current}）",
     checkUpdateGo: "前往下载",
+    updateInstall: "一键升级",
+    updateDownloading: "正在下载 {percent}%",
+    updatePreparing: "正在解压校验…",
+    updateInstallDone: "升级完成，应用即将重启…",
+    updateInstallFailed: "升级失败：{msg}",
   },
   footer: {
     mergeHint: "保存会按键合并写入现有文件",
@@ -549,6 +554,11 @@ const en: PageMessages<typeof zh> = {
     checkUpdateNoUpdate: "You are up to date (v{version})",
     checkUpdateFound: "New version v{version} available (current v{current})",
     checkUpdateGo: "Open release page",
+    updateInstall: "Install update",
+    updateDownloading: "Downloading {percent}%",
+    updatePreparing: "Extracting and verifying…",
+    updateInstallDone: "Update installed, restarting…",
+    updateInstallFailed: "Update failed: {msg}",
   },
   footer: {
     mergeHint: "Saving merges the changed keys into the existing file",

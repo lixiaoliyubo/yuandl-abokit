@@ -53,6 +53,8 @@ export const HostMessageNames = {
   ScreenCutDone: "screencut.done",
   /**宿主回推：发现新版本（启动自动检查命中，24h 节流）。payload: `UpdateAvailablePayload` */
   UpdateAvailable: "update.available",
+  /**宿主回推：一键升级进度（下载/解压/校验）。payload: `UpdateInstallProgressPayload` */
+  UpdateInstallProgress: "update.installProgress",
   /**宿主回推：FFConverter 日志一行。payload: `FFConverterLogPayload` */
   FFConverterLog: "ffconverter.log",
   /**宿主回推：FFConverter 单任务进度快照。payload: `FFConverterProgressPayload` */
@@ -336,6 +338,18 @@ export interface UpdateAvailablePayload {
   notes: string;
   /**附件（zip 绿色包）直链；没有附件时为空串 */
   downloadUrl: string;
+}
+
+/**`update.installProgress` 的负载 —— 一键升级进度（`stage` 为 `download` 时按字节算百分比） */
+export interface UpdateInstallProgressPayload {
+  /**已下载字节（非下载阶段为 0） */
+  received: number;
+  /**总字节（服务器未返回 Content-Length 时为 0） */
+  total: number;
+  /**下载百分比（0~100），非下载阶段为 0 */
+  percent: number;
+  /**当前阶段：download / extract / verify / ready */
+  stage: "download" | "extract" | "verify" | "ready";
 }
 
 /**`home.hotkey` 的负载 —— 导航卡片热键被按下 */

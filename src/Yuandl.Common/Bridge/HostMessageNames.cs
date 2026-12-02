@@ -17,6 +17,12 @@ public static class HostMessageNames
     public const string RouteChanged = "route.changed";
 
     /// <summary>
+    /// 宿主回推：一键升级进度。payload: <c>{ received, total, percent, stage }</c>
+    /// （stage：download 下载中 / extract 解压中 / verify 校验中 / ready 待重启）。
+    /// </summary>
+    public const string UpdateInstallProgress = "update.installProgress";
+
+    /// <summary>
     /// 前端请求：把随消息附带的拖拽文件解析为绝对路径。
     /// payload: <c>{ requestId }</c>；文件本身走 <c>AdditionalObjects</c> 侧信道。
     /// </summary>

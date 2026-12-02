@@ -1022,6 +1022,12 @@ export interface CopyTextResult {
   length: number;
 }
 
+/**`native.UpdateInstallNow` 的结果 */
+export interface UpdateInstallResult {
+  /**true = 替换脚本已启动，宿主即将退出并由脚本接管替换与重启 */
+  restarting: boolean;
+}
+
 /**`native.ReadClipboardText` 的结果 */
 export interface ClipboardTextResult {
   text: string;

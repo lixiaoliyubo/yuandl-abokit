@@ -155,6 +155,7 @@ import type {
   CalendarWidgetState,
   OpenExternalResult,
   UpdateCheckResult,
+  UpdateInstallResult,
   CleanJunkResult,
   OptimizeApplyResult,
   OptimizeSettingsResult,
@@ -483,6 +484,21 @@ export const hostApi = {
     /**手动检查更新（设置页「检查更新」按钮）：现查 Gitee 最新 Release，不走过期缓存 */
     async updateCheckNow(): Promise<UpdateCheckResult> {
       return invokeDomain<UpdateCheckResult>("native", "UpdateCheckNow", []);
+    },
+
+    /**
+     * 一键升级（设置页「一键升级」按钮）：下载更新包 → 校验版本 → 安排替换脚本，
+     * 返回成功即表示宿主即将退出并由脚本接管覆盖与重启；下载进度走
+     * `update.installProgress` 事件。
+     */
+    async updateInstallNow(
+      downloadUrl: string,
+      expectedVersion: string,
+    ): Promise<UpdateInstallResult> {
+      return invokeDomain<UpdateInstallResult>("native", "UpdateInstallNow", [
+        downloadUrl,
+        expectedVersion,
+      ]);
     },
 
     /**
