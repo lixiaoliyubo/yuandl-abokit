@@ -182,16 +182,33 @@ def release_gitee(version: str, zip_path: Path, notes: str, commit: str | None =
         )
         print("    已创建 Release")
     else:
-        print("    复用已有 Release")
+        # 复用已有 Release 时必须同步 target_commitish：否则 tag 移到新提交后，
+        # Release 仍关联旧 commit —— 平台上的包与仓库代码就对不上。
+        _gt_req("PATCH",
+                f"https://gitee.com/api/v5/repos/{GT_REPO}/releases/{rel['id']}", token,
+                {
+                    "tag_name": tag,
+                    "name": f"阿波工具箱 {tag}",
+                    "body": notes,
+                    "target_commitish": commit or "master",
+                    "prerelease": "false",
+                })
+        print("    复用已有 Release（已同步 target_commitish 与说明）")
 
     rel_id = rel["id"]
-    # 同名附件先删后传（Gitee 附件上限 100MB / 单仓库 1GB）
-    for asset in rel.get("attachments", []):
+    # 同名附件先删后传（Gitee 附件上限 100MB / 单仓库 1GB）。
+    # ⚠️ Release 对象里的 assets 不带附件 id，必须查 attach_files 列表才拿得到 id；
+    #    且上传中断时服务端可能已落盘，先删干净再传，避免出现多个同名附件。
+    existing = _gt_req(
+        "GET", f"https://gitee.com/api/v5/repos/{GT_REPO}/releases/{rel_id}/attach_files",
+        token, {"per_page": "100"},
+    ) or []
+    for asset in existing:
         if asset.get("name") == name:
             _gt_req("DELETE",
                     f"https://gitee.com/api/v5/repos/{GT_REPO}/releases/{rel_id}/attach_files/{asset['id']}",
                     token)
-            print(f"    已删除旧附件 {name}")
+            print(f"    已删除旧附件 {name}（id={asset['id']}）")
 
     _curl_upload(
         f"https://gitee.com/api/v5/repos/{GT_REPO}/releases/{rel_id}/attach_files",
