@@ -3,22 +3,19 @@
 # ============================================================================
 # 放置位置：仓库根目录 .workflow/master-pipeline.yml
 #
-# 🔴 发版架构（2026-12-01 定稿）：
-#   推送 v* 标签 → GitHub Actions（.github/workflows/release.yml，Windows runner）
-#   构建产物 → 创建 GitHub Release（主产物，稳定成功）。
-#   Gitee 端不再自行构建：Gitee Go 免费版容器仅 2GiB，Vite 8/Rolldown 渲染阶段
-#   原生内存击穿上限被内核 SIGKILL（4518→3670 模块仍 OOM，详见下方注释）。
-#   本流水线 trigger 已改为 manual，仅维护者排障时手动运行，日常发版无需碰它。
+# 🔴 发版架构：
+#   - GitHub：推 v* 标签 → GitHub Actions（.github/workflows/release.yml，
+#     Windows runner）自动构建并创建 GitHub Release。
+#   - Gitee：**本地构建后直传 Release 附件**，不由本流水线构建。
+#       命令：python tools/release.py --version X.Y.Z
+#       它会在本地完成前端构建（含门禁）→ dotnet publish → 安全裁剪 → zip
+#       → 一致性校验（工作区干净 / tag 指向 HEAD / HEAD 已推 Gitee）
+#       → 调 Gitee API 建 Release 并上传 zip 附件。
+#     Gitee 不构建的原因：Gitee Go 免费版容器仅 2GiB，Vite 8/Rolldown 的
+#     rendering chunks 原生内存实测 1.76~1.97GB，降内存手段只能擦边，不可靠。
+#   - 二进制只进 Release 附件，永不进 git 仓库（零膨胀，无需 LFS/会员）。
 #
-#   Gitee Release 由 GitHub Actions 里的 tools/sync-gitee-release.py 自动建壳
-#   （中文名/描述/源码包，GITEE_TOKEN 存 GitHub Secrets，continue-on-error 不阻断
-#    GitHub 发版）。⚠️ 但 27MB 构建 zip 从境外 GitHub runner 上传到国内 Gitee
-#   跨境链路会超时（curl 5 次重试仍失败，实测 2026-12-01）；该 zip 需在国内
-#   网络下用同一脚本补传：从 GitHub Release 下载 zip 后本地执行
-#   `python tools/sync-gitee-release.py`（幂等，自动找同 tag 并上传附件）。
-#
-# ⚠️ 下面保留的历史构建脚本（dotnet + Node + release@gitee）仅供手动排障参考；
-#    手动运行会用 GITEE_BRANCH 拼 Release 名，若在 master 上运行会发错名，慎用。
+# 本流水线 trigger = manual：保留历史构建脚本仅供维护者排障，日常发版不要运行。
 #
 # 环境说明（手动排障时仍适用）：
 #   Gitee Go 官方构建环境是 Linux（plugin-24 镜像），编 net8.0-windows 需加
@@ -33,11 +30,9 @@ displayName: 'Yuandl.AboKit 自动发版'
 triggers:
   # 🔴 已改为手动触发（trigger: manual），不再监听 v* 标签推送。
   # 原因：Gitee Go 免费版构建容器仅 2GiB，Vite 8/Rolldown 在 rendering chunks
-  # 阶段的原生内存击穿上限被内核 SIGKILL，Gitee 自行构建长期失败
-  # （4518→3670 模块仍 OOM，9 种降堆手段 + 个人版无升规格入口，全部无效）。
-  # 发版改由 GitHub Actions（Windows runner 无此限制）构建，构建成功后由
-  # tools/sync-gitee-release.py 把同一 zip 同步到 Gitee Release（GITEE_TOKEN
-  # 存 GitHub Secrets）。因此 Gitee 流水线无需再自动触发，避免失败构建刷屏。
+  # 阶段的原生内存实测 1.76~1.97GB，降内存手段只能擦边，构建不可靠。
+  # Gitee 的发行改由本地 `python tools/release.py --version X.Y.Z` 直传
+  # Release 附件，Gitee 不再参与构建。
   # 保留手动触发仅供维护者在特殊情况下排障使用。
   trigger: manual
 
