@@ -4,14 +4,18 @@
 用法（仓库根目录下执行，或任意目录均可，脚本自行定位仓库根）：
     python tools/publish-to-server.py --version 0.1.29
 
-流程（与 .github/workflows/release.yml 的构建逻辑保持一致）：
+流程：
     1. 前端构建：Yuandl.Web 下 `npm run build`（门禁 + 类型检查 + Vite）
     2. 宿主发布：dotnet publish win-x64（框架依赖，注入版本号）
     3. 合并产物：dist/* 拷入 publish/web；删除真实 appsettings.json、
-       拷入 example 版并校验不含数据库凭据（安全红线，与 CI 相同）
+       拷入 example 版并校验不含数据库凭据（安全红线）
     4. 打包 zip：abokit-v{版本}-win-x64.zip
     5. 上传：SFTP 到测试服务器 /var/www/abokit/（nginx 只读分发）
-    6. latest.json：原子替换（先传 .tmp 再 mv），供将来更新检查使用
+    6. latest.json：原子替换（先传 .tmp 再 mv）
+    7. 加 --release：把同一个 zip 作为 Release 附件发到 GitHub + Gitee。
+       二进制只进 Release 附件（两套独立存储），不进 git 仓库 —— 零膨胀、
+       不需要 LFS 或会员。令牌从 ABOKIT_GITHUB_TOKEN / ABOKIT_GITEE_TOKEN
+       环境变量读取。
 
 凭据约定：
     - 服务器地址/账号在脚本内为非敏感默认值，可用参数覆盖；
@@ -220,6 +224,10 @@ def main() -> None:
     parser.add_argument("--version", required=True, help="版本号，如 0.1.29（不带 v 前缀）")
     parser.add_argument("--skip-build", action="store_true", help="跳过构建，仅上传本地已有 zip")
     parser.add_argument("--keep-publish", action="store_true", help="保留 publish 中间目录（默认清理）")
+    parser.add_argument("--release", action="store_true",
+                        help="把 zip 作为 Release 附件发到 GitHub + Gitee（需设令牌环境变量）")
+    parser.add_argument("--no-server", action="store_true",
+                        help="配合 --release 使用：跳过测试服务器上传，只发 Release")
     args = parser.parse_args()
 
     version = args.version.removeprefix("v")
@@ -235,7 +243,20 @@ def main() -> None:
         merge_and_trim()
         zip_path = make_zip(version)
 
-    upload(version, zip_path)
+    if not args.no_server:
+        upload(version, zip_path)
+
+    if args.release:
+        from release_api import release_github, release_gitee
+        notes = (
+            f"## 阿波工具箱 v{version}\n\n"
+            "### 本次变更\n\n" + git_log_notes() + "\n\n"
+            "### 下载\n\n"
+            f"解压 `abokit-v{version}-win-x64.zip` 后运行 `AboKit.exe`。\n"
+            "本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。"
+        )
+        release_github(version, zip_path, notes)
+        release_gitee(version, zip_path, notes)
 
     if not args.keep_publish and PUBLISH_DIR.exists():
         shutil.rmtree(PUBLISH_DIR)

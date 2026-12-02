@@ -1,0 +1,193 @@
+# -*- coding: utf-8 -*-
+"""把本地 zip 作为 Release 附件发布到 GitHub / Gitee。
+
+这是开源项目的通行做法：git 仓库只存源码和 tag，二进制包作为 Release
+附件上传 —— 附件与 git 仓库是两套独立存储，不进 git 历史、不撑仓库体积、
+不需要 LFS 或任何会员。
+
+令牌只从环境变量读取，绝不写入本文件或其他入库文件：
+    ABOKIT_GITHUB_TOKEN   GitHub PAT（需 Contents: write）
+    ABOKIT_GITEE_TOKEN    Gitee 私人令牌（需 projects 权限）
+
+对外只暴露 release_github() / release_gitee()，两者幂等：同 tag 已存在
+Release 时复用，同名附件先删后传（覆盖为本次构建的 zip）。
+"""
+
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+GH_REPO = "lixiaoliyubo/abokit"
+GT_REPO = "lixiaoliyubo/abokit"
+
+
+def _die(msg: str) -> None:
+    print(f"\n[发版失败] {msg}")
+    sys.exit(1)
+
+
+def _curl_upload(url: str, args: list[str], label: str) -> None:
+    """大文件走 curl：支持断点重试、超时可控。"""
+    # --ssl-no-revoke：Windows 自带 curl 用 schannel，默认校验证书吊销状态，
+    # 在多数国内网络下 CRYPT_E_NO_REVOCATION_CHECK 直接失败；关闭吊销检查
+    # 不影响 TLS 证书本身的真实性校验。
+    cmd = ["curl", "-fLsS", "--ssl-no-revoke", "--retry", "3", "--retry-delay", "3",
+           "--connect-timeout", "20", "--max-time", "600", "-o", os.devnull]
+    cmd += args + [url]
+    result = subprocess.run(cmd)
+    if result.returncode != 0:
+        _die(f"{label}失败（curl 退出码 {result.returncode}）")
+
+
+# ---------------------------------------------------------------- GitHub
+
+def _gh_req(method: str, url: str, token: str, payload: dict | None = None):
+    """GitHub JSON API；404 返回 None。"""
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "AboKit-Release",
+    }
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read()
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        _die(f"GitHub API {method} 返回 {exc.code}: "
+             f"{exc.read().decode('utf-8', errors='replace')[:500]}")
+
+
+def release_github(version: str, zip_path: Path, notes: str) -> str:
+    """在 GitHub 创建/更新 v{version} Release 并上传 zip 附件，返回下载直链。"""
+    token = os.environ.get("ABOKIT_GITHUB_TOKEN")
+    if not token:
+        _die("缺少环境变量 ABOKIT_GITHUB_TOKEN（GitHub PAT，需 Contents: write）")
+    if not zip_path.exists():
+        _die(f"找不到 zip：{zip_path}")
+
+    tag = f"v{version}"
+    name = zip_path.name
+    print(f"\n>>> GitHub Release {tag}")
+
+    rel = _gh_req("GET", f"https://api.github.com/repos/{GH_REPO}/releases/tags/{tag}", token)
+    if rel is None:
+        rel = _gh_req(
+            "POST", f"https://api.github.com/repos/{GH_REPO}/releases", token,
+            {
+                "tag_name": tag,
+                "name": f"阿波工具箱 {tag}",
+                "body": notes,
+                "target_commitish": "master",
+                "draft": False,
+                "prerelease": False,
+            },
+        )
+        print("    已创建 Release")
+    else:
+        print("    复用已有 Release")
+
+    # 同名附件先删后传，保证附件内容 = 本次本地构建
+    for asset in rel.get("assets", []):
+        if asset.get("name") == name:
+            _gh_req("DELETE",
+                    f"https://api.github.com/repos/{GH_REPO}/releases/assets/{asset['id']}",
+                    token)
+            print(f"    已删除旧附件 {name}")
+
+    upload_url = rel["upload_url"].split("{", 1)[0] + "?" + urllib.parse.urlencode({"name": name})
+    _curl_upload(
+        upload_url,
+        ["-H", f"Authorization: Bearer {token}",
+         "-H", "Content-Type: application/zip",
+         "-T", str(zip_path)],
+        "上传附件到 GitHub",
+    )
+    url = f"https://github.com/{GH_REPO}/releases/download/{tag}/{name}"
+    print(f"    GitHub 发行完成：{url}")
+    return url
+
+
+# ----------------------------------------------------------------- Gitee
+
+def _gt_req(method: str, url: str, token: str, fields: dict | None = None):
+    """Gitee API；表单参数带 access_token。404 返回 None。"""
+    params = dict(fields or {})
+    params["access_token"] = token
+    data = urllib.parse.urlencode(params).encode("utf-8")
+    if method == "GET":
+        url += ("&" if "?" in url else "?") + data.decode("utf-8")
+        data = None
+    req = urllib.request.Request(url, data=data, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read()
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        _die(f"Gitee API {method} 返回 {exc.code}: "
+             f"{exc.read().decode('utf-8', errors='replace')[:500]}")
+
+
+def release_gitee(version: str, zip_path: Path, notes: str) -> str:
+    """在 Gitee 创建/更新 v{version} Release 并上传 zip 附件，返回下载直链。"""
+    token = os.environ.get("ABOKIT_GITEE_TOKEN")
+    if not token:
+        _die("缺少环境变量 ABOKIT_GITEE_TOKEN（Gitee 私人令牌，需 projects 权限）")
+    if not zip_path.exists():
+        _die(f"找不到 zip：{zip_path}")
+
+    tag = f"v{version}"
+    name = zip_path.name
+    print(f"\n>>> Gitee Release {tag}")
+
+    releases = _gt_req(
+        "GET", f"https://gitee.com/api/v5/repos/{GT_REPO}/releases", token,
+        {"per_page": "100"},
+    ) or []
+    rel = next((r for r in releases if r.get("tag_name") == tag), None)
+    if rel is None:
+        rel = _gt_req(
+            "POST", f"https://gitee.com/api/v5/repos/{GT_REPO}/releases", token,
+            {
+                "tag_name": tag,
+                "name": f"阿波工具箱 {tag}",
+                "body": notes,
+                "target_commitish": "master",
+                "prerelease": "false",
+            },
+        )
+        print("    已创建 Release")
+    else:
+        print("    复用已有 Release")
+
+    rel_id = rel["id"]
+    # 同名附件先删后传（Gitee 附件上限 100MB / 单仓库 1GB）
+    for asset in rel.get("attachments", []):
+        if asset.get("name") == name:
+            _gt_req("DELETE",
+                    f"https://gitee.com/api/v5/repos/{GT_REPO}/releases/{rel_id}/attach_files/{asset['id']}",
+                    token)
+            print(f"    已删除旧附件 {name}")
+
+    _curl_upload(
+        f"https://gitee.com/api/v5/repos/{GT_REPO}/releases/{rel_id}/attach_files",
+        ["-F", f"access_token={token}", "-F", f"file=@{zip_path}"],
+        "上传附件到 Gitee",
+    )
+    url = f"https://gitee.com/{GT_REPO}/releases/download/{tag}/{name}"
+    print(f"    Gitee 发行完成：{url}")
+    return url
