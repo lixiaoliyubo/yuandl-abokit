@@ -197,7 +197,7 @@ const en: PageMessages<typeof zh> = {
   labelStartedAt: "Host start time",
   noHostInfo: "No host info yet (no handshake, or not running inside the host)",
 
-  nativeTitle: "native domain · process level capabilities",
+  nativeTitle: "native domain · process-level capabilities",
   clipboardSection: "System clipboard",
   clipboardWritePlaceholder: "Text to write to the clipboard",
   clipboardSample: "Clipboard text from the Yuandl front end",
@@ -219,7 +219,7 @@ const en: PageMessages<typeof zh> = {
   hotkeyTitle: "Global hotkeys (registered on the host side → pushed to the front end)",
   hotkeyHintBefore: "Global hotkeys are registered by the ",
   hotkeyHintStrong: "host",
-  hotkeyHintMiddle: " — a web page cannot register system wide hotkeys (they must work even while the app is in the background). Press one of the combinations below and the host will wake the window up and push the ",
+  hotkeyHintMiddle: " — a web page cannot register system-wide hotkeys (they must work even while the app is in the background). Press one of the combinations below and the host will wake the window up and push the ",
   hotkeyHintAfter: " event back to this page — a typical use of the host → front end push channel.",
   hotkeyNone: "(No hotkey read — open this page inside the host)",
   hotkeyLastHitLabel: "Last hit",

@@ -105,7 +105,7 @@ const en: PageMessages<typeof zh> = {
   viewFlat: 'Flat',
   showUnchanged: 'Show unchanged files',
   stats: '{count} files +{adds} -{dels}',
-  truncatedHint: 'Entries exceed the limit; showing first {max}',
+  truncatedHint: 'Entries exceed the limit; showing the first {max}',
 
   tabDiff: 'Diff',
   tabEdit: 'Edit',

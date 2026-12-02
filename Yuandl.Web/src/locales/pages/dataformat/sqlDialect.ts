@@ -167,7 +167,7 @@ const en: PageMessages<typeof zh> = {
       'Oracle identifiers are upper-cased by default; if your database has lower-case named objects, set "Identifier case" to lower and confirm',
     noWhere: 'No WHERE clause was found',
     parenGroup:
-      'The condition contains parenthesised groups — this tool only translates sibling AND/OR conditions, so please check the nested logic manually',
+      'The condition contains parenthesized groups — this tool only translates sibling AND/OR conditions, so please check the nested logic manually',
     inBetweenLike:
       'The condition contains IN / BETWEEN / LIKE / EXISTS and was translated by rule — please check the regex and the boundaries',
     untranslatable: 'This condition cannot be translated literally and was kept as a comment: {text}',

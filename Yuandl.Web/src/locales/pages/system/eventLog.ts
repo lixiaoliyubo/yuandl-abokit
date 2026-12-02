@@ -121,7 +121,7 @@ const en: PageMessages<typeof zh> = {
   nativeUnavailable: 'Not running in the host; event log is unavailable',
   noteTitle: 'Notes',
   noteFilter: 'Filtering (level / source / keywords / since) happens in host memory with paging; page flips do not rescan',
-  noteSecurity: 'The Security log requires administrator; an explicit error is shown instead of a silent empty list',
+  noteSecurity: 'The Security log requires administrator privileges; an explicit error is shown instead of a silent empty list',
   noteExport: 'Export covers the **currently loaded page** only; raise the page size to fetch more at once',
 }
 

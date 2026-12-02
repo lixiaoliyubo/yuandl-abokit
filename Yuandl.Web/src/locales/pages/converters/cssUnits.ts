@@ -89,7 +89,7 @@ const en: PageMessages<typeof zh> = {
   noteTitle: 'Notes',
   noteScale: 'Design scale only affects px and its derivatives: 48px on a @2x draft equals 24px',
   notePercent: 'Percentage has no absolute basis; the table uses the reference width. Real layout depends on the parent',
-  noteEm: 'em inherits the parent font size for width/spacing, unrelated to the element own font-size, hence a separate field',
+  noteEm: "em inherits the parent font size for width/spacing, unrelated to the element's own font-size, hence a separate field",
   noteVw: 'vw / vh follow the layout viewport (excluding scrollbars), matching browser behavior',
   notePt: 'pt follows the CSS definition (1in = 96px = 72pt), independent of printer DPI',
 }

@@ -292,7 +292,7 @@ const en: PageMessages<typeof zh> = {
   tipTcpConnect:
     "Uses TCP Connect probing: a successful connection means the port is open. It needs no administrator rights and is never mistaken for a SYN scan.",
   tipClosed:
-    "「Closed/timed out」also covers ports dropped by a firewall — a timeout and a real close cannot be told apart at the TCP layer.",
+    "\"Closed/timed out\" also covers ports dropped by a firewall — a timeout and a real close cannot be told apart at the TCP layer.",
   tipAuthorize:
     "Make sure you are authorized before scanning public hosts; bulk scans of internal devices may trigger security alerts.",
   tipFullScan:

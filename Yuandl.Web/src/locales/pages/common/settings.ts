@@ -534,7 +534,7 @@ const en: PageMessages<typeof zh> = {
     runtime: "Runtime",
     os: "Operating system",
     site: "Website",
-    siteLink: "yuandl.cn (Powered by Yuandl)",
+    siteLink: "yuandl.cn (Yuandl Tech Stack)",
     sponsor:
       "If this toolbox helps you, feel free to sponsor further development:",
     sponsorWechatAlt: "Sponsor via WeChat",

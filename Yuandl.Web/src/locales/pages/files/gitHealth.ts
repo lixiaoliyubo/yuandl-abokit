@@ -78,7 +78,7 @@ const en: PageMessages<typeof zh> = {
   overviewCard: 'Overview',
   detached: 'detached HEAD',
   worktree: 'worktree',
-  noBranch: '(detached head)',
+  noBranch: '(detached HEAD)',
   fieldBranch: 'Branch',
   fieldHead: 'HEAD',
   fieldRemote: 'Remote',

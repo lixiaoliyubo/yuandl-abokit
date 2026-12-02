@@ -80,7 +80,7 @@ const en: PageMessages<typeof zh> = {
     rfc4648Base32: "RFC-4648 Base32",
     rfc4648Base32ExtHex: "RFC-4648 Base32 Extended Hex",
     rfc4648Base64: "RFC-4648 Base64",
-    rfc4648Base64Url: "RFC-4648 Base64 Url Encode",
+    rfc4648Base64Url: "RFC-4648 Base64URL Encode",
     custom: "Custom format",
   },
 

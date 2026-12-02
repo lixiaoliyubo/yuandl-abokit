@@ -66,7 +66,7 @@ const en: PageMessages<typeof zh> = {
   notFound: 'Not installed',
   structOk: 'Structural validation passed',
   structFailed: 'Structural validation failed: {msg}',
-  braceMismatch: 'Unbalanced braces ({expected} closing missing)',
+  braceMismatch: 'Unbalanced braces ({expected} closing brace missing)',
   unknownDirective: 'Line {line}: directive not in whitelist ({directive})',
   outputTitle: 'Config output',
   validateOk: 'Validation passed',

@@ -101,7 +101,7 @@ const en: PageMessages<typeof zh> = {
   issueMaxLineLength: 'Max line length must be 0 or between 40 and 500, now {detail}',
   noteTitle: 'Notes',
   noteMerge: 'Merging follows a fixed stack order, so the tick order never changes the result',
-  noteNegate: 'A negation only affects rules above it; ignoring then re-including does nothing',
+  noteNegate: 'A negation only affects rules above it; re-including before an ignore rule has no effect',
   noteMarkdown: 'The *.md section always keeps trailing whitespace: Markdown hard breaks depend on it',
   noteRoot: 'A repo should have exactly one root = true; nesting one hides the outer config',
 }

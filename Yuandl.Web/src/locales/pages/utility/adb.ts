@@ -655,7 +655,7 @@ const en: PageMessages<typeof zh> = {
     envCheckPassed: "The environment check passed",
     envCheckFailed:
       "The environment check did not pass — see the output log for details",
-    installCancelRequested: "Cancelling the installation was requested",
+    installCancelRequested: "Installation cancellation requested",
     selectDevice: "Please select a device",
     screenshotDone: "The screenshot was taken",
     selectDeviceAndApk: "Please select a device and an APK file...",

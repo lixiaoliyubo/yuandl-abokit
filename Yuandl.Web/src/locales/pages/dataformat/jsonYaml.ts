@@ -58,7 +58,7 @@ const en: PageMessages<typeof zh> = {
   indent: "Indent",
   indent2: "2 spaces",
   indent4: "4 spaces",
-  resultToInput: "Result → input",
+  resultToInput: "Result → Input",
   clear: "Clear",
   convertFailedTitle: "Conversion failed",
   inputJson: "Input JSON",

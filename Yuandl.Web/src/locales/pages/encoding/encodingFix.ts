@@ -184,7 +184,7 @@ const en: PageMessages<typeof zh> = {
   addedBom: "UTF-8 BOM added",
   removedBom: "BOM removed",
   bomPresent: "The text already carries a BOM",
-  bomHint: "The most common reason a CSV looks garbled in Excel is that the encoding is UTF-8 but there is no BOM —\nExcel then reads it as the system ANSI codepage (GBK). Click “Add UTF-8 BOM” and save it as .csv again.",
+  bomHint: "The most common reason a CSV looks garbled in Excel is that the encoding is UTF-8 but there is no BOM —\nExcel then reads it as the system ANSI code page (GBK). Click “Add UTF-8 BOM” and save it as .csv again.",
   hexTitle: "Text → bytes",
   hexPlaceholder: "Enter any text",
   guessTitle: "Encoding guess (for the bytes above)",

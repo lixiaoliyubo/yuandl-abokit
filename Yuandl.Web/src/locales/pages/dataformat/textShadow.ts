@@ -78,7 +78,7 @@ const zh = {
 }
 
 const en: PageMessages<typeof zh> = {
-  title: 'text-shadow Generator',
+  title: 'Text-shadow Generator',
   subtitle: 'Tune layered text shadows visually and copy the CSS out',
   previewTitle: 'Live preview',
   previewTextLabel: 'Preview text',

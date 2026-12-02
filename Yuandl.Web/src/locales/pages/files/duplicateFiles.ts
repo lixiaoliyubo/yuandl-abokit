@@ -183,7 +183,7 @@ const en: PageMessages<typeof zh> = {
   cancelButton: "Cancel",
   confirmBody: "{count} files ({size}) will be moved to the recycle bin.",
   confirmWarn:
-    "You can restore them from the recycle bin, but please make sure these paths really are the copies.",
+    "You can restore them from the recycle bin, but please make sure these paths really are duplicates.",
   recyclePartial: "{removed} moved to the recycle bin, {failed} failed",
   recycleDone: "{count} files moved to the recycle bin",
   recycleFailed: "The cleanup failed: {msg}",

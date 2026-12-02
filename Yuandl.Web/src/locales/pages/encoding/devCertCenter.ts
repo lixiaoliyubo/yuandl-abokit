@@ -164,7 +164,7 @@ const en: PageMessages<typeof zh> = {
   exportCer: 'CER (public)',
   exportPem: 'PEM (public)',
   exportPfxHint: 'PKCS#12 — use this to bind IIS / Kestrel; it contains the private key, so set a password',
-  exportCerHint: 'DER-encoded public certificate; hand it over to import into Trusted Root',
+  exportCerHint: 'DER-encoded public certificate; hand it over to the other party to import into Trusted Root',
   exportPemHint: 'Base64 text public certificate, as used by Nginx / Apache',
   exportPasswordTitle: 'PFX export password',
   exportPasswordLabel: 'Password',

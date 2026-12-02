@@ -124,7 +124,7 @@ const en: PageMessages<typeof zh> = {
   headerRow: "First row is the header",
   padColumns: "Align column widths",
   escapePipe: "Escape pipes",
-  leadingPipe: "Leading pipes",
+  leadingPipe: "Leading and trailing pipes",
 
   demo: "Sample",
   demoWide: "Wide sample",

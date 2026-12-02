@@ -61,7 +61,7 @@ const en: PageMessages<typeof zh> = {
   algorithm: "Algorithms",
   maxFileSize: "Max size per file",
   start: "Start",
-  tip: "The browser cannot read the full path of a dropped folder (security sandbox), so use the system dialog; hashes are computed streamingly on the host side with a 1MB buffer, without blocking the UI",
+  tip: "The browser cannot read the full path of a dropped folder (security sandbox), so use the system dialog; hashes are computed as a stream on the host side with a 1MB buffer, without blocking the UI",
   summary: "{count} files · {size} total · {elapsed}s",
   skipped: "{count} skipped/failed",
   copyAll: "Copy all (checksum format)",

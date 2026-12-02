@@ -212,7 +212,7 @@ const en: PageMessages<typeof zh> = {
   },
 
   errors: {
-    unexpectedToken: "Unrecognised symbol {token} — check the quotes and commas",
+    unexpectedToken: "Unrecognized symbol {token} — check the quotes and commas",
     unexpectedString: "Unterminated string (the closing quote is missing)",
     unexpectedEnd: "The JSON ended unexpectedly (a closing brace \\} or ] may be missing)",
     expectedQuotedKey: "Property names must be wrapped in double quotes, e.g. \"name\"",

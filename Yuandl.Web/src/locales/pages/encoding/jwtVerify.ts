@@ -197,7 +197,7 @@ const en: PageMessages<typeof zh> = {
   leaveBlankToSkip: "Leave blank to skip",
 
   verdictOk: "Passed",
-  verdictPartial: "Partly passed",
+  verdictPartial: "Partially passed",
   verdictFail: "Failed",
   verdictIdle: "Not verified yet",
   modeSymmetric: "Symmetric",

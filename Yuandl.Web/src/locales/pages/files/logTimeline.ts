@@ -58,7 +58,7 @@ const zh = {
 
 const en: PageMessages<typeof zh> = {
   title: 'Log Timeline',
-  subtitle: 'Merge multiple logs in UTC, draw one lane per file, and show each file time offset',
+  subtitle: "Merge multiple logs in UTC, draw one lane per file, and show each file's time offset",
   addFiles: 'Add logs',
   pickTitle: 'Choose log files (multi-select)',
   filterLog: 'Logs (*.log;*.txt;*.json)\\|*.log;*.txt;*.json\\|All files (*.*)\\|*.*',

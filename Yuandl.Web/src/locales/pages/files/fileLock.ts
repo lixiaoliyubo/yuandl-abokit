@@ -46,7 +46,7 @@ const en: PageMessages<typeof zh> = {
   colType: 'Type',
   colRestartable: 'Restartable',
   typeConsole: 'Console',
-  typeWindows: 'Window app',
+  typeWindows: 'Windowed app',
   typeService: 'Service',
   typeExplorer: 'Explorer',
   typeOther: 'Other',

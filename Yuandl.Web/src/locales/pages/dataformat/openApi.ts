@@ -139,7 +139,7 @@ const en: PageMessages<typeof zh> = {
   ops: 'ops',
   deprecatedSuffix: 'deprecated',
   eg: 'e.g.',
-  useApiClient: 'To send real requests, use the "API Client" page.',
+  useApiClient: 'To send real requests, use the "API client" page.',
   parsed: 'Parsed: {p0} operations',
   serverAddress: '**Server address**: {p0}',
 }

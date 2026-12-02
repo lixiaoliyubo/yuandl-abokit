@@ -165,13 +165,13 @@ const en: PageMessages<typeof zh> = {
 
   /**Host log templates (messageKey → entry here; placeholders match the host parameter names) */
   log: {
-    serverStartDone: "Executed starting the MQTT server - success",
-    serverStartFailed: "Executed starting the MQTT server - failed",
+    serverStartDone: "MQTT server started successfully",
+    serverStartFailed: "Failed to start the MQTT server",
     serverStartFailedDetail: "Failed to start the MQTT server: {detail}",
     serverStarted: "The MQTT server is running",
     serverStopped: "The MQTT server has stopped",
     serverStopNotRunning: "Failed to stop the MQTT server: it is not running",
-    serverStopDone: "Executed stopping the MQTT server - success",
+    serverStopDone: "MQTT server stopped successfully",
     serverStopFailedDetail: "Failed to stop the MQTT server: {detail}",
     clientConnected:
       "Client '{clientId}' connected. Current client count: {count}",
@@ -182,13 +182,13 @@ const en: PageMessages<typeof zh> = {
     clientUnsubscribed: "Client {clientId} unsubscribed from topic {topic}",
     messagePublished:
       "Client '{senderId}' published: topic '{topic}', payload '{payload}', QoS {qos}, retain {retain}",
-    clientStartDone: "Executed starting the MQTT client - success",
-    clientStartFailed: "Executed starting the MQTT client - failed",
+    clientStartDone: "MQTT client started successfully",
+    clientStartFailed: "Failed to start the MQTT client",
     clientStartFailedDetail: "Failed to start the MQTT client: {detail}",
-    clientStopDone: "Executed stopping the MQTT client - success",
+    clientStopDone: "MQTT client stopped successfully",
     clientStopNotStarted: "Failed to stop the MQTT client: it is not connected",
     clientStopFailedDetail: "Failed to stop the MQTT client: {detail}",
-    clientReconnectDone: "Executed reconnecting the MQTT client - success",
+    clientReconnectDone: "MQTT client reconnected successfully",
     clientReconnectNotStarted:
       "Failed to reconnect the MQTT client: no client connection is set",
     clientReconnectFailedDetail:
@@ -200,7 +200,7 @@ const en: PageMessages<typeof zh> = {
     unsubscribeFailedDetail:
       "The MQTT client failed to unsubscribe from '{topic}': {detail}",
     publishDone:
-      "Executed publishing - success. Topic: '{topic}', payload: '{msg}', retained: '{retained}'",
+      "Message published successfully. Topic: '{topic}', payload: '{msg}', retained: '{retained}'",
     publishNotStarted: "Failed to publish: the client is not connected",
     publishFailedDetail: "Failed to publish: {detail}",
     publishEmpty: "The message to publish cannot be empty!",

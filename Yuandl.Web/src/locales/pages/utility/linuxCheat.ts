@@ -288,7 +288,7 @@ const en: PageMessages<typeof zh> = {
       curlHead: "Only fetch the response headers",
       curlPost: "Send a JSON POST request",
       curlDownload: "Download and follow redirects",
-      wget: "Resume a interrupted download",
+      wget: "Resume an interrupted download",
       dig: "Look up the A record (concise output)",
       nslookup: "Query a specific DNS server",
       traceroute: "Trace the route hop by hop",

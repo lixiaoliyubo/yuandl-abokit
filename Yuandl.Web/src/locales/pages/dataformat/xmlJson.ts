@@ -120,7 +120,7 @@ const en: PageMessages<typeof zh> = {
   outputJson: 'Output JSON',
   outputXml: 'Output XML',
   copied: 'Copied',
-  notInHost: 'Not running in the host, the native file dialog cannot be called',
+  notInHost: 'Not running in the host, so the native file dialog is unavailable',
   selectFile: 'Select file',
   fileFilter: 'XML / JSON files (*.xml;*.json)\\|*.xml;*.json\\|All files (*.*)\\|*.*',
   copyFailed: 'Copy failed: {p0}',

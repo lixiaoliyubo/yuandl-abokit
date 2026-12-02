@@ -508,7 +508,7 @@ const en: PageMessages<typeof zh> = {
       "Unable to install the global mouse/key hook, recording is unavailable",
     EmptyScript: "There is no script to run",
     HotkeysUnavailable:
-      "The global hotkey service is not initialized, record hotkeys are not registered",
+      "The global hotkey service is not initialized, recording hotkeys are not registered",
     FrontEnvDevInvalid: "The root directory cannot be empty",
     FrontEnvDevNoSteps: "Select at least one deployment step",
     FrontEnvDevBusy: "A deployment task is already in progress",

@@ -282,7 +282,7 @@ const en: PageMessages<typeof zh> = {
 
   labelExclude: "Exclude",
   excludePlaceholder: "Public holidays, one yyyy-MM-dd per line (subtracted from the workday count)",
-  workdaysHint: "「Workdays」only skips Saturday and Sunday — public holidays need a table that is updated every year, and China also shifts some weekends to weekdays, so any built-in list inevitably goes stale. Paste this year's holidays into the exclude box above to get the real workday count.",
+  workdaysHint: "\"Workdays\" only skips Saturday and Sunday — public holidays need a table that is updated every year, and China also shifts some weekends to weekdays, so any built-in list inevitably goes stale. Paste this year's holidays into the exclude box above to get the real workday count.",
 
   shiftTitle: "Date arithmetic",
   copyDate: "Copy date",

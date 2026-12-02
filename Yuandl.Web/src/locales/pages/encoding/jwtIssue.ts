@@ -127,7 +127,7 @@ const en: PageMessages<typeof zh> = {
     signingInputTooLong: 'Signing input exceeds {max} KB',
     privateKey: 'Private key could not be parsed (PEM and JWK supported)',
     keyMismatch: 'Key type does not match the algorithm: {algorithm} needs an {keyType} key',
-    rsaKeyTooSmall: 'RSA key is only {size} bits; JWA requires at least {min}',
+    rsaKeyTooSmall: 'RSA key is only {size} bits; JWA requires at least {min} bits',
     curveMismatch: '{algorithm} needs a {curve} private key',
   },
 }

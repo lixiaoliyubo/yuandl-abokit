@@ -112,7 +112,7 @@ const en: PageMessages<typeof zh> = {
   colFinalValue: "Final value",
   colSource: "Source",
   emptyEffective: "No variable is available in the current scope",
-  warnNoOwnerNode: "Select a node on the left first; environments and cookies hang on the node",
+  warnNoOwnerNode: "Select a node on the left first; environments and cookies are attached to the node",
   titleEnvsOf: "Environments of {name}",
   subEnvs: "The active environment takes part in the variable interpolation; \"Inherits\" uses the parent environment values as the defaults",
   btnImport: "Import",

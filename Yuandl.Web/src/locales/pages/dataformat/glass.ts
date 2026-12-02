@@ -55,7 +55,7 @@ const en: PageMessages<typeof zh> = {
   subtitle: 'Tune backdrop-filter glass cards visually and copy the CSS out',
   previewTitle: 'Live preview',
   previewText: 'Glass card',
-  previewHint: 'The card sits over a colorful backdrop so the frosted effect is visible',
+  previewHint: 'The card sits over an animated backdrop so the frosted effect is visible through the glass',
   bgTitle: 'Preview backdrop',
   bgAurora: 'Aurora',
   bgSunset: 'Sunset',

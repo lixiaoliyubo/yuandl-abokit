@@ -115,7 +115,7 @@ const en: PageMessages<typeof zh> = {
   colPath: 'File',
   colSize: 'Size',
   colModified: 'Original modified',
-  colWillBe: 'After apply',
+  colWillBe: 'After applying',
   errorsTitle: 'Failures',
   exportUndo: 'Export undo list',
   exportTitle: 'Export undo list',
