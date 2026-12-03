@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""把本地 zip 作为 Release 附件发布到 GitHub / Gitee。
+"""把构建好的 zip 作为 Release 附件发布到 GitHub / Gitee。
 
-这是开源项目的通行做法：git 仓库只存源码和 tag，二进制包作为 Release
-附件上传 —— 附件与 git 仓库是两套独立存储，不进 git 历史、不撑仓库体积、
-不需要 LFS 或任何会员。
+由 GitHub Actions 调用：推 v* tag 后构建一次，同一 zip 同时上传两端，
+SHA-256 完全一致。git 仓库只存源码和 tag，二进制包作为 Release 附件，
+不进 git 历史、不撑仓库体积、不需要 LFS 或任何会员。
 
 令牌只从环境变量读取，绝不写入本文件或其他入库文件：
-    ABOKIT_GITHUB_TOKEN   GitHub PAT（需 Contents: write）
-    ABOKIT_GITEE_TOKEN    Gitee 私人令牌（需 projects 权限）
+    ABOKIT_GITHUB_TOKEN   GitHub PAT（需 Contents: write；手动排障时才需要）
+    ABOKIT_GITEE_TOKEN    Gitee 私人令牌（需 projects 权限；配置为 GitHub Actions Secret）
 
 对外只暴露 release_github() / release_gitee()，两者幂等：同 tag 已存在
 Release 时复用，同名附件先删后传（覆盖为本次构建的 zip）。

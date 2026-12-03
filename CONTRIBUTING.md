@@ -28,7 +28,7 @@ npm run build         # 已包含门禁与类型检查，最后一步构建前�
 从仓库根目录检查 C# 公开方法的文档注释：
 
 ```bash
-node Yuandl.Web/tools/check-fn-comments.cjs
+npm --prefix Yuandl.Web run gate:all
 ```
 
 宿主侧单元测试：`dotnet test src/Yuandl.AboKit.sln`。

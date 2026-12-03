@@ -1,8 +1,8 @@
-// tools/check-editor-height.cjs
+// scripts/check-editor-height.cjs
 // ---------------------------------------------------------------------------
 // 编辑器高度闸门：含 `CodeEditor` 的页面必须自带高度链的「断点」。
 //
-// 用法：node tools/check-editor-height.cjs    （退出码非 0 表示有违规）
+// 用法：node scripts/check-editor-height.cjs    （退出码非 0 表示有违规）
 //
 // 为什么需要这条闸门：
 //   `CodeEditor` 内部是 `.code-editor { flex: 1; min-height: 0 }` + `.cm-scroller { overflow: auto }`，

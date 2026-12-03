@@ -15,7 +15,7 @@
  *   3. en 段不得有空串（空串 = 漏翻译）
  *   4. zh / en 的键**顺序**必须一致（便于人工对照）
  *
- * 用法：node tools/check-route-titles.cjs
+ * 用法：node scripts/check-route-titles.cjs
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -61,7 +61,7 @@ function segmentBody(segment) {
  *    这样 `group` 这类嵌套命名空间的内层键（缩进更深）会被自动排除。
  *
  * 🔴 `group` 本身虽是顶层键，但它是**嵌套命名空间**（侧边菜单分组标题），
- *    不对应任何路由，故显式跳过（由 `tools/check-menu-consistency.cjs` 校验）。
+ *    不对应任何路由，故显式跳过（由 `scripts/check-menu-consistency.cjs` 校验）。
  */
 function segmentKeys(segment) {
   const body = segmentBody(segment);

@@ -1,4 +1,4 @@
-// tools/check-extension-boundary.cjs
+// scripts/check-extension-boundary.cjs
 // ---------------------------------------------------------------------------
 // 分层边界门禁（三层依赖方向校验）。
 //
@@ -19,7 +19,7 @@
 //   ② XAML 里不得出现上层命名空间（clr-namespace / x:Class）；
 //   ③ csproj 不得 ProjectReference 到上层工程。
 //
-// 用法：node tools/check-extension-boundary.cjs   （退出码非 0 表示越界）
+// 用法：node scripts/check-extension-boundary.cjs   （退出码非 0 表示越界）
 // ---------------------------------------------------------------------------
 const { readdirSync, readFileSync, statSync, existsSync } = require('node:fs')
 const { join, relative } = require('node:path')

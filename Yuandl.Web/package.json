@@ -9,19 +9,19 @@
     "node": ">=20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "vditor:assets": "node tools/sync-vditor-assets.mjs",
+    "vditor:assets": "node scripts/sync-vditor-assets.mjs",
     "dev": "npm run vditor:assets && vite",
-    "gate:all": "node tools/check-taxonomy.cjs && node tools/check-extension-boundary.cjs && node tools/check-hardcoded-colors.mjs && node tools/check-host-message-keys.cjs && node tools/check-route-titles.cjs && node tools/check-menu-consistency.cjs && node tools/check-menu-hostonly.cjs && node tools/check-editor-height.cjs",
+    "gate:all": "node scripts/check-taxonomy.cjs && node scripts/check-extension-boundary.cjs && node scripts/check-hardcoded-colors.mjs && node scripts/check-host-message-keys.cjs && node scripts/check-route-titles.cjs && node scripts/check-menu-consistency.cjs && node scripts/check-menu-hostonly.cjs && node scripts/check-editor-height.cjs",
     "build": "npm run vditor:assets && npm run gate:all && vue-tsc --noEmit && vite build",
     "build:ci": "npm run vditor:assets && npm run gate:all && vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",
-    "lint:colors": "node tools/check-hardcoded-colors.mjs",
-    "gate:extension-boundary": "node tools/check-extension-boundary.cjs",
-    "gate:host-i18n": "node tools/check-host-message-keys.cjs",
-    "gate:host-i18n:baseline": "node tools/check-host-message-keys.cjs --update-baseline",
-    "gate:menu": "node tools/check-route-titles.cjs && node tools/check-menu-consistency.cjs && node tools/check-menu-hostonly.cjs",
-    "gate:hostonly": "node tools/check-menu-hostonly.cjs"
+    "lint:colors": "node scripts/check-hardcoded-colors.mjs",
+    "gate:extension-boundary": "node scripts/check-extension-boundary.cjs",
+    "gate:host-i18n": "node scripts/check-host-message-keys.cjs",
+    "gate:host-i18n:baseline": "node scripts/check-host-message-keys.cjs --update-baseline",
+    "gate:menu": "node scripts/check-route-titles.cjs && node scripts/check-menu-consistency.cjs && node scripts/check-menu-hostonly.cjs",
+    "gate:hostonly": "node scripts/check-menu-hostonly.cjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

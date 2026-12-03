@@ -95,18 +95,20 @@
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 - Node.js 20.19+ 或 22.12+（仅构建前端时需要，与 `package.json` 的 `engines` 一致）
 
+> 从 Release 下载绿色版直接使用的，装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) 即可，不需要 SDK。
+> 视频转码与 Word→PDF 还要额外装 ffmpeg / LibreOffice，见[可选外部依赖](#可选外部依赖)。
+
 ### 一键脚本
 
-仓库根目录 4 个双击即用的批处理，全程中文提示、出错会停住说明原因：
+仓库根目录 3 个双击即用的批处理，全程中文提示、出错会停住说明原因：
 
 | 脚本           | 作用                                                                                   |
 | :----------- | :----------------------------------------------------------------------------------- |
 | `一键启动.bat`   | 一次拉起前后端：先启 Vite dev server（<http://localhost:8868），确认端口监听后再启> WPF 宿主（Debug）          |
 | `一键启动前端.bat` | 仅前端 dev server（按需 `npm install`，依赖变更自动 `--force` 重建预打包缓存），供单独调试                      |
 | `一键启动宿主.bat` | 仅 `dotnet run`（Debug）直连 dev server，探测不到自动回退到 `web\` 产物                               |
-| `一键发布.bat`   | **唯一发布入口**：自动构建前端 + `dotnet publish -c Release -r win-x64`，前后端产物都在 `publish\win-x64` |
 
-> 日常开发双击 `一键启动.bat`（前端保存即热更新）；对外发包双击 `一键发布.bat`，一步完成前后端，不需要也不存在单独的「发布前端 / 发布宿主」两步。
+> 日常开发双击 `一键启动.bat`（前端保存即热更新）。对外发版**不在本地构建**：推送 `v*` tag 后由 GitHub Actions 构建一次，同一份 zip 同时发布到 GitHub 与 Gitee Releases。
 
 ### 手动构建
 
@@ -169,6 +171,7 @@ Yuandl.ToolsApp.Vue/
 - **颜色只用 token**：`_themes.scss` 四套主题各一组 CSS 变量，禁止硬编码色值——`npm run lint:colors` 会拦
 - **页面不写标题**：标题已在侧栏和页签上，页面级描述统一登记在 `homeCardDesc.ts`，鼠标移入菜单时以 tooltip 出现
 - **门禁全量**：`npm run gate:all` 覆盖分类法、i18n 键、菜单一致性、颜色、编辑器高度链等 8 项，`npm run build` 已内置
+- **第三方二进制不入库、不入包**：ffmpeg / LibreOffice 这类可选引擎只在文档里给下载地址与放置方式（见[可选外部依赖](#可选外部依赖)），仓库与 Release 附件都不带它们；新增同类依赖按同一规则处理
 
 ## 配置
 
@@ -188,6 +191,19 @@ Yuandl.ToolsApp.Vue/
 
 > ⚠️ `appsettings.*.json` 已被 `.gitignore` 排除（`appsettings.example.json` 除外）。请勿提交真实密钥。
 
+## 可选外部依赖
+
+这两个引擎体积大（ffmpeg 解压后约 80 MB，LibreOffice 安装包约 350 MB），**不随包分发，也不放进仓库**——需要时自行安装，装完重启应用即自动识别，其余 200+ 工具不受影响。
+
+| 依赖            | 影响的功能                                  | 下载地址                                                                                                              | 装在哪                                                          |
+| :------------ | :------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| **ffmpeg**    | FFmpeg 转码、视频合成、HTML 转视频、字幕转语音           | [gyan.dev Windows 构建](https://www.gyan.dev/ffmpeg/builds/)（选 `essentials`）· [BtbN 构建](https://github.com/BtbN/FFmpeg-Builds/releases) | 解压后把 `ffmpeg.exe`、`ffprobe.exe` 放到 `AboKit.exe` 同级目录；或加进 `PATH`；或在设置页指定路径 |
+| **LibreOffice** | Word → PDF / 图片（版面保真渲染）                | [官方下载](https://zh-cn.libreoffice.org/download/libreoffice/)                                                     | 默认路径安装即可（`%ProgramFiles%\LibreOffice`），自动识别；便携版放 `AboKit.exe` 同级 `libreoffice\program` |
+
+也可以在 `appsettings.json` 的 `Ffmpeg` / `LibreOffice` 段写死路径，或用环境变量 `YUANDL_FFMPEG` / `YUANDL_LIBREOFFICE` 临时指定，详见 [docs/CONFIGURATION.md](./docs/CONFIGURATION.md)。
+
+缺依赖时对应页面会直接提示「未检测到 …」，不会静默失败。
+
 ## 文档
 
 | 文件                                   | 内容              |
@@ -198,6 +214,7 @@ Yuandl.ToolsApp.Vue/
 | `THIRD_PARTY_NOTICES.md`             | 第三方组件与许可证声明     |
 | `CHANGELOG.md`                       | 发版说明（流水线生成）     |
 | `docs/DYNAMIC_ISLAND_PROTOTYPE.html` | 动态岛交互原型（静态页）    |
+| `docs/CONFIGURATION.md`               | 配置项、可选外部依赖路径    |
 
 ## 参与贡献
 
@@ -208,7 +225,7 @@ Yuandl.ToolsApp.Vue/
 3. 新增页面要同步四件套：`views/` 页面组件、`locales/pages/` 词条、`router/index.ts` 路由、`navigation/menu.ts` 菜单项（门禁会交叉校验）
 4. 发起 Pull Request
 
-C# 侧约定：所有公开方法写 `/** 说明。 */` 文档注释（在仓库根目录用 `node Yuandl.Web/tools/check-fn-comments.cjs` 自查）；与平台无关的纯逻辑一律留在前端，别往宿主堆。
+C# 侧约定：所有公开方法写 `/** 说明。 */` 文档注释；与平台无关的纯逻辑一律留在前端，别往宿主堆。
 
 ## 赞助
 

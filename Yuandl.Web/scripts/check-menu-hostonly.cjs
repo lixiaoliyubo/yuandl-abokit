@@ -15,7 +15,7 @@
  *      这正是能力层的意义。`api/**` 其余模块整体定性，不进内部取证（否则
  *      `api/host.ts` 自己定义 `hostApi` 会被当成"页面依赖"）。
  *
- * 用法：node tools/check-menu-hostonly.cjs
+ * 用法：node scripts/check-menu-hostonly.cjs
  */
 const fs = require("node:fs");
 const path = require("node:path");

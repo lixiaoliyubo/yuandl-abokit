@@ -92,7 +92,8 @@ Pure logic stays in the front-end. Anything touching a system boundary (clipboar
 | `一键启动.bat` | Start Vite dev server (http://localhost:8868) and then the WPF host |
 | `一键启动前端.bat` | Front-end dev server only |
 | `一键启动宿主.bat` | `dotnet run` (Debug) against the dev server |
-| `一键发布.bat` | The only release entry: front-end build + `dotnet publish -c Release -r win-x64` |
+
+Releases are not built locally. Pushing a `v*` tag makes GitHub Actions build once and publish the same zip to both GitHub and Gitee Releases.
 
 ### Manual build
 

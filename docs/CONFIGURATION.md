@@ -136,12 +136,18 @@
 - 各平台的 API 基地址是代码常量，不在此配置（可用环境变量临时覆盖指向本地桩服务）。
 - 密钥由宿主保管，不进入渲染进程。
 
-### 3.5 `Ffmpeg` / `Adb` —— 外部工具路径
+### 3.5 `Ffmpeg` / `LibreOffice` / `Adb` —— 外部工具路径
 
 | 键 | 说明 |
 | :-- | :-- |
 | `Ffmpeg` | `ffmpeg.exe` 路径。留空 = 自动探测（exe 同级 → 工作目录 → PATH） |
+| `LibreOffice` | `soffice.com` 路径，或安装目录。留空 = 自动探测（exe 同级 `libreoffice\program` → `%ProgramFiles%\LibreOffice` → PATH） |
 | `Adb` | `adb.exe` 路径。留空 = 按 `ANDROID_HOME` / 常见安装目录自动探测 |
+
+这三个都是**可选外部依赖，不随包分发、也不放进仓库**，需要时自行安装：
+
+- **ffmpeg**：<https://www.gyan.dev/ffmpeg/builds/>（选 `essentials`）或 <https://github.com/BtbN/FFmpeg-Builds/releases>。把 `ffmpeg.exe`、`ffprobe.exe` 放到 `AboKit.exe` 同级目录最省事
+- **LibreOffice**：<https://zh-cn.libreoffice.org/download/libreoffice/>。默认路径安装即可自动识别（Word→PDF 靠它渲染版面）
 
 设置页可点选文件填写，路径含反斜杠时需写成 JSON 转义（`D:\\tools\\ffmpeg.exe`）。
 

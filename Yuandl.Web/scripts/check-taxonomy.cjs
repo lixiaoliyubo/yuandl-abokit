@@ -1,8 +1,8 @@
-// tools/check-taxonomy.cjs
+// scripts/check-taxonomy.cjs
 // ---------------------------------------------------------------------------
 // 分类目录闸门（方案第 18 条）：页面与词条必须按 A-I 九类存放。
 //
-// 用法：node tools/check-taxonomy.cjs    （退出码非 0 表示有违规）
+// 用法：node scripts/check-taxonomy.cjs    （退出码非 0 表示有违规）
 //
 // 判据：
 //   ① views/ 下只允许 9 个分类子目录，不允许把 .vue 直接放在 views 根；

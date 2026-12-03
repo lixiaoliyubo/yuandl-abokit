@@ -13,13 +13,13 @@
  *   6. WinsOptimizer 设置项 tag 必须有对应前端词条（动态拼接，静态查不到）
  *
  * 存量债务处理：
- *   - 基线文件 `tools/host-cjk-baseline.json` 记录当前已有的硬编码中文字面量；
+ *   - 基线文件 `scripts/host-cjk-baseline.json` 记录当前已有的硬编码中文字面量；
  *   - 不在基线里的新中文 → **报错**；在基线里的 → 提示（债务，逐步清零）。
  *   - 迁移完成一批后，跑 `npm run gate:host-i18n:baseline` 重新生成基线。
  *
  * 用法：
- *   node tools/check-host-message-keys.cjs              # 常规检查（CI / build 前置）
- *   node tools/check-host-message-keys.cjs --update-baseline   # 重新生成基线
+ *   node scripts/check-host-message-keys.cjs              # 常规检查（CI / build 前置）
+ *   node scripts/check-host-message-keys.cjs --update-baseline   # 重新生成基线
  */
 const fs = require("node:fs");
 const path = require("node:path");

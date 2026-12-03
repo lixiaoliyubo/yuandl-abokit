@@ -33,7 +33,7 @@
 //  ❌ mermaid / graphviz / …     —— 图表渲染，日常 Markdown 笔记极少用
 //缺的渲染器 Vditor 只在遇到对应语法时才去加载，缺失不会影响编辑器本身。
 //
-//用法：node tools/sync-vditor-assets.mjs
+//用法：node scripts/sync-vditor-assets.mjs
 //      已接进 package.json 的 dev / build 前置步骤，无需手动执行。
 //---------------------------------------------------------------------------
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'

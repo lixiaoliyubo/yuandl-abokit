@@ -1,8 +1,9 @@
 name: 自动发版
 
-# 仅在推送 v* 标签或手动触发时构建并发布 Release。
+# 唯一发版权威：推送 v* 标签或手动触发时，构建一次，同一产物同时发布到
+# GitHub Release 与 Gitee Release（两端 ZIP 的 SHA-256 完全一致）。
 # 源码公开后不再对每次 push 到 master 自动发版，避免 PR 合并刷出大量 Tag。
-# 对应 Gitee 流水线：.workflow/master-pipeline.yml（同样改为手动触发）
+# 本地不再构建发版包，也不需要 Gitee 流水线。
 on:
   push:
     tags:
@@ -153,3 +154,29 @@ jobs:
             abokit-v${{ steps.ver.outputs.version }}-win-x64.zip.sha256
           overwrite_files: true
           prerelease: false
+
+      # 同一份构建产物同步到 Gitee：两端 ZIP 的 SHA-256 完全一致，
+      # 客户端从 Gitee 主源下载、GitHub 回退，不需要本地再构建一次。
+      # 复用仓库已有的 GITEE_TOKEN Secret；其值只作为环境变量传给上传脚本，不写入日志。
+      - name: 发布到 Gitee Release
+        shell: bash
+        env:
+          ABOKIT_GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, ".github/scripts")
+          from release_api import release_gitee
+
+          version = "${{ steps.ver.outputs.version }}"
+          zip_path = Path(f"abokit-v{version}-win-x64.zip")
+          checksum_path = Path(f"{zip_path.name}.sha256")
+          notes = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          commit = os.environ["GITHUB_SHA"]
+
+          release_gitee(version, zip_path, notes, commit=commit)
+          release_gitee(version, checksum_path, notes, commit=commit)
+          PY

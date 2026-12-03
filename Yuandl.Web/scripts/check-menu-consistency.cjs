@@ -18,7 +18,7 @@
  *   5. `menu.ts` 内**不得出现任何中文字符**（防文案回流）
  *   6. route / groupKey 均不得重复
  *
- * 用法：node tools/check-menu-consistency.cjs
+ * 用法：node scripts/check-menu-consistency.cjs
  */
 const fs = require("node:fs");
 const path = require("node:path");

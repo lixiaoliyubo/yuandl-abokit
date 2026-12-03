@@ -1,8 +1,8 @@
-//tools/check-hardcoded-colors.mjs
+//scripts/check-hardcoded-colors.mjs
 //---------------------------------------------------------------------------
 //硬编码色闸门：业务样式里出现裸色值 = 缺陷。
 //
-//用法：node tools/check-hardcoded-colors.mjs    （退出码非 0 表示有违规）
+//用法：node scripts/check-hardcoded-colors.mjs    （退出码非 0 表示有违规）
 //
 //判据（见 docs/design/03-前端落地.md §1.3）：
 //  ① 原始色板层   —— 唯一定义处，允许 HEX

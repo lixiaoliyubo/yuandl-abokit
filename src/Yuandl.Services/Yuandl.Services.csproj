@@ -46,7 +46,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Yuandl.Services.Desktop" />
     <InternalsVisibleTo Include="AboKit" />
-    <InternalsVisibleTo Include="Yuandl.AboKit.Tests" />
     <Using Include="Yuandl.Common.Bridge" />
     <Using Include="Yuandl.Common.Logging" />
   </ItemGroup>

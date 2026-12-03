@@ -22,13 +22,10 @@ dist/
 dist-i18n-*/
 dist-mig/
 
-# i18n 迁移的**过程产物**截图（tools/shoot-i18n.cjs 生成，可随时重跑再生）。
-# 🔴 为什么不入库：这是「验证过程的画面」，不是项目资产 —— 38 张图 1.8M，
-#    且每次跑验证都会变动，会让 git 历史被二进制文件淹没。
-#    真正需要长期留存的是 `docs/i18n-manifest/`（词条映射清单，供评审追溯）。
+# i18n 迁移与浏览器验证的过程截图目录（对应脚本已在 2026-12-03 随一次性验证链删除）。
+# 🔴 为什么不入库：这是「验证过程的画面」，不是项目资产；真正需要长期留存的是
+#    `docs/i18n-manifest/`（词条映射清单，供评审追溯）。规则保留，防止误提交。
 Yuandl.Web/docs/i18n-shots/
-
-# 验证过程截图目录（tools/verify-*-browser.cjs 等生成）
 Yuandl.Web/docs/shots/
 
 # 🔴 Vditor 的运行时资源目录名就叫 dist（public/vditor/dist/js/...），
