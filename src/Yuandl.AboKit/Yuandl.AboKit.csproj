@@ -110,6 +110,13 @@
   -->
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!--
+      本机开发覆盖层（含数据库口令与 AI 密钥）：**绝不随构建复制**。
+      默认就不复制，这里显式写死是为了防未来有人加通配符把它带进 bin 或发布包。
+      开发时不需要它出现在 bin —— 读取逻辑会向上找到项目根（带 Yuandl.AboKit.csproj 的那层），
+      直接读项目根这一份。
+    -->
+    <None Update="appsettings.Development.json" CopyToOutputDirectory="Never" />
     <!-- 日志配置：必须随 exe 复制到输出目录（App 启动时按 AppContext.BaseDirectory 找它） -->
     <None Update="nlog.config" CopyToOutputDirectory="PreserveNewest" />
     <!--

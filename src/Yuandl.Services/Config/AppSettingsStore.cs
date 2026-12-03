@@ -14,7 +14,14 @@ namespace Yuandl.Services.Config;
 /// <para>
 /// <b>与 <see cref="AppSettingsFile"/> 的分工</b>：那个是"只读、按键路径取值"的轻量读取器
 /// （数据库连接串、AI 密钥在启动早期就要用，不能依赖可变状态）；本类是"设置页"用的
-/// **可写**入口 —— 整树读、按路径写、原子落盘。两者读的是同一个文件、同一批候选目录。
+/// **可写**入口 —— 整树读、按路径写、原子落盘。两者读同一批候选文件（默认配置 + 开发覆盖层）。
+/// </para>
+/// <para>
+/// <b>读写分离的两份文件</b>：<c>appsettings.json</c> 随仓库分发、只存默认值；
+/// 开发态的写入一律落到被 .gitignore 忽略的 <c>appsettings.Development.json</c>。
+/// 这样设置页保存的数据库口令与 AI Key 不会进入待提交改动 ——
+/// 默认值是"模板"，本机值是"私有数据"，两者物理隔离。
+/// 发布态（<c>Production</c>）没有覆盖层，仍是单文件就地读写，与改造前一致。
 /// </para>
 /// <para>
 /// <b>敏感段与原值一视同仁</b>：<c>Database:ConnectionString</c> 与 <c>AiApiKeys</c>
@@ -88,44 +95,129 @@ internal static class AppSettingsStore
     };
 
     /// <summary>
-    /// 读取整棵配置树（文件不存在时回空对象）。
+    /// 读取整棵配置树 —— <b>默认配置打底，环境覆盖层逐键盖上</b>。
     /// </summary>
-    /// <returns>配置根对象；文件缺失、无可读候选目录或 JSON 非法时为空对象（不抛异常）。</returns>
+    /// <returns>合并后的配置根对象；所有层都缺失或非法时为空对象（不抛异常）。</returns>
+    /// <remarks>
+    /// 合并顺序是 <see cref="AppSettingsFile.LayerFilePaths"/> 的**逆序**（低优先级先合并），
+    /// 对象段递归合并而非整段替换 —— 覆盖层只写了一个 AI Key 时，
+    /// 默认配置里该段的其他键不能消失。
+    /// </remarks>
     public static JsonObject ReadTree()
     {
         // 首次运行：把 exe 目录的默认配置迁到用户目录，保证"读到的"和"后续写入的"是同一份
         MigrateSeedIfNeeded();
 
-        string? file = ResolveExistingFile();
-        if (file is null)
+        JsonObject merged = new();
+        foreach (string file in AppSettingsFile.LayerFilePaths().Reverse())
         {
-            return new JsonObject();
+            if (ReadSingleFile(file) is { } layer)
+            {
+                MergeInto(merged, layer);
+            }
         }
 
+        return merged;
+    }
+
+    /// <summary>
+    /// 读单个配置文件为对象（不做任何层叠）。
+    /// </summary>
+    /// <param name="file">配置文件绝对路径。</param>
+    /// <returns>解析出的根对象；文件缺失、非法或读取失败返回 <see langword="null"/>。</returns>
+    private static JsonObject? ReadSingleFile(string file)
+    {
         try
         {
             string text = File.ReadAllText(file);
-            return JsonNode.Parse(text) as JsonObject ?? new JsonObject();
+            return JsonNode.Parse(text) as JsonObject;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
-            // 与只读入口一致：解析失败静默降级为空树，不阻断设置页打开
-            return new JsonObject();
+            // 与只读入口一致：解析失败不阻断，交由上层决定是"跳过这层"还是"回空树"
+            return null;
         }
     }
 
     /// <summary>
-    /// 可写配置文件的落点 —— <c>Yuandl.AboKit</c> 项目根目录下的 <c>appsettings.json</c>
-    /// （见 <see cref="AppSettingsFile.LiveFilePath"/>）。
+    /// 把 <paramref name="source"/> 递归合并进 <paramref name="target"/>（后者胜出）。
     /// </summary>
-    /// <returns>可写配置文件的绝对路径（固定为源码树里的 <c>appsettings.json</c>，不随构建变化）。</returns>
+    /// <param name="target">被打底的对象（会被就地修改）。</param>
+    /// <param name="source">高优先级配置。</param>
+    private static void MergeInto(JsonObject target, JsonObject source)
+    {
+        foreach ((string key, JsonNode? value) in source)
+        {
+            // 🔴 对象段递归合并：覆盖层只写了 AiApiKeys:DeepSeek 时，
+            // 整段替换会把默认配置里该段其他键连同设置页刚存的其它 Key 一起冲掉。
+            if (value is JsonObject sourceObj && target[key] is JsonObject targetObj)
+            {
+                MergeInto(targetObj, sourceObj);
+                continue;
+            }
+
+            // 显式 null = 该段被声明为空（读取方据此视为"未配置"）
+            if (value is null)
+            {
+                target.Remove(key);
+                continue;
+            }
+
+            target[key] = value.DeepClone();
+        }
+    }
+
+    /// <summary>
+    /// 程序**实际写入**的配置文件 —— 开发态是环境覆盖层，其余情况是 <c>appsettings.json</c>。
+    /// </summary>
+    /// <returns>可写配置文件的绝对路径。</returns>
     /// <remarks>
-    /// 写入点固定在源码树里，<c>Clean</c>/<c>重新生成</c> 不会改写它；
-    /// exe 目录的副本由 MSBuild 按 <c>CopyToOutputDirectory="PreserveNewest"</c> 拷入，
-    /// <c>Clean</c>/<c>重新生成</c> 会删除再从项目目录覆盖。
-    /// <c>bin/Debug</c> 与 <c>bin/x64/Debug</c> 两个输出目录统一使用同一份配置。
+    /// <para>
+    /// 开发态落覆盖层（<c>appsettings.Development.json</c>），因为 `appsettings.json` 已随仓库分发、
+    /// 只存默认值 —— 设置页一旦把数据库口令与 AI Key 写回它，这些值就会出现在待提交的改动里。
+    /// 把写入隔离到被 .gitignore 忽略的覆盖层，默认值是"只读模板"，本机值是"私有数据"，两者不混。
+    /// </para>
+    /// <para>
+    /// 发布态（<c>Production</c>）没有覆盖层，行为与改造前完全一致：单文件、就地读写。
+    /// <c>Clean</c>/<c>重新生成</c> 不会改写它；exe 目录的副本由 MSBuild 按
+    /// <c>CopyToOutputDirectory="PreserveNewest"</c> 拷入。
+    /// </para>
     /// </remarks>
-    public static string ResolveWritableFilePath() => AppSettingsFile.LiveFilePath;
+    public static string ResolveWritableFilePath() => ResolveWriteFilePath();
+
+    /// <summary>
+    /// 计算实际写入目标（见 <see cref="ResolveWritableFilePath"/>）。
+    /// </summary>
+    /// <returns>开发态返回覆盖层路径，否则返回 <see cref="AppSettingsFile.LiveFilePath"/>。</returns>
+    private static string ResolveWriteFilePath()
+    {
+        if (!AppSettingsFile.IsDevelopmentLayerEnabled)
+        {
+            return AppSettingsFile.LiveFilePath;
+        }
+
+        return Path.Combine(AppSettingsFile.LiveDirectory, AppSettingsFile.EnvironmentFileName);
+    }
+
+    /// <summary>
+    /// 判断给定路径是否就是默认配置文件（<c>appsettings.json</c>）。
+    /// </summary>
+    /// <param name="file">待判断的绝对路径。</param>
+    /// <returns>指向默认配置文件返回 <see langword="true"/>。</returns>
+    private static bool IsBaseFile(string file)
+    {
+        try
+        {
+            return string.Equals(
+                Path.GetFullPath(file),
+                Path.GetFullPath(AppSettingsFile.LiveFilePath),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or PathTooLongException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// 可写配置还不存在时，把"随包分发的默认配置"（exe 目录那份）复制过去当种子。
@@ -166,8 +258,13 @@ internal static class AppSettingsStore
     }
 
     /// <summary>
-    /// 合并写入一组「根段 → 值」。
+    /// 合并写入一组「根段 → 值」，写入目标见 <see cref="ResolveWritableFilePath"/>。
     /// </summary>
+    /// <remarks>
+    /// 开发态写覆盖层时**只保存本次修改涉及的段**，不把整棵合并树搬进去 ——
+    /// 覆盖层是差异文件，全量快照会让 <c>appsettings.json</c> 后续的默认值改动失效。
+    /// 段值为 <c>null</c> 表示从覆盖层移除该段，读取时自然回落到默认配置，即"恢复默认"。
+    /// </remarks>
     /// <param name="patchJson">JSON 对象，键是根段名、值是新的节点（可为对象/数组/字符串/数字）。非白名单键会被忽略。</param>
     /// <returns>实际写入的段名；失败时抛异常由桥接层转成业务失败。</returns>
     public static IReadOnlyList<string> Merge(string patchJson)
@@ -178,7 +275,14 @@ internal static class AppSettingsStore
         lock (Gate)
         {
             string file = ResolveWritableFilePath();
-            JsonObject root = ReadTree();
+
+            // 🔴 写覆盖层时只读它自己：若读合并树，会把整份默认配置搬进覆盖层，
+            // 之后 `appsettings.json` 里改默认值就不再生效（覆盖层里的旧副本一直盖着它）。
+            // 覆盖层只保存"需要覆盖的差异"，这也是它体积稳定、可人工审阅的原因。
+            JsonObject root = IsBaseFile(file)
+                ? ReadTree()
+                : ReadSingleFile(file) ?? new JsonObject();
+
             List<string> applied = [];
 
             foreach ((string key, JsonNode? value) in patch)
@@ -263,31 +367,45 @@ internal static class AppSettingsStore
     }
 
     /// <summary>
-    /// 确保用户配置文件存在（不存在时把当前配置树 —— 含已迁移的默认值 —— 落盘）。
+    /// 确保实际写入目标存在（不存在时按目标类型生成）。
     /// </summary>
     /// <remarks>
     /// 供「打开配置文件」用：那个入口若发现文件不存在就空手打开一个目录，
     /// 用户会以为配置根本没生成。这里保证点开就能看到文件。
+    /// <para>
+    /// 覆盖层只生成一行说明 —— 它是差异文件，搬运整份默认配置会让后续默认值失效。
+    /// </para>
     /// </remarks>
     public static void EnsureFile()
     {
         lock (Gate)
         {
-            if (File.Exists(AppSettingsFile.LiveFilePath))
+            string file = ResolveWritableFilePath();
+            if (File.Exists(file))
             {
                 return;
             }
 
+            if (!IsBaseFile(file))
+            {
+                JsonObject stub = new()
+                {
+                    ["//"] = "本机开发配置：只写需要覆盖 appsettings.json 的项。本文件已被 .gitignore 忽略，请勿提交。",
+                };
+                WriteAtomically(file, stub);
+                return;
+            }
+
             // ReadTree() 内部已先做种子迁移；此处落盘的是"迁移后 or 空"的树
-            WriteAtomically(AppSettingsFile.LiveFilePath, ReadTree());
+            WriteAtomically(file, ReadTree());
         }
     }
 
     /// <summary>
-    /// 文件是否存在（设置页要据此提示"还没有配置文件，保存后会新建"）。
+    /// 实际写入目标是否存在（设置页要据此提示"还没有配置文件，保存后会新建"）。
     /// </summary>
-    /// <returns>候选目录中存在配置文件返回 <c>true</c>。</returns>
-    public static bool Exists() => ResolveExistingFile() is not null;
+    /// <returns>可写目标文件存在返回 <c>true</c>。</returns>
+    public static bool Exists() => File.Exists(ResolveWritableFilePath());
 
     /// <summary>
     /// 原子落盘：先写临时文件，再替换目标。
@@ -308,23 +426,5 @@ internal static class AppSettingsStore
 
         // overwrite: true —— 目标存在时直接替换（Windows 上 File.Move 默认要求目标不存在）
         File.Move(temp, file, overwrite: true);
-    }
-
-    /// <summary>
-    /// 在候选目录里找第一个真实存在的配置文件。
-    /// </summary>
-    /// <returns>命中的文件绝对路径；候选目录都没有该文件时返回 <c>null</c>。</returns>
-    private static string? ResolveExistingFile()
-    {
-        foreach (string dir in AppSettingsFile.CandidateDirectories())
-        {
-            string file = Path.Combine(dir, AppSettingsFile.FileName);
-            if (File.Exists(file))
-            {
-                return file;
-            }
-        }
-
-        return null;
     }
 }

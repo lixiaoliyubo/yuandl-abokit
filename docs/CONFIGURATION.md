@@ -2,7 +2,7 @@
 
 本文说明阿波工具箱桌面版的配置文件位置、全部配置项、环境变量覆盖与常见配置场景。绝大多数配置都可以在应用内「设置」页面完成，手动编辑配置文件适用于高级场景。
 
-> 首次使用：复制 `src/Yuandl.AboKit/appsettings.example.json` 为 `appsettings.json`，按需填写即可。示例文件**不含任何真实密钥**。
+> 首次使用：`src/Yuandl.AboKit/appsettings.json` 已随仓库提供默认值，**直接能跑**。需要接自己的数据库或填 AI 密钥时，把 `appsettings.example.json` 复制为 `appsettings.Development.json` 再改——那份不会被提交。示例文件**不含任何真实密钥**。
 
 ---
 
@@ -10,7 +10,14 @@
 
 ### 1.1 文件名与可写落点
 
-配置文件名固定为 `appsettings.json`。「可写落点」（设置页读写、手动编辑都指向它）按以下优先级确定：
+配置分为**两层**，默认值与本机私有值物理隔离：
+
+| 文件 | 是否入库 | 内容 | 是否可写 |
+| :-- | :-- | :-- | :-- |
+| `appsettings.json` | ✅ 入库 | 通用默认值：主题、开关、本地 SQLite 兜底 | 发布态可写；开发态只读 |
+| `appsettings.Development.json` | ❌ 不入库 | 数据库连接串、AI 密钥、本机工具路径、屏幕参数 | 开发态可写 |
+
+**目录**（两层同级，均按以下优先级确定）：
 
 | 优先级 | 落点 | 说明 |
 | :-- | :-- | :-- |
@@ -18,10 +25,11 @@
 | 2 | `Yuandl.AboKit` 项目根目录（开发态） | 从 exe 目录向上找带 `Yuandl.AboKit.csproj` 的目录，使 `bin/Debug/…` 与 `bin/x64/Debug/…` 共用一份 |
 | 3 | exe 所在目录（发布态） | 找不到项目根时使用 |
 
-- **开发态**：改 `src/Yuandl.AboKit/appsettings.json`，设置页也读写这一份。`Clean` / 重新生成不会改写它。
-- **发布态**：改 exe 同目录的 `appsettings.json`。构建时由 MSBuild 按 `PreserveNewest` 把示例/配置拷入输出目录，会覆盖 exe 目录的副本——所以发布后要改**部署目录里的那份**，不要改源码树里的。
+- **开发态（Debug 构建）**：读取时先查 `appsettings.Development.json`，缺的键回落到 `appsettings.json`；对象段按**递归键合并**。设置页保存只写覆盖层——所以密钥不会出现在 `git status` 里。`Clean` / 重新生成不会改写这两个文件。
+- **发布态（Release 构建）**：环境名为 `Production`，不启用覆盖层，只读写 exe 同目录的 `appsettings.json`，与旧版行为一致。
 - 读取时还会按「可写落点 → exe 目录 → 当前工作目录」依次兜底查找（去重），但**写入永远只写可写落点**。
 - `%APPDATA%` 不在候选目录内。
+- 覆盖层**不会**被复制到 `bin` 或发布包（`csproj` 显式声明 `CopyToOutputDirectory="Never"`，发版脚本另有断言）。开发时它待在项目根即可被读到。
 
 ### 1.2 配置何时生效
 
@@ -207,8 +215,8 @@ set YUANDL_DB_CONNECTION=Data Source=C:\temp\test.db
 
 ## 六、安全提示
 
-- `appsettings.json` 中的连接串与 API Key 是**明文**保存的，请勿提交到版本库、勿发给他人。
-- 仓库中的 `appsettings.example.json` 是不含密钥的模板；真实 `appsettings.json` 不随发布包分发真实密钥。
+- 连接串与 API Key 在前述配置文件中是**明文**保存的。开发态的私有值请写在 `appsettings.Development.json`（已被 git 忽略），不要写进入库的 `appsettings.json`。
+- 仓库中的 `appsettings.json` 只含默认值，`appsettings.example.json` 是不含密钥的模板；发布包内的 `appsettings.json` 由示例文件替换，不含任何真实密钥。
 - 需要临时覆盖密钥时优先用环境变量，减少明文落盘。
 - 漏洞报告方式见 [SECURITY.md](../SECURITY.md)。
 

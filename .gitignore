@@ -9,6 +9,7 @@ publish/
 
 # ---- 本地发行产物（tools/publish-to-server.py 生成，只上传测试服务器，不入库）----
 abokit-v*-win-x64.zip
+abokit-v*-win-x64.zip.sha256
 latest.json.tmp
 
 # ---- 前端 (Yuandl.Web) ----
@@ -57,8 +58,10 @@ desktop.ini
 .wbapp_*.genie
 
 # ---- 敏感/私有文件（开源红线） ----
-# 真实配置含数据库口令与 AI Key，只提供 appsettings.example.json
-appsettings.json
+# 配置分两层：appsettings.json 只放默认值、随仓库分发；
+# 本机真实值（连接串/密钥/本机工具路径）写 appsettings.{环境}.json，一律不入库。
+appsettings.*.json
+!appsettings.example.json
 cert.pem
 cert.b64
 *.7z

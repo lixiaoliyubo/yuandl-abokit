@@ -94,7 +94,7 @@ internal sealed class AppDatabase : IDisposable
     /// </summary>
     private AppDatabase()
     {
-        (string? connection, string? providerName, string? problem, string? problemKey, Dictionary<string, string>? problemParams) = ResolveConfiguration();
+        (string? connection, string? providerName, string? problem, string? problemKey, Dictionary<string, string>? problemParams, string? source) = ResolveConfiguration();
 
         (DbType provider, string? warning) = ParseProvider(providerName, connection);
 
@@ -105,7 +105,7 @@ internal sealed class AppDatabase : IDisposable
         Provider = provider;
         Warning = warning;
         Description = BuildDescription(provider, connection);
-        Source = problem is null ? DescribeSource() : "";
+        Source = problem is null ? source ?? string.Empty : string.Empty;
     }
 
     /// <summary>
@@ -308,26 +308,25 @@ internal sealed class AppDatabase : IDisposable
     // 配置解析
 
     /// <summary>
-    /// 按「环境变量 → appsettings.json」顺序解析配置。
+    /// 按「环境变量 → 环境覆盖层 → appsettings.json」顺序解析配置。
     /// </summary>
     /// <returns>连接串、provider 名、失败原因原文、失败词条键与占位参数。</returns>
-    private static (string? Connection, string? Provider, string? Problem, string? ProblemKey, Dictionary<string, string>? ProblemParams) ResolveConfiguration()
+    /// <remarks>
+    /// 走 <see cref="AppSettingsFile.LayerFilePaths"/> 而不是自己拼 <c>appsettings.json</c>：
+    /// 开发态的数据库口令在 <c>appsettings.Development.json</c> 里，只认默认配置文件名
+    /// 会让应用悄悄连上默认的本地库，症状是"配置改了但没生效"。
+    /// </remarks>
+    private static (string? Connection, string? Provider, string? Problem, string? ProblemKey, Dictionary<string, string>? ProblemParams, string? Source) ResolveConfiguration()
     {
         string? envConnection = TrimToNull(Environment.GetEnvironmentVariable(ConnectionEnvVar));
         string? envProvider = TrimToNull(Environment.GetEnvironmentVariable(ProviderEnvVar));
         if (envConnection is not null)
         {
-            return (envConnection, envProvider, null, null, null);
+            return (envConnection, envProvider, null, null, null, ConnectionEnvVar);
         }
 
-        foreach (string dir in AppSettingsFile.CandidateDirectories())
+        foreach (string path in AppSettingsFile.LayerFilePaths())
         {
-            string path = Path.Combine(dir, ConfigFileName);
-            if (!File.Exists(path))
-            {
-                continue;
-            }
-
             try
             {
                 using FileStream stream = File.OpenRead(path);
@@ -335,10 +334,13 @@ internal sealed class AppDatabase : IDisposable
                 if (!doc.RootElement.TryGetProperty("Database", out JsonElement db) ||
                     db.ValueKind != JsonValueKind.Object)
                 {
+                    // 本层没有 Database 段 → 继续查下一层，不要就此认定"未配置"
                     continue;
                 }
 
-                string? connection = db.TryGetProperty("ConnectionString", out JsonElement cs)
+                // 值非字符串时按"本层未提供"处理：手改配置写错类型不该让启动崩掉
+                string? connection = db.TryGetProperty("ConnectionString", out JsonElement cs) &&
+                                     cs.ValueKind == JsonValueKind.String
                     ? TrimToNull(cs.GetString())
                     : null;
                 if (connection is null)
@@ -346,26 +348,31 @@ internal sealed class AppDatabase : IDisposable
                     continue;
                 }
 
-                string? provider = db.TryGetProperty("Provider", out JsonElement p)
+                string? provider = db.TryGetProperty("Provider", out JsonElement p) &&
+                                   p.ValueKind == JsonValueKind.String
                     ? TrimToNull(p.GetString())
                     : null;
 
-                return (connection, envProvider ?? provider, null, null, null);
+                // 带上实际命中的文件名：开发态可能来自 appsettings.Development.json，
+                // 诊断信息若一律写 appsettings.json，排查时按提示会找不到该值。
+                return (connection, envProvider ?? provider, null, null, null, Path.GetFileName(path));
             }
             catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
             {
                 return (null, envProvider,
                     $"读取 {path} 失败：{ex.Message}",
                     "pages.settings.db.problem.readConfigFailed",
-                    new Dictionary<string, string> { ["file"] = path, ["reason"] = ex.Message });
+                    new Dictionary<string, string> { ["file"] = path, ["reason"] = ex.Message },
+                    Path.GetFileName(path));
             }
         }
 
         return (null, envProvider,
-            $"未找到数据库配置。请在 exe 同目录的 {ConfigFileName} 里填写 Database:ConnectionString，" +
-            $"或设置环境变量 {ConnectionEnvVar}。",
+            $"未找到数据库配置。请在 {ConfigFileName}（开发态为 {AppSettingsFile.EnvironmentFileName}）" +
+            $"里填写 Database:ConnectionString，或设置环境变量 {ConnectionEnvVar}。",
             "pages.settings.db.problem.notFound",
-            new Dictionary<string, string> { ["file"] = ConfigFileName, ["env"] = ConnectionEnvVar });
+            new Dictionary<string, string> { ["file"] = ConfigFileName, ["env"] = ConnectionEnvVar },
+            ConfigFileName);
     }
 
     /// <summary>
@@ -424,21 +431,6 @@ internal sealed class AppDatabase : IDisposable
         }
 
         return (DbType.MySql, null);
-    }
-
-    /// <summary>
-    /// 给出配置来源标识（环境变量名或配置文件名）。
-    /// </summary>
-    /// <returns>环境变量名 <c>YUANDL_DB_CONNECTION</c> 或配置文件名。</returns>
-    private static string DescribeSource()
-    {
-        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionEnvVar)))
-        {
-            // 只回标识符（环境变量名），"环境变量"这类说明由前端词条渲染
-            return ConnectionEnvVar;
-        }
-
-        return ConfigFileName;
     }
 
     /// <summary>

@@ -38,6 +38,65 @@ internal static class AppSettingsFile
     public const string FileName = "appsettings.json";
 
     /// <summary>
+    /// 当前运行环境名 —— 决定是否叠加 <see cref="EnvironmentFileName"/> 覆盖层。
+    /// </summary>
+    /// <remarks>
+    /// 本工程用的是 <c>Microsoft.NET.Sdk</c> + WPF，**没有引入
+    /// <c>Microsoft.Extensions.Configuration</c>**，所以不存在 ASP.NET Core 那套
+    /// "按环境自动加载 appsettings.{Environment}.json" 的内建行为 —— 这里自己判定。
+    /// <para>
+    /// 判定顺序：<c>DOTNET_ENVIRONMENT</c> → <c>ASPNETCORE_ENVIRONMENT</c> → 编译配置
+    /// （<c>DEBUG</c> 为 <c>Development</c>，否则 <c>Production</c>）。
+    /// 用 <c>#if DEBUG</c> 兜底的理由：开发者按 F5 就该自动带上本机配置，
+    /// 不该还记得去设一个环境变量；而 Release 产物落在用户机器上时必须是 <c>Production</c>，
+    /// 即使包里误带了覆盖层也不会被读取。
+    /// </para>
+    /// </remarks>
+    public static string EnvironmentName { get; } = ResolveEnvironmentName();
+
+    /// <summary>
+    /// 环境覆盖层文件名（<c>appsettings.Development.json</c>）。
+    /// </summary>
+    public static string EnvironmentFileName { get; } = $"appsettings.{EnvironmentName}.json";
+
+    /// <summary>
+    /// 是否启用环境覆盖层 —— 仅 <c>Development</c> 且**未启用隔离目录**时启用。
+    /// </summary>
+    /// <remarks>
+    /// 🔴 不要改成"只要文件存在就叠加"：<c>Production</c> 下必须保持单文件行为，
+    /// 否则发布包一旦混入覆盖层，用户机器上的配置来源就变成两份，排查会失去唯一答案。
+    /// <para>
+    /// 写成属性而不是字段：<see cref="OverrideDirectory"/> 声明在下方，
+    /// 字段初始化器按文本顺序执行，此处若用字段会读到尚未赋值的 <see langword="null"/>。
+    /// </para>
+    /// </remarks>
+    public static bool IsDevelopmentLayerEnabled =>
+        OverrideDirectory is null
+        && string.Equals(EnvironmentName, "Development", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 解析当前运行环境名（见 <see cref="EnvironmentName"/>）。
+    /// </summary>
+    /// <returns>环境变量给出且非空时用它的去空白值；否则按编译配置回 <c>Development</c> / <c>Production</c>。</returns>
+    private static string ResolveEnvironmentName()
+    {
+        string? configured =
+            Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ??
+            Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return configured.Trim();
+        }
+
+#if DEBUG
+        return "Development";
+#else
+        return "Production";
+#endif
+    }
+
+    /// <summary>
     /// 项目标记文件 —— 用它认"这是 Yuandl.AboKit 的项目根目录"。
     /// </summary>
     private const string ProjectMarker = "Yuandl.AboKit.csproj";
@@ -157,6 +216,44 @@ internal static class AppSettingsFile
     }
 
     /// <summary>
+    /// 按**优先级从高到低**给出实际存在的配置文件路径 —— 读取一律走这里，不再自己拼文件名。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 顺序规则：同一目录内 <see cref="EnvironmentFileName"/> 先于 <see cref="FileName"/>；
+    /// 目录之间沿用 <see cref="CandidateDirectories"/> 的先后。
+    /// 因此"项目根有 appsettings.json，同目录又有 appsettings.Development.json"时，
+    /// 覆盖层排在最前，键缺失才回落到默认配置。
+    /// </para>
+    /// <para>
+    /// 🔴 <b>只列真实存在的文件</b>：调用方按"命中即取值、缺键继续下一个文件"处理，
+    /// 不存在的文件不该占位 —— 否则"文件在但缺这个键"和"文件根本不存在"两种情形会被混为一谈。
+    /// </para>
+    /// </remarks>
+    /// <returns>按优先级排列的配置绝对路径；一层都没有时为空序列。</returns>
+    public static IEnumerable<string> LayerFilePaths()
+    {
+        foreach (string dir in CandidateDirectories())
+        {
+            // 覆盖层只认 Development（见 IsDevelopmentLayerEnabled 的说明）
+            if (IsDevelopmentLayerEnabled)
+            {
+                string envFile = Path.Combine(dir, EnvironmentFileName);
+                if (File.Exists(envFile))
+                {
+                    yield return envFile;
+                }
+            }
+
+            string baseFile = Path.Combine(dir, FileName);
+            if (File.Exists(baseFile))
+            {
+                yield return baseFile;
+            }
+        }
+    }
+
+    /// <summary>
     /// 判断两个目录是否为同一个目录（按规范化绝对路径、忽略大小写比较）。
     /// </summary>
     /// <param name="left">左侧目录。</param>
@@ -239,12 +336,15 @@ internal static class AppSettingsFile
     /// <c>ReadString("AiApiKeys", "GiteeAI")</c>）。
     /// </summary>
     /// <remarks>
-    /// 任何一层缺失、文件不存在或 JSON 解析失败都返回 <see langword="null"/> ——
+    /// <b>逐层回落</b>（见 <see cref="LayerFilePaths"/>）：先在环境覆盖层里找，缺这个键才查
+    /// 默认配置；两者都没有才算"未配置"。
+    /// <para>
     /// 配置缺失**不是异常**：调用方据此降级（数据库回 <c>DbNotConfigured</c>，
     /// AI 平台回"未配置密钥"），应用照常启动。
+    /// </para>
     /// </remarks>
     /// <param name="path">属性路径，至少一段。</param>
-    /// <returns>读到的字符串值；路径缺失、值非字符串、文件不存在或解析失败均返回 <see langword="null"/>。</returns>
+    /// <returns>读到的字符串值；所有层都缺失、值非字符串或全部解析失败均返回 <see langword="null"/>。</returns>
     public static string? ReadString(params string[] path)
     {
         if (path.Length == 0)
@@ -252,36 +352,48 @@ internal static class AppSettingsFile
             return null;
         }
 
-        foreach (string dir in CandidateDirectories())
+        // 🔴 三态必须分清，混掉任意一种都会造成"配置不生效"却查不出原因：
+        //   ① 命中且有值   → 返回；
+        //   ② 命中但显式 null → 到此为止（覆盖层声明"本层就不要这个值"，不再回落默认配置）；
+        //   ③ 未命中       → continue，交给下一层兜底。
+        foreach (string file in LayerFilePaths())
         {
-            string file = Path.Combine(dir, FileName);
-            if (!File.Exists(file))
-            {
-                continue;
-            }
-
             try
             {
                 using FileStream stream = File.OpenRead(file);
                 using JsonDocument document = JsonDocument.Parse(stream);
                 JsonElement current = document.RootElement;
+
+                bool matched = true;
                 foreach (string segment in path)
                 {
                     if (current.ValueKind != JsonValueKind.Object ||
                         !current.TryGetProperty(segment, out JsonElement next))
                     {
-                        return null;
+                        matched = false;
+                        break;
                     }
 
                     current = next;
+                }
+
+                if (!matched)
+                {
+                    continue;
+                }
+
+                // ② 显式 null = 本层明确"不配置"
+                if (current.ValueKind == JsonValueKind.Null)
+                {
+                    return null;
                 }
 
                 return current.ValueKind == JsonValueKind.String ? current.GetString() : null;
             }
             catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
             {
-                // 配置读取失败静默降级，不阻断应用启动
-                return null;
+                // 单层读取失败不阻断启动，也不放弃其余层：写坏的覆盖层不该让默认配置一起失效
+                continue;
             }
         }
 
