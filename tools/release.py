@@ -5,7 +5,6 @@
 
     python tools/release.py --version 0.1.32                # 构建并发布到 Gitee
     python tools/release.py --version 0.1.32 --dry-run      # 只构建打包，不发布
-    python tools/release.py --version 0.1.32 --server       # 额外上传测试服务器（可选）
     python tools/release.py --version 0.1.32 --skip-build   # 复用本地已有 zip 重发
 
 为什么是这条链路：
@@ -13,6 +12,12 @@
     原生内存实测 1.76~1.97GB，压缩空间只到擦边，构建不可靠。因此前端与宿主都在
     本地构建好，zip 直接作为 Gitee Release 附件上传 —— Gitee 不需要构建，仓库里
     也不出现任何二进制（Release 附件是独立存储，不占 git 体积）。
+
+更新源（客户端读的是 Release，不是自建清单）：
+    UpdateChecker 依次请求 Gitee / GitHub 的 releases/latest，取 tag_name 比版本、
+    取 assets 里 win-x64.zip 作下载直链、取描述里的 SHA-256 作安装前校验。因此本脚本
+    只需保证两件事 —— 说明里带哈希、附件名带 win-x64 —— 客户端即可自动发现并安全升级，
+    不再需要上传任何清单文件（旧的测试机 latest.json 已退役）。
 
 版本与代码一致性（硬校验，任一不满足直接终止）：
     1. 工作区必须干净（没有未提交改动）；
@@ -32,12 +37,9 @@
 
 凭据约定：
     - Gitee 令牌只从环境变量 ABOKIT_GITEE_TOKEN 读取，严禁写入本文件或入库；
-    - 服务器密码只从环境变量 ABOKIT_SERVER_PASSWORD 读取，或运行时交互输入。
 """
 
 import argparse
-import datetime
-import getpass
 import hashlib
 import os
 import shutil
@@ -52,12 +54,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 WEB_DIR = REPO_ROOT / "Yuandl.Web"
 HOST_PROJECT = "src/Yuandl.AboKit/Yuandl.AboKit.csproj"
 PUBLISH_DIR = REPO_ROOT / "publish" / "abokit-win-x64"
-SERVER_DIR = "/var/www/abokit"
 GITEE_REPO = "lixiaoliyubo/yuandl-abokit"
-
-# 非敏感默认值；密码绝不在此出现
-DEFAULT_HOST = "43.142.50.118"
-DEFAULT_USER = "lixiaoliyubo"
 
 sys.stdout.reconfigure(encoding="utf-8")
 # 允许从任意工作目录以 runpy / python tools/release.py 两种方式导入同目录模块
@@ -272,68 +269,6 @@ def make_zip(version: str) -> tuple[Path, str]:
     return zip_path, digest
 
 
-# ---------------------------------------------------------------- 服务器上传（可选）
-
-def upload(version: str, zip_path: Path, digest: str) -> None:
-    """上传到测试服务器（仅 --server 时执行；默认发行链路不依赖服务器）。"""
-    try:
-        import paramiko
-    except ImportError:
-        fail("缺少 paramiko：请先执行 pip install paramiko")
-
-    host = os.environ.get("ABOKIT_SERVER_HOST", DEFAULT_HOST)
-    user = os.environ.get("ABOKIT_SERVER_USER", DEFAULT_USER)
-    password = os.environ.get("ABOKIT_SERVER_PASSWORD") or getpass.getpass(
-        f"输入 {user}@{host} 的 SSH 密码："
-    )
-
-    latest = {
-        "version": version,
-        "fileName": zip_path.name,
-        "url": f"http://{host}/abokit/{zip_path.name}",
-        # 客户端更新时先比对哈希再落盘，能挡住 CDN/代理层返回的截断包
-        "sha256": digest,
-        "size": zip_path.stat().st_size,
-        "publishedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-        "notes": git_log_notes(),
-    }
-
-    print(f"\n>>> 连接 {user}@{host}")
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    ssh.connect(host, 22, user, password, timeout=20)
-    sftp = ssh.open_sftp()
-
-    def progress(sent: int, total: int) -> None:
-        pct = sent * 100 // total
-        sys.stdout.write(f"\r上传 {zip_path.name}: {pct:3d}% ({sent / 1048576:.1f}/{total / 1048576:.1f} MB)")
-        sys.stdout.flush()
-
-    print(f">>> 上传 {zip_path.name} → {SERVER_DIR}/")
-    sftp.put(str(zip_path), f"{SERVER_DIR}/{zip_path.name}", callback=progress)
-    print()
-
-    # latest.json 原子替换：先传 .tmp（nginx 会拒绝隐藏文件，不会露出半成品），再 mv
-    tmp_local = REPO_ROOT / "latest.json.tmp"
-    tmp_local.write_text(
-        __import__("json").dumps(latest, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    sftp.put(str(tmp_local), f"{SERVER_DIR}/.latest.json.tmp")
-    _, out, err = ssh.exec_command(
-        f"mv {SERVER_DIR}/.latest.json.tmp {SERVER_DIR}/latest.json && cat {SERVER_DIR}/latest.json"
-    )
-    rc = out.channel.recv_exit_status()
-    print(out.read().decode())
-    if rc != 0:
-        fail(f"latest.json 替换失败：{err.read().decode()}")
-    tmp_local.unlink(missing_ok=True)
-
-    sftp.close()
-    ssh.close()
-    print(f"\n>>> 服务器分发完成：{latest['url']}")
-
-
 # ---------------------------------------------------------------- 入口
 
 def main() -> None:
@@ -344,7 +279,6 @@ def main() -> None:
     parser.add_argument("--skip-build", action="store_true", help="跳过构建，复用本地已有 zip")
     parser.add_argument("--keep-publish", action="store_true", help="保留 publish 中间目录（默认清理）")
     parser.add_argument("--dry-run", action="store_true", help="只构建打包并校验一致性，不上传任何平台")
-    parser.add_argument("--server", action="store_true", help="额外上传测试服务器（默认不传，发行不依赖服务器）")
     parser.add_argument("--github", action="store_true",
                         help="额外把 zip 发到 GitHub Release（默认不发：GitHub CI 会自动构建并覆盖）")
     args = parser.parse_args()
@@ -393,9 +327,6 @@ def main() -> None:
             "```\n"
         )
         release_gitee(version, zip_path, notes, commit=commit)
-
-        if args.server:
-            upload(version, zip_path, digest)
 
         if args.github:
             from release_api import release_github

@@ -27,7 +27,7 @@
 | 分发物  | 仅 `abokit-vX.Y.Z-win-x64.zip`（约 26 MiB，免安装解压即用）            | 仓库根目录 zip、`tools/release.py` |
 | 代码签名 | **无**。计划走 SignPath Foundation 免费 OV 签名（要求公开仓库 + CI 构建）          | 全仓库无签名配置；方案见 4.1            |
 | 安装器  | **无**。更新靠 `robocopy /E` 覆盖安装目录                             | `UpdateInstaller.cs`         |
-| 更新源  | `http://43.142.50.118/abokit/latest.json`（测试机、无域名、无 HTTPS） | `UpdateChecker.cs:34`        |
+| 更新源  | 平台 Release API（Gitee 主、GitHub 回退，均 HTTPS），安装前校验 SHA-256 | `UpdateChecker.cs` / `UpdateInstaller.cs` |
 | 更新校验 | 只校验包内 exe 的 FileVersion ≥ 声明版本（防降级，**不防篡改**）               | `UpdateInstaller.cs`         |
 | 更新节流 | 24 小时；缓存 `%LOCALAPPDATA%\Yuandl.AboKit\update-check.json`  | `UpdateChecker.cs`           |
 | 许可   | 标准 MIT（OSI 认可的开源许可）                                      | `LICENSE`                    |
@@ -185,42 +185,34 @@
 - 覆盖更新后，`abokit.db`、`appsettings.json` 不丢失，且更新后签名仍有效（更新包内是已签名的 exe）。
 - 若做安装版：可在"设置 → 应用"中正常卸载，残留仅用户数据目录，且卸载时询问是否保留。
 
-### 4.3 更新源迁移（当前是硬伤）
+### 4.3 更新源：已迁到平台 Release API
 
-**问题**：`http://43.142.50.118/abokit/latest.json` 三处冲突——
+**原问题**：`http://43.142.50.118/abokit/latest.json` 三处冲突——HTTP 明文（更新包可被中间人替换，与"数据不出本机、密钥不出宿主"自相矛盾）、单机 5Mbps（一次小规模传播即打挂）、无域名（换机即断更）。
 
-1. **HTTP 明文**：更新包可被中间人替换，与"数据不出本机、密钥不出宿主"的安全叙事自相矛盾。
-2. **单机 5Mbps**：一次小规模传播即可打挂检查更新，用户看到"更新失败"。
-3. **无域名**：换机器即断更，老版本永远收不到升级。
+**已落地（采用方案 B，仓库公开后才具备条件）**：
 
-**方案 A（推荐，改动最小）**：官网静态清单
+- `UpdateChecker` 先读 `https://gitee.com/api/v5/repos/lixiaoliyubo/yuandl-abokit/releases/latest`，失败回退 `https://api.github.com/repos/lixiaoliyubo/yuandl-abokit/releases/latest`。两源都是 HTTPS，发版即生效，不再维护任何清单文件。
+- 附件选择必须排除平台自动附带的源码包（`v0.1.35.zip`、`.tar.gz`），按文件名含 `win-x64` 命中，取不到才退回普通 zip。
+- 自建清单与 `release.py --server` 一并退役；测试机只留旧文件，不再参与分发。
+- **不采用方案 A**：官网静态清单要么另开一条运维路径，要么随前端产物一起被发版覆盖，反而不如平台接口省事。
+- 残余风险与已知边界：匿名 API 有速率限制（约 60 次/小时/IP，客户端 24 小时才查一次，触不到上限）；依赖第三方可用性，所以保留第二个源；GitHub 一路当前 404（仓库未公开，匿名接口要鉴权），公开后无需改代码即生效。
 
-- 地址改为 `https://yuandl.cn/abokit/latest.json`。
-- `tools/release.py` 现有"先传 `.tmp` 再 `mv` 原子替换"的逻辑可整体保留，仅更换目标主机与协议。
-- nginx 侧补 `location /abokit/`，强制 HTTPS，禁 POST、禁隐藏文件、`autoindex off`（与测试机配置口径一致）。
-- 更新包走对象存储或 CDN，避免占用官网带宽。
+### 4.4 更新包完整性校验（已落地）
 
-**方案 B（仓库公开后）**：Gitee Release API
+**原问题**：`UpdateInstaller` 只比对 FileVersion，能防降级但防不了篡改；更新源上公网后必须补校验。
 
-- 仓库转为公开后，`UpdateChecker` 可改为读 `https://gitee.com/api/v5/repos/{owner}/{repo}/releases/latest`。
-- 优点：无需自运维清单，发版即生效，star / 下载数可作社会证明。
-- 缺点：匿名 API 有速率限制，且依赖第三方可用性。
-- 注意：**必须仓库公开后**才可用，否则复现 2026-12-01 的 404。
+**已落地**：
 
-**建议落地顺序**：先做 A（本周可完成），B 作为仓库公开后的优化；两者可叠加为"先读官网清单，失败回退 Gitee"。
+- 哈希来源是 Release 描述里由发版脚本写入的 `SHA-256：\`hash\``，客户端正则取出；描述里没写则退回只校验版本号（少一道，但不会装错包）。
+- 下载完成后流式计算 SHA-256 比对，不符立即删包并报错，**不进入解压与替换**；通过后再校验包内 `AboKit.exe` 的 FileVersion ≥ 声明版本。
+- 分工：哈希防"包被换过"，版本号防"旧包回装"，两道都过才允许覆盖。
 
-### 4.4 更新包完整性校验
+**落地时的取舍**：
 
-**问题**：`UpdateInstaller` 只比对 FileVersion，能防降级但防不了篡改。既然更新源要上公网，就必须补校验。
-
-**动作**：
-
-- `latest.json` 增加 `sha256` 字段（发版脚本生成时一并写入）。
-- `UpdateInstaller` 下载完成后先算 SHA256 比对，不一致即丢弃并报错，不进入解压覆盖流程。
-- **哈希与签名分工不同，不能互相替代**：签名解决「这个包是谁出的」，哈希解决「这个包有没有被改过」。更新通道走自有域名，仍以 `sha256` 为主校验（简单、不依赖签名反查）；发布页则两个都给，用户可以用 `Get-AuthenticodeSignature` 验签名，或用 `certutil` 验哈希。
+- **哈希与签名分工不同，不能互相替代**：签名解决「这个包是谁出的」，哈希解决「这个包有没有被改过」。更新通道走平台 Release（HTTPS + 描述里的哈希），仍以 `sha256` 为主校验（简单、不依赖签名反查）；发布页则两个都给，用户可以用 `Get-AuthenticodeSignature` 验签名，或用 `certutil` 验哈希。
 - 若日后要做「更新包必须已签名才允许安装」，需注意：未签名的旧版本无法升级到签名版（旧版本不认签名规则），只能在更新说明里引导手动下载。
 
-**验收标准**：手动篡改下载包一个字节后，更新流程应在覆盖前失败并给出明确提示，不破坏现有安装。
+**验收标准**：手动篡改下载包一个字节后，更新流程应在覆盖前失败并给出明确提示，不破坏现有安装（错误文案会同时给出期望哈希与实际哈希的前 8 位，便于对应到哪个包）。
 
 ### 4.5 下载页必备项
 

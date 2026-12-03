@@ -3,11 +3,12 @@
 // 【移植来源】E:\一键激活windows工具\src\MasActivator\UpdateService.cs 的安装段
 //   （下载 → 校验文件版本 → 批处理等待退出 → 覆盖替换 → 重启），适配本项目差异：
 //   ① 本项目是**框架依赖多文件目录发布**（exe + DLL + web/），不能只替换 exe，
-//      必须下载 zip 解压覆盖整个安装目录；② 数据源为测试服务器 latest.json
-//      （UpdateChecker），不需要 Gitee/GitHub Release 接口与 raw 兜底多源。
+//      必须下载 zip 解压覆盖整个安装目录；② 更新包与哈希都来自平台 Release
+//      （UpdateChecker 取 assets 与描述里的 SHA-256），下载后先校验哈希再解压。
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Yuandl.AboKit;
@@ -27,7 +28,7 @@ public readonly record struct UpdateInstallProgress(long Received, long Total, s
 }
 
 /// <summary>
-/// 自更新安装器：下载更新 zip → 解压到暂存目录并校验包内 AboKit.exe 版本 →
+/// 自更新安装器：下载更新 zip → 校验哈希 → 解压到暂存目录并校验包内 AboKit.exe 版本 →
 /// 生成批处理（等待本进程退出 → robocopy 覆盖安装目录 → 重启）→ 隐藏执行后由宿主退出。
 /// </summary>
 /// <remarks>
@@ -39,8 +40,9 @@ public readonly record struct UpdateInstallProgress(long Received, long Total, s
 /// </para>
 /// <para>
 /// **覆盖式升级的安全性**：robocopy /E 只增改不删除，用户数据（abokit.db、
-/// appsettings.json 等）不会被清掉；包内 AboKit.exe 的文件版本必须 ≥ latest.json
-/// 声明的版本，防止旧包被当成新包装上后反复提示更新（移植来源的关键设计）。
+/// appsettings.json 等）不会被清掉；下载包先比 SHA-256（防换包），包内 AboKit.exe
+/// 的文件版本必须 ≥ 声明版本（防旧包回装后反复提示更新）—— 两道校验都在解压前/后完成，
+/// 任一不通过都不进入替换流程。
 /// </para>
 /// </remarks>
 internal static class UpdateInstaller
@@ -76,15 +78,17 @@ internal static class UpdateInstaller
     /// <summary>
     /// 执行一键升级的完整流程。返回即表示替换脚本已启动，宿主应尽快退出。
     /// </summary>
-    /// <param name="downloadUrl">更新包 zip 直链（latest.json 的 url 字段）。</param>
-    /// <param name="expectedVersion">latest.json 声明的版本号（不带 v 前缀）。</param>
+    /// <param name="downloadUrl">更新包 zip 直链（Release 附件，来自 <see cref="UpdateChecker"/>）。</param>
+    /// <param name="expectedVersion">Release 声明的版本号（不带 v 前缀）。</param>
+    /// <param name="expectedSha256">Release 描述里公布的 SHA-256；null/空表示该版本没公布，跳过哈希校验。</param>
     /// <param name="processId">当前宿主进程 ID，批处理据此等待退出。</param>
-    /// <param name="progress">进度回调（download 按字节，extract/verify/ready 按阶段）。</param>
+    /// <param name="progress">进度回调（download 按字节，verify/extract/ready 按阶段）。</param>
     /// <param name="cancellationToken">取消令牌（下载与解压可中断）。</param>
-    /// <exception cref="InvalidOperationException">包内缺 AboKit.exe、版本不达标等业务性失败。</exception>
+    /// <exception cref="InvalidOperationException">哈希不符、包内缺 AboKit.exe、版本不达标等业务性失败。</exception>
     public static async Task InstallAsync(
         string downloadUrl,
         string expectedVersion,
+        string? expectedSha256,
         int processId,
         IProgress<UpdateInstallProgress> progress,
         CancellationToken cancellationToken)
@@ -120,7 +124,25 @@ internal static class UpdateInstaller
             }
         }
 
-        // 2) 解压到暂存目录（tar 是 Win10 1803+ 系统自带，解 zip 比 Expand-Archive 快一个量级）
+        // 2) 校验下载包完整性：先算 SHA-256 比对，不符立即丢弃，不进入解压覆盖
+        //
+        //    哈希与版本号管的是两件事：版本号防「旧包回装」，哈希防「包被换过」
+        //    （代理截断、CDN 回源到旧文件、中间人替换）。更新走第三方 Release，
+        //    只能靠发布页公布的哈希做自证 —— 这也是对外承诺的「包可自检」在客户端的落点。
+        if (!string.IsNullOrWhiteSpace(expectedSha256))
+        {
+            progress.Report(new UpdateInstallProgress(0, 0, "verify"));
+            string actual = await ComputeSha256Async(zipPath, cancellationToken);
+            string expectedHash = expectedSha256.Trim().ToLowerInvariant();
+            if (!string.Equals(actual, expectedHash, StringComparison.OrdinalIgnoreCase))
+            {
+                TryDelete(zipPath);
+                throw new InvalidOperationException(
+                    $"更新包校验失败：期望 {Short(expectedHash)}，实际 {Short(actual)}，已丢弃");
+            }
+        }
+
+        // 3) 解压到暂存目录（tar 是 Win10 1803+ 系统自带，解 zip 比 Expand-Archive 快一个量级）
         progress.Report(new UpdateInstallProgress(0, 0, "extract"));
         if (Directory.Exists(stageDir))
         {
@@ -129,7 +151,7 @@ internal static class UpdateInstaller
         Directory.CreateDirectory(stageDir);
         RunHidden("tar.exe", $"-xf \"{zipPath}\" -C \"{stageDir}\"", timeoutMs: 120_000);
 
-        // 3) 校验暂存包内的 AboKit.exe 版本 ≥ 声明版本 —— 防旧包回装（移植来源的核心校验）
+        // 4) 校验暂存包内的 AboKit.exe 版本 ≥ 声明版本 —— 防旧包回装（移植来源的核心校验）
         progress.Report(new UpdateInstallProgress(0, 0, "verify"));
         string stagedExe = Path.Combine(stageDir, ExeName);
         if (!File.Exists(stagedExe))
@@ -144,7 +166,7 @@ internal static class UpdateInstaller
                 $"更新包版本（{fileVersion}）低于服务器声明版本（{expected}），已中止替换");
         }
 
-        // 4) 生成替换脚本并隐藏启动；宿主随后退出，脚本接管
+        // 5) 生成替换脚本并隐藏启动；宿主随后退出，脚本接管
         progress.Report(new UpdateInstallProgress(0, 0, "ready"));
         string scriptPath = Path.Combine(WorkDir, ScriptName);
         // 脚本含本机路径，用系统 ANSI 编码写（cmd 默认 codepage 读），与移植来源一致
@@ -162,6 +184,46 @@ internal static class UpdateInstaller
             starter.Start();
         }
     }
+
+    /// <summary>
+    /// 流式计算文件的 SHA-256（小写十六进制）。
+    /// </summary>
+    /// <param name="path">文件路径。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>64 位十六进制小写哈希。</returns>
+    private static async Task<string> ComputeSha256Async(string path, CancellationToken cancellationToken)
+    {
+        await using FileStream stream = File.OpenRead(path);
+        byte[] hash = await SHA256.HashDataAsync(stream, cancellationToken);
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// 删除文件，失败不抛 —— 用于丢弃校验失败的包（删不掉下次覆盖也行）。
+    /// </summary>
+    /// <param name="path">文件路径。</param>
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+            // 被占用就算了，下次下载会覆盖
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // 同上
+        }
+    }
+
+    /// <summary>
+    /// 哈希截断展示（错误提示里够定位问题，又不至于刷屏）。
+    /// </summary>
+    /// <param name="hash">完整哈希。</param>
+    /// <returns>前 8 位加省略号。</returns>
+    private static string Short(string hash) => hash.Length <= 8 ? hash : hash[..8] + "…";
 
     /// <summary>
     /// 运行一个外部命令并等待退出（tar 解压用）；超时或非零退出抛异常。

@@ -830,9 +830,11 @@ const updateStatus = ref<
       kind: "ok" | "update" | "error";
       text: string;
       url?: string;
-      /**zip 直链 + 目标版本：一键升级用（检查到新版本时才有） */
+      /**zip 直链 + 目标版本 + 包哈希：一键升级用（检查到新版本时才有） */
       downloadUrl?: string;
       latestVersion?: string;
+      /**Release 公布的 SHA-256；缺失时宿主跳过哈希校验，只比版本号 */
+      sha256?: string;
     }
 >(null);
 
@@ -878,6 +880,7 @@ async function checkForUpdate(): Promise<void> {
         url: result.releaseUrl,
         downloadUrl: result.downloadUrl || undefined,
         latestVersion: result.latestVersion || undefined,
+        sha256: result.sha256 || undefined,
       };
     } else {
       updateStatus.value = {
@@ -910,7 +913,11 @@ async function installUpdate(): Promise<void> {
   installStage.value = "download";
   installPercent.value = 0;
   try {
-    await hostApi.native.updateInstallNow(status.downloadUrl, status.latestVersion);
+    await hostApi.native.updateInstallNow(
+      status.downloadUrl,
+      status.latestVersion,
+      status.sha256,
+    );
     // 能走到这里说明替换脚本已启动，宿主马上退出（约 1.5 秒后），提示用户即可
     updateStatus.value = {
       kind: "ok",

@@ -1015,6 +1015,8 @@ export interface UpdateCheckResult {
   notes: string;
   /**附件 zip 直链（没有附件或无更新时为空串） */
   downloadUrl: string;
+  /**Release 公布的包 SHA-256（无更新或描述里没写时为空串） */
+  sha256: string;
 }
 
 /**`native.CopyText` 的结果 */

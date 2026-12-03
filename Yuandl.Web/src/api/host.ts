@@ -487,17 +487,22 @@ export const hostApi = {
     },
 
     /**
-     * 一键升级（设置页「一键升级」按钮）：下载更新包 → 校验版本 → 安排替换脚本，
+     * 一键升级（设置页「一键升级」按钮）：下载更新包 → 校验哈希与版本 → 安排替换脚本，
      * 返回成功即表示宿主即将退出并由脚本接管覆盖与重启；下载进度走
      * `update.installProgress` 事件。
+     *
+     * `expectedSha256` 取自 Release 描述，宿主比对不符会直接丢弃包并报错；
+     * 旧版本 Release 没公布哈希时传空串，宿主退回只校验版本号。
      */
     async updateInstallNow(
       downloadUrl: string,
       expectedVersion: string,
+      expectedSha256?: string,
     ): Promise<UpdateInstallResult> {
       return invokeDomain<UpdateInstallResult>("native", "UpdateInstallNow", [
         downloadUrl,
         expectedVersion,
+        expectedSha256 ?? "",
       ]);
     },
 

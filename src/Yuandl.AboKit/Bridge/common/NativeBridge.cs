@@ -198,7 +198,7 @@ public sealed partial class NativeBridge
     /// <summary>
     /// 手动检查更新（设置页「检查更新」按钮）：现查 Gitee 最新 Release，不走过期缓存。
     /// </summary>
-    /// <returns>成功返回 <c>{ hasUpdate, currentVersion, latestVersion, releaseUrl, notes, downloadUrl }</c>；网络或解析失败时返回错误码。</returns>
+    /// <returns>成功返回 <c>{ hasUpdate, currentVersion, latestVersion, releaseUrl, notes, downloadUrl, sha256 }</c>；网络或解析失败时返回错误码。</returns>
     /// <remarks>
     /// 与启动时的自动检查（见 <c>App.ScheduleUpdateCheck</c>）共用 <c>UpdateChecker</c>，
     /// 但**不做 24 小时节流** —— 手动触发时必须给出明确结果（含"已是最新"）。
@@ -228,6 +228,7 @@ public sealed partial class NativeBridge
             releaseUrl = outcome.Info?.ReleaseUrl ?? string.Empty,
             notes = outcome.Info?.Notes ?? string.Empty,
             downloadUrl = outcome.Info?.DownloadUrl ?? string.Empty,
+            sha256 = outcome.Info?.Sha256 ?? string.Empty,
         });
     }
 
@@ -235,13 +236,15 @@ public sealed partial class NativeBridge
     /// 一键升级（设置页「一键升级」按钮）：下载更新包 → 校验版本 → 安排替换脚本，然后退出应用。
     /// </summary>
     /// <param name="downloadUrl">更新包 zip 直链（来自 <see cref="UpdateCheckNow"/> 返回的 downloadUrl）。</param>
-    /// <param name="expectedVersion">latest.json 声明的版本号（latestVersion），用于防旧包回装。</param>
+    /// <param name="expectedVersion">Release 声明的版本号（latestVersion），用于防旧包回装。</param>
+    /// <param name="expectedSha256">Release 公布的包哈希（sha256）；旧前端不传时为空，跳过哈希校验。</param>
     /// <returns>成功返回 <c>{ restarting: true }</c>（宿主即将退出、由脚本接管替换并重启）；失败返回错误码。</returns>
     /// <remarks>
     /// 下载进度经 <see cref="HostMessageNames.UpdateInstallProgress"/> 回推所有窗口。
     /// 返回成功响应后延迟退出 —— 必须让 WebView2 把响应送达前端再关窗口。
     /// </remarks>
-    public async Task<string> UpdateInstallNow(string downloadUrl, string expectedVersion)
+    public async Task<string> UpdateInstallNow(
+        string downloadUrl, string expectedVersion, string? expectedSha256 = null)
     {
         if (string.IsNullOrWhiteSpace(downloadUrl))
         {
@@ -260,7 +263,8 @@ public sealed partial class NativeBridge
         try
         {
             await UpdateInstaller.InstallAsync(
-                downloadUrl, expectedVersion, Environment.ProcessId, progress, CancellationToken.None);
+                downloadUrl, expectedVersion, expectedSha256,
+                Environment.ProcessId, progress, CancellationToken.None);
         }
         catch (Exception ex)
         {
