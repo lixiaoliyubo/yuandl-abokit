@@ -1,6 +1,6 @@
 # 变更日志
 
-发版流水线会根据最近提交自动生成本文件，并作为 GitHub / Gitee Release 的说明。历史版本请查看 [GitHub Releases](https://github.com/lixiaoliyubo/abokit/releases) 或 [Gitee Releases](https://gitee.com/lixiaoliyubo/abokit/releases)。
+发版流水线会根据最近提交自动生成本文件，并作为 GitHub / Gitee Release 的说明。历史版本请查看 [GitHub Releases](https://github.com/lixiaoliyubo/yuandl-abokit/releases) 或 [Gitee Releases](https://gitee.com/lixiaoliyubo/yuandl-abokit/releases)。
 
 ## 未发布
 

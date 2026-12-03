@@ -24,8 +24,8 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-GH_REPO = "lixiaoliyubo/abokit"
-GT_REPO = "lixiaoliyubo/abokit"
+GH_REPO = "lixiaoliyubo/yuandl-abokit"
+GT_REPO = "lixiaoliyubo/yuandl-abokit"
 
 
 def _die(msg: str) -> None:

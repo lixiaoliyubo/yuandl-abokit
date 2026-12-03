@@ -2,7 +2,7 @@
 
 **WPF 原生外壳 + WebView2 + Vue 3 的 Windows 桌面开发者工具集**
 
-[官网](https://yuandl.cn) · [English](./README.en.md) · [GitHub](https://github.com/lixiaoliyubo/abokit) · [问题反馈](https://gitee.com/lixiaoliyubo/abokit/issues) · [更新日志](https://gitee.com/lixiaoliyubo/abokit/releases)
+[官网](https://yuandl.cn) · [English](./README.en.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-abokit) · [问题反馈](https://gitee.com/lixiaoliyubo/yuandl-abokit/issues) · [更新日志](https://gitee.com/lixiaoliyubo/yuandl-abokit/releases)
 
 ![License](https://img.shields.io/badge/License-MIT%2BNC-orange.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2B-blue)

@@ -51,7 +51,7 @@ WEB_DIR = REPO_ROOT / "Yuandl.Web"
 HOST_PROJECT = "src/Yuandl.AboKit/Yuandl.AboKit.csproj"
 PUBLISH_DIR = REPO_ROOT / "publish" / "abokit-win-x64"
 SERVER_DIR = "/var/www/abokit"
-GITEE_REPO = "lixiaoliyubo/abokit"
+GITEE_REPO = "lixiaoliyubo/yuandl-abokit"
 
 # 非敏感默认值；密码绝不在此出现
 DEFAULT_HOST = "43.142.50.118"

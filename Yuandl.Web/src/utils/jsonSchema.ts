@@ -733,7 +733,7 @@ export const DEMO_DATA = `{
   "version": "1.5.0",
   "stars": 1280,
   "openSource": true,
-  "homepage": "https://gitee.com/lixiaoliyubo/abokit",
+  "homepage": "https://gitee.com/lixiaoliyubo/yuandl-abokit",
   "tags": ["devtools", "wpf", "vue3"],
   "author": {
     "login": "lixiaoliyubo",
