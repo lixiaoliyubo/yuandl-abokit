@@ -4,7 +4,7 @@
 
 [官网](https://yuandl.cn) · [English](./README.en.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-abokit) · [问题反馈](https://gitee.com/lixiaoliyubo/yuandl-abokit/issues) · [更新日志](https://gitee.com/lixiaoliyubo/yuandl-abokit/releases)
 
-![License](https://img.shields.io/badge/License-MIT%2BNC-orange.svg)
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2B-blue)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
 ![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
@@ -36,7 +36,7 @@
 - **桌面与浏览器双形态**：同一套 Vue 前端，在桌面里通过宿主桥接拿到进程、服务、注册表、录屏等系统能力；浏览器直开时，104 项桌面专属页面给出明确引导而不是静默失败，其余页面照常可用。
 - **密钥不出宿主**：第三方 AI / 云的 API Key 由 C# 宿主保管，不进入渲染进程。
 - **四套主题、中英双语**：浅色 / 深色 / 青灰夜景 / 金秋龙狮，即时切换。
-- **源码公开，不可商用**：自有代码采用 MIT + 非商用附加条款（详见 [LICENSE](./LICENSE)）；第三方组件见 [第三方声明](./THIRD_PARTY_NOTICES.md)。
+- **开源（MIT）**：自有代码采用标准 MIT 许可（详见 [LICENSE](./LICENSE)），保留版权声明即可自由使用；第三方组件见 [第三方声明](./THIRD_PARTY_NOTICES.md)。
 
 ## 功能总览
 
@@ -132,7 +132,7 @@ Yuandl.ToolsApp.Vue/
 ├── src/                     # C# 宿主解决方案与项目
 │   ├── Yuandl.AboKit/     # WPF 宿主：窗口 / 托盘 / 桥接 / 自动更新
 │   │   ├── Bridge/          # 桥接域（file / native / data / settings …）
-│   │   └── appsettings.json # 配置（设置页是唯一视图，git 忽略）
+│   │   └── appsettings.json # 默认配置（入库）；本机私有值写 appsettings.Development.json（git 忽略）
 │   ├── Yuandl.Platform/     # Win32 互操作：窗口、输入合成、钩子、边缘缩放
 │   ├── Yuandl.Services/     # 通用服务：数据库、配置、日志
 │   ├── Yuandl.Services.Desktop/ # 桌面专有服务：进程、服务、录屏、取色、OCR
@@ -172,13 +172,21 @@ Yuandl.ToolsApp.Vue/
 
 ## 配置
 
-配置落点是 **`src/Yuandl.AboKit/appsettings.json`**，也是设置页的唯一读写通道：数据库连接串、AI 密钥、工具路径都在这里改。文件缺失时首次运行从种子自动补齐，也可以手写。
+配置分两层，**默认值与本机私有值物理隔离**：
+
+| 文件 | 是否入库 | 放什么 |
+| :-- | :-- | :-- |
+| `src/Yuandl.AboKit/appsettings.json` | ✅ 入库 | 通用默认值（主题、开关、本地 SQLite 兜底），**不含任何凭据** |
+| `src/Yuandl.AboKit/appsettings.Development.json` | ❌ 不入库 | 本机真实值：数据库连接串、AI 密钥、本机工具路径、屏幕参数 |
+
+开发时（Debug 构建）两份自动叠加读取：覆盖层有就用它，没有的键回落到默认值。设置页保存**只写覆盖层**，所以密钥不会出现在待提交的改动里。发布态（Release）没有覆盖层，单文件读写，与旧行为一致。
 
 - 环境变量覆盖：`YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE`（避免密钥落盘）
 - 配置目录整体接管：`YUANDL_CONFIG_DIR`（供 e2e 隔离实例使用）
+- 指定环境：`DOTNET_ENVIRONMENT`（未设置时 Debug 构建默认 `Development`）
 - 未配置数据库时应用进入不可用态提示，不会崩
 
-> ⚠️ `appsettings.json` 已被 `.gitignore` 排除，仓库里只有 `appsettings.example.json`。请勿提交真实密钥。
+> ⚠️ `appsettings.*.json` 已被 `.gitignore` 排除（`appsettings.example.json` 除外）。请勿提交真实密钥。
 
 ## 文档
 
@@ -221,6 +229,8 @@ C# 侧约定：所有公开方法写 `/** 说明。 */` 文档注释（在仓库
 
 ## 许可证
 
-本项目自有源代码采用 [MIT + 非商业使用限制](./LICENSE)：MIT 条款与优先适用的非商业附加条款共同构成授权。**个人开发者可免费、无偿地使用与二次开发**（含修改、以非商业方式分享衍生作品，保留版权声明即可）；**禁止一切商业场景使用**，包括企业内部部署使用、集成到收费产品/服务、SaaS、商业交付、培训演示与再分发牟利等。商业使用须事先取得版权所有者书面许可。
+本项目自有源代码采用 [标准 MIT 许可](./LICENSE)：保留版权声明与许可声明即可自由使用、修改、合并、发布、再授权与销售，**包括商业用途**，无需另行申请。
 
-该授权不是标准 MIT，也不属于 OSI 认可的开源许可证；保留版权声明是必要条件。第三方组件按其各自许可证分发，详见 [THIRD\_PARTY\_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+第三方组件按其各自许可证分发，详见 [THIRD\_PARTY\_NOTICES.md](./THIRD_PARTY\_NOTICES.md)。
+
+> 需要内网离线部署、功能定制或长期支持，属于服务范畴，与许可无关，可直接联系作者。

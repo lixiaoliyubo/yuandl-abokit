@@ -1,20 +1,6 @@
-MIT License with Non-Commercial Restriction
-MIT 许可证（附非商业使用限制）
+MIT License
 
 Copyright (c) 2026 源动力技术栈 (Yuandl) · yuandl.cn
-
-本许可证由两部分组成：下列 MIT 条款（"MIT 条款"）与其后的非商业附加条款（"附加条款"）。
-附加条款对 MIT 条款作出限制；两者冲突时，以附加条款为准。因此本项目整体并非标准 MIT
-授权，也不属于 OSI 认可的开源许可证。使用本项目即表示你已阅读并同意全部条款。
-
-This license consists of the MIT terms below and the Non-Commercial Additional Terms that
-follow. The Additional Terms restrict the MIT terms and prevail in case of conflict. The
-project as a whole is therefore not licensed under a standard MIT license and is not an
-OSI-approved open source license.
-
---------------------------------------------------------------------------------
-
-一、MIT 条款 / MIT Terms
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -33,82 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
---------------------------------------------------------------------------------
-
-二、附加条款：非商业使用限制（优先适用）
-Additional Terms: Non-Commercial Restriction (Prevailing)
-
-2.1 许可范围 / Grant
-
-**自然人个人开发者可以免费、无偿地使用、复制、修改和二次开发本软件及其衍生作品，无需支付
-任何费用**；以非商业方式分享衍生作品时，保留版权声明即可。上述 MIT 条款授予的权利仅限用于
-"非商业使用"。"非商业使用"指个人学习、研究、评估、个人开发者的无偿使用与二次开发，以及
-非营利的个人项目。任何"商业使用"均不在授权范围内，须事先取得版权所有者的书面许可。
-
-Individual developers (natural persons) may use, copy, modify and create derivative works of
-the Software **free of charge and without any obligation to pay**; sharing such derivatives
-for non-commercial purposes only requires retaining the copyright notice. The rights granted
-by the MIT terms are limited to Non-Commercial Use. "Non-Commercial Use" means personal study,
-research, evaluation, free use and secondary development by individual developers, and
-non-profit personal projects. Any Commercial Use is outside the scope of this license and
-requires prior written permission from the copyright holder.
-
-2.2 商业使用的定义 / Definition of Commercial Use
-
-"商业使用"指任何直接或间接以商业利益、金钱或其他对价为目的的使用，包括但不限于：
-
-"Commercial Use" means any use, direct or indirect, for commercial benefit, monetary or
-other valuable consideration, including without limitation:
-
-(a) 在公司、企业、政府机关、营利机构或其他商业主体的业务、办公、生产、运营或开发环境中
-    安装、部署、运行或使用本软件；
-    installing, deploying, running or using the Software in the business, office,
-    production, operations or development environment of a company, enterprise,
-    government agency, for-profit organization or other commercial entity;
-
-(b) 将本软件或其衍生作品集成到收费产品、收费服务或商业交付物中，或用于向第三方提供收费
-    服务（包括 SaaS、托管服务、外包项目、咨询与培训）；
-    integrating the Software or derivative works into paid products, paid services or
-    commercial deliverables, or using it to provide paid services to third parties
-    (including SaaS, hosting, outsourced projects, consulting and training);
-
-(c) 销售、出租、租赁、商业性再分发，或将本软件作为商品、增值包的组成部分提供；
-    selling, renting, leasing, commercially redistributing, or providing the Software as
-    part of a product or value-added package;
-
-(d) 用于商业宣传、商业演示、招投标或商业评审；
-    using the Software for commercial promotion, commercial demonstrations, bidding or
-    commercial evaluation;
-
-(e) 以商业目的修改、二次开发、编译、分发或保留本软件的副本。
-    modifying, developing derivatives, compiling, distributing or retaining copies of the
-    Software for commercial purposes.
-
-2.3 第三方组件 / Third-Party Components
-
-随本项目分发的第三方组件各自的许可证见 THIRD_PARTY_NOTICES.md。本附加条款仅约束本项目
-自有源代码，不改变第三方组件原有的许可条件；但你使用本软件的整体行为仍需同时遵守其各自
-许可证。
-
-Third-party components distributed with this project are governed by their own licenses as
-listed in THIRD_PARTY_NOTICES.md. These Additional Terms apply only to the project's own
-source code and do not alter the licenses of third-party components.
-
-2.4 违反与终止 / Breach and Termination
-
-超出授权范围的商业使用构成对本许可证的实质违反。发生违反时，本许可证授予的全部权利自动
-终止；终止后继续使用、复制或分发本软件均属未经授权的行为。
-
-Any Commercial Use outside the granted scope constitutes a material breach. Upon breach, all
-rights granted under this license terminate automatically, and any continued use, copying or
-distribution of the Software thereafter is unauthorized.
-
-2.5 其他 / Miscellaneous
-
-本许可证不授予任何商标、专利或其他权利。除本文件明确授予的权利外，一切权利保留。若任一条
-款被认定无效，其余条款继续有效。中英文文本具有同等效力；如有歧义，以中文文本为准。
-
-No trademark, patent or other rights are granted. All rights not expressly granted are
-reserved. If any provision is held invalid, the remaining provisions remain in effect. The
-Chinese and English texts have equal force; in case of discrepancy, the Chinese text prevails.

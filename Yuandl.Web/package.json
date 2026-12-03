@@ -1,6 +1,7 @@
 {
   "name": "yuandl-web",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
   "description": "阿波工具箱 —— Vue3 + TypeScript 前端（由 WPF 宿主通过 WebView2 承载）",

@@ -4,7 +4,7 @@
 
 [Official site](https://yuandl.cn) · [简体中文](./README.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-abokit) · [Issues](https://gitee.com/lixiaoliyubo/yuandl-abokit/issues) · [Releases](https://gitee.com/lixiaoliyubo/yuandl-abokit/releases)
 
-![License](https://img.shields.io/badge/License-MIT%2BNC-orange.svg)
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2B-blue)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
 ![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
@@ -36,7 +36,7 @@ The project began as a WPF desktop developer toolbox and has since been rebuilt 
 - **Desktop and browser, one codebase**: the same Vue front end bridges to the host for process, service, registry and screen-capture capabilities on Windows; opened directly in a browser, the 104 desktop-only pages show a clear guide instead of failing silently, and everything else works as usual.
 - **Keys never leave the host**: third-party AI and cloud API keys are held by the C# host and never enter the renderer process.
 - **Four themes, two languages**: Light / Dark / Cyan-grey Night / Golden Autumn, with instant zh-en switching.
-- **Source-available, non-commercial**: the project's own code is under MIT with a non-commercial restriction (see [LICENSE](./LICENSE)); third-party components keep their own licenses (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
+- **Open source (MIT)**: the project's own code is under the standard MIT license (see [LICENSE](./LICENSE)); third-party components keep their own licenses (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
 
 ## Features at a glance
 
@@ -112,7 +112,7 @@ If the dev server returns `504 (Outdated Optimize Dep)` after changing dependenc
 
 ## Configuration
 
-Settings live in `src/Yuandl.AboKit/appsettings.json` and are also the only read/write channel of the Settings page. The file is git-ignored; only `appsettings.example.json` is committed. Environment overrides: `YUANDL_DB_CONNECTION`, `YUANDL_DB_TYPE`, `YUANDL_CONFIG_DIR`. **Never commit real credentials.**
+Settings are split in two layers. `src/Yuandl.AboKit/appsettings.json` is committed and holds default values only (theme, toggles, local SQLite fallback) — no credentials. `src/Yuandl.AboKit/appsettings.Development.json` is git-ignored and holds your real connection string, AI keys, local tool paths and screen parameters; in Debug builds it overrides the defaults key by key, and the Settings page writes **only** to it, so secrets never show up in `git status`. Release builds skip the override layer entirely and behave exactly like before. Environment overrides: `YUANDL_DB_CONNECTION`, `YUANDL_DB_TYPE`, `YUANDL_CONFIG_DIR`; pick an environment with `DOTNET_ENVIRONMENT`. **Never commit real credentials.**
 
 ## Documentation
 
@@ -148,6 +148,8 @@ Use either channel for collaboration and general questions. For security reports
 
 ## License
 
-The project's own source code is licensed under [MIT with a Non-Commercial Restriction](./LICENSE): the MIT terms plus a prevailing additional clause. **Individual developers may use and modify the Software free of charge, including creating and sharing derivative works for non-commercial purposes with the copyright notice retained. All commercial use is prohibited**, including deployment in a company or other commercial environment, integration into paid products or services, SaaS, commercial deliverables, training and demos, or resale. Commercial use requires prior written permission from the copyright holder.
+The project's own source code is licensed under the [standard MIT license](./LICENSE): anyone may use, copy, modify, merge, publish, distribute, sublicense and sell copies of the Software, **including for commercial purposes**, provided the copyright and permission notices are retained.
 
-This is not a standard MIT license and is not an OSI-approved open source license. Retaining the copyright notice is mandatory. Third-party components are distributed under their own licenses; see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+Third-party components are distributed under their own licenses; see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
+> On-premise deployment, custom features and long-term support are services rather than license terms — contact the author directly.
