@@ -25,9 +25,10 @@
     2. 宿主发布：dotnet publish win-x64（框架依赖，注入版本号）
     3. 合并产物：dist/* 拷入 publish/web；删除真实 appsettings.json、
        拷入 example 版并校验不含数据库凭据（安全红线）
-    4. 打包 zip：abokit-v{版本}-win-x64.zip
+    4. 打包 zip：abokit-v{版本}-win-x64.zip，并生成同名 .sha256 旁挂文件
     5. 校验版本与代码一致
     6. 发布到 Gitee Release（同名附件先删后传，幂等）
+       —— 发行说明里带 SHA-256，用户拿到包后能核对是不是我们发的那一个
 
 凭据约定：
     - Gitee 令牌只从环境变量 ABOKIT_GITEE_TOKEN 读取，严禁写入本文件或入库；
@@ -37,6 +38,7 @@
 import argparse
 import datetime
 import getpass
+import hashlib
 import os
 import shutil
 import subprocess
@@ -84,6 +86,26 @@ def capture(cmd: list, cwd: Path | None = None) -> str:
     if result.returncode != 0:
         fail(f"命令失败：{' '.join(cmd)}\n{result.stderr.strip()}")
     return result.stdout.strip()
+
+
+def sha256_of(path: Path) -> str:
+    """流式计算 SHA-256，避免把整包读进内存。"""
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_checksum(zip_path: Path, digest: str) -> Path:
+    """写 `<包名>.sha256` 旁挂文件，格式与 sha256sum 一致（hash + 两空格 + 文件名）。
+
+    代码签名证明「这包是谁做的」，SHA-256 证明「这包没被换过」——两者缺一不可。
+    用户手里的包一旦被中间人替换，签名可能失效但哈希一定对不上。
+    """
+    side = zip_path.with_name(zip_path.name + ".sha256")
+    side.write_text(f"{digest}  {zip_path.name}\n", encoding="utf-8", newline="\n")
+    return side
 
 
 def resolve_npm() -> str:
@@ -221,10 +243,19 @@ def merge_and_trim() -> None:
     content = (PUBLISH_DIR / "appsettings.json").read_text(encoding="utf-8")
     if "Uid=" in content:
         fail("发布包 appsettings.json 仍含数据库凭据，禁止发版")
-    print("安全裁剪通过：appsettings.json 为 example 版，无凭据")
+
+    # 环境覆盖层（appsettings.Development.json 等）含本机口令与密钥。
+    # csproj 已声明 CopyToOutputDirectory="Never"，此处兜底清理并断言 ——
+    # 一旦哪天 MSBuild 的通配规则变了，宁可让发版失败，也不能把凭据打进包。
+    for stray in PUBLISH_DIR.glob("appsettings.*.json"):
+        stray.unlink()
+    if list(PUBLISH_DIR.glob("appsettings.*.json")):
+        fail("发布包仍含环境覆盖层配置，禁止发版")
+
+    print("安全裁剪通过：appsettings.json 为 example 版，无凭据、无覆盖层")
 
 
-def make_zip(version: str) -> Path:
+def make_zip(version: str) -> tuple[Path, str]:
     zip_path = REPO_ROOT / f"abokit-v{version}-win-x64.zip"
     if zip_path.exists():
         zip_path.unlink()
@@ -234,13 +265,16 @@ def make_zip(version: str) -> Path:
             if path.is_file():
                 zf.write(path, path.relative_to(PUBLISH_DIR).as_posix())
     size_mb = zip_path.stat().st_size / 1048576
+    digest = sha256_of(zip_path)
+    write_checksum(zip_path, digest)
     print(f"打包完成：{zip_path.name}（{size_mb:.1f} MB）")
-    return zip_path
+    print(f"SHA-256：{digest}")
+    return zip_path, digest
 
 
 # ---------------------------------------------------------------- 服务器上传（可选）
 
-def upload(version: str, zip_path: Path) -> None:
+def upload(version: str, zip_path: Path, digest: str) -> None:
     """上传到测试服务器（仅 --server 时执行；默认发行链路不依赖服务器）。"""
     try:
         import paramiko
@@ -257,6 +291,9 @@ def upload(version: str, zip_path: Path) -> None:
         "version": version,
         "fileName": zip_path.name,
         "url": f"http://{host}/abokit/{zip_path.name}",
+        # 客户端更新时先比对哈希再落盘，能挡住 CDN/代理层返回的截断包
+        "sha256": digest,
+        "size": zip_path.stat().st_size,
         "publishedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "notes": git_log_notes(),
     }
@@ -322,15 +359,20 @@ def main() -> None:
         zip_path = REPO_ROOT / f"abokit-v{version}-win-x64.zip"
         if not zip_path.exists():
             fail(f"未找到本地 zip：{zip_path}")
+        digest = sha256_of(zip_path)
+        write_checksum(zip_path, digest)
         print(f"复用本地 zip：{zip_path.name}")
+        print(f"SHA-256：{digest}")
     else:
         build_frontend()
         publish_host(version)
         merge_and_trim()
-        zip_path = make_zip(version)
+        zip_path, digest = make_zip(version)
 
     if args.dry_run:
         print(f"\n>>> dry-run 结束：{zip_path.name} 已就绪，未上传")
+        print(f"    SHA-256：{digest}")
+        print(f"    校验文件：{zip_path.name}.sha256")
     else:
         from release_api import release_gitee
         notes = (
@@ -339,12 +381,21 @@ def main() -> None:
             "### 本次变更\n\n" + git_log_notes() + "\n\n"
             "### 下载\n\n"
             f"解压 `abokit-v{version}-win-x64.zip` 后运行 `AboKit.exe`。\n"
-            "本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。"
+            "本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。\n\n"
+            "### 文件校验\n\n"
+            f"SHA-256：`{digest}`\n\n"
+            "下载完成后核对哈希，与上面完全一致再运行：\n\n"
+            "```powershell\n"
+            f"Get-FileHash .\\abokit-v{version}-win-x64.zip -Algorithm SHA256\n"
+            "```\n\n"
+            "```bat\n"
+            f"certutil -hashfile abokit-v{version}-win-x64.zip SHA256\n"
+            "```\n"
         )
         release_gitee(version, zip_path, notes, commit=commit)
 
         if args.server:
-            upload(version, zip_path)
+            upload(version, zip_path, digest)
 
         if args.github:
             from release_api import release_github

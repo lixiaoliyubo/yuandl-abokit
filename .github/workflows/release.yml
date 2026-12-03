@@ -84,13 +84,26 @@ jobs:
           if (Select-String -Path "$publishDir/appsettings.json" -Pattern 'Uid=' -SimpleMatch -Quiet) {
             throw '发布包 appsettings.json 仍含数据库凭据，禁止发版'
           }
+          # 环境覆盖层（命令行 -e Development / 本机 appsettings.Development.json）含口令与密钥，
+          # csproj 已声明不复制，这里兜底清理并断言，宁可发版失败也不能把凭据打进包
+          Get-ChildItem -Path $publishDir -Filter 'appsettings.*.json' | Remove-Item -Force -ErrorAction SilentlyContinue
+          if (Get-ChildItem -Path $publishDir -Filter 'appsettings.*.json') {
+            throw '发布包仍含环境覆盖层配置，禁止发版'
+          }
 
-      - name: 打包 zip
+      - name: 打包 zip 并计算 SHA-256
+        id: pack
         shell: pwsh
         run: |
-          $zip = "abokit-v${{ steps.ver.outputs.version }}-win-x64.zip"
+          $version = '${{ steps.ver.outputs.version }}'
+          $zip = "abokit-v$version-win-x64.zip"
           Compress-Archive -Path 'publish/abokit-win-x64/*' -DestinationPath $zip -Force
+          # 签名证明「谁做的」，哈希证明「没被换过」——两者都要随包一起发布
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zip" | Set-Content -Path "$zip.sha256" -Encoding ascii -NoNewline
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
           Get-Item $zip | Select-Object Name, Length
+          Write-Host "SHA-256: $hash"
 
       - name: 生成发版说明
         shell: pwsh
@@ -111,7 +124,21 @@ jobs:
             '### 下载',
             '',
             "解压 ``abokit-v$version-win-x64.zip`` 后运行 ``AboKit.exe``。",
-            '本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。'
+            '本机需已安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。',
+            '',
+            '### 文件校验',
+            '',
+            "SHA-256：``${{ steps.pack.outputs.sha256 }}``",
+            '',
+            '下载完成后核对哈希，与上面完全一致再运行：',
+            '',
+            '```powershell',
+            "Get-FileHash .\abokit-v$version-win-x64.zip -Algorithm SHA256",
+            '```',
+            '',
+            '```bat',
+            "certutil -hashfile abokit-v$version-win-x64.zip SHA256",
+            '```'
           )
           $lines -join "`n" | Set-Content -Path CHANGELOG.md -Encoding utf8
 
@@ -121,6 +148,8 @@ jobs:
           tag_name: v${{ steps.ver.outputs.version }}
           name: 阿波工具箱 v${{ steps.ver.outputs.version }}
           body_path: CHANGELOG.md
-          files: abokit-v${{ steps.ver.outputs.version }}-win-x64.zip
+          files: |
+            abokit-v${{ steps.ver.outputs.version }}-win-x64.zip
+            abokit-v${{ steps.ver.outputs.version }}-win-x64.zip.sha256
           overwrite_files: true
           prerelease: false
