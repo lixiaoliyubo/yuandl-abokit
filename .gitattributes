@@ -1,0 +1,5 @@
+# Windows 批处理脚本必须用 CRLF：cmd.exe 解析纯 LF 的 bat 时，
+# 多行 if/for 括号块会错乱，导致脚本静默失败（宿主起不来）。
+# 强制 checkout 为 CRLF、commit 存 LF，避免被工具改写成 LF 后复发。
+*.bat text eol=crlf
+*.cmd text eol=crlf

@@ -7,6 +7,9 @@ obj/
 publish/
 *.log
 
+# ---- 本地一键发布脚本与产物（只本地用，不入库）----
+/一键发布.bat
+
 # ---- 本地发行产物（tools/publish-to-server.py 生成，只上传测试服务器，不入库）----
 abokit-v*-win-x64.zip
 abokit-v*-win-x64.zip.sha256

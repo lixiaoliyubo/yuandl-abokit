@@ -499,11 +499,14 @@ export const hostApi = {
       expectedVersion: string,
       expectedSha256?: string,
     ): Promise<UpdateInstallResult> {
-      return invokeDomain<UpdateInstallResult>("native", "UpdateInstallNow", [
-        downloadUrl,
-        expectedVersion,
-        expectedSha256 ?? "",
-      ]);
+      return invokeDomain<UpdateInstallResult>(
+        "native",
+        "UpdateInstallNow",
+        [downloadUrl, expectedVersion, expectedSha256 ?? ""],
+        // 下载 26MB 更新包 + SHA-256 校验 + 写替换脚本，远不止默认 10s；
+        // 与 hashDirectory/textReplace 一样放宽到有限超时，保留卡死保护。
+        300_000,
+      );
     },
 
     /**
