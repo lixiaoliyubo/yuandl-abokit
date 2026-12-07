@@ -1,8 +1,8 @@
 # Yuandl.AboKit · 阿波工具箱
 
-**WPF 原生外壳 + WebView2 + Vue 3 的 Windows 桌面开发者工具集**
+**还在开五六个网页找工具？212 个开发者工具装进一个离线 exe，数据不出本机。**
 
-[官网](https://yuandl.cn) · [English](./README.en.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-abokit) · [问题反馈](https://gitee.com/lixiaoliyubo/yuandl-abokit/issues) · [更新日志](https://gitee.com/lixiaoliyubo/yuandl-abokit/releases)
+[官网](https://yuandl.cn/tools/) · [English](./README.en.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-abokit) · [问题反馈](https://github.com/lixiaoliyubo/yuandl-abokit/issues) · [更新日志](https://github.com/lixiaoliyubo/yuandl-abokit/releases)
 
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2B-blue)
