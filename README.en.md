@@ -2,7 +2,7 @@
 
 **Tired of opening six browser tabs just to find a tool? 212 developer utilities in one offline Windows app — your data never leaves your machine.**
 
-[Official site](https://yuandl.cn/tools/) · [简体中文](./README.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-abokit) · [Issues](https://github.com/lixiaoliyubo/yuandl-abokit/issues) · [Releases](https://github.com/lixiaoliyubo/yuandl-abokit/releases)
+[Official site](https://yuandl.cn) · [简体中文](./README.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-abokit) · [Issues](https://github.com/lixiaoliyubo/yuandl-abokit/issues) · [Releases](https://github.com/lixiaoliyubo/yuandl-abokit/releases)
 
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2B-blue)
