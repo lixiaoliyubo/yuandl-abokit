@@ -141,8 +141,7 @@ Yuandl.ToolsApp.Vue/
 │   ├── Yuandl.Services.Desktop/ # 桌面专有服务：进程、服务、录屏、取色、OCR
 │   ├── Yuandl.Common/       # 公共基础库
 │   ├── Yuandl.Entity/       # 实体模型（SqlSugar）
-│   ├── lib/                 # 随包原生依赖（ScreenRecorderLib / lunar）
-│   └── tests/               # xUnit 单元测试
+│   └── lib/                 # 随包原生依赖（ScreenRecorderLib / lunar）
 ├── Yuandl.Web/              # Vue 3 前端（212 个工具页）
 │   ├── src/views/           # 页面组件
 │   ├── src/api/web/         # 能力层：宿主优先、浏览器降级
@@ -150,7 +149,7 @@ Yuandl.ToolsApp.Vue/
 │   ├── src/locales/         # 词条（中/英），按页面 glob 自动发现
 │   ├── src/styles/          # 主题 token / 背景动效 / Fluent 覆盖层
 │   └── tools/               # 门禁脚本（颜色、菜单、i18n、高度链…）
-├── docs/                    # 静态原型（HTML）
+├── docs/                    # 静态原型、配置说明与音乐 API 文档
 └── assets/                  # 文档图片资源（公众号名片）
 ```
 
@@ -216,6 +215,7 @@ Yuandl.ToolsApp.Vue/
 | `CHANGELOG.md`                       | 发版说明（流水线生成）     |
 | `docs/DYNAMIC_ISLAND_PROTOTYPE.html` | 动态岛交互原型（静态页）    |
 | `docs/CONFIGURATION.md`               | 配置项、可选外部依赖路径    |
+| [`docs/MUSIC_API.md`](./docs/MUSIC_API.md) | 音乐 API 说明       |
 
 ## 参与贡献
 
