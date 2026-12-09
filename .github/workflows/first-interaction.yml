@@ -1,0 +1,41 @@
+name: 首次互动欢迎
+
+# 陌生人第一次提 Issue 或 PR 时自动回复，降低参与门槛。
+# 使用 pull_request_target 而非 pull_request：只在默认分支上下文运行，不执行 PR 代码。
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 欢迎首次贡献者
+        uses: actions/first-interaction@v1
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          issue-message: |
+            感谢你的第一条 Issue。
+
+            - 如果是缺陷，请尽量补上版本号与复现步骤，方便定位
+            - 如果是新工具建议，说明使用场景比直接给方案更有帮助
+            - 请勿贴出数据库口令、AI Key 等敏感信息
+
+            想长期参与？可以开一条「申请加入维护团队」Issue，或先从 `good first issue` 挑一个任务。
+            贡献流程见 [CONTRIBUTING.md](https://github.com/lixiaoliyubo/yuandl-abokit/blob/master/CONTRIBUTING.md)。
+          pr-message: |
+            感谢你的第一个 Pull Request。
+
+            合并前请确认：
+            - `npm run gate:all` 与 `npm run type-check` 已通过（`npm run build` 已包含两者）
+            - 新增页面已同步 view / locale / route / menu 四件套
+            - UI 变更附了截图，未提交真实凭据与本机私有路径
+
+            维护者会在 3 个工作日内 review。想参与更多，可开「申请加入维护团队」Issue。
+            贡献流程见 [CONTRIBUTING.md](https://github.com/lixiaoliyubo/yuandl-abokit/blob/master/CONTRIBUTING.md)。

@@ -8,6 +8,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2B-blue)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
 ![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
+![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
 ---
 
@@ -218,12 +219,23 @@ Yuandl.ToolsApp.Vue/
 
 ## 参与贡献
 
-详见 [CONTRIBUTING.md](./CONTRIBUTING.md) 与 [行为准则](./CODE_OF_CONDUCT.md)；安全问题请按 [SECURITY.md](./SECURITY.md) 私下反馈。
+**项目长期招募共建者，不需要提前认识作者。**
+
+- 提 Bug、提需求：直接开 [Issue](https://github.com/lixiaoliyubo/yuandl-abokit/issues)
+- 想写代码：从 [`good first issue`](https://github.com/lixiaoliyubo/yuandl-abokit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) 挑一个，Fork 后提 PR
+- 想长期维护：开一条「[申请加入维护团队](https://github.com/lixiaoliyubo/yuandl-abokit/issues/new?template=join_request.yml)」Issue
+- 写文档、做翻译、整理 Issue：同样欢迎
+
+权限按贡献逐步开放：首个 PR 合并后可整理 Issue，累计 3 个有效 PR 可推代码，连续维护 1 个月可参与合并与发版，完整规则见 [贡献者成长路径](./CONTRIBUTING.md#贡献者成长路径)。
+
+具体流程：
 
 1. Fork 并新建分支
 2. 提交前跑 `npm run gate:all` 与 `npm run type-check`（`npm run build` 已包含两者）
 3. 新增页面要同步四件套：`views/` 页面组件、`locales/pages/` 词条、`router/index.ts` 路由、`navigation/menu.ts` 菜单项（门禁会交叉校验）
 4. 发起 Pull Request
+
+详见 [CONTRIBUTING.md](./CONTRIBUTING.md) 与 [行为准则](./CODE_OF_CONDUCT.md)；安全问题请按 [SECURITY.md](./SECURITY.md) 私下反馈。
 
 C# 侧约定：所有公开方法写 `/** 说明。 */` 文档注释；与平台无关的纯逻辑一律留在前端，别往宿主堆。
 

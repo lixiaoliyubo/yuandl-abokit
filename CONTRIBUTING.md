@@ -16,6 +16,26 @@
 4. 提交信息建议使用 Conventional Commits：`feat: 新增 xxx`、`fix: 修复 xxx`、`docs: 更新 xxx`。
 5. 发起 Pull Request，说明改动范围、验证方式和截图（UI 变更必须附截图）。
 
+## 贡献者成长路径
+
+权限按实际贡献逐步开放，参与前不需要认识维护者：
+
+| 阶段 | 达标条件 | 获得权限 |
+| :-- | :-- | :-- |
+| 路人 | 无门槛 | 提 Issue、Fork 后提 PR |
+| 贡献者 | 首个 PR 被合并 | Triage：整理 Issue、打标签、关闭重复 |
+| 协作者 | 累计 3 个有效 PR 且代码质量稳定 | Write：可直接推分支，但仍经 PR 合并 |
+| 维护者 | 连续参与 1 个月以上，熟悉门禁与发版流程 | Maintain：合并 PR、参与版本发布 |
+| 退出 | 连续 3 个月无参与，或违反行为准则 | 权限降级或收回 |
+
+适合第一次参与的任务会打上 `good first issue` 标签，按难度从低到高排列。
+
+## 申请加入维护团队
+
+- **GitHub**：开一条「[申请加入维护团队](https://github.com/lixiaoliyubo/yuandl-abokit/issues/new?template=join_request.yml)」Issue，填写技术栈、可投入时间与参与计划。
+- **Gitee**：在 [Gitee 仓库 Issue](https://gitee.com/lixiaoliyubo/yuandl-abokit/issues) 新建，标题写「[申请] 加入维护团队 - 你的用户名」，按同样字段填写并 @lixiaoliyubo。适合新手的任务标签为 `good-first-issue`（Gitee 标签名不支持空格）。
+- 收到申请后 3 个工作日内回复；通过后先授予表中对应权限，后续按实际贡献升级。
+
 ## 提交前门禁
 
 ```bash

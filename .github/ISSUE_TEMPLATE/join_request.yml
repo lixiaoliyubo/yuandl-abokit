@@ -1,0 +1,100 @@
+name: 申请加入维护团队
+description: 想长期参与 Yuandl.AboKit 的开发与维护
+title: "[申请] 加入维护团队 - "
+labels: ["join-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢愿意长期参与。提交前请先阅读 [CONTRIBUTING.md](https://github.com/lixiaoliyubo/yuandl-abokit/blob/master/CONTRIBUTING.md)。
+        如果你的第一个 PR 还没提交，建议先从 `good first issue` 里挑一个任务试试，这比自荐更有说服力。
+        作者通常在 3 个工作日内回复。
+
+  - type: input
+    id: account
+    attributes:
+      label: GitHub / Gitee 用户名
+      description: 你常用哪个平台就填哪个，便于核对贡献记录
+      placeholder: "例如：octocat（GitHub）"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: skill
+    attributes:
+      label: 主要技术栈
+      options:
+        - Vue 3 / TypeScript / Sass
+        - C# / .NET 8 / WPF
+        - 文档、测试与国际化
+        - 两者都会，可跨前后端
+        - 其他（在补充说明里写）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 想参与的方向
+      description: 可多选，在补充说明里写优先级
+      multiple: true
+      options:
+        - 前端工具页（新增或改进工具）
+        - 宿主与系统能力（进程、录屏、注册表等）
+        - 工程化（门禁、CI、构建与发版）
+        - 文档与中英双语
+        - 社区运营（Issue 分类、答疑）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: time
+    attributes:
+      label: 每周可投入时间
+      options:
+        - 2 小时以内
+        - 2–5 小时
+        - 5–10 小时
+        - 10 小时以上
+    validations:
+      required: true
+
+  - type: dropdown
+    id: permission
+    attributes:
+      label: 希望先获得的权限
+      description: 权限会按实际贡献逐步开放，详见 CONTRIBUTING 的贡献者成长路径
+      options:
+        - 整理 Issue、打标签、关闭重复（GitHub Triage / Gitee 观察者）
+        - 推送分支，但仍走 PR（GitHub Write / Gitee 开发者）
+        - 合并 PR、参与发版（GitHub Maintain / Gitee 管理员）
+    validations:
+      required: true
+
+  - type: textarea
+    id: experience
+    attributes:
+      label: 过往经历
+      description: 参与过的开源项目、作品链接、或擅长的领域；没有开源经历也可以写个人项目
+    validations:
+      required: false
+
+  - type: textarea
+    id: plan
+    attributes:
+      label: 你打算先做什么
+      description: 具体一点更有帮助，例如「把 JSON 系列工具页的英文词条补齐」
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: 确认
+      options:
+        - label: 已阅读 CONTRIBUTING.md 与 CODE_OF_CONDUCT.md
+          required: true
+        - label: 理解权限按贡献逐步开放，且可因长期失联或违规被收回
+          required: true
+        - label: 不会在 Issue 或 PR 中提交真实凭据、密钥与本机私有路径
+          required: true

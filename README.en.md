@@ -127,7 +127,16 @@ Settings are split in two layers. `src/Yuandl.AboKit/appsettings.json` is commit
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). In short: fork, branch, run `npm run gate:all` and `npm run type-check` before committing, keep the four-piece page registration (view / locale / route / menu) in sync, then open a PR.
+**Contributors are welcome — you do not need to know the author beforehand.**
+
+- Found a bug or want a feature? Open an [issue](https://github.com/lixiaoliyubo/yuandl-abokit/issues).
+- Want to write code? Pick a [`good first issue`](https://github.com/lixiaoliyubo/yuandl-abokit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), fork, and open a PR.
+- Want to maintain long term? Open a [maintainer application](https://github.com/lixiaoliyubo/yuandl-abokit/issues/new?template=join_request.yml).
+- Docs, translations, and issue triage are just as welcome.
+
+Permissions grow with contribution: after your first merged PR you can triage issues, after 3 solid PRs you can push branches, and after a month of consistent involvement you can merge and help with releases. See the [contributor ladder](./CONTRIBUTING.md#贡献者成长路径).
+
+In short: fork, branch, run `npm run gate:all` and `npm run type-check` before committing, keep the four-piece page registration (view / locale / route / menu) in sync, then open a PR. Details in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Sponsor
 

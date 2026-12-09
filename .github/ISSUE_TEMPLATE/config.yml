@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用问题与功能咨询
+    url: https://yuandl.cn
+    about: 不确定该开哪种 Issue 时，可先通过官网联系作者
+  - name: 安全漏洞
+    url: https://github.com/lixiaoliyubo/yuandl-abokit/security/advisories/new
+    about: 请勿在公开 Issue 中披露漏洞细节，按 SECURITY.md 私下反馈
