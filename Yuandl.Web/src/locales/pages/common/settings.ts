@@ -205,7 +205,7 @@ const zh = {
   },
   about: {
     author: "作者",
-    authorName: "阿波（源动力技术栈）",
+    authorName: "阿波（阿波技术栈）",
     authorDesc:
       "微信公众号「阿波技术栈」后台私信可联系我；问题反馈与功能建议都欢迎。",
     officialAccount: "微信公众号",
@@ -214,7 +214,7 @@ const zh = {
     runtime: "运行时",
     os: "操作系统",
     site: "官网",
-    siteLink: "yuandl.cn（源动力技术栈）",
+    siteLink: "yuandl.cn（阿波技术栈）",
     sponsor: "如果这个工具箱对你有帮助，欢迎赞助支持开发：",
     sponsorWechatAlt: "微信赞助",
     sponsorAlipayAlt: "支付宝赞助",
@@ -525,7 +525,7 @@ const en: PageMessages<typeof zh> = {
   },
   about: {
     author: "Author",
-    authorName: "Abo (Yuandl Tech Stack)",
+    authorName: "Abo (Abo Tech Stack)",
     authorDesc:
       "Reach me via the WeChat Official Account 「阿波技术栈」; bug reports and feature suggestions are welcome.",
     officialAccount: "WeChat Official Account",
@@ -534,7 +534,7 @@ const en: PageMessages<typeof zh> = {
     runtime: "Runtime",
     os: "Operating system",
     site: "Website",
-    siteLink: "yuandl.cn (Yuandl Tech Stack)",
+    siteLink: "yuandl.cn (Abo Tech Stack)",
     sponsor:
       "If this toolbox helps you, feel free to sponsor further development:",
     sponsorWechatAlt: "Sponsor via WeChat",

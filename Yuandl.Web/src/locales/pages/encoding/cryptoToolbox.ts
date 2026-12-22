@@ -55,7 +55,7 @@ const zh = {
   decryptFailed: '解密失败：{p0}（常见原因：口令不符 / 盐或 IV 不对 / 密文被改动）',
   decryptFailedShort: '解密失败：{p0}',
   bringInNote: '带入；也可粘贴他人输出的盐与 IV',
-  sampleHello: '你好，源动力技术栈开发站！',
+  sampleHello: '你好，阿波技术栈开发站！',
   sampleRsa: 'RSA 测试',
   keyPairGenerated: '已生成 {p0} 位密钥对',
 }
@@ -105,7 +105,7 @@ const en: PageMessages<typeof zh> = {
   decryptFailed: 'Decryption failed: {p0} (common causes: wrong passphrase / wrong salt or IV / the ciphertext was modified)',
   decryptFailedShort: 'Decryption failed: {p0}',
   bringInNote: 'brought in; you can also paste the salt and IV produced by someone else',
-  sampleHello: 'Hello, Yuandl Dev Station!',
+  sampleHello: 'Hello, Abo Tech Stack Dev Station!',
   sampleRsa: 'RSA test',
   keyPairGenerated: 'Generated a {p0}-bit key pair',
 }

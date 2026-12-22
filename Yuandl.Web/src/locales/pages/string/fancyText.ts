@@ -34,7 +34,7 @@ const zh = {
     underline: "下划线",
     overline: "上划线",
   },
-  sampleText: '源动力技术栈开发站 Hello 123',
+  sampleText: '阿波技术栈开发站 Hello 123',
 } as const
 
 const en: PageMessages<typeof zh> = {
@@ -64,7 +64,7 @@ const en: PageMessages<typeof zh> = {
     underline: "Underline",
     overline: "Overline",
   },
-  sampleText: 'Yuandl Dev Station Hello 123',
+  sampleText: 'Abo Tech Stack Dev Station Hello 123',
 }
 
 export default { zh, en }

@@ -48,8 +48,8 @@ const zh = {
   resultSuccess: "证书生成成功！\n保存位置：{path}",
   resultFailed: "证书生成失败：\n{msg}",
   resultError: "发生错误：{msg}",
-  certCommonName: '源动力技术栈',
-  certOrg: '广东超便利科技有限公司',
+  certCommonName: '阿波技术栈',
+  certOrg: '阿波技术栈',
   certCity: '广东',
   certState: '东莞',
 } as const
@@ -90,8 +90,8 @@ const en: PageMessages<typeof zh> = {
   resultSuccess: "Certificate generated!\nSaved to: {path}",
   resultFailed: "Certificate generation failed:\n{msg}",
   resultError: "An error occurred: {msg}",
-  certCommonName: 'Yuandl',
-  certOrg: 'Guangdong Chaobianli Technology Co., Ltd.',
+  certCommonName: 'Abo Tech Stack',
+  certOrg: 'Abo Tech Stack',
   certCity: 'Guangdong',
   certState: 'Dongguan',
 }
