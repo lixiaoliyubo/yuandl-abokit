@@ -51,7 +51,7 @@ npm run build         # 已包含门禁与类型检查，最后一步构建前�
 npm --prefix Yuandl.Web run gate:all
 ```
 
-宿主侧单元测试：`dotnet test src/Yuandl.AboKit.sln`。
+当前解决方案未包含宿主侧单元测试项目，因此无需运行宿主单元测试。
 
 ## 新增工具页四件套
 

@@ -124,6 +124,8 @@ Settings are split in two layers. `src/Yuandl.AboKit/appsettings.json` is commit
 | `CONTRIBUTING.md` | Contribution workflow and gates |
 | `SECURITY.md` | Private vulnerability reporting |
 | `docs/DYNAMIC_ISLAND_PROTOTYPE.html` | Static prototype of the dynamic island interaction |
+| [`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md) | Configuration and optional external tools |
+| [`docs/MUSIC_API.md`](./docs/MUSIC_API.md) | Music API reference |
 
 ## Contributing
 
@@ -137,6 +139,8 @@ Settings are split in two layers. `src/Yuandl.AboKit/appsettings.json` is commit
 Permissions grow with contribution: after your first merged PR you can triage issues, after 3 solid PRs you can push branches, and after a month of consistent involvement you can merge and help with releases. See the [contributor ladder](./CONTRIBUTING.md#贡献者成长路径).
 
 In short: fork, branch, run `npm run gate:all` and `npm run type-check` before committing, keep the four-piece page registration (view / locale / route / menu) in sync, then open a PR. Details in [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+The .NET solution does not currently include a host unit-test project, so there is no host unit-test command to run.
 
 ## Sponsor
 
