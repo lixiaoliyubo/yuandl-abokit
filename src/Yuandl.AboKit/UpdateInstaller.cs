@@ -39,8 +39,11 @@ public readonly record struct UpdateInstallProgress(long Received, long Total, s
 /// 与移植来源一致；路径带引号传递，不依赖 8.3 短路径（多文件目录太长，短路径不可靠）。
 /// </para>
 /// <para>
-/// **覆盖式升级的安全性**：robocopy /E 只增改不删除，用户数据（abokit.db、
-/// appsettings.json 等）不会被清掉；下载包先比 SHA-256（防换包），包内 AboKit.exe
+/// **覆盖式升级的安全性**：robocopy /E 只增改不删除，用户数据（abokit.db 等）不会被清掉；
+/// 但发布包里带了一份 `appsettings.json`（脱敏模板，由流水线用 appsettings.example.json 生成），
+/// 若随包覆盖会冲掉用户安装目录里的真实配置（数据库连接串、AI 密钥、主题等），
+/// 因此解压后先清掉暂存区配置、robocopy 再用 /XF 排除，两处都保证 **appsettings*.json 只更新不覆盖**。
+/// 下载包先比 SHA-256（防换包），包内 AboKit.exe
 /// 的文件版本必须 ≥ 声明版本（防旧包回装后反复提示更新）—— 两道校验都在解压前/后完成，
 /// 任一不通过都不进入替换流程。
 /// </para>
@@ -150,6 +153,14 @@ internal static class UpdateInstaller
         }
         Directory.CreateDirectory(stageDir);
         RunHidden("tar.exe", $"-xf \"{zipPath}\" -C \"{stageDir}\"", timeoutMs: 120_000);
+
+        // 配置不进更新：发布包里的 appsettings.json 是脱敏模板，覆盖到安装目录会丢失用户的
+        // 数据库连接串 / 密钥 / 主题。解压后先删暂存区里的 appsettings*.json，
+        // 批处理里 robocopy 还会再 /XF 排除一遍（双保险，防止日后改脚本时漏掉）。
+        foreach (string configFile in Directory.EnumerateFiles(stageDir, "appsettings*.json"))
+        {
+            TryDelete(configFile);
+        }
 
         // 4) 校验暂存包内的 AboKit.exe 版本 ≥ 声明版本 —— 防旧包回装（移植来源的核心校验）
         progress.Report(new UpdateInstallProgress(0, 0, "verify"));
@@ -293,7 +304,7 @@ internal static class UpdateInstaller
             ":replace\r\n" +
             "set TRIES=0\r\n" +
             ":copy\r\n" +
-            "robocopy \"%ABOKIT_STAGE%\" \"%ABOKIT_TARGET%\" /E /NFL /NDL /NJH /NJS /NP >NUL 2>&1\r\n" +
+            "robocopy \"%ABOKIT_STAGE%\" \"%ABOKIT_TARGET%\" /E /XF appsettings.json appsettings.*.json /NFL /NDL /NJH /NJS /NP >NUL 2>&1\r\n" +
             "if errorlevel 8 goto retry\r\n" +
             "goto done\r\n" +
             ":retry\r\n" +
