@@ -200,8 +200,8 @@ public sealed partial class NativeBridge
     /// </summary>
     /// <returns>成功返回 <c>{ hasUpdate, currentVersion, latestVersion, releaseUrl, notes, downloadUrl, sha256 }</c>；网络或解析失败时返回错误码。</returns>
     /// <remarks>
-    /// 与启动时的自动检查（见 <c>App.ScheduleUpdateCheck</c>）共用 <c>UpdateChecker</c>，
-    /// 但**不做 24 小时节流** —— 手动触发时必须给出明确结果（含"已是最新"）。
+    /// 与启动时的自动检查（见 <c>App.ScheduleUpdateCheck</c>）共用 <c>UpdateChecker</c>；
+    /// 手动触发时同样现查，并给出明确结果（含"已是最新"）。
     /// </remarks>
     public async Task<string> UpdateCheckNow()
     {

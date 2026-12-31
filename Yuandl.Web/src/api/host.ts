@@ -483,6 +483,24 @@ export const hostApi = {
       return invokeDomain<UpdateCheckResult>("native", "UpdateCheckNow", []);
     },
 
+    /**开机自启动：读取当前用户注册表 Run 项的实际状态（enabled 以注册表为准） */
+    async getAutoStart(): Promise<{ enabled: boolean; path: string }> {
+      return invokeDomain<{ enabled: boolean; path: string }>(
+        "native",
+        "AutoStartGet",
+        [],
+      );
+    },
+
+    /**开机自启动：开启 / 关闭当前用户注册表 Run 项，返回变化后的实际状态 */
+    async setAutoStart(enabled: boolean): Promise<{ enabled: boolean; path: string }> {
+      return invokeDomain<{ enabled: boolean; path: string }>(
+        "native",
+        "AutoStartSet",
+        [String(enabled)],
+      );
+    },
+
     /**
      * 一键升级（设置页「一键升级」按钮）：下载更新包 → 校验哈希与版本 → 安排替换脚本，
      * 返回成功即表示宿主即将退出并由脚本接管覆盖与重启；下载进度走

@@ -244,7 +244,7 @@ public partial class App : Application
         // 缓存立即恢复注册 + 后台查库校正，绝不在首帧前同步连远程库。
         RefreshDataHotkeysInBackground();
 
-        // 自动检查更新（24h 节流，后台线程，绝不阻塞首帧）—— 见 UpdateChecker
+        // 启动后自动检查更新（每次启动都查，后台线程，绝不阻塞首帧）—— 见 UpdateChecker
         ScheduleUpdateCheck();
     }
 
@@ -366,20 +366,16 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// 后台自动检查更新：发现新版本就向所有窗口回推 <see cref="HostMessageNames.UpdateAvailable"/>。
+    /// 后台自动检查更新：**每次启动都查**，发现新版本就向所有窗口回推
+    /// <see cref="HostMessageNames.UpdateAvailable"/>（前端弹通知提示升级）。
     /// </summary>
     /// <remarks>
     /// 延迟 8 秒再查：启动期是数据库 / 热键 / WebView2 的争用窗口，
     ///    更新检查是纯附加功能，不掺和；离线失败静默（outcome.Error 只进诊断日志）。
+    /// 不再按天节流 —— 用户发版后重启应用就必须能看到新版本提示。
     /// </remarks>
     private void ScheduleUpdateCheck()
     {
-        // 节流判断在 UI 线程做（读一个小 JSON，微秒级），命中节流就完全不碰网络
-        if (!UpdateChecker.ShouldAutoCheck())
-        {
-            return;
-        }
-
         _ = Task.Run(async () =>
         {
             try
@@ -388,7 +384,6 @@ public partial class App : Application
 
                 UpdateChecker.CheckOutcome outcome =
                     await UpdateChecker.CheckAsync(CancellationToken.None);
-                UpdateChecker.MarkChecked();
 
                 if (outcome.Error is not null)
                 {
@@ -407,6 +402,7 @@ public partial class App : Application
                             url = info.ReleaseUrl,
                             notes = info.Notes,
                             downloadUrl = info.DownloadUrl ?? string.Empty,
+                            sha256 = info.Sha256 ?? string.Empty,
                         }));
                 }
             }

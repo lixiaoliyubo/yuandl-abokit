@@ -77,6 +77,13 @@ export default {
       title: "发现新版本 v{version}",
       action: "前往下载",
       ignore: "下次再说",
+      /**通知里的「立即更新」：走应用内一键升级 */
+      install: "立即更新",
+      installing: "正在更新…",
+      preparing: "正在准备更新包，完成后将自动重启…",
+      progress: "正在下载更新包 {percent}%…",
+      installFailed: "更新失败：{msg}",
+      page: "前往下载页",
     },
     routeError: {
       title: "页面加载失败",

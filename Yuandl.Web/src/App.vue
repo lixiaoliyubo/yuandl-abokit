@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   computed,
+  defineComponent,
   h,
   nextTick,
   onBeforeUnmount,
@@ -8,6 +9,7 @@ import {
   onMounted,
   ref,
   watch,
+  type PropType,
 } from "vue";
 import { ElButton } from 'element-plus'
 import { useAppStore } from "@/stores/app";
@@ -27,7 +29,12 @@ import { useFontStore } from "@/stores/font";
 import { useDensityStore } from "@/stores/density";
 import { usePomodoroStore } from "@/stores/pomodoro";
 import { getWebView, onHostEvent, postToHost } from "@/api/bridge";
-import { HostMessageNames, type HomeHotkeyPayload, type UpdateAvailablePayload } from "@/api/messages";
+import {
+  HostMessageNames,
+  type HomeHotkeyPayload,
+  type UpdateAvailablePayload,
+  type UpdateInstallProgressPayload,
+} from "@/api/messages";
 import { hostApi, isDomainAvailable } from "@/api/host";
 import { isHostAvailable } from "@/api/web";
 import { HostCallError } from "@/api/bridge";
@@ -1263,43 +1270,146 @@ function onHomeHotkey(payload: HomeHotkeyPayload): void {
 
 let unsubscribeHomeHotkey: (() => void) | null = null;
 let unsubscribeUpdateAvailable: (() => void) | null = null;
+let unsubscribeUpdateInstallProgress: (() => void) | null = null;
 
 /**
- * 宿主自动检查更新命中（update.available，24h 节流）：弹通知，点按钮跳 Release 页。
+ * 启动自动检查命中新版本（update.available）：弹通知，可直接一键更新或前往 Release 页。
  *
  * 挂在 App.vue 而不是设置页：更新提醒是**应用级**的，用户停在哪个页面都要能看到。
  */
-function onUpdateAvailable(payload: UpdateAvailablePayload): void {
-  const button = h(
-    ElButton,
-    {
-      size: "small",
-      type: "primary",
-      onClick: () => {
-        document.querySelector(".el-notification")?.remove();
-        // 有附件直链（绿色 zip 包）就直接下包，否则跳 Release 页
-        void hostApi.native.openExternal(payload.downloadUrl || payload.url);
-      },
+const updateNoticeInstalling = ref(false);
+const updateNoticePercent = ref(0);
+const updateNoticeError = ref("");
+
+/** 通知里的「立即更新」：与设置页一键升级共用同一条链路，成功后宿主退出并由脚本替换重启 */
+async function installUpdateFromNotice(payload: UpdateAvailablePayload): Promise<void> {
+  if (updateNoticeInstalling.value || !payload.downloadUrl) return;
+  updateNoticeInstalling.value = true;
+  updateNoticePercent.value = 0;
+  updateNoticeError.value = "";
+  try {
+    await hostApi.native.updateInstallNow(
+      payload.downloadUrl,
+      payload.version,
+      payload.sha256 ?? "",
+    );
+    // 返回成功即替换脚本已启动，宿主约 1.5 秒后退出重启；按钮保持 loading 即可
+  } catch (cause: unknown) {
+    updateNoticeError.value =
+      cause instanceof Error ? cause.message : String(cause);
+    updateNoticeInstalling.value = false;
+  }
+}
+
+/** 更新通知正文：独立组件，订阅下载进度/安装状态做响应式刷新 */
+const UpdateNoticeBody = defineComponent({
+  props: {
+    payload: {
+      type: Object as PropType<UpdateAvailablePayload>,
+      required: true,
     },
-    () => t("shell.update.action"),
-  );
-  // 样式走内联：ElNotification 挂在 body 上，App.vue 的 scoped 样式够不到
-  const body = h("div", { style: "max-width: 320px;" }, [
-    payload.notes
-      ? h(
-          "p",
-          {
-            style:
-              "margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: var(--ydl-text-secondary, var(--el-text-color-regular));",
-          },
-          payload.notes,
-        )
-      : null,
-    button,
-  ]);
+  },
+  setup(props) {
+    return () => {
+      const payload = props.payload;
+      const busy = updateNoticeInstalling.value;
+      const buttons = [
+        payload.downloadUrl
+          ? h(
+              ElButton,
+              {
+                size: "small",
+                type: "primary",
+                loading: busy,
+                onClick: () => void installUpdateFromNotice(payload),
+              },
+              () =>
+                busy
+                  ? t("shell.update.installing")
+                  : t("shell.update.install"),
+            )
+          : h(
+              ElButton,
+              {
+                size: "small",
+                type: "primary",
+                onClick: () => void hostApi.native.openExternal(payload.url),
+              },
+              () => t("shell.update.action"),
+            ),
+      ];
+      if (payload.downloadUrl) {
+        buttons.push(
+          h(
+            ElButton,
+            {
+              size: "small",
+              link: true,
+              onClick: () => void hostApi.native.openExternal(payload.url),
+            },
+            () => t("shell.update.page"),
+          ),
+        );
+      }
+      return h(
+        "div",
+        { style: "max-width: 320px;" },
+        [
+          payload.notes
+            ? h(
+                "p",
+                {
+                  style:
+                    "margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: var(--ydl-text-secondary, var(--el-text-color-regular));",
+                },
+                payload.notes,
+              )
+            : null,
+          h(
+            "div",
+            { style: "display: flex; gap: 4px; align-items: center;" },
+            buttons,
+          ),
+          busy
+            ? h(
+                "p",
+                {
+                  style:
+                    "margin: 8px 0 0; font-size: 12px; color: var(--ydl-text-secondary, var(--el-text-color-regular));",
+                },
+                updateNoticePercent.value > 0
+                  ? t("shell.update.progress", {
+                      percent: updateNoticePercent.value,
+                    })
+                  : t("shell.update.preparing"),
+              )
+            : null,
+          updateNoticeError.value
+            ? h(
+                "p",
+                {
+                  style:
+                    "margin: 8px 0 0; font-size: 12px; color: var(--el-color-danger);",
+                },
+                t("shell.update.installFailed", {
+                  msg: updateNoticeError.value,
+                }),
+              )
+            : null,
+        ],
+      );
+    };
+  },
+});
+
+function onUpdateAvailable(payload: UpdateAvailablePayload): void {
+  // 新提示到来前复位安装态（每次启动通常只命中一次）
+  updateNoticeInstalling.value = false;
+  updateNoticePercent.value = 0;
+  updateNoticeError.value = "";
   ElNotification({
     title: t("shell.update.title", { version: payload.version }),
-    message: body,
+    message: h(UpdateNoticeBody, { payload }),
     type: "info",
     duration: 0, // 用户不处理就不消失 —— 错过一次更新提醒的代价太高
   });
@@ -1334,6 +1444,14 @@ onMounted(() => {
     HostMessageNames.UpdateAvailable,
     onUpdateAvailable,
   );
+  unsubscribeUpdateInstallProgress = onHostEvent<UpdateInstallProgressPayload>(
+    HostMessageNames.UpdateInstallProgress,
+    (payload) => {
+      if (!updateNoticeInstalling.value) return;
+      updateNoticePercent.value =
+        payload.stage === "download" ? payload.percent : 0;
+    },
+  );
   void restoreLastRoute();
 });
 
@@ -1344,6 +1462,8 @@ onBeforeUnmount(() => {
   unsubscribeHomeHotkey = null;
   unsubscribeUpdateAvailable?.();
   unsubscribeUpdateAvailable = null;
+  unsubscribeUpdateInstallProgress?.();
+  unsubscribeUpdateInstallProgress = null;
 });
 
 /**

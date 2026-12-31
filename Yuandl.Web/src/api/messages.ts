@@ -51,7 +51,7 @@ export const HostMessageNames = {
   HomeHotkey: "home.hotkey",
   /**宿主回推：截图会话终态（ScreenCut 页，）。payload: `ScreenCutDonePayload` */
   ScreenCutDone: "screencut.done",
-  /**宿主回推：发现新版本（启动自动检查命中，24h 节流）。payload: `UpdateAvailablePayload` */
+  /**宿主回推：发现新版本（每次启动自动检查命中即推）。payload: `UpdateAvailablePayload` */
   UpdateAvailable: "update.available",
   /**宿主回推：一键升级进度（下载/解压/校验）。payload: `UpdateInstallProgressPayload` */
   UpdateInstallProgress: "update.installProgress",
@@ -332,6 +332,8 @@ export interface UpdateAvailablePayload {
   notes: string;
   /**附件（zip 绿色包）直链；没有附件时为空串 */
   downloadUrl: string;
+  /**Release 公布的包 SHA-256（缺失时为空串，宿主将跳过哈希校验） */
+  sha256: string;
 }
 
 /**`update.installProgress` 的负载 —— 一键升级进度（`stage` 为 `download` 时按字节算百分比） */

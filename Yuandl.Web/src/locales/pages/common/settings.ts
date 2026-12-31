@@ -39,6 +39,8 @@ const zh = {
     about: "关于",
   },
   app: {
+    autoStart: "开机自启动",
+    autoStartDesc: "登录 Windows 后自动启动阿波工具箱（写入当前用户启动项，无需管理员权限）。",
     restoreLastRoute: "启动时恢复上次页面",
     restoreLastRouteDesc: "打开应用时回到上次停留的页面，而不是概览页。",
     minimizeToTray: "关闭按钮最小化到托盘",
@@ -353,6 +355,9 @@ const en: PageMessages<typeof zh> = {
       about: "About",
     },
   app: {
+    autoStart: "Launch at Windows startup",
+    autoStartDesc:
+      "Start AboKit automatically after signing in to Windows (adds a per-user startup entry, no admin rights required).",
     restoreLastRoute: "Restore the last page on startup",
     restoreLastRouteDesc:
       "Reopen the page you left off on instead of the overview page.",

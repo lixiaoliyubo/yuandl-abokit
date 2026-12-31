@@ -77,6 +77,13 @@ export default {
       title: "New version v{version} available",
       action: "Open download page",
       ignore: "Later",
+      /**「Update now」 in the notification: uses the in-app one-click updater */
+      install: "Update now",
+      installing: "Updating…",
+      preparing: "Preparing the update package; the app will restart automatically…",
+      progress: "Downloading update {percent}%…",
+      installFailed: "Update failed: {msg}",
+      page: "Release page",
     },
     routeError: {
       title: "Failed to load page",

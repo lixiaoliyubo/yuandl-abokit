@@ -647,8 +647,8 @@ public static class HostMessageNames
     public const string ThemeChanged = "theme.changed";
 
     /// <summary>
-    /// 宿主回推：发现新版本（自动检查命中，24h 节流）。
-    /// payload: <c>{ version, url, notes, downloadUrl }</c>。
+    /// 宿主回推：发现新版本（每次启动自动检查命中即推）。
+    /// payload: <c>{ version, url, notes, downloadUrl, sha256 }</c>。
     /// </summary>
     /// <remarks>
     /// 数据源是流水线自动发布的 Gitee Release（见 <c>UpdateChecker</c>）。

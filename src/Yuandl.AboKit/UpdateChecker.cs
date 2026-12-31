@@ -23,9 +23,8 @@ namespace Yuandl.AboKit;
 /// 构建时经 <c>-p:Version</c> 注入程序集版本 —— 与 tag 是同一个数，直接比版本号即可。
 /// </para>
 /// <para>
-/// 自动检查有 **24 小时节流**（<see cref="ShouldAutoCheck"/>）：
-/// 缓存放 <c>%LOCALAPPDATA%\Yuandl.AboKit\update-check.json</c>。
-/// 检查失败（离线/接口变更）也计入"已检查"，避免每次启动都对着超时干等 10 秒。
+/// 自动检查**不节流**：每次启动都查一次，有更新就由前端弹通知提示；
+/// 失败（离线/接口变更）静默跳过，不影响启动与使用。
 /// </para>
 /// </remarks>
 internal static class UpdateChecker
@@ -48,19 +47,6 @@ internal static class UpdateChecker
     /// </summary>
     public const string ReleasesPageUrl =
         "https://gitee.com/lixiaoliyubo/yuandl-abokit/releases";
-
-    /// <summary>
-    /// 自动检查的最小间隔。
-    /// </summary>
-    private static readonly TimeSpan AutoCheckInterval = TimeSpan.FromHours(24);
-
-    /// <summary>
-    /// 节流缓存文件路径。
-    /// </summary>
-    private static readonly string CacheFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Yuandl.AboKit",
-        "update-check.json");
 
     /// <summary>
     /// 更新说明在通知里展示的最大长度（Release 描述可能是整段提交摘要）。
@@ -109,53 +95,6 @@ internal static class UpdateChecker
     /// </summary>
     public static string CurrentVersionText =>
         (typeof(UpdateChecker).Assembly.GetName().Version is { } v ? v.ToString(3) : "0.0.0");
-
-    /// <summary>
-    /// 是否应该做本次自动检查（24 小时节流）。
-    /// </summary>
-    /// <remarks>
-    /// 手动检查（设置页「检查更新」按钮）**不走**这个判断 —— 用户点了就必须真查。
-    /// </remarks>
-    /// <returns>true = 距上次检查已超过间隔（或缓存不可读），可以检查。</returns>
-    public static bool ShouldAutoCheck()
-    {
-        try
-        {
-            if (!File.Exists(CacheFilePath))
-            {
-                return true;
-            }
-
-            using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(CacheFilePath));
-            string last = doc.RootElement.GetProperty("lastCheck").GetString() ?? string.Empty;
-            return !DateTime.TryParse(last, out DateTime time)
-                || DateTime.UtcNow - time.ToUniversalTime() >= AutoCheckInterval;
-        }
-        catch (Exception)
-        {
-            // 缓存损坏 / 字段缺失 → 当作从未检查过
-            return true;
-        }
-    }
-
-    /// <summary>
-    /// 记录"本次已检查"（无论成败）—— 节流的写入端。
-    /// </summary>
-    public static void MarkChecked()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(CacheFilePath)!);
-            File.WriteAllText(
-                CacheFilePath,
-                JsonSerializer.Serialize(new { lastCheck = DateTime.UtcNow.ToString("O") }),
-                System.Text.Encoding.UTF8);
-        }
-        catch (Exception)
-        {
-            // 写不了缓存只影响节流（多查一次），不影响功能
-        }
-    }
 
     /// <summary>
     /// 抓取各更新源的「最新 Release」并与当前版本比较。

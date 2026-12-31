@@ -323,6 +323,34 @@ watch(dependencyWebsiteOnly, (value) => setWebsiteOnly(value));
 /** 宿主是否支持挂件能力（浏览器直开时卡片不渲染） */
 const widgetSupported = isDomainAvailable("native");
 
+/** 开机自启动（注册表当前用户 Run 项为唯一真相源，切换即生效，不走底部保存） */
+const autoStart = ref(false);
+const autoStartBusy = ref(false);
+
+async function refreshAutoStart(): Promise<void> {
+  if (!nativeBridgeAvailable) return;
+  try {
+    autoStart.value = (await hostApi.native.getAutoStart()).enabled;
+  } catch {
+    // 读不到不影响设置页其它项，保持当前值
+  }
+}
+
+async function changeAutoStart(next: boolean | string | number): Promise<void> {
+  if (!nativeBridgeAvailable || autoStartBusy.value) return;
+  autoStartBusy.value = true;
+  try {
+    const state = await hostApi.native.setAutoStart(next === true);
+    autoStart.value = state.enabled;
+  } catch (cause: unknown) {
+    ElMessage.error(messageOf(cause));
+    // 写入失败回读真实状态，避免开关停在没生效的值上
+    void refreshAutoStart();
+  } finally {
+    autoStartBusy.value = false;
+  }
+}
+
 /** 挂件当前是否钉在桌面上 */
 const widgetVisible = ref(false);
 
@@ -1010,6 +1038,7 @@ async function loadSettings(): Promise<void> {
   if (!nativeBridgeAvailable) return;
 
   loading.value = true;
+  void refreshAutoStart();
   try {
     const [result, aboutResult, providerResult, templateResult] =
       await Promise.all([
@@ -1130,8 +1159,9 @@ async function loadSettings(): Promise<void> {
 
 onMounted(() => {
   void loadSettings();
-  // 挂件状态与 appsettings.json 无关，单独读一份（读不到不阻塞设置加载）
+  // 挂件状态与开机自启都与 appsettings.json 无关，单独读（读不到不阻塞设置加载）
   void refreshWidgetState();
+  void refreshAutoStart();
 });
 
 /* 保存                                                                         */
@@ -1578,6 +1608,22 @@ function messageOf(cause: unknown): string {
         </template>
 
         <div v-show="!collapsed.app" class="settings__rows">
+          <div class="settings__row">
+            <div class="settings__row-main">
+              <span class="settings__row-label">{{
+                t("pages.settings.app.autoStart")
+              }}</span>
+              <span class="settings__row-desc">{{
+                t("pages.settings.app.autoStartDesc")
+              }}</span>
+            </div>
+            <el-switch
+              :model-value="autoStart"
+              :loading="autoStartBusy"
+              @change="changeAutoStart"
+            />
+          </div>
+
           <div class="settings__row">
             <div class="settings__row-main">
               <span class="settings__row-label">{{
