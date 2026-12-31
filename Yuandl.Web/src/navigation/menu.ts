@@ -75,27 +75,6 @@ export const HOME_MENU_ITEM: MenuItemDef = { route: "/", icon: "E80F" };
  */
 export const menuGroups: readonly MenuGroupDef[] = [
   {
-    // E99A = Robot：AI 工具分组
-    groupKey: "ai",
-    icon: "E99A",
-    items: [
-      // E8A5 复用（Page）：代码审查是"逐页读代码"语义
-      { route: "/ai/code-review", icon: "E8A5", hostOnly: true },
-      // E943 复用（代码括号）：正则生成"写表达式"语义
-      { route: "/ai/regex", icon: "E943", hostOnly: true },
-      // EB51 = Health（心跳/急救）：报错诊断"排查故障"语义
-      { route: "/ai/diagnose", icon: "EB51", hostOnly: true },
-      // E9D2 = Diagnostic：SQL 优化的"性能诊断"语义
-      { route: "/ai/sql-optimize", icon: "E9D2", hostOnly: true },
-      // E8BD = Message：代码解释"讲清楚"语义
-      { route: "/ai/explain", icon: "E8BD", hostOnly: true },
-      // E9F9 复用：提示词模板"可复用清单"语义
-      { route: "/ai/prompts", icon: "E9F9" },
-      // E6B2 复用（Promotion 纸飞机）：翻译"送出去转一圈回来"语义
-      { route: "/ai/translate", icon: "E6B2", hostOnly: true },
-    ],
-  },
-  {
     groupKey: "encoding",
     icon: "E943",
     items: [
@@ -147,6 +126,8 @@ export const menuGroups: readonly MenuGroupDef[] = [
       { route: "/string/fancy-text", icon: "E70B" },
       // E8D9 = Font（字）：拼音与简繁同为"文字处理"语义
       { route: "/string/pinyin", icon: "E8D9" },
+      // E6B2 复用（Promotion 纸飞机）：翻译"送出去转一圈回来"语义
+      { route: "/ai/translate", icon: "E6B2", hostOnly: true },
       { route: "/string/text-replace", icon: "E8AB", hostOnly: true },
       { route: "/string/escape", icon: "E8CB", hostOnly: true },
       // E8FD = List（三行清单）："逐行对比"语义
@@ -519,8 +500,6 @@ export const menuGroups: readonly MenuGroupDef[] = [
       // E8BD = Message（对话气泡）："消息"语义
       { route: "/management/chat", icon: "E8BD", hostOnly: true },
       { route: "/management/bookmark", icon: "E71B", hostOnly: true },
-      // E6E0 = Lock（锁）：密钥加密存放语义
-      { route: "/utility/vault", icon: "E6E0", hostOnly: true },
     ],
   },
 ];

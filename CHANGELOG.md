@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- 功能精简：移除「AI 助手」分组的 6 个 AI 工具页（代码审查 / 正则生成 / 报错诊断 / SQL 优化 / 代码解释 / 提示词模板库）与「API 密钥保险箱」页面，连同宿主桥接、服务、实体、消息事件与词条一并清理；多引擎翻译移入「字符串与文本」分组
 - 发版链路重构：GitHub Actions 构建后自动创建 GitHub Release；Gitee Go 免费版 2GiB 无法承载 Vite 8 构建，改为停自动触发、由 GitHub 同步脚本自动建 Gitee Release（构建 zip 因跨境链路需在国内网络下本地补传）
 - 构建优化：Element Plus 改用单文件 alias，模块数 4518→3670，本地构建通过
 - 界面预览：中英 README 新增「界面预览」章节，配首页、快捷搜索（Ctrl+F / Ctrl+K）、主题切换三张实拍截图（assets/screenshots/）

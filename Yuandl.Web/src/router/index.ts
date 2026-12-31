@@ -1304,37 +1304,6 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'utilityCssVars', icon: 'Aim' },
   },
   {
-    // AI 工具：5 个页面共用宿主 AiToolService 与同一条流式通道
-    path: '/ai/code-review',
-    name: 'ai-code-review',
-    component: () => import('@/views/ai/AiCodeReviewView.vue'),
-    meta: { titleKey: 'aiCodeReview', icon: 'View' },
-  },
-  {
-    path: '/ai/regex',
-    name: 'ai-regex',
-    component: () => import('@/views/ai/AiRegexView.vue'),
-    meta: { titleKey: 'aiRegex', icon: 'MagicStick' },
-  },
-  {
-    path: '/ai/diagnose',
-    name: 'ai-diagnose',
-    component: () => import('@/views/ai/AiDiagnoseView.vue'),
-    meta: { titleKey: 'aiDiagnose', icon: 'FirstAidKit' },
-  },
-  {
-    path: '/ai/sql-optimize',
-    name: 'ai-sql-optimize',
-    component: () => import('@/views/ai/AiSqlOptimizeView.vue'),
-    meta: { titleKey: 'aiSqlOptimize', icon: 'DataLine' },
-  },
-  {
-    path: '/ai/explain',
-    name: 'ai-explain',
-    component: () => import('@/views/ai/AiExplainView.vue'),
-    meta: { titleKey: 'aiExplain', icon: 'ChatLineSquare' },
-  },
-  {
     // JWT 签发器：header 可改 + RS/PS/ES/HS 四类算法整链路签发；
     // 非对称签名在宿主（Services/Crypto/JwtSignService），HS 在前端 WebCrypto
     path: '/encoding/jwt-issue',
@@ -1385,25 +1354,11 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'managementFileTime', icon: 'Timer' },
   },
   {
-    // AI 提示词模板库：数据落 AiPrompt_Info，走 data 域通用 CRUD
-    path: '/ai/prompts',
-    name: 'ai-prompts',
-    component: () => import('@/views/ai/AiPromptLibraryView.vue'),
-    meta: { titleKey: 'aiPrompts', icon: 'Collection' },
-  },
-  {
     // 多引擎翻译（移植自「开发工具集」Translator）：Bing/DeepL 网页端点无 CORS，必须走宿主 HttpClient
     path: '/ai/translate',
     name: 'ai-translate',
-    component: () => import('@/views/ai/TranslateView.vue'),
+    component: () => import('@/views/string/TranslateView.vue'),
     meta: { titleKey: 'aiTranslate', icon: 'Promotion' },
-  },
-  {
-    // API 密钥保险箱：DPAPI 整包加密落本机，明文不进前端
-    path: '/utility/vault',
-    name: 'utility-vault',
-    component: () => import('@/views/utility/VaultView.vue'),
-    meta: { titleKey: 'utilityVault', icon: 'Lock' },
   },
   {
     // 窗口探测器：EnumWindows + GW_CHILD 逐层展开控件树

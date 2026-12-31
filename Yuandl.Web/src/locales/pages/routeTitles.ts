@@ -22,7 +22,6 @@ const zh = {
   //侧边菜单分组标题
   // 键必须与 `src/navigation/menu.ts` 的 `groupKey` 一一对应（门禁脚本校验）。
   group: {
-    ai: "AI 助手",
     encoding: "编码与加密",
     string: "字符串与文本",
     dataformat: "数据格式",
@@ -38,11 +37,6 @@ const zh = {
     desktopOnly: "桌面专属",
   },
   home: "首页",
-  aiCodeReview: "AI 代码审查",
-  aiRegex: "AI 正则生成",
-  aiDiagnose: "AI 报错诊断",
-  aiSqlOptimize: "AI SQL 优化",
-  aiExplain: "AI 代码解释",
   bridge: "宿主桥接自检",
   encodingBase64: "Base64 加密/解密",
   encodingUrl: "URL 编码/解码",
@@ -139,9 +133,7 @@ const zh = {
   debuggingRedis: "Redis 客户端",
   dataformatMdToDocx: "Markdown 转 Word",
   managementFileTime: "文件时间戳批量修改",
-  aiPrompts: "AI 提示词模板库",
   aiTranslate: "翻译",
-  utilityVault: "API 密钥保险箱",
   managementWindowSpy: "窗口探测器",
   managementScreenAdjust: "屏幕明暗调节",
   managementFileWatcher: "文件监控",
@@ -263,7 +255,6 @@ const zh = {
 const en: PageMessages<typeof zh> = {
   //Sidebar menu group titles
   group: {
-    ai: "AI Assistant",
     encoding: "Encoding & Crypto",
     string: "String & Text",
     dataformat: "Data Format",
@@ -279,11 +270,6 @@ const en: PageMessages<typeof zh> = {
     desktopOnly: "Desktop only",
   },
   home: "Home",
-  aiCodeReview: "AI Code Review",
-  aiRegex: "AI Regex Builder",
-  aiDiagnose: "AI Error Diagnosis",
-  aiSqlOptimize: "AI SQL Optimizer",
-  aiExplain: "AI Code Explainer",
   bridge: "Host Bridge Diagnostics",
   encodingBase64: "Base64 Encode / Decode",
   encodingUrl: "URL Encode / Decode",
@@ -380,9 +366,7 @@ const en: PageMessages<typeof zh> = {
   debuggingRedis: "Redis Client",
   dataformatMdToDocx: "Markdown to Word",
   managementFileTime: "Batch File Timestamps",
-  aiPrompts: "AI Prompt Library",
   aiTranslate: "Translate",
-  utilityVault: "API Key Vault",
   managementWindowSpy: "Window Spy",
   managementScreenAdjust: "Screen Brightness",
   managementFileWatcher: "File Watcher",

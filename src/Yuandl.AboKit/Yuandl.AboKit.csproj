@@ -10,6 +10,11 @@
     <AssemblyName>AboKit</AssemblyName>
     <RootNamespace>Yuandl.AboKit</RootNamespace>
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <!--
+      应用版本号：发版前在这里改，与 v* tag 保持一致（CI 会用 tag 推导的版本再覆盖一次，
+      本地 Debug 与宿主读到的 AssemblyVersion / 更新检查都以这里为准）。
+    -->
+    <Version>0.1.38</Version>
 
     <!--
       🔴 **必须锁 x64**（§6.65 屏幕录制引入 ScreenRecorderLib 后）。

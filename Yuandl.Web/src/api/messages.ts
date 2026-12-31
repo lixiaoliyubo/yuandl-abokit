@@ -195,12 +195,6 @@ export const HostMessageNames = {
   ChatDelta: "chat.delta",
   /**宿主回推：AI 助手一次流式对话结束（含错误与取消）。payload: `ChatDonePayload` */
   ChatDone: "chat.done",
-  /**宿主回推：AI 工具（审查/正则/诊断/SQL/解释）回复的一段增量。payload: `AiStreamPayload` */
-  AiStream: "ai.stream",
-  /**宿主回推：AI 工具一次调用正常收尾（含取消）。payload: `AiDonePayload` */
-  AiDone: "ai.done",
-  /**宿主回推：AI 工具一次调用失败。payload: `AiFailedPayload` */
-  AiFailed: "ai.failed",
   /**
    * 宿主回推：GIF 录制会话的状态变化。payload: `GifStatePayload`
    * （"框选了多大一块""开始录了""暂停了""录到第几帧"这些**过程**事实）
@@ -1086,55 +1080,6 @@ export interface ChatDonePayload {
   failed: boolean;
   /**平台返回的错误原文（旧 `IChatAIProvider.ErrorMsg`）；空串表示这一轮没有协议级错误 */
   errorMessage: string;
-}
-
-/**
- * `ai.stream` 的负载（C# `AiStreamPayload`）。
- *
- * 与 `chat.delta` 分开：这里拼的是一份**待解析的 JSON**，结束时的处理完全不同。
- */
-export interface AiStreamPayload {
-  /**任务 Id（与 `ai.done` / `ai.failed` 配对，用于丢弃迟到的增量） */
-  taskId: string;
-  /**本次增量正文 */
-  content: string;
-}
-
-/**
- * `ai.done` 的负载（C# `AiDonePayload`）。
- *
- * `content` 是**宿主累积的完整正文**，页面以它为准做解析与渲染（不是自己拼增量）。
- * `canceled` 时同样带已流出的部分 —— 取消不算失败。
- */
-export interface AiDonePayload {
-  /**任务 Id（与 `ai.stream` 配对，用于丢弃上一轮迟到的增量） */
-  taskId: string;
-  /**是否被用户取消（「停止」按钮） */
-  canceled: boolean;
-  /**完整正文（模型原始输出，通常是 JSON 字符串） */
-  content: string;
-  /**耗时（毫秒） */
-  elapsedMs: number;
-  /**输入是否因超过软上限被截断 */
-  truncated: boolean;
-  /**送进模型的字符数（提示词 + 历史 + 输入） */
-  promptChars: number;
-}
-
-/**
- * `ai.failed` 的负载（C# `AiFailedPayload`）。
- *
- * 宿主只给稳定码 + 词条键，文案由前端按当前语言渲染；`detail` 是上游原文（属数据）。
- */
-export interface AiFailedPayload {
-  /**任务 Id（与 `ai.stream` 配对，用于关掉对应请求的"生成中"状态） */
-  taskId: string;
-  /**`ai.notConfigured` / `ai.rateLimited` / `ai.contentTooLong` / `ai.upstreamError` / `ai.invalidPayload` */
-  code: string;
-  /**该码对应的词条键 */
-  messageKey: string;
-  /**上游错误原文或本地说明，可能为空 */
-  detail: string;
 }
 
 /**

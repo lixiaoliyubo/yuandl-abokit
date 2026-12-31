@@ -655,41 +655,4 @@ public static class HostMessageNames
     /// 页面未挂载时丢弃无害 —— 下次启动会再查；手动检查走 <c>UpdateCheckNow</c> 桥接方法。
     /// </remarks>
     public const string UpdateAvailable = "update.available";
-
-    /// <summary>
-    /// 宿主回推：AI 工具（代码审查 / 正则 / 诊断 / SQL / 解释）回复的一段增量正文。
-    /// payload: <c>{ taskId, content }</c>。
-    /// </summary>
-    /// <remarks>
-    /// 与 <see cref="ChatDelta"/> 分开而不复用，是因为两者语义不同：
-    /// 聊天页把增量拼进"消息气泡"并落库，AI 工具页把增量拼成一份**待解析的 JSON**，
-    /// 结束时要走完全不同的处理（结构化渲染 vs 直接展示）。
-    /// 共用一个消息名会让两个页面的订阅互相串（同一窗口内切页时尤其明显）。
-    /// </remarks>
-    public const string AiStream = "ai.stream";
-
-    /// <summary>
-    /// 宿主回推：一次 AI 工具调用正常收尾（含用户取消）。
-    /// payload: <c>{ taskId, canceled, content, elapsedMs, truncated, promptChars }</c>。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <c>content</c> 是宿主累积的**完整正文**，页面以它为准（而不是自己拼增量）做解析与渲染。
-    /// </para>
-    /// <para>
-    /// 取消也走这条（<c>canceled=true</c>），不算失败 —— 与 <c>chat.done</c> 同一约定。
-    /// </para>
-    /// </remarks>
-    public const string AiDone = "ai.done";
-
-    /// <summary>
-    /// 宿主回推：一次 AI 工具调用失败。
-    /// payload: <c>{ taskId, code, messageKey, detail }</c>。
-    /// </summary>
-    /// <remarks>
-    /// <c>code</c> 取 <c>ai.notConfigured</c> / <c>ai.rateLimited</c> / <c>ai.contentTooLong</c> /
-    /// <c>ai.upstreamError</c> / <c>ai.invalidPayload</c>；文案由前端按 <c>messageKey</c> 渲染，
-    /// <c>detail</c> 只作数据展示（上游原文）。
-    /// </remarks>
-    public const string AiFailed = "ai.failed";
 }

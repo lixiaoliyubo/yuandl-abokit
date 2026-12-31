@@ -82,9 +82,6 @@ internal static class AppTableRegistry
         // hosts 方案：一套命名的 hosts 快照。
         // 远程库需先建表（表结构见实体定义，新工程不对生产库做 DDL）。
         ["HostsProfile_Info"] = typeof(HostsProfile_Info),
-        // AI 提示词模板：一段可复用的提示词。
-        // 远程库需先建表（表结构见实体定义，新工程不对生产库做 DDL）。
-        ["AiPrompt_Info"] = typeof(AiPrompt_Info),
     };
 
     private static readonly object Gate = new();

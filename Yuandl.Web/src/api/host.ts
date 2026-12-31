@@ -51,8 +51,6 @@ import type {
   JwtSignResultDto,
   RuntimesCollectResultDto,
   FileTimeResultDto,
-  SecretVaultItemDto,
-  SecretVaultSnapshotDto,
   WindowNodeDto,
   WindowDetailDto,
   GitHealthResultDto,
@@ -69,7 +67,6 @@ import type {
   HexSearchResultDto,
   ChatListModelsResult,
   ChatSendRequest,
-  AiToolRequest,
   CleanupCommandListResult,
   CleanupOpenResult,
   CleanupSelectAllResult,
@@ -1781,55 +1778,6 @@ export const hostApi = {
       return result.item ?? null;
     },
 
-    /**API 密钥保险箱：列条目（不含明文） */
-    async vaultList(): Promise<SecretVaultSnapshotDto> {
-      return invokeDomain<SecretVaultSnapshotDto>("native", "VaultList", [], 30_000);
-    },
-
-    /**API 密钥保险箱：取单条明文（仅供编辑回填） */
-    async vaultReveal(id: string): Promise<string> {
-      const result = await invokeDomain<{ value: string }>(
-        "native",
-        "VaultReveal",
-        [id],
-        30_000,
-      );
-      return result.value ?? "";
-    },
-
-    /**API 密钥保险箱：新增 / 更新 */
-    async vaultSave(request: {
-      id?: string | null;
-      name: string;
-      kind: string;
-      value: string;
-      note: string;
-      tags: string;
-    }): Promise<SecretVaultItemDto> {
-      return invokeDomain<SecretVaultItemDto>(
-        "native",
-        "VaultSave",
-        [JSON.stringify(request)],
-        30_000,
-      );
-    },
-
-    /**API 密钥保险箱：删除 */
-    async vaultDelete(ids: string[]): Promise<number> {
-      const result = await invokeDomain<{ removed: number }>(
-        "native",
-        "VaultDelete",
-        [JSON.stringify(ids)],
-        30_000,
-      );
-      return result.removed;
-    },
-
-    /**API 密钥保险箱：把明文直接复制到剪贴板（明文不进前端） */
-    async vaultCopy(id: string): Promise<void> {
-      await invokeDomain<{ length: number }>("native", "VaultCopy", [id], 30_000);
-    },
-
     /**依赖树审计 */
     async depTreeInspect(path: string, maxDuplicates = 60): Promise<DependencyTreeResultDto> {
       return invokeDomain<DependencyTreeResultDto>(
@@ -3452,37 +3400,6 @@ export const hostApi = {
      */
     async reset(): Promise<{ canceled: number }> {
       return invokeDomain<{ canceled: number }>("native", "ChatReset");
-    },
-  },
-
-  /**
-   * AI 工具：代码审查 / 正则生成 / 报错诊断 / SQL 优化 / 代码解释。
-   *
-   * 整条请求链路都在宿主：密钥不下发渲染进程；页面源是 `app.yuandl`，
-   * 直接 `fetch` 第三方接口会被 CORS 拦死。
-   * 这里只有三个动作：发起、取消、清场 —— 结果一律走 `ai.stream` / `ai.done` / `ai.failed`。
-   */
-  ai: {
-    /**
-     * 发起一次调用；立即返回 `taskId`。
-     *
-     * 只有「请求包读不出来 / 工具名不认识」才会在这里 reject，
-     * 其余失败（未配置 Key、限流、超长、上游错误）都走 `ai.failed`。
-     */
-    async start(request: AiToolRequest): Promise<{ taskId: string }> {
-      return invokeDomain<{ taskId: string }>("native", "AiStart", [
-        JSON.stringify(request),
-      ]);
-    },
-
-    /**取消在飞调用（「停止」）；取消后宿主**仍会**回推一条 `ai.done`（`canceled: true`） */
-    async cancel(taskId: string): Promise<{ canceled: boolean }> {
-      return invokeDomain<{ canceled: boolean }>("native", "AiCancel", [taskId]);
-    },
-
-    /**释放本窗口全部在飞调用（页面卸载）；不调的话增量会一直推给已经不存在的结果面板 */
-    async reset(): Promise<{ canceled: number }> {
-      return invokeDomain<{ canceled: number }>("native", "AiReset");
     },
   },
 

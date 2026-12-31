@@ -1,5 +1,5 @@
 <!--
-  工具：多引擎翻译（菜单：AI 助手）
+  工具：多引擎翻译（菜单：字符串与文本）
   路由：/ai/translate
   形态：桌面专属（浏览器不可用：Bing/DeepL 网页端点无 CORS，必须走宿主 HttpClient）
   前后端链路：hostApi.translator.translate / getConfig / saveConfig → native.Translate / GetTranslatorConfig / SaveTranslatorConfig

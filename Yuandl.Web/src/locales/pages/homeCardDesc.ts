@@ -109,13 +109,7 @@ const zh = {
   home: "快捷页面",
   settings: "应用设置",
 
-  //AI（7）
-  aiCodeReview: "用大模型逐段审查代码，指出潜在缺陷、可读性问题与改进建议",
-  aiRegex: "用自然语言描述需求，直接生成可运行的正则表达式并附解释",
-  aiDiagnose: "粘贴报错信息，分析成因并给出排查步骤与修复方案",
-  aiSqlOptimize: "分析 SQL 语句与执行计划，给出索引建议与改写方案",
-  aiExplain: "逐行讲解代码含义，帮助快速理解陌生实现",
-  aiPrompts: "常用提示词模板的收藏与复用，支持分类检索与一键填充",
+  //翻译（1）
   aiTranslate: "多引擎文本翻译，支持自动识别语言与自定义接口",
 
   //Encoding（补充 10）
@@ -204,7 +198,6 @@ const zh = {
   utilityWeather: "查任意城市的实况天气、未来 24 小时与 7 天预报，含空气质量",
   utilityFontZoom: "预览字体渲染效果，并放大查看字形细节",
   utilityConnString: "解析数据库连接串各字段，或按模板拼装",
-  utilityVault: "本地加密保存 API 密钥与令牌，按条目分组管理",
 
   //Debugging（补充 20）
   debuggingWhois: "查询域名的注册信息、到期时间与 DNS 服务器",
@@ -408,19 +401,7 @@ const en: PageMessages<typeof zh> = {
   home: "Quick access to all tools",
   settings: "Application settings",
 
-  //AI
-  aiCodeReview:
-    "Let a large model review the code section by section and report defects, readability issues and concrete fixes",
-  aiRegex:
-    "Describe what you need in plain language and get a working regular expression plus an explanation",
-  aiDiagnose:
-    "Paste an error message to get the likely cause, a step-by-step investigation path and a fix",
-  aiSqlOptimize:
-    "Analyse a SQL statement and its plan, then suggest indexes and rewrites",
-  aiExplain:
-    "Explain code line by line so unfamiliar implementations become easy to follow",
-  aiPrompts:
-    "Save and reuse prompt templates with categories, search and one-click fill",
+  //Translation
   aiTranslate:
     "Multi-engine text translation with automatic language detection and custom endpoints",
 
@@ -587,8 +568,6 @@ const en: PageMessages<typeof zh> = {
     "Preview font rendering and magnify glyph details",
   utilityConnString:
     "Parse the fields of a database connection string, or assemble one from a template",
-  utilityVault:
-    "Store API keys and tokens encrypted on this machine, grouped by entry",
 
   //Debugging
   debuggingWhois:

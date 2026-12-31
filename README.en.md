@@ -1,6 +1,6 @@
 # Yuandl.AboKit · Developer Toolbox
 
-**Tired of opening six browser tabs just to find a tool? 212 developer utilities in one offline Windows app — your data never leaves your machine.**
+**Tired of opening six browser tabs just to find a tool? 205 developer utilities in one offline Windows app — your data never leaves your machine.**
 
 [Official site](https://yuandl.cn) · [简体中文](./README.md) · [GitHub](https://github.com/lixiaoliyubo/yuandl-abokit) · [Issues](https://github.com/lixiaoliyubo/yuandl-abokit/issues) · [Releases](https://github.com/lixiaoliyubo/yuandl-abokit/releases)
 
@@ -13,7 +13,7 @@
 
 ## Overview
 
-A Windows desktop app that brings everyday developer utilities into one window: **212 tool pages in 12 groups**, from encoding and formatting to process management, port forwarding, GIF recording and image compression. Most work runs locally in the browser layer — sensitive data does not need to be pasted into third-party websites.
+A Windows desktop app that brings everyday developer utilities into one window: **205 tool pages in 11 groups**, from encoding and formatting to process management, port forwarding, GIF recording and image compression. Most work runs locally in the browser layer — sensitive data does not need to be pasted into third-party websites.
 
 The project began as a WPF desktop developer toolbox and has since been rebuilt around a native WPF shell with WebView2 and Vue 3: the UI and almost all tool logic live in Vue 3, while the C# host bridges the system capabilities.
 
@@ -21,7 +21,7 @@ The project began as a WPF desktop developer toolbox and has since been rebuilt 
 
 |                                             |                                              |
 | :-----------------------------------------: | :------------------------------------------: |
-| **Home · 212 tools browsable by group**     | **Quick search · `Ctrl+F` / `Ctrl+K`**       |
+| **Home · 205 tools browsable by group**     | **Quick search · `Ctrl+F` / `Ctrl+K`**       |
 | ![Home](assets/screenshots/home-window.png) | ![Quick search](assets/screenshots/quick-search.png) |
 
 **Theme switcher · four themes, instant**
@@ -33,7 +33,7 @@ The project began as a WPF desktop developer toolbox and has since been rebuilt 
 - **Your database, your call**: it starts with zero setup on local SQLite (a single `abokit.db` you can copy anywhere); to share across machines, point it at your own cloud database (MySQL protocol, e.g. TiDB or self-hosted MySQL). Providers include MySQL, SQL Server, PostgreSQL, Oracle and SQLite. Set the connection string in `appsettings.json`, or override it temporarily with `YUANDL_DB_CONNECTION` / `YUANDL_DB_TYPE` without touching the file on disk. The Database Sync tool can move schema and data across six database types (the five above plus Access). Remote production databases are read-only — the app never runs DDL on them.
 - **Data stays local**: encoding, formatting, regex, image processing and most other tools run entirely in the renderer; sensitive data never has to be pasted into third-party sites. The C# host only steps in for genuine system access.
 - **Works offline**: all runtime assets (editor resources, barcode/QR wasm) ship with the release — no blank screen on first launch.
-- **Desktop and browser, one codebase**: the same Vue front end bridges to the host for process, service, registry and screen-capture capabilities on Windows; opened directly in a browser, the 104 desktop-only pages show a clear guide instead of failing silently, and everything else works as usual.
+- **Desktop and browser, one codebase**: the same Vue front end bridges to the host for process, service, registry and screen-capture capabilities on Windows; opened directly in a browser, the 98 desktop-only pages show a clear guide instead of failing silently, and everything else works as usual.
 - **Keys never leave the host**: third-party AI and cloud API keys are held by the C# host and never enter the renderer process.
 - **Four themes, two languages**: Light / Dark / Cyan-grey Night / Golden Autumn, with instant zh-en switching.
 - **Open source (MIT)**: the project's own code is under the standard MIT license (see [LICENSE](./LICENSE)); third-party components keep their own licenses (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
@@ -46,9 +46,8 @@ The sidebar is ordered by frequency of use. The table lists representative tools
 
 | Group | Count | Examples |
 | :-- | --: | :-- |
-| **AI assistants** | 7 | Code review, regex generation, error diagnosis, SQL optimization, code explanation, prompt templates |
 | **Encoding & crypto** | 22 | Character code reference, encoding detection/mojibake repair, Base64, JWT, certificates, QR/barcode, UUID/password, hashing |
-| **Strings & text** | 13 | Regex, regex visualizer, regex codegen, text diff, patch tool, stylized text, pinyin, text statistics |
+| **Strings & text** | 14 | Regex, regex visualizer, regex codegen, text diff, patch tool, stylized text, pinyin, translation, text statistics |
 | **Data formats** | 35 | JSON / JSONPath / diff / Schema, XML, YAML, TOML, Markdown, SQL formatting, CSS tools, OpenAPI, PDF, HTML→Markdown |
 | **Converters** | 12 | Radix & IEEE-754, unit/CSS conversion, JSON→code, SQL→entity, Excel, ICO, Base64 image, image format conversion |
 | **Time & schedule** | 6 | Cron parse/build, timestamps, date calculation, world clock, Pomodoro, calendar |
@@ -57,9 +56,9 @@ The sidebar is ordered by frequency of use. The table lists representative tools
 | **Database** | 6 | Connection string builder, DB sync, schema browser, IN list, DDL↔ER, Redis |
 | **Multimedia** | 22 | Screenshot, GIF/screen recording, code screenshot, image compression, ID photo, redaction, collage, EXIF, SVG, favicon, srcset, FFmpeg, music player |
 | **System management** | 22 | Processes, services, startup items, scheduled tasks, environment variables, registry scan, event log, macro recorder, handles, dependency tree, firewall, IIS, log timeline |
-| **Other tools** | 28 | URL parser, cheat sheets, clipboard history, bookmarks, password vault, Git command builder, Docker Compose, K8s, GitHub Actions, config generators, color picker, accessibility, font preview |
+| **Other tools** | 27 | URL parser, cheat sheets, clipboard history, bookmarks, Git command builder, Docker Compose, K8s, GitHub Actions, config generators, color picker, accessibility, font preview |
 
-> **104 pages require native host capabilities** (processes, registry, services, screen recording, etc.). When opened directly in a browser they are folded into a "Desktop only" group with a guide, instead of failing silently.
+> **98 pages require native host capabilities** (processes, registry, services, screen recording, etc.). When opened directly in a browser they are folded into a "Desktop only" group with a guide, instead of failing silently.
 
 ## Architecture
 
@@ -72,7 +71,7 @@ WPF host · .NET 8 (x64)
 └─ Bridge                   per-domain registration, BridgeResult contract
                          │  WebView2 (app.yuandl)
 Vue 3 + TypeScript + Element Plus (Vite)
-└─ 212 tool pages · 12 groups · zh/en · four themes
+└─ 205 tool pages · 11 groups · zh/en · four themes
 ```
 
 Pure logic stays in the front-end. Anything touching a system boundary (clipboard, windows, hooks, SendInput, file system, registry, services, screen capture) is implemented in C#. API keys and third-party HTTP calls stay on the host side.

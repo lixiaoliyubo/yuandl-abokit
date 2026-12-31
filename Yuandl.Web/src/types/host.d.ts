@@ -2473,8 +2473,7 @@ export type AppTableName =
   | "RequestGroup_info"
   | "Request_info"
   | "BarCode_Info"
-  | "HostsProfile_Info"
-  | "AiPrompt_Info";
+  | "HostsProfile_Info";
 
 /**书签（`Bookmark_Info`） */
 export interface BookmarkDto extends AuditDto {
@@ -2945,37 +2944,6 @@ export interface ChatSendRequest {
 export interface ChatListModelsResult {
   /**模型 Id 列表（宿主按平台返回顺序原样给出，不排序） */
   models: string[];
-}
-
-/**
- * 一次 AI 工具调用的请求包（`native.AiStart` 入参，C# `AiToolInput`）。
- *
- * **不含采样参数**：`max_tokens` / `temperature` / `response_format` 由宿主按写死常量装配，
- * 与「密钥留在宿主」同属线上协议，前端改不了也不该能改。
- */
-export interface AiToolRequest {
-  /**工具名：`codeReview` / `regex` / `diagnose` / `sqlOptimize` / `explain` */
-  tool: string;
-  /**平台成员名，如 `GiteeAI`（`CHAT_PLATFORMS` 之一） */
-  platform: string;
-  model: string;
-  /**主输入（代码 / 异常栈 / SQL / 需求描述） */
-  text: string;
-  /**附加上下文（相关代码、日志、建表语句） */
-  context?: string;
-  /**代码语言（代码审查 / 代码解释） */
-  language?: string;
-  /**追问文本（报错诊断的多轮追问） */
-  followUp?: string;
-  /**追问前的对话历史（宿主只取最近 8 条） */
-  history?: AiHistoryMessage[];
-}
-
-/**AI 工具多轮追问里的一条历史消息（C# `AiHistoryMessage`） */
-export interface AiHistoryMessage {
-  /**`user` / `assistant` */
-  role: string;
-  content: string;
 }
 
 /**
@@ -3987,28 +3955,6 @@ export interface FileTimeResultDto {
   errors: string[];
 }
 
-/*============================ API 密钥保险箱 ============================ */
-
-/**保险箱条目（**不含明文**，只有掩码） */
-export interface SecretVaultItemDto {
-  id: string;
-  name: string;
-  kind: string;
-  note: string;
-  tags: string;
-  masked: string;
-  length: number;
-  createdUtc: string;
-  updatedUtc: string;
-}
-
-/**`native.VaultList` 快照 */
-export interface SecretVaultSnapshotDto {
-  path: string;
-  exists: boolean;
-  items: SecretVaultItemDto[];
-}
-
 /*============================ 窗口探测器 ============================ */
 
 /**窗口节点（列表 / 控件树） */
@@ -4145,24 +4091,6 @@ export interface HandlePathSearchResultDto {
   timedOut: boolean;
   elevated: boolean;
   matches: HandlePathMatchDto[];
-}
-
-/*============================ AI 提示词模板 ============================ */
-
-/**AI 提示词模板（`AiPrompt_Info`） */
-export interface AiPromptDto {
-  id: number;
-  name: string;
-  category: string;
-  content: string;
-  description: string;
-  tags: string;
-  useCount: number;
-  lastUsedTime?: string | null;
-  createBy?: string | null;
-  createTime: string;
-  modifyBy?: string | null;
-  modifyTime?: string | null;
 }
 
 /*============================ 依赖树审计 ============================ */
