@@ -167,10 +167,17 @@ internal static class UpdateInstaller
         }
 
         // 5) 生成替换脚本并隐藏启动；宿主随后退出，脚本接管
+        //
+        //    ⚠ 脚本内容必须是纯 ASCII，含本机路径的变量一律走环境变量传入：
+        //    cmd.exe 按控制台代码页（中文系统为 936/GBK）逐行读取 .cmd，
+        //    而 .NET（Core）里 Encoding.Default 恒为 UTF-8 —— 用 Encoding.Default 写
+        //    UTF-8 中文路径会被 cmd 当 GBK 解码（「开发者工具箱」→「寮€鍙戣€呭伐鍏风」），
+        //    robocopy 便在错误路径下新建一个乱码目录、原目录纹丝不动。
+        //    环境变量经 CreateProcessW 以 UTF-16 传递，cmd 展开后再以 Unicode 传给
+        //    robocopy/start，与代码页无关。
         progress.Report(new UpdateInstallProgress(0, 0, "ready"));
         string scriptPath = Path.Combine(WorkDir, ScriptName);
-        // 脚本含本机路径，用系统 ANSI 编码写（cmd 默认 codepage 读），与移植来源一致
-        File.WriteAllText(scriptPath, BuildScript(processId, stageDir, AppContext.BaseDirectory), Encoding.Default);
+        File.WriteAllText(scriptPath, BuildScript(processId), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         using (Process starter = new Process())
         {
             starter.StartInfo = new ProcessStartInfo
@@ -181,6 +188,9 @@ internal static class UpdateInstaller
                 CreateNoWindow = true,
                 WindowStyle = ProcessWindowStyle.Hidden,
             };
+            starter.StartInfo.Environment["ABOKIT_STAGE"] = stageDir;
+            starter.StartInfo.Environment["ABOKIT_TARGET"] = AppContext.BaseDirectory.TrimEnd('\\');
+            starter.StartInfo.Environment["ABOKIT_ZIP"] = zipPath;
             starter.Start();
         }
     }
@@ -257,17 +267,21 @@ internal static class UpdateInstaller
     /// 生成应用更新批处理：等待宿主进程退出 → robocopy 暂存目录覆盖安装目录 → 重启宿主。
     /// </summary>
     /// <remarks>
+    /// <para>
     /// robocopy 退出码 0~7 都是成功（1=复制了文件），≥8 才是错误 —— 判断 <c>errorlevel 8</c>。
     /// 替换失败重试 10 次；彻底失败也把旧程序拉起来，不让用户停在"应用没了"的状态。
     /// 脚本最后清理 zip 与暂存目录。
+    /// </para>
+    /// <para>
+    /// 脚本只含 ASCII：暂存目录、安装目录、zip 路径由调用方通过环境变量
+    /// <c>ABOKIT_STAGE</c> / <c>ABOKIT_TARGET</c> / <c>ABOKIT_ZIP</c> 注入，避免中文路径
+    /// 被 cmd 按 OEM 代码页误解码而装到乱码目录。
+    /// </para>
     /// </remarks>
     /// <param name="processId">宿主进程 ID。</param>
-    /// <param name="stageDir">暂存目录（新版本文件）。</param>
-    /// <param name="targetDir">安装目录（AppContext.BaseDirectory，末尾带 \）。</param>
-    /// <returns>批处理脚本内容。</returns>
-    private static string BuildScript(int processId, string stageDir, string targetDir)
+    /// <returns>批处理脚本内容（纯 ASCII）。</returns>
+    private static string BuildScript(int processId)
     {
-        string target = targetDir.TrimEnd('\\');
         return
             "@echo off\r\n" +
             "setlocal\r\n" +
@@ -279,7 +293,7 @@ internal static class UpdateInstaller
             ":replace\r\n" +
             "set TRIES=0\r\n" +
             ":copy\r\n" +
-            "robocopy \"" + stageDir + "\" \"" + target + "\" /E /NFL /NDL /NJH /NJS /NP >NUL 2>&1\r\n" +
+            "robocopy \"%ABOKIT_STAGE%\" \"%ABOKIT_TARGET%\" /E /NFL /NDL /NJH /NJS /NP >NUL 2>&1\r\n" +
             "if errorlevel 8 goto retry\r\n" +
             "goto done\r\n" +
             ":retry\r\n" +
@@ -288,12 +302,12 @@ internal static class UpdateInstaller
             "ping -n 3 127.0.0.1 >NUL\r\n" +
             "goto copy\r\n" +
             ":startold\r\n" +
-            "start \"\" \"" + target + "\\" + ExeName + "\"\r\n" +
+            "start \"\" \"%ABOKIT_TARGET%\\" + ExeName + "\"\r\n" +
             "exit /b 1\r\n" +
             ":done\r\n" +
-            "start \"\" \"" + target + "\\" + ExeName + "\"\r\n" +
-            "del \"" + Path.Combine(WorkDir, ZipName) + "\" >NUL 2>&1\r\n" +
-            "rd /s /q \"" + stageDir + "\" >NUL 2>&1\r\n" +
+            "start \"\" \"%ABOKIT_TARGET%\\" + ExeName + "\"\r\n" +
+            "del \"%ABOKIT_ZIP%\" >NUL 2>&1\r\n" +
+            "rd /s /q \"%ABOKIT_STAGE%\" >NUL 2>&1\r\n" +
             "exit /b 0\r\n";
     }
 
